@@ -1,0 +1,20 @@
+import { apiRequest } from "./client";
+import { Area, PriorityLane, Todo } from "../types";
+
+export type CreateTodoInput = {
+  title: string;
+  description?: string;
+  area?: Area;
+  priorityLane?: PriorityLane;
+  deadline?: string;
+};
+
+export const todosApi = {
+  list: (token: string) => apiRequest<Todo[]>("/todos", { token }),
+  create: (token: string, input: CreateTodoInput) => apiRequest<Todo>("/todos", { body: input, method: "POST", token }),
+  update: (token: string, id: string, input: Partial<CreateTodoInput>) =>
+    apiRequest<Todo>(`/todos/${id}`, { body: input, method: "PATCH", token }),
+  complete: (token: string, id: string) => apiRequest<Todo>(`/todos/${id}/complete`, { method: "PATCH", token }),
+  reopen: (token: string, id: string) => apiRequest<Todo>(`/todos/${id}/reopen`, { method: "PATCH", token }),
+  remove: (token: string, id: string) => apiRequest<{ success: true }>(`/todos/${id}`, { method: "DELETE", token })
+};

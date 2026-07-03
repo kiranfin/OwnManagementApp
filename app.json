@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "OwnManagementApp",
+    "slug": "own-management-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "ownmanagement",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

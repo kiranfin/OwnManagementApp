@@ -1,0 +1,18 @@
+import { apiRequest } from "./client";
+import { AuthResponse, User } from "../types";
+
+export type LoginInput = {
+  email: string;
+  password: string;
+};
+
+export type RegisterInput = LoginInput & {
+  displayName?: string;
+};
+
+export const authApi = {
+  login: (input: LoginInput) => apiRequest<AuthResponse>("/auth/login", { body: input, method: "POST" }),
+  register: (input: RegisterInput) => apiRequest<AuthResponse>("/auth/register", { body: input, method: "POST" }),
+  logout: (token: string) => apiRequest<{ success: true }>("/auth/logout", { method: "POST", token }),
+  me: (token: string) => apiRequest<User>("/auth/me", { token })
+};
