@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ArrowLeft, Sparkles } from "lucide-react-native";
 import { Screen } from "../../components/layout/Screen";
+import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
-import { Muted, Title } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 import { colors } from "../../theme/colors";
 
@@ -24,17 +25,29 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Title>Account erstellen</Title>
-        <Muted>Deine Daten bleiben an deinen User gebunden.</Muted>
+      <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+        <ArrowLeft color={colors.text} size={18} />
+      </Pressable>
+
+      <View style={styles.hero}>
+        <View style={styles.logo}>
+          <Sparkles color="#FFFFFF" size={24} />
+        </View>
+        <Text style={styles.title}>Account erstellen</Text>
+        <Text style={styles.subtitle}>Dein Dashboard, deine Lanes, deine Routinen.</Text>
       </View>
-      <Field label="Name" onChangeText={setDisplayName} value={displayName} />
-      <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
-      <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
-      <PrimaryButton loading={loading} onPress={handleRegister}>
-        Registrieren
-      </PrimaryButton>
+
+      <Card style={styles.formCard}>
+        <Field label="Name" onChangeText={setDisplayName} placeholder="Kiran" value={displayName} />
+        <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
+        <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
+        <PrimaryButton loading={loading} onPress={handleRegister}>
+          Registrieren
+        </PrimaryButton>
+      </Card>
+
       <Pressable onPress={() => navigation.goBack()} style={styles.linkButton}>
+        <Text style={styles.linkMuted}>Schon dabei?</Text>
         <Text style={styles.link}>Zurueck zum Login</Text>
       </Pressable>
     </Screen>
@@ -42,16 +55,56 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 }
 
 const styles = StyleSheet.create({
-  header: {
+  backButton: {
+    alignItems: "center",
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    height: 42,
+    justifyContent: "center",
+    width: 42
+  },
+  formCard: {
+    gap: 14
+  },
+  hero: {
+    alignItems: "center",
     gap: 8,
-    marginBottom: 8
+    paddingTop: 6
   },
   link: {
     color: colors.primary,
-    fontWeight: "700"
+    fontWeight: "900"
   },
   linkButton: {
     alignItems: "center",
+    gap: 4,
     padding: 10
+  },
+  linkMuted: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: "700"
+  },
+  logo: {
+    alignItems: "center",
+    backgroundColor: colors.primary,
+    borderRadius: 22,
+    height: 62,
+    justifyContent: "center",
+    width: 62
+  },
+  subtitle: {
+    color: colors.muted,
+    fontSize: 15,
+    fontWeight: "600",
+    lineHeight: 21,
+    textAlign: "center"
+  },
+  title: {
+    color: colors.text,
+    fontSize: 30,
+    fontWeight: "900"
   }
 });

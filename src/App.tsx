@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, StatusBar, View } from "react-native";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
-import { colors } from "./theme/colors";
+import { useThemeColors, useThemeStore } from "./store/theme.store";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,6 +16,8 @@ const queryClient = new QueryClient({
 
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const mode = useThemeStore((state) => state.mode);
+  const colors = useThemeColors();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -24,14 +26,18 @@ export function App() {
 
   if (!ready) {
     return (
-      <View style={{ alignItems: "center", backgroundColor: colors.background, flex: 1, justifyContent: "center" }}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
+      <>
+        <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
+        <View style={{ alignItems: "center", backgroundColor: colors.background, flex: 1, justifyContent: "center" }}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      </>
     );
   }
 
   return (
     <QueryClientProvider client={queryClient}>
+      <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
       <RootNavigator />
     </QueryClientProvider>
   );

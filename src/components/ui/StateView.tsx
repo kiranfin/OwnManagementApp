@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme/colors";
+import { useThemeColors } from "../../store/theme.store";
 
 type StateViewProps = {
   message?: string;
@@ -8,23 +8,23 @@ type StateViewProps = {
 };
 
 export function StateView({ message, title, type = "empty" }: StateViewProps) {
+  const colors = useThemeColors();
+
   return (
     <View style={styles.wrapper}>
       {type === "loading" ? <ActivityIndicator color={colors.primary} /> : null}
-      <Text style={styles.title}>{title}</Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      {message ? <Text style={[styles.message, { color: colors.muted }]}>{message}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   message: {
-    color: colors.muted,
     fontSize: 14,
     textAlign: "center"
   },
   title: {
-    color: colors.text,
     fontSize: 16,
     fontWeight: "700",
     textAlign: "center"
