@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Bus, Check, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "lucide-react-native";
 import { householdApi } from "../../api/household.api";
 import { todosApi } from "../../api/todos.api";
 import { Screen } from "../../components/layout/Screen";
+import { TodoDetailForm, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
 import { Card } from "../../components/ui/Card";
 import { StateView } from "../../components/ui/StateView";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
@@ -132,7 +133,10 @@ function TodoCheck({ checked, color, disabled, onPress }: { checked: boolean; co
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={(event) => {
+        event.stopPropagation();
+        onPress();
+      }}
       style={[
         styles.todoCheck,
         {
@@ -150,11 +154,13 @@ function TodoCheck({ checked, color, disabled, onPress }: { checked: boolean; co
 function TodoRow({
   colors,
   disabled,
+  onOpen,
   onToggle,
   todo
 }: {
   colors: AppColors;
   disabled: boolean;
+  onOpen: () => void;
   onToggle: () => void;
   todo: Todo;
 }) {
@@ -164,7 +170,7 @@ function TodoRow({
   const dueColor = todo.deadline ? deadlineColor(todo.deadline, itemLaneColor, colors) : colors.muted;
 
   return (
-    <View style={[styles.todoRow, { opacity: done ? 0.38 : 1 }]}>
+    <Pressable onPress={onOpen} style={({ pressed }) => [styles.todoRow, { opacity: done ? 0.38 : 1, backgroundColor: pressed ? `${colors.muted}12` : "transparent" }]}>
       <TodoCheck checked={done} color={itemLaneColor} disabled={disabled} onPress={onToggle} />
       <View style={styles.todoText}>
         <Text numberOfLines={1} style={[styles.todoTitle, { color: colors.text, textDecorationLine: done ? "line-through" : "none" }]}>
@@ -184,7 +190,7 @@ function TodoRow({
           </View>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -194,6 +200,12 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const dashboard = useDashboardToday();
   const queryClient = useQueryClient();
   const [lane, setLane] = useState<Lane>("ALL");
+  const [selectedTodo, setSelectedTodo] = useState<Todo | null>(null);
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
+    queryClient.invalidateQueries({ queryKey: ["todos"] });
+  };
 
   const householdTasks = useQuery({
     enabled: Boolean(token),
@@ -203,9 +215,42 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
 
   const todoMutation = useMutation({
     mutationFn: (todo: Todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
+    onError: (error) => Alert.alert("Todo konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler"),
+    onMutate: (todo) => {
+      const nextStatus = todo.status === "DONE" ? "OPEN" : "DONE";
+      setSelectedTodo((current) =>
+        current?.id === todo.id
+          ? {
+              ...current,
+              completedAt: nextStatus === "DONE" ? new Date().toISOString() : null,
+              status: nextStatus
+            }
+          : current
+      );
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-      queryClient.invalidateQueries({ queryKey: ["todos"] });
+      refresh();
+    }
+  });
+
+  const updateTodoMutation = useMutation({
+    mutationFn: ({ form, todo }: { form: TodoDetailForm; todo: Todo }) =>
+      todosApi.update(token, todo.id, {
+        deadline: form.deadline.trim() || null,
+        description: form.description.trim() || null,
+        priorityLane: form.lane,
+        title: form.title.trim()
+      }),
+    onError: (error) => Alert.alert("Todo konnte nicht gespeichert werden", error instanceof Error ? error.message : "Fehler"),
+    onSuccess: refresh
+  });
+
+  const deleteTodoMutation = useMutation({
+    mutationFn: (todo: Todo) => todosApi.remove(token, todo.id),
+    onError: (error) => Alert.alert("Todo konnte nicht geloescht werden", error instanceof Error ? error.message : "Fehler"),
+    onSuccess: () => {
+      refresh();
+      setSelectedTodo(null);
     }
   });
 
@@ -352,6 +397,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
                   <TodoRow
                     colors={colors}
                     disabled={todoMutation.isPending}
+                    onOpen={() => setSelectedTodo(todo)}
                     onToggle={() => todoMutation.mutate(todo)}
                     todo={todo}
                   />
@@ -366,6 +412,14 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
           </View>
         </Card>
       </View>
+
+      <TodoDetailSheet
+        onClose={() => setSelectedTodo(null)}
+        onDelete={(todo) => deleteTodoMutation.mutate(todo)}
+        onSave={(todo, form) => updateTodoMutation.mutate({ form, todo })}
+        onToggle={(todo) => todoMutation.mutate(todo)}
+        todo={selectedTodo}
+      />
 
       <View>
         <View style={styles.sectionHeader}>

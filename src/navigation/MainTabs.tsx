@@ -25,6 +25,7 @@ type TodayStackParamList = {
 
 type MoreStackParamList = {
   MoreHome: undefined;
+  TodosList: undefined;
   NotesList: undefined;
   CreateNote: undefined;
   NoteDetail: { note: Note };
@@ -37,7 +38,7 @@ function TodayNavigator() {
   return (
     <TodayStack.Navigator>
       <TodayStack.Screen name="TodayHome" component={TodayScreen} options={{ headerShown: false }} />
-      <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ title: "Todos" }} />
+      <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="CreateTodo" component={CreateTodoScreen} options={{ title: "Todo erstellen" }} />
       <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ title: "Haushalt" }} />
@@ -49,6 +50,7 @@ function MoreNavigator() {
   return (
     <MoreStack.Navigator>
       <MoreStack.Screen name="MoreHome" component={MoreScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notes" }} />
       <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Note erstellen" }} />
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Note" }} />

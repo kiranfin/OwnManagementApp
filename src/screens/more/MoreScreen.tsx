@@ -6,9 +6,9 @@ import {
   Dices,
   Gift,
   LayoutGrid,
+  ListTodo,
   Newspaper,
   Server,
-  ShoppingCart,
   Sword,
   Trophy,
   Tv,
@@ -19,24 +19,28 @@ import { Card } from "../../components/ui/Card";
 import { useThemeColors } from "../../store/theme.store";
 
 const modules = [
-  { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8b5cf6", desc: "Zufällig entscheiden" },
+  { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8b5cf6", desc: "Zufaellig entscheiden" },
+  { id: "todos", label: "Todos", icon: ListTodo, color: "#6366f1", desc: "Lanes & Aufgaben" },
+  { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0ea5e9", desc: "Anime - Filme - Serien" },
   { id: "birthdays", label: "Geburtstage", icon: Gift, color: "#f43f5e", desc: "Reminder" },
-  { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0ea5e9", desc: "Anime · Filme · Serien" },
-  { id: "shopping", label: "Einkaufen", icon: ShoppingCart, color: "#10b981", desc: "Einkaufsliste" },
+  { id: "weather", label: "Wetter", icon: Cloud, color: "#06b6d4", desc: "Stuttgart - Coming soon" },
+  { id: "bus", label: "Bus & Bahn", icon: Bus, color: "#6366f1", desc: "VVS - Coming soon" },
   { id: "news", label: "News", icon: Newspaper, color: "#f59e0b", desc: "Tagesschau & mehr" },
-  { id: "weather", label: "Wetter", icon: Cloud, color: "#06b6d4", desc: "Stuttgart · Coming soon" },
-  { id: "bus", label: "Bus & Bahn", icon: Bus, color: "#6366f1", desc: "VVS · Coming soon" },
   { id: "kantine", label: "Kantine", icon: Utensils, color: "#f97316", desc: "Bosch / Uni Stuttgart" },
   { id: "server", label: "Server", icon: Server, color: "#6e6e85", desc: "Hetzner Status" },
   { id: "coc", label: "Clash of Clans", icon: Sword, color: "#f59e0b", desc: "Clan Tracker" },
-  { id: "health", label: "Health", icon: Activity, color: "#f43f5e", desc: "Kalorien · Coming soon" },
+  { id: "health", label: "Health", icon: Activity, color: "#f43f5e", desc: "Kalorien - Coming soon" },
   { id: "tischtennis", label: "Tischtennis", icon: Trophy, color: "#10b981", desc: "Eigenes Backend" }
 ];
 
-const availableModules = ["randomizer", "birthdays", "watchlist", "shopping", "news"];
+const availableModules = ["randomizer", "todos", "watchlist", "birthdays", "news"];
 
-export function MoreScreen() {
+export function MoreScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
+
+  const openModule = (id: string) => {
+    if (id === "todos") navigation?.navigate("TodosList");
+  };
 
   return (
     <Screen>
@@ -55,7 +59,7 @@ export function MoreScreen() {
           return (
             <Card
               key={mod.id}
-              onPress={isAvailable ? () => undefined : undefined}
+              onPress={isAvailable ? () => openModule(mod.id) : undefined}
               style={[styles.moduleCard, !isAvailable && styles.moduleCardUnavailable]}
             >
               <View style={[styles.moduleIcon, { backgroundColor: `${mod.color}20` }]}>
@@ -63,7 +67,7 @@ export function MoreScreen() {
               </View>
               <Text style={[styles.moduleTitle, { color: colors.text }]}>{mod.label}</Text>
               <Text style={[styles.moduleMeta, { color: colors.muted }]}>{mod.desc}</Text>
-              {!isAvailable && <Text style={[styles.comingSoon, { color: colors.muted }]}>Bald verfügbar</Text>}
+              {!isAvailable && <Text style={[styles.comingSoon, { color: colors.muted }]}>Bald verfuegbar</Text>}
             </Card>
           );
         })}
