@@ -6,9 +6,10 @@ import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { useAuthStore } from "../../store/auth.store";
-import { colors } from "../../theme/colors";
+import { useThemeColors } from "../../store/theme.store";
 
 export function RegisterScreen({ navigation }: { navigation: any }) {
+  const colors = useThemeColors();
   const register = useAuthStore((state) => state.register);
   const loading = useAuthStore((state) => state.loading);
   const [displayName, setDisplayName] = useState("");
@@ -25,16 +26,24 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 
   return (
     <Screen>
-      <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+      <Pressable
+        onPress={() => navigation.goBack()}
+        style={[
+          styles.backButton,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border
+          }
+        ]}
+      >
         <ArrowLeft color={colors.text} size={18} />
       </Pressable>
 
       <View style={styles.hero}>
-        <View style={styles.logo}>
+        <View style={[styles.logo, { backgroundColor: colors.primary }]}>
           <Sparkles color="#FFFFFF" size={24} />
         </View>
-        <Text style={styles.title}>Account erstellen</Text>
-        <Text style={styles.subtitle}>Dein Dashboard, deine Lanes, deine Routinen.</Text>
+        <Text style={[styles.title, { color: colors.text }]}>OwnManagement</Text>
       </View>
 
       <Card style={styles.formCard}>
@@ -47,8 +56,8 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
       </Card>
 
       <Pressable onPress={() => navigation.goBack()} style={styles.linkButton}>
-        <Text style={styles.linkMuted}>Schon dabei?</Text>
-        <Text style={styles.link}>Zurueck zum Login</Text>
+        <Text style={[styles.linkMuted, { color: colors.muted }]}>Schon dabei?</Text>
+        <Text style={[styles.link, { color: colors.primary }]}>Zurueck zum Login</Text>
       </Pressable>
     </Screen>
   );
@@ -57,8 +66,6 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 const styles = StyleSheet.create({
   backButton: {
     alignItems: "center",
-    backgroundColor: colors.card,
-    borderColor: colors.border,
     borderRadius: 14,
     borderWidth: 1,
     height: 42,
@@ -74,7 +81,6 @@ const styles = StyleSheet.create({
     paddingTop: 6
   },
   link: {
-    color: colors.primary,
     fontWeight: "900"
   },
   linkButton: {
@@ -83,27 +89,17 @@ const styles = StyleSheet.create({
     padding: 10
   },
   linkMuted: {
-    color: colors.muted,
     fontSize: 13,
     fontWeight: "700"
   },
   logo: {
     alignItems: "center",
-    backgroundColor: colors.primary,
     borderRadius: 22,
     height: 62,
     justifyContent: "center",
     width: 62
   },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 21,
-    textAlign: "center"
-  },
   title: {
-    color: colors.text,
     fontSize: 30,
     fontWeight: "900"
   }

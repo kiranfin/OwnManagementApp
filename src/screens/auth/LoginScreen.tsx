@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bell, CheckSquare, LayoutGrid, Sparkles } from "lucide-react-native";
+import { Sparkles } from "lucide-react-native";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { useAuthStore } from "../../store/auth.store";
-import { colors } from "../../theme/colors";
+import { useThemeColors } from "../../store/theme.store";
 
 export function LoginScreen({ navigation }: { navigation: any }) {
+  const colors = useThemeColors();
   const login = useAuthStore((state) => state.login);
   const loading = useAuthStore((state) => state.loading);
   const error = useAuthStore((state) => state.error);
@@ -26,41 +27,33 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   return (
     <Screen>
       <View style={styles.hero}>
-        <View style={styles.logo}>
+        <View
+          style={[
+            styles.logo,
+            {
+              backgroundColor: colors.primary,
+              shadowColor: colors.primary
+            }
+          ]}
+        >
           <Sparkles color="#FFFFFF" size={28} />
         </View>
-        <Text style={styles.appName}>DailyHub</Text>
-        <Text style={styles.subtitle}>Todos, Haushalt, Notes und Alltagssachen an einem Ort.</Text>
-      </View>
-
-      <View style={styles.previewGrid}>
-        <Card style={styles.previewCard}>
-          <CheckSquare color={colors.primary} size={18} />
-          <Text style={styles.previewTitle}>Prio Lanes</Text>
-        </Card>
-        <Card style={styles.previewCard}>
-          <Bell color={colors.warning} size={18} />
-          <Text style={styles.previewTitle}>Reminder</Text>
-        </Card>
-        <Card style={styles.previewCard}>
-          <LayoutGrid color={colors.success} size={18} />
-          <Text style={styles.previewTitle}>Dashboard</Text>
-        </Card>
+        <Text style={[styles.appName, { color: colors.text }]}>OwnManagement</Text>
       </View>
 
       <Card style={styles.formCard}>
-        <Text style={styles.formTitle}>Einloggen</Text>
+        <Text style={[styles.formTitle, { color: colors.text }]}>Einloggen</Text>
         <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
         <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
         <PrimaryButton loading={loading} onPress={handleLogin}>
           Einloggen
         </PrimaryButton>
       </Card>
 
       <Pressable onPress={() => navigation.navigate("Register")} style={styles.linkButton}>
-        <Text style={styles.linkMuted}>Noch keinen Account?</Text>
-        <Text style={styles.link}>Account erstellen</Text>
+        <Text style={[styles.linkMuted, { color: colors.muted }]}>Noch keinen Account?</Text>
+        <Text style={[styles.link, { color: colors.primary }]}>Account erstellen</Text>
       </Pressable>
     </Screen>
   );
@@ -68,12 +61,10 @@ export function LoginScreen({ navigation }: { navigation: any }) {
 
 const styles = StyleSheet.create({
   appName: {
-    color: colors.text,
     fontSize: 34,
     fontWeight: "900"
   },
   error: {
-    color: colors.danger,
     fontSize: 14,
     fontWeight: "700"
   },
@@ -81,7 +72,6 @@ const styles = StyleSheet.create({
     gap: 14
   },
   formTitle: {
-    color: colors.text,
     fontSize: 20,
     fontWeight: "900"
   },
@@ -91,7 +81,6 @@ const styles = StyleSheet.create({
     paddingTop: 18
   },
   link: {
-    color: colors.primary,
     fontWeight: "900"
   },
   linkButton: {
@@ -100,42 +89,17 @@ const styles = StyleSheet.create({
     padding: 10
   },
   linkMuted: {
-    color: colors.muted,
     fontSize: 13,
     fontWeight: "700"
   },
   logo: {
     alignItems: "center",
-    backgroundColor: colors.primary,
     borderRadius: 24,
     height: 68,
     justifyContent: "center",
-    shadowColor: colors.primary,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.24,
     shadowRadius: 24,
     width: 68
-  },
-  previewCard: {
-    flex: 1,
-    minHeight: 84,
-    padding: 12
-  },
-  previewGrid: {
-    flexDirection: "row",
-    gap: 10
-  },
-  previewTitle: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 21,
-    maxWidth: 280,
-    textAlign: "center"
   }
 });
