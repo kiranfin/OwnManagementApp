@@ -4,12 +4,20 @@
     "slug": "own-management-app",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.ownmanagement.app"
+      "bundleIdentifier": "com.ownmanagement.app",
+      "icon": "./assets/icon.png"
     },
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "icon": "./assets/icon.png",
       "package": "com.ownmanagement.app"
     },
     "assetBundlePatterns": [
