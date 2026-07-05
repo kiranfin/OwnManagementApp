@@ -6,11 +6,22 @@
     "orientation": "portrait",
     "scheme": "ownmanagement",
     "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.ownmanagement.app"
+    },
+    "android": {
+      "package": "com.ownmanagement.app"
+    },
     "assetBundlePatterns": [
       "**/*"
     ],
     "plugins": [
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c0c88d34-80f8-425a-b17b-87f1484a40ab"
+      }
+    }
   }
 }

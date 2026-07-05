@@ -850,15 +850,20 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
           ) : null}
 
           <View style={styles.openList}>
-            {openTodos.map((todo, index) => {
+            {openTodos.map((todo) => {
               const itemColor = laneColor(todo.priorityLane, colors);
               const dueColor = deadlineColor(todo.deadline, itemColor, colors);
               return (
                 <View key={todo.id}>
-                  {index > 0 ? <View style={[styles.itemDivider, { backgroundColor: colors.border }]} /> : null}
                   <Pressable
                     onPress={() => setSelectedTodo(todo)}
-                    style={({ pressed }) => [styles.todoRow, { backgroundColor: pressed ? `${colors.muted}12` : "transparent" }]}
+                    style={({ pressed }) => [
+                      styles.todoRow,
+                      {
+                        backgroundColor: pressed ? colors.input : colors.card,
+                        borderColor: colors.border
+                      }
+                    ]}
                   >
                     <AnimatedCheckBox
                       checked={false}
@@ -904,10 +909,19 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
               </Pressable>
 
               {showCompleted
-                ? completedTodos.map((todo, index) => (
+                ? completedTodos.map((todo) => (
                     <View key={todo.id}>
-                      {index > 0 ? <View style={[styles.itemDivider, { backgroundColor: colors.border }]} /> : null}
-                      <Pressable onPress={() => setSelectedTodo(todo)} style={[styles.todoRow, styles.completedRow]}>
+                      <Pressable
+                        onPress={() => setSelectedTodo(todo)}
+                        style={({ pressed }) => [
+                          styles.todoRow,
+                          styles.completedRow,
+                          {
+                            backgroundColor: pressed ? colors.input : colors.card,
+                            borderColor: colors.border
+                          }
+                        ]}
+                      >
                         <AnimatedCheckBox
                           checked
                           checkSize={11}
@@ -990,7 +1004,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)"
   },
   bottomSpacer: {
-    height: 108
+    height: 116
   },
   backButton: {
     alignItems: "center",
@@ -1028,10 +1042,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 1
   },
-  completedRow: {
-    marginHorizontal: 0,
-    paddingHorizontal: 0
-  },
+  completedRow: {},
   completedText: {
     fontSize: 13,
     fontWeight: "800"
@@ -1254,7 +1265,7 @@ const styles = StyleSheet.create({
   fab: {
     alignItems: "center",
     borderRadius: 18,
-    bottom: 18,
+    bottom: -14,
     elevation: 8,
     height: 56,
     justifyContent: "center",
@@ -1275,10 +1286,6 @@ const styles = StyleSheet.create({
   },
   formTextarea: {
     minHeight: 76
-  },
-  itemDivider: {
-    height: 1,
-    marginLeft: 44
   },
   laneGrid: {
     backgroundColor: "transparent",
@@ -1406,12 +1413,13 @@ const styles = StyleSheet.create({
   },
   todoRow: {
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: 16,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    marginHorizontal: -4,
-    paddingHorizontal: 4,
-    paddingVertical: 13
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 14
   },
   todoTitle: {
     fontSize: 14,
