@@ -29,7 +29,7 @@ export function EditTodoScreen({ navigation, route }: { navigation: any; route: 
       <Field label="Titel" onChangeText={setTitle} value={title} />
       <Field label="Beschreibung" multiline onChangeText={setDescription} value={description} />
       <PrimaryButton loading={mutation.isPending} onPress={() => mutation.mutate()}>
-        Aenderungen speichern
+        Änderungen speichern
       </PrimaryButton>
     </Screen>
   );

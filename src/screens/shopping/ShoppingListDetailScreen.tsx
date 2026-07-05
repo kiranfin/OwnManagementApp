@@ -42,7 +42,7 @@ export function ShoppingListDetailScreen({ route }: { route: { params: { list: S
         <Field label="Item" onChangeText={setName} value={name} />
         <Field label="Menge" onChangeText={setQuantity} value={quantity} />
         <PrimaryButton disabled={!name.trim()} loading={addMutation.isPending} onPress={() => addMutation.mutate()}>
-          Hinzufuegen
+          Hinzufügen
         </PrimaryButton>
       </Card>
       {list.items.map((item) => (

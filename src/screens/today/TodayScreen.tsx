@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Bus, Check, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "lucide-react-native";
 import { householdApi } from "../../api/household.api";
+import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
+import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
 import { todosApi } from "../../api/todos.api";
 import { Screen } from "../../components/layout/Screen";
 import { TodoDetailForm, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
@@ -18,7 +20,7 @@ type Lane = "ALL" | PriorityLane;
 
 const weather = {
   city: "Stuttgart",
-  condition: "Leicht bewoelkt",
+  condition: "Leicht bewölkt",
   high: 26,
   icon: "☁",
   low: 17,
@@ -27,7 +29,7 @@ const weather = {
 
 const departures = [
   { delayed: false, direction: "Hauptbahnhof", line: "U6", minutes: 4, type: "U" },
-  { delayed: true, direction: "Universitaet", line: "S1", minutes: 8, type: "S" },
+  { delayed: true, direction: "Universität", line: "S1", minutes: 8, type: "S" },
   { delayed: false, direction: "Vaihingen", line: "82", minutes: 12, type: "B" }
 ];
 
@@ -45,7 +47,7 @@ function daysUntil(date: string | null) {
 function deadlineLabel(deadline: string | null) {
   const days = daysUntil(deadline);
   if (days === null) return null;
-  if (days < 0) return `${Math.abs(days)}d ueberfaellig`;
+  if (days < 0) return `${Math.abs(days)}d überfällig`;
   if (days === 0) return "Heute";
   if (days === 1) return "Morgen";
   if (days <= 7) return `in ${days}d`;
@@ -84,20 +86,10 @@ function recurrenceDays(task: HouseholdTask) {
 function householdStatus(task: HouseholdTask, colors: AppColors) {
   const days = daysUntil(task.nextDueAt);
   if (days === null) return { color: colors.muted, done: false, label: "Noch nicht geplant", urgent: false };
-  if (days < 0) return { color: colors.danger, done: false, label: `${Math.abs(days)}d ueberfaellig`, urgent: true };
-  if (days === 0) return { color: colors.warning, done: false, label: "Heute faellig", urgent: true };
+  if (days < 0) return { color: colors.danger, done: false, label: `${Math.abs(days)}d überfällig`, urgent: true };
+  if (days === 0) return { color: colors.warning, done: false, label: "Heute fällig", urgent: true };
   if (days === 1) return { color: colors.warning, done: false, label: "Morgen", urgent: false };
   return { color: colors.muted, done: true, label: `in ${days} Tagen`, urgent: false };
-}
-
-function householdIcon(task: HouseholdTask) {
-  const title = task.title.toLowerCase();
-  if (title.includes("bad") || title.includes("wc")) return "🚿";
-  if (title.includes("kueche") || title.includes("spuel") || title.includes("geschirr")) return "🍽";
-  if (title.includes("waesch") || title.includes("wasch")) return "🧺";
-  if (title.includes("muell") || title.includes("müll")) return "🗑";
-  if (title.includes("staub") || title.includes("saug")) return "🧹";
-  return "✨";
 }
 
 function sortHousehold(tasks: HouseholdTask[]) {
@@ -170,9 +162,19 @@ function TodoRow({
   const dueColor = todo.deadline ? deadlineColor(todo.deadline, itemLaneColor, colors) : colors.muted;
 
   return (
-    <Pressable onPress={onOpen} style={({ pressed }) => [styles.todoRow, { opacity: done ? 0.38 : 1, backgroundColor: pressed ? `${colors.muted}12` : "transparent" }]}>
+    <Pressable
+      onPress={onOpen}
+      style={({ pressed }) => [
+        styles.todoRow,
+        {
+          backgroundColor: pressed ? colors.input : colors.card,
+          borderColor: colors.border,
+          opacity: done ? 0.48 : 1
+        }
+      ]}
+    >
       <TodoCheck checked={done} color={itemLaneColor} disabled={disabled} onPress={onToggle} />
-      <View style={styles.todoText}>
+      <View style={styles.todoBody}>
         <Text numberOfLines={1} style={[styles.todoTitle, { color: colors.text, textDecorationLine: done ? "line-through" : "none" }]}>
           {todo.title}
         </Text>
@@ -181,13 +183,13 @@ function TodoRow({
             {todo.description}
           </Text>
         ) : null}
-        <View style={styles.todoMetaRow}>
-          <View style={[styles.metaPill, { backgroundColor: `${itemLaneColor}18` }]}>
-            <Text style={[styles.metaPillText, { color: itemLaneColor }]}>{laneLabel(todo.priorityLane)}</Text>
-          </View>
-          <View style={[styles.metaPill, { backgroundColor: `${dueColor}18` }]}>
-            <Text style={[styles.metaPillText, { color: dueColor }]}>{due}</Text>
-          </View>
+      </View>
+      <View style={styles.todoSide}>
+        <View style={[styles.laneTinyPill, { backgroundColor: `${itemLaneColor}18` }]}>
+          <Text style={[styles.laneTinyText, { color: itemLaneColor }]}>{laneLabel(todo.priorityLane)}</Text>
+        </View>
+        <View style={[styles.deadlinePill, { backgroundColor: `${dueColor}18` }]}>
+          <Text style={[styles.deadlineText, { color: dueColor }]}>{due}</Text>
         </View>
       </View>
     </Pressable>
@@ -200,7 +202,15 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const dashboard = useDashboardToday();
   const queryClient = useQueryClient();
   const [lane, setLane] = useState<Lane>("ALL");
+  const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
   const [selectedTodo, setSelectedTodo] = useState<Todo | null>(null);
+  const [, setMinuteTick] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => setMinuteTick((tick) => tick + 1), 30_000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
@@ -247,7 +257,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
 
   const deleteTodoMutation = useMutation({
     mutationFn: (todo: Todo) => todosApi.remove(token, todo.id),
-    onError: (error) => Alert.alert("Todo konnte nicht geloescht werden", error instanceof Error ? error.message : "Fehler"),
+    onError: (error) => Alert.alert("Todo konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
     onSuccess: () => {
       refresh();
       setSelectedTodo(null);
@@ -256,7 +266,19 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
 
   const householdMutation = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.complete(token, task.id),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler"),
+    onSuccess: (updatedTask) => {
+      setSelectedHouseholdTask((current) => (current?.id === updatedTask.id ? updatedTask : current));
+      queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
+      queryClient.invalidateQueries({ queryKey: ["household"] });
+    }
+  });
+
+  const deleteHouseholdMutation = useMutation({
+    mutationFn: (task: HouseholdTask) => householdApi.remove(token, task.id),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
     onSuccess: () => {
+      setSelectedHouseholdTask(null);
       queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
       queryClient.invalidateQueries({ queryKey: ["household"] });
     }
@@ -283,8 +305,9 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const activeLane = lanes.find((item) => item.key === lane) ?? lanes[0];
   const laneTodos = [...activeLane.todos].sort((a, b) => Number(a.status === "DONE") - Number(b.status === "DONE"));
   const fallbackHousehold = data ? uniqueTasks([...data.household.overdue, ...data.household.dueToday]) : [];
-  const householdItems = sortHousehold(householdTasks.data?.length ? householdTasks.data : fallbackHousehold);
-  const okHousehold = householdItems.filter((task) => householdStatus(task, colors).done).length;
+  const householdItems = sortHouseholdTasks(householdTasks.data?.length ? householdTasks.data : fallbackHousehold);
+  const householdPreviewItems = householdItems.slice(0, 3);
+  const okHousehold = householdItems.filter((task) => householdDueState(task, colors).done).length;
 
   if (dashboard.isLoading) {
     return <StateView title="Dashboard wird geladen" type="loading" />;
@@ -342,7 +365,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         <Card style={styles.infoCard}>
           <View style={styles.infoLabelRow}>
             <Bus color={colors.muted} size={11} />
-            <Text style={[styles.infoLabel, { color: colors.muted }]}>Naechste Abfahrten</Text>
+            <Text style={[styles.infoLabel, { color: colors.muted }]}>Nächste Abfahrten</Text>
           </View>
           <View style={styles.departureList}>
             {departures.map((departure) => {
@@ -367,7 +390,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
 
       <View>
         <SectionHeader action="Alle" colors={colors} onAction={() => navigation?.navigate("TodosList")} title="Todos" />
-        <Card style={styles.laneCard}>
+        <View style={styles.todayTodoPanel}>
           <View style={styles.lanePicker}>
             {lanes.map((item) => {
               const openCount = item.todos.filter((todo) => todo.status !== "DONE").length;
@@ -410,7 +433,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
               </View>
             )}
           </View>
-        </Card>
+        </View>
       </View>
 
       <TodoDetailSheet
@@ -434,51 +457,37 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
           </View>
         </View>
 
-        <Card style={styles.householdCard}>
-          {householdItems.length ? (
-            householdItems.map((task, index) => {
-              const status = householdStatus(task, colors);
-              const isDisabled = status.done || householdMutation.isPending;
-              const interval = recurrenceDays(task);
-
-              return (
-                <View key={task.id}>
-                  {index > 0 ? <View style={[styles.householdDivider, { backgroundColor: colors.border }]} /> : null}
-                  <View style={[styles.householdRow, { opacity: status.done ? 0.42 : 1 }]}>
-                    <Text style={styles.householdEmoji}>{householdIcon(task)}</Text>
-                    <View style={styles.householdText}>
-                      <Text style={[styles.householdTitle, { color: colors.text, textDecorationLine: status.done ? "line-through" : "none" }]}>{task.title}</Text>
-                      <Text style={[styles.householdMeta, { color: status.done ? colors.muted : status.color }]}>
-                        {status.label} · alle {interval}d
-                      </Text>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={isDisabled}
-                      onPress={() => householdMutation.mutate(task)}
-                      style={[
-                        styles.householdCheck,
-                        {
-                          backgroundColor: status.done ? colors.success : "transparent",
-                          borderColor: status.done ? colors.success : status.urgent ? status.color : colors.border,
-                          opacity: householdMutation.isPending && !status.done ? 0.5 : 1
-                        }
-                      ]}
-                    >
-                      {status.done ? <Check color="#FFFFFF" size={12} strokeWidth={3} /> : null}
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })
+        <View style={styles.householdGrid}>
+          {householdPreviewItems.length ? (
+            householdPreviewItems.map((task) => (
+              <HouseholdTaskTile
+                key={task.id}
+                loading={householdMutation.isPending}
+                onComplete={() => householdMutation.mutate(task)}
+                onOpen={() => setSelectedHouseholdTask(task)}
+                task={task}
+              />
+            ))
           ) : (
-            <View style={styles.emptyLane}>
+            <View style={[styles.emptyHouseholdTile, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <CheckCircle2 color={colors.success} size={16} />
               <Text style={[styles.emptyText, { color: colors.muted }]}>Alles sauber geplant.</Text>
             </View>
           )}
-        </Card>
+        </View>
       </View>
+
+      <HouseholdTaskDetailSheet
+        loading={householdMutation.isPending || deleteHouseholdMutation.isPending}
+        onClose={() => setSelectedHouseholdTask(null)}
+        onComplete={(task) => householdMutation.mutate(task)}
+        onDelete={(task) => deleteHouseholdMutation.mutate(task)}
+        onEdit={(task) => {
+          setSelectedHouseholdTask(null);
+          navigation?.navigate("Household", { editTaskId: task.id });
+        }}
+        task={selectedHouseholdTask}
+      />
     </Screen>
   );
 }
@@ -552,53 +561,29 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800"
   },
+  emptyHouseholdTile: {
+    alignItems: "center",
+    borderRadius: 18,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    minHeight: 92,
+    padding: 14,
+    width: "100%"
+  },
   greetingBlock: {
     gap: 3
-  },
-  householdCard: {
-    gap: 0,
-    padding: 0
-  },
-  householdCheck: {
-    alignItems: "center",
-    borderRadius: 15,
-    borderWidth: 2,
-    height: 30,
-    justifyContent: "center",
-    width: 30
-  },
-  householdDivider: {
-    height: 1,
-    marginHorizontal: 16
-  },
-  householdEmoji: {
-    fontSize: 21,
-    textAlign: "center",
-    width: 28
   },
   householdHeaderRight: {
     alignItems: "center",
     flexDirection: "row",
     gap: 14
   },
-  householdMeta: {
-    fontSize: 12,
-    fontWeight: "800",
-    marginTop: 2
-  },
-  householdRow: {
-    alignItems: "center",
+  householdGrid: {
     flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14
-  },
-  householdText: {
-    flex: 1
-  },
-  householdTitle: {
-    fontSize: 14,
-    fontWeight: "900"
+    flexWrap: "wrap",
+    gap: 10
   },
   iconButton: {
     alignItems: "center",
@@ -635,10 +620,6 @@ const styles = StyleSheet.create({
     height: 1,
     marginLeft: 42
   },
-  laneCard: {
-    gap: 0,
-    padding: 0
-  },
   laneChip: {
     alignItems: "center",
     borderRadius: 999,
@@ -655,8 +636,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    paddingHorizontal: 12,
-    paddingTop: 12
+    paddingTop: 0
   },
   lineBadge: {
     alignItems: "center",
@@ -702,13 +682,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700"
   },
-  metaPill: {
-    borderRadius: 7,
-    paddingHorizontal: 8,
-    paddingVertical: 4
+  deadlinePill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5
   },
-  metaPillText: {
-    fontSize: 11,
+  deadlineText: {
+    fontSize: 12,
+    fontWeight: "900"
+  },
+  laneTinyPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3
+  },
+  laneTinyText: {
+    fontSize: 10,
     fontWeight: "900"
   },
   todoCheck: {
@@ -717,39 +706,45 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     height: 26,
     justifyContent: "center",
-    marginTop: 2,
+    marginTop: 0,
     width: 26
+  },
+  todoBody: {
+    flex: 1,
+    minWidth: 0
   },
   todoDescription: {
     fontSize: 12,
     fontWeight: "700",
-    marginTop: 2
+    marginTop: 3
   },
   todoList: {
     paddingBottom: 8,
-    paddingHorizontal: 12,
     paddingTop: 10
   },
-  todoMetaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 8
-  },
   todoRow: {
-    alignItems: "flex-start",
+    alignItems: "center",
+    borderRadius: 16,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    minHeight: 72,
-    paddingVertical: 11
+    marginBottom: 10,
+    minHeight: 64,
+    paddingHorizontal: 14,
+    paddingVertical: 14
   },
-  todoText: {
-    flex: 1,
-    minWidth: 0
+  todoSide: {
+    alignItems: "flex-end",
+    gap: 5
   },
   todoTitle: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "900",
+    includeFontPadding: false,
+    lineHeight: 20
+  },
+  todayTodoPanel: {
+    gap: 0
   },
   topGrid: {
     flexDirection: "row",

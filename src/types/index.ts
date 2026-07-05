@@ -41,6 +41,7 @@ export type HouseholdTask = {
   id: string;
   title: string;
   description: string | null;
+  icon: string | null;
   recurrenceType: RecurrenceType;
   interval: number | null;
   nextDueAt: string | null;

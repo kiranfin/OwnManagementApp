@@ -20,7 +20,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
     try {
       await login({ email: email.trim(), password });
     } catch (err) {
-      Alert.alert("Login fehlgeschlagen", err instanceof Error ? err.message : "Bitte pruefe deine Eingaben.");
+      Alert.alert("Login fehlgeschlagen", err instanceof Error ? err.message : "Bitte prüfe deine Eingaben.");
     }
   }
 

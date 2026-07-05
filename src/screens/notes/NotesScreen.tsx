@@ -44,7 +44,7 @@ export function NotesScreen({ navigation }: { navigation: any }) {
           </Card>
         ))
       ) : (
-        <StateView title="Keine Notes" message="Markdown-Notes koennen Tabellen, Checklisten und Bild-URLs speichern." />
+        <StateView title="Keine Notes" message="Markdown-Notes können Tabellen, Checklisten und Bild-URLs speichern." />
       )}
     </Screen>
   );

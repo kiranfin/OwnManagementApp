@@ -20,7 +20,7 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
     try {
       await register({ displayName: displayName.trim() || undefined, email: email.trim(), password });
     } catch (err) {
-      Alert.alert("Registrierung fehlgeschlagen", err instanceof Error ? err.message : "Bitte pruefe deine Eingaben.");
+      Alert.alert("Registrierung fehlgeschlagen", err instanceof Error ? err.message : "Bitte prüfe deine Eingaben.");
     }
   }
 
@@ -57,7 +57,7 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 
       <Pressable onPress={() => navigation.goBack()} style={styles.linkButton}>
         <Text style={[styles.linkMuted, { color: colors.muted }]}>Schon dabei?</Text>
-        <Text style={[styles.link, { color: colors.primary }]}>Zurueck zum Login</Text>
+        <Text style={[styles.link, { color: colors.primary }]}>Zurück zum Login</Text>
       </Pressable>
     </Screen>
   );

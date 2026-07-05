@@ -2,12 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   GestureResponderEvent,
-  Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleProp,
   StyleSheet,
   Text,
@@ -29,6 +25,7 @@ import {
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { PriorityLane, Todo } from "../../types";
+import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 
 export type TodoDetailForm = {
   deadline: string;
@@ -74,7 +71,7 @@ function daysUntil(date: string | null) {
 function formatDeadline(deadline: string | null) {
   const days = daysUntil(deadline);
   if (days === null) return "";
-  if (days < 0) return `${Math.abs(days)}d ueberfaellig`;
+  if (days < 0) return `${Math.abs(days)}d überfällig`;
   if (days === 0) return "Heute";
   if (days === 1) return "Morgen";
   if (days <= 7) return `in ${days}d`;
@@ -233,7 +230,7 @@ function DatePickerModal({
 function DateField({ accent, onChange, value }: { accent: string; onChange: (value: string) => void; value: string }) {
   const colors = useThemeColors();
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const label = value ? formatDeadline(value) : "Datum auswaehlen";
+  const label = value ? formatDeadline(value) : "Datum auswählen";
 
   return (
     <>
@@ -259,44 +256,6 @@ function DateField({ accent, onChange, value }: { accent: string; onChange: (val
       </Pressable>
       <DatePickerModal accent={accent} onChange={onChange} onClose={() => setCalendarOpen(false)} value={value} visible={calendarOpen} />
     </>
-  );
-}
-
-function SheetFrame({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  const colors = useThemeColors();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-
-  useEffect(() => {
-    const showSubscription = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
-    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
-
-  const handleRequestClose = () => {
-    if (keyboardVisible) {
-      Keyboard.dismiss();
-      return;
-    }
-
-    onClose();
-  };
-
-  return (
-    <Modal animationType="slide" onRequestClose={handleRequestClose} transparent visible>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalRoot}>
-        <Pressable onPress={handleRequestClose} style={styles.backdrop} />
-        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
-          <View style={styles.dragArea}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.muted }]} />
-          </View>
-          {children}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
   );
 }
 
@@ -451,8 +410,8 @@ export function TodoDetailSheet({
   };
 
   return (
-    <SheetFrame onClose={closeAndSave}>
-      <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
+    <BottomSheet onClose={closeAndSave}>
+      <BottomSheetScrollView contentContainerStyle={styles.detailContent}>
         <View style={styles.detailTopRow}>
           <View style={styles.detailKicker}>
             <View style={[styles.detailLaneIcon, { backgroundColor: `${accent}18` }]}>
@@ -499,7 +458,7 @@ export function TodoDetailSheet({
             multiline
             numberOfLines={3}
             onChangeText={(description) => setForm((current) => (current ? { ...current, description } : current))}
-            placeholder="Notizen hinzufuegen..."
+            placeholder="Notizen hinzufügen..."
             placeholderTextColor={colors.muted}
             style={[styles.notesInput, { backgroundColor: colors.input, color: colors.text }]}
             textAlignVertical="top"
@@ -516,8 +475,8 @@ export function TodoDetailSheet({
           <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Prio Lane</Text>
           <LanePicker colors={colors} lane={form.lane} onChange={(lane) => setForm((current) => (current ? { ...current, lane } : current))} />
         </View>
-      </ScrollView>
-    </SheetFrame>
+      </BottomSheetScrollView>
+    </BottomSheet>
   );
 }
 

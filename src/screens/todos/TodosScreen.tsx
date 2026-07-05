@@ -4,10 +4,7 @@ import {
   Alert,
   Animated,
   GestureResponderEvent,
-  Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -37,6 +34,7 @@ import {
 import { todosApi } from "../../api/todos.api";
 import { Screen } from "../../components/layout/Screen";
 import { TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
+import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";
 import { StateView } from "../../components/ui/StateView";
 import { useTodos } from "../../hooks/useTodos";
 import { useAuthStore } from "../../store/auth.store";
@@ -105,7 +103,7 @@ function deadlineColor(deadline: string | null, fallback: string, colors: AppCol
 function formatDeadline(deadline: string | null) {
   const days = daysUntil(deadline);
   if (days === null) return "";
-  if (days < 0) return `${Math.abs(days)}d ueberfaellig`;
+  if (days < 0) return `${Math.abs(days)}d überfällig`;
   if (days === 0) return "Heute";
   if (days === 1) return "Morgen";
   if (days <= 7) return `in ${days}d`;
@@ -283,7 +281,7 @@ function DateField({
 }) {
   const colors = useThemeColors();
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const label = value ? formatDeadline(value) : "Datum auswaehlen";
+  const label = value ? formatDeadline(value) : "Datum auswählen";
 
   return (
     <>
@@ -309,60 +307,6 @@ function DateField({
       </Pressable>
       <DatePickerModal accent={accent} onChange={onChange} onClose={() => setCalendarOpen(false)} value={value} visible={calendarOpen} />
     </>
-  );
-}
-
-function SheetFrame({
-  children,
-  onClose,
-  title
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-  title?: string;
-}) {
-  const colors = useThemeColors();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-
-  useEffect(() => {
-    const showSubscription = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
-    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
-
-  const handleRequestClose = () => {
-    if (keyboardVisible) {
-      Keyboard.dismiss();
-      return;
-    }
-
-    onClose();
-  };
-
-  return (
-    <Modal animationType="slide" onRequestClose={handleRequestClose} transparent visible>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalRoot}>
-        <Pressable onPress={handleRequestClose} style={styles.backdrop} />
-        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
-          <View style={styles.dragArea}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.muted }]} />
-          </View>
-          {title ? (
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.sheetTitle, { color: colors.text }]}>{title}</Text>
-              <Pressable onPress={onClose} style={[styles.sheetClose, { backgroundColor: colors.input }]}>
-                <X color={colors.muted} size={14} />
-              </Pressable>
-            </View>
-          ) : null}
-          {children}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
   );
 }
 
@@ -525,8 +469,8 @@ function DetailSheet({
   const LaneIcon = laneIcon(form.lane);
 
   return (
-    <SheetFrame onClose={closeAndSave}>
-      <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
+    <BottomSheet onClose={closeAndSave}>
+      <BottomSheetScrollView contentContainerStyle={styles.detailContent}>
         <View style={styles.detailTopRow}>
           <View style={styles.detailKicker}>
             <View style={[styles.detailLaneIcon, { backgroundColor: `${accent}18` }]}>
@@ -573,7 +517,7 @@ function DetailSheet({
             multiline
             numberOfLines={3}
             onChangeText={(description) => setForm((current) => (current ? { ...current, description } : current))}
-            placeholder="Notizen hinzufuegen..."
+            placeholder="Notizen hinzufügen..."
             placeholderTextColor={colors.muted}
             style={[styles.notesInput, { backgroundColor: colors.input, color: colors.text }]}
             textAlignVertical="top"
@@ -590,9 +534,8 @@ function DetailSheet({
           <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Prio Lane</Text>
           <LanePicker colors={colors} lane={form.lane} onChange={(lane) => setForm((current) => (current ? { ...current, lane } : current))} />
         </View>
-      </ScrollView>
-
-    </SheetFrame>
+      </BottomSheetScrollView>
+    </BottomSheet>
   );
 }
 
@@ -619,8 +562,8 @@ function AddSheet({
   };
 
   return (
-    <SheetFrame onClose={onClose} title="Todo hinzufuegen">
-      <View style={styles.addContent}>
+    <BottomSheet onClose={onClose} title="Todo hinzufügen">
+      <BottomSheetScrollView contentContainerStyle={styles.addContent}>
         <View style={styles.sheetSection}>
           <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Titel</Text>
           <TextInput
@@ -657,10 +600,10 @@ function AddSheet({
         </View>
 
         <Pressable onPress={submit} style={[styles.addSubmit, { backgroundColor: accent }]}>
-          <Text style={styles.addSubmitText}>Hinzufuegen</Text>
+          <Text style={styles.addSubmitText}>Hinzufügen</Text>
         </Pressable>
-      </View>
-    </SheetFrame>
+      </BottomSheetScrollView>
+    </BottomSheet>
   );
 }
 
@@ -741,7 +684,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
 
   const deleteMutation = useMutation({
     mutationFn: (todo: Todo) => todosApi.remove(token, todo.id),
-    onError: (error) => Alert.alert("Todo konnte nicht geloescht werden", error instanceof Error ? error.message : "Fehler"),
+    onError: (error) => Alert.alert("Todo konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
     onSuccess: () => {
       refresh();
       setSelectedTodo(null);
@@ -838,7 +781,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
                 <ActiveLaneIcon color={screenAccent} size={30} />
               </View>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>Keine Todos</Text>
-              <Text style={[styles.emptyMeta, { color: colors.muted }]}>Tippe auf + um eins hinzuzufuegen</Text>
+              <Text style={[styles.emptyMeta, { color: colors.muted }]}>Tippe auf + um eins hinzuzufügen</Text>
             </View>
           ) : null}
 
