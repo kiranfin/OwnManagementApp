@@ -1,20 +1,32 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Bell, Check, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "lucide-react-native";
+import { Bell, Check, ChevronRight, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "lucide-react-native";
 import { API_URL } from "../../api/client";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
+import { useNotificationSettingsStore } from "../../store/notification.store";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { accentColors } from "../../theme/colors";
 
-export function SettingsScreen() {
+function notificationSummary(enabled: boolean, todosEnabled: boolean, householdEnabled: boolean) {
+  if (!enabled) return "Aus";
+  if (todosEnabled && householdEnabled) return "Todos & Haushalt";
+  if (todosEnabled) return "Nur Todos";
+  if (householdEnabled) return "Nur Haushalt";
+  return "Keine Module";
+}
+
+export function SettingsScreen({ navigation }: { navigation?: any }) {
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
   const accent = useThemeStore((state) => state.accent);
   const mode = useThemeStore((state) => state.mode);
   const setAccent = useThemeStore((state) => state.setAccent);
   const setMode = useThemeStore((state) => state.setMode);
+  const notificationsEnabled = useNotificationSettingsStore((state) => state.enabled);
+  const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
+  const todosNotificationsEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
   const colors = useThemeColors();
 
   return (
@@ -32,6 +44,7 @@ export function SettingsScreen() {
           {(["light", "dark"] as const).map((item) => {
             const selected = mode === item;
             const Icon = item === "light" ? Sun : Moon;
+
             return (
               <Pressable key={item} onPress={() => setMode(item)} style={[styles.modeOption, selected && { backgroundColor: `${accent}16` }]}>
                 <Icon color={selected ? accent : colors.muted} size={22} />
@@ -59,11 +72,14 @@ export function SettingsScreen() {
       <View style={styles.sectionBlock}>
         <SectionTitle>App</SectionTitle>
         <Card style={styles.settingsList}>
-          <View style={styles.settingRow}>
+          <Pressable onPress={() => navigation?.navigate("NotificationSettings")} style={({ pressed }) => [styles.settingRow, pressed && styles.pressed]}>
             <Bell color={colors.muted} size={18} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>Benachrichtigungen</Text>
-            <Text style={[styles.settingValue, { color: colors.muted }]}>Ein</Text>
-          </View>
+            <Text numberOfLines={1} style={[styles.settingValue, { color: colors.muted }]}>
+              {notificationSummary(notificationsEnabled, todosNotificationsEnabled, householdNotificationsEnabled)}
+            </Text>
+            <ChevronRight color={colors.muted} size={18} />
+          </Pressable>
           <View style={styles.settingRow}>
             <Shield color={colors.muted} size={18} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>Session</Text>
@@ -72,7 +88,9 @@ export function SettingsScreen() {
           <View style={styles.settingRow}>
             <Database color={colors.muted} size={18} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>API</Text>
-            <Text numberOfLines={1} style={[styles.settingValue, { color: colors.muted }]}>{API_URL}</Text>
+            <Text numberOfLines={1} style={[styles.settingValue, { color: colors.muted }]}>
+              {API_URL}
+            </Text>
           </View>
         </Card>
       </View>
@@ -86,7 +104,9 @@ export function SettingsScreen() {
             </View>
             <View style={styles.accountText}>
               <Text style={[styles.accountName, { color: colors.text }]}>{user?.displayName ?? "DailyHub User"}</Text>
-              <Text numberOfLines={1} style={[styles.accountMail, { color: colors.muted }]}>{user?.email ?? "Nicht angemeldet"}</Text>
+              <Text numberOfLines={1} style={[styles.accountMail, { color: colors.muted }]}>
+                {user?.email ?? "Nicht angemeldet"}
+              </Text>
             </View>
           </View>
           <Pressable onPress={logout} style={({ pressed }) => [styles.logoutButton, { backgroundColor: `${colors.danger}12` }, pressed && styles.pressed]}>
@@ -141,6 +161,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 36
   },
+  logoutButton: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    borderRadius: 12,
+    flexDirection: "row",
+    gap: 8,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    paddingVertical: 9
+  },
+  logoutText: {
+    fontSize: 13,
+    fontWeight: "900"
+  },
   modeCard: {
     flexDirection: "row",
     gap: 0,
@@ -159,20 +193,6 @@ const styles = StyleSheet.create({
   },
   modeText: {
     fontSize: 14,
-    fontWeight: "900"
-  },
-  logoutButton: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 38,
-    paddingHorizontal: 12,
-    paddingVertical: 9
-  },
-  logoutText: {
-    fontSize: 13,
     fontWeight: "900"
   },
   pressed: {

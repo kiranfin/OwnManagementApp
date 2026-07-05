@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StatusBar, View } from "react-native";
+import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
 import { useThemeColors, useThemeStore } from "./store/theme.store";
@@ -38,6 +39,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
+      <NotificationScheduler />
       <RootNavigator />
     </QueryClientProvider>
   );

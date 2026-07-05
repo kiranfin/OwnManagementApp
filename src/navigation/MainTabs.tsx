@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Home, LayoutGrid, Settings } from "lucide-react-native";
 import { MoreScreen } from "../screens/more/MoreScreen";
+import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { CreateNoteScreen } from "../screens/notes/CreateNoteScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
@@ -32,8 +33,14 @@ type MoreStackParamList = {
   NoteDetail: { note: Note };
 };
 
+type SettingsStackParamList = {
+  NotificationSettings: undefined;
+  SettingsHome: undefined;
+};
+
 const TodayStack = createNativeStackNavigator<TodayStackParamList>();
 const MoreStack = createNativeStackNavigator<MoreStackParamList>();
+const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 
 function TodayNavigator() {
   return (
@@ -57,6 +64,15 @@ function MoreNavigator() {
       <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Note erstellen" }} />
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Note" }} />
     </MoreStack.Navigator>
+  );
+}
+
+function SettingsNavigator() {
+  return (
+    <SettingsStack.Navigator>
+      <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
+    </SettingsStack.Navigator>
   );
 }
 
@@ -100,7 +116,7 @@ export function MainTabs() {
         component={MoreNavigator}
         options={{ popToTopOnBlur: true, tabBarIcon: ({ color, size }) => <LayoutGrid color={color} size={size} /> }}
       />
-      <Tabs.Screen name="Settings" component={SettingsScreen} options={{ tabBarIcon: ({ color, size }) => <Settings color={color} size={size} /> }} />
+      <Tabs.Screen name="Settings" component={SettingsNavigator} options={{ popToTopOnBlur: true, tabBarIcon: ({ color, size }) => <Settings color={color} size={size} /> }} />
     </Tabs.Navigator>
   );
 }
