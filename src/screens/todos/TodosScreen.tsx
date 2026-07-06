@@ -97,14 +97,6 @@ function daysUntil(date: string | null) {
   return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
 }
 
-function scheduleColor(value: string | null, fallback: string, colors: AppColors) {
-  const days = daysUntil(value);
-  if (days === null) return fallback;
-  if (days < 0) return colors.danger;
-  if (days <= 1) return colors.warning;
-  return fallback;
-}
-
 function formatScheduleDate(value: string | null) {
   const days = daysUntil(value);
   if (days === null) return "";
@@ -966,7 +958,6 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
             {openTodos.map((todo) => {
               const itemColor = laneColor(todo.priorityLane, colors);
               const scheduleDate = todoScheduleDate(todo);
-              const dueColor = scheduleColor(scheduleDate, itemColor, colors);
               const scheduleLabel = formatTodoSchedule(todo);
               return (
                 <View key={todo.id}>
@@ -1000,9 +991,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
                       ) : null}
                     </View>
                     {scheduleDate ? (
-                      <View style={[styles.schedulePill, { backgroundColor: `${dueColor}18` }]}>
-                        <Text style={[styles.scheduleText, { color: dueColor }]}>{scheduleLabel}</Text>
-                      </View>
+                      <Text numberOfLines={1} style={[styles.scheduleText, { color: colors.muted }]}>
+                        {scheduleLabel}
+                      </Text>
                     ) : (
                       <ChevronRight color={colors.muted} opacity={0.4} size={14} />
                     )}
@@ -1051,9 +1042,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
                           {todo.title}
                         </Text>
                         {todoScheduleDate(todo) ? (
-                          <View style={[styles.completedSchedule, { backgroundColor: colors.input }]}>
-                            <Text style={[styles.completedScheduleText, { color: colors.muted }]}>{formatTodoSchedule(todo)}</Text>
-                          </View>
+                          <Text numberOfLines={1} style={[styles.completedScheduleText, { color: colors.muted }]}>
+                            {formatTodoSchedule(todo)}
+                          </Text>
                         ) : null}
                       </Pressable>
                     </View>
@@ -1138,15 +1129,10 @@ const styles = StyleSheet.create({
   completedBlock: {
     marginTop: 8
   },
-  completedSchedule: {
-    borderRadius: 999,
-    opacity: 0.65,
-    paddingHorizontal: 8,
-    paddingVertical: 3
-  },
   completedScheduleText: {
     fontSize: 11,
-    fontWeight: "900"
+    fontWeight: "900",
+    opacity: 0.65
   },
   completedLabel: {
     alignItems: "center",
@@ -1288,11 +1274,6 @@ const styles = StyleSheet.create({
   },
   dateTimeGrid: {
     gap: 8
-  },
-  schedulePill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5
   },
   scheduleText: {
     fontSize: 12,

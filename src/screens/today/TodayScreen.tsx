@@ -115,14 +115,6 @@ function laneColor(lane: Lane, colors: AppColors) {
   return colors.success;
 }
 
-function scheduleColor(value: string | null, fallback: string, colors: AppColors) {
-  const days = daysUntil(value);
-  if (days === null) return fallback;
-  if (days < 0) return colors.danger;
-  if (days <= 1) return colors.warning;
-  return fallback;
-}
-
 function recurrenceDays(task: HouseholdTask) {
   if (task.recurrenceType === "DAILY") return 1;
   if (task.recurrenceType === "MONTHLY") return 30;
@@ -205,9 +197,7 @@ function TodoRow({
 }) {
   const done = todo.status === "DONE";
   const itemLaneColor = laneColor(todo.priorityLane, colors);
-  const scheduleDate = todoScheduleDate(todo);
   const due = todoScheduleLabel(todo);
-  const dueColor = scheduleDate ? scheduleColor(scheduleDate, itemLaneColor, colors) : colors.muted;
 
   return (
     <Pressable
@@ -236,9 +226,9 @@ function TodoRow({
         <View style={[styles.laneTinyPill, { backgroundColor: `${itemLaneColor}18` }]}>
           <Text style={[styles.laneTinyText, { color: itemLaneColor }]}>{laneLabel(todo.priorityLane)}</Text>
         </View>
-        <View style={[styles.schedulePill, { backgroundColor: `${dueColor}18` }]}>
-          <Text style={[styles.scheduleText, { color: dueColor }]}>{due}</Text>
-        </View>
+        <Text numberOfLines={1} style={[styles.scheduleText, { color: colors.muted }]}>
+          {due}
+        </Text>
       </View>
     </Pressable>
   );
@@ -731,11 +721,6 @@ const styles = StyleSheet.create({
   smallMuted: {
     fontSize: 12,
     fontWeight: "700"
-  },
-  schedulePill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5
   },
   scheduleText: {
     fontSize: 12,
