@@ -774,8 +774,10 @@ function AddSheet({
 export function TodosScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const todos = useTodos();
   const queryClient = useQueryClient();
+  const todosQueryKey = ["todos", userId] as const;
   const [activeLane, setActiveLane] = useState<LaneFilter>("ALL");
   const [showAdd, setShowAdd] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -819,15 +821,15 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
     mutationFn: (todo: Todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
     onError: (error, _todo, context) => {
       if (context?.previousTodos) {
-        queryClient.setQueryData(["todos"], context.previousTodos);
+        queryClient.setQueryData(todosQueryKey, context.previousTodos);
       }
 
       Alert.alert("Todo konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler");
     },
     onMutate: async (todo) => {
-      await queryClient.cancelQueries({ queryKey: ["todos"] });
+      await queryClient.cancelQueries({ queryKey: todosQueryKey });
 
-      const previousTodos = queryClient.getQueryData<Todo[]>(["todos"]);
+      const previousTodos = queryClient.getQueryData<Todo[]>(todosQueryKey);
       const nextStatus = todo.status === "DONE" ? "OPEN" : "DONE";
       const completedAt = nextStatus === "DONE" ? new Date().toISOString() : null;
 
@@ -840,7 +842,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
             }
           : item;
 
-      queryClient.setQueryData<Todo[]>(["todos"], (current) => current?.map(updateTodo) ?? current);
+      queryClient.setQueryData<Todo[]>(todosQueryKey, (current) => current?.map(updateTodo) ?? current);
       setSelectedTodo((current) => (current?.id === todo.id ? updateTodo(current) : current));
 
       return { previousTodos };

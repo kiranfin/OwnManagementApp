@@ -363,6 +363,7 @@ function CreateTaskSheet({
 
 export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: string } } }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const colors = useThemeColors();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -379,7 +380,7 @@ export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: s
     return () => clearInterval(interval);
   }, []);
 
-  const tasks = useQuery({ queryFn: () => householdApi.list(token), queryKey: ["household"] });
+  const tasks = useQuery({ enabled: Boolean(token && userId), queryFn: () => householdApi.list(token), queryKey: ["household", userId] });
   const sortedTasks = useMemo(() => sortHouseholdTasks(tasks.data ?? []), [tasks.data]);
   const editTaskId = route?.params?.editTaskId;
 

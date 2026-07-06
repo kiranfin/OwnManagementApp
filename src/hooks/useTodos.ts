@@ -4,10 +4,11 @@ import { useAuthStore } from "../store/auth.store";
 
 export function useTodos() {
   const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
 
   return useQuery({
-    enabled: Boolean(token),
+    enabled: Boolean(token && userId),
     queryFn: () => todosApi.list(token ?? ""),
-    queryKey: ["todos"]
+    queryKey: ["todos", userId]
   });
 }

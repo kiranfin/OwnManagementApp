@@ -89,23 +89,24 @@ async function cancelOwnScheduledNotifications() {
 
 export function NotificationScheduler() {
   const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
   const enabled = useNotificationSettingsStore((state) => state.enabled);
   const settingsReady = useNotificationSettingsStore((state) => state.hasHydrated);
   const householdEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
-  const shouldLoadTodos = Boolean(settingsReady && token && enabled && todosEnabled);
-  const shouldLoadHousehold = Boolean(settingsReady && token && enabled && householdEnabled);
+  const shouldLoadTodos = Boolean(settingsReady && token && userId && enabled && todosEnabled);
+  const shouldLoadHousehold = Boolean(settingsReady && token && userId && enabled && householdEnabled);
 
   const todos = useQuery({
     enabled: shouldLoadTodos,
     queryFn: () => todosApi.list(token ?? ""),
-    queryKey: ["todos"]
+    queryKey: ["todos", userId]
   });
 
   const household = useQuery({
     enabled: shouldLoadHousehold,
     queryFn: () => householdApi.list(token ?? ""),
-    queryKey: ["household"]
+    queryKey: ["household", userId]
   });
 
   useEffect(() => {
@@ -146,7 +147,7 @@ export function NotificationScheduler() {
     return () => {
       cancelled = true;
     };
-  }, [enabled, household.data, householdEnabled, settingsReady, todos.data, todosEnabled, token]);
+  }, [enabled, household.data, householdEnabled, settingsReady, todos.data, todosEnabled, token, userId]);
 
   return null;
 }

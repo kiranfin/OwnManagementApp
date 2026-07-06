@@ -247,6 +247,7 @@ function TodoRow({
 export function TodayScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const dashboard = useDashboardToday();
   const queryClient = useQueryClient();
   const [lane, setLane] = useState<Lane>("ALL");
@@ -266,9 +267,9 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   };
 
   const householdTasks = useQuery({
-    enabled: Boolean(token),
+    enabled: Boolean(token && userId),
     queryFn: () => householdApi.list(token),
-    queryKey: ["household"]
+    queryKey: ["household", userId]
   });
 
   const todoMutation = useMutation({

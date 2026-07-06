@@ -12,8 +12,9 @@ import { Note } from "../../types";
 
 export function NotesScreen({ navigation }: { navigation: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
-  const notes = useQuery({ queryFn: () => notesApi.list(token), queryKey: ["notes"] });
+  const notes = useQuery({ enabled: Boolean(token && userId), queryFn: () => notesApi.list(token), queryKey: ["notes", userId] });
   const pinMutation = useMutation({
     mutationFn: (note: Note) => (note.pinned ? notesApi.unpin(token, note.id) : notesApi.pin(token, note.id)),
     onSuccess: () => {

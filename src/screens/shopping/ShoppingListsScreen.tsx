@@ -13,9 +13,10 @@ import { colors } from "../../theme/colors";
 
 export function ShoppingListsScreen({ navigation }: { navigation: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const lists = useQuery({ queryFn: () => shoppingApi.lists(token), queryKey: ["shopping-lists"] });
+  const lists = useQuery({ enabled: Boolean(token && userId), queryFn: () => shoppingApi.lists(token), queryKey: ["shopping-lists", userId] });
   const createMutation = useMutation({
     mutationFn: () => shoppingApi.createList(token, name),
     onSuccess: () => {

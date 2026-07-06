@@ -19,6 +19,8 @@ function notificationSummary(enabled: boolean, todosEnabled: boolean, householdE
 
 export function SettingsScreen({ navigation }: { navigation?: any }) {
   const logout = useAuthStore((state) => state.logout);
+  const savedAccounts = useAuthStore((state) => state.savedAccounts);
+  const showLogin = useAuthStore((state) => state.showLogin);
   const user = useAuthStore((state) => state.user);
   const accent = useThemeStore((state) => state.accent);
   const mode = useThemeStore((state) => state.mode);
@@ -83,7 +85,7 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
           <View style={styles.settingRow}>
             <Shield color={colors.muted} size={18} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>Session</Text>
-            <Text style={[styles.settingValue, { color: colors.muted }]}>Secure Store</Text>
+            <Text style={[styles.settingValue, { color: colors.muted }]}>Refresh aktiv</Text>
           </View>
           <View style={styles.settingRow}>
             <Database color={colors.muted} size={18} />
@@ -109,6 +111,14 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
               </Text>
             </View>
           </View>
+          <Pressable onPress={showLogin} style={({ pressed }) => [styles.accountActionRow, pressed && styles.pressed]}>
+            <UserRound color={colors.muted} size={18} />
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Account wechseln</Text>
+            <Text numberOfLines={1} style={[styles.settingValue, { color: colors.muted }]}>
+              {savedAccounts.length}
+            </Text>
+            <ChevronRight color={colors.muted} size={18} />
+          </Pressable>
           <Pressable onPress={logout} style={({ pressed }) => [styles.logoutButton, { backgroundColor: `${colors.danger}12` }, pressed && styles.pressed]}>
             <LogOut color={colors.danger} size={16} />
             <Text style={[styles.logoutText, { color: colors.danger }]}>Ausloggen</Text>
@@ -122,6 +132,12 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
 const styles = StyleSheet.create({
   accountCard: {
     gap: 14
+  },
+  accountActionRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 42
   },
   accountIcon: {
     alignItems: "center",

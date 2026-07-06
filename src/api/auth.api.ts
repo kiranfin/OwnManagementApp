@@ -14,5 +14,7 @@ export const authApi = {
   login: (input: LoginInput) => apiRequest<AuthResponse>("/auth/login", { body: input, method: "POST" }),
   register: (input: RegisterInput) => apiRequest<AuthResponse>("/auth/register", { body: input, method: "POST" }),
   logout: (token: string) => apiRequest<{ success: true }>("/auth/logout", { method: "POST", token }),
-  me: (token: string) => apiRequest<User>("/auth/me", { token })
+  me: (token: string) => apiRequest<User>("/auth/me", { token }),
+  refresh: (refreshToken: string) =>
+    apiRequest<AuthResponse>("/auth/refresh", { body: { refreshToken }, method: "POST", skipAuthRefresh: true })
 };

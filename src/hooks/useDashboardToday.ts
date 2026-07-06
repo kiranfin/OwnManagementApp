@@ -4,10 +4,11 @@ import { useAuthStore } from "../store/auth.store";
 
 export function useDashboardToday() {
   const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
 
   return useQuery({
-    enabled: Boolean(token),
+    enabled: Boolean(token && userId),
     queryFn: () => dashboardApi.today(token ?? ""),
-    queryKey: ["dashboard", "today"]
+    queryKey: ["dashboard", "today", userId]
   });
 }
