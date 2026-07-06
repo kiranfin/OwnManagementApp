@@ -17,6 +17,99 @@ export type RecurrenceType = "DAILY" | "WEEKLY" | "MONTHLY" | "CUSTOM_INTERVAL";
 export type MediaType = "ANIME" | "MOVIE" | "SERIES";
 export type WatchStatus = "PLANNED" | "WATCHING" | "COMPLETED" | "PAUSED" | "DROPPED";
 
+export type WeatherLocation = {
+  id: string;
+  name: string;
+  displayName: string;
+  latitude: number;
+  longitude: number;
+  elevationM: number | null;
+  timezone: string | null;
+  country: string | null;
+  countryCode: string | null;
+  admin1: string | null;
+  population: number | null;
+  postcodes: string[];
+};
+
+export type WeatherCondition = {
+  weatherCode: number | null;
+  weatherLabel: string;
+};
+
+export type WeatherCurrent = WeatherCondition & {
+  time: string;
+  temperatureC: number | null;
+  apparentTemperatureC: number | null;
+  relativeHumidityPercent: number | null;
+  precipitationMm: number | null;
+  cloudCoverPercent: number | null;
+  windSpeedKmh: number | null;
+  windDirectionDegrees: number | null;
+  windGustsKmh: number | null;
+  uvIndex: number | null;
+  isDay: boolean | null;
+};
+
+export type WeatherHour = WeatherCondition & {
+  time: string;
+  temperatureC: number | null;
+  apparentTemperatureC: number | null;
+  relativeHumidityPercent: number | null;
+  precipitationProbabilityPercent: number | null;
+  precipitationMm: number | null;
+  rainMm: number | null;
+  showersMm: number | null;
+  snowfallCm: number | null;
+  cloudCoverPercent: number | null;
+  windSpeedKmh: number | null;
+  windDirectionDegrees: number | null;
+  windGustsKmh: number | null;
+  uvIndex: number | null;
+  isDay: boolean | null;
+};
+
+export type WeatherDay = WeatherCondition & {
+  date: string;
+  temperatureMaxC: number | null;
+  temperatureMinC: number | null;
+  sunrise: string | null;
+  sunset: string | null;
+  uvIndexMax: number | null;
+  precipitationSumMm: number | null;
+  precipitationProbabilityMaxPercent: number | null;
+  windSpeedMaxKmh: number | null;
+};
+
+export type WeatherForecast = {
+  provider: "open-meteo";
+  generatedAt: string;
+  location: {
+    label: string | null;
+    latitude: number;
+    longitude: number;
+    elevationM: number | null;
+    timezone: string | null;
+    timezoneAbbreviation: string | null;
+  };
+  units: {
+    temperature: "celsius";
+    windSpeed: "km/h";
+    precipitation: "mm";
+    snowfall: "cm";
+    uvIndex: "index";
+  };
+  current: WeatherCurrent | null;
+  hourly: WeatherHour[];
+  daily: WeatherDay[];
+};
+
+export type WeatherLocationSearch = {
+  provider: "open-meteo";
+  query: string;
+  locations: WeatherLocation[];
+};
+
 export type Category = {
   id: string;
   name: string;
@@ -123,7 +216,7 @@ export type TodayDashboard = {
     pinned: Note[];
   };
   integrations: {
-    weather: null;
+    weather: WeatherForecast | null;
     news: null;
     mensa: null;
     vvs: null;

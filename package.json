@@ -23,6 +23,7 @@
     "@tanstack/react-query": "^5.81.5",
     "expo": "^54.0.35",
     "expo-dev-client": "^6.0.21",
+    "expo-location": "~19.0.8",
     "expo-notifications": "^0.32.17",
     "expo-secure-store": "^15.0.8",
     "lucide-react-native": "^1.23.0",

@@ -11,21 +11,14 @@ import { TodoDetailForm, TodoDetailSheet } from "../../components/todos/TodoDeta
 import { Card } from "../../components/ui/Card";
 import { StateView } from "../../components/ui/StateView";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
+import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { HouseholdTask, PriorityLane, Todo } from "../../types";
+import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
 
 type Lane = "ALL" | PriorityLane;
-
-const weather = {
-  city: "Stuttgart",
-  condition: "Leicht bewölkt",
-  high: 26,
-  icon: "☁",
-  low: 17,
-  temp: 23
-};
 
 const departures = [
   { delayed: false, direction: "Hauptbahnhof", line: "U6", minutes: 4, type: "U" },
@@ -239,6 +232,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const dashboard = useDashboardToday();
+  const weatherForecast = useWeatherForecast(24);
   const queryClient = useQueryClient();
   const [lane, setLane] = useState<Lane>("ALL");
   const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
@@ -254,6 +248,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
     queryClient.invalidateQueries({ queryKey: ["todos"] });
+    queryClient.invalidateQueries({ queryKey: ["weather"] });
   };
 
   const householdTasks = useQuery({
@@ -348,6 +343,9 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const householdItems = sortHouseholdTasks(householdTasks.data?.length ? householdTasks.data : fallbackHousehold);
   const householdPreviewItems = householdItems.slice(0, 3);
   const okHousehold = householdItems.filter((task) => householdDueState(task, colors).done).length;
+  const currentWeather = weatherForecast.data?.current ?? null;
+  const todayWeather = weatherForecast.data?.daily[0] ?? null;
+  const WeatherIcon = weatherIconForCode(currentWeather?.weatherCode);
 
   if (dashboard.isLoading) {
     return <StateView title="Dashboard wird geladen" type="loading" />;
@@ -375,6 +373,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
             onPress={() => {
               queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
               queryClient.invalidateQueries({ queryKey: ["household"] });
+              queryClient.invalidateQueries({ queryKey: ["weather"] });
             }}
             style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
@@ -388,17 +387,24 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       </View>
 
       <View style={styles.topGrid}>
-        <Card style={styles.infoCard}>
-          <Text style={styles.weatherGhost}>{weather.icon}</Text>
+        <Card onPress={() => navigation?.navigate("Weather")} style={styles.infoCard}>
+          <View style={[styles.weatherGhost, { backgroundColor: `${colors.primary}14` }]}>
+            <WeatherIcon color={colors.primary} size={36} />
+          </View>
           <View style={styles.infoLabelRow}>
             <Cloud color={colors.muted} size={11} />
-            <Text style={[styles.infoLabel, { color: colors.muted }]}>{weather.city}</Text>
+            <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
+              {weatherForecast.data?.location.label ?? "Wetter"}
+            </Text>
           </View>
-          <Text style={[styles.weatherTemp, { color: colors.text }]}>{weather.temp}°</Text>
-          <Text style={[styles.smallMuted, { color: colors.muted }]}>{weather.condition}</Text>
+          <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
+          <Text numberOfLines={1} style={[styles.smallMuted, { color: colors.muted }]}>
+            {currentWeather?.weatherLabel ?? (weatherForecast.isError ? "Nicht verfügbar" : "Wird geladen")}
+          </Text>
           <View style={styles.weatherRange}>
-            <Text style={[styles.rangeHigh, { color: colors.warning }]}>↑{weather.high}°</Text>
-            <Text style={[styles.rangeLow, { color: colors.muted }]}>↓{weather.low}°</Text>
+            <Text style={[styles.rangeHigh, { color: colors.warning }]}>↑{formatTemperature(todayWeather?.temperatureMaxC)}</Text>
+            <Text style={[styles.rangeLow, { color: colors.muted }]}>↓{formatTemperature(todayWeather?.temperatureMinC)}</Text>
+            <Text style={[styles.rangeLow, { color: colors.muted }]}>{formatPercent(todayWeather?.precipitationProbabilityMaxPercent)}</Text>
           </View>
         </Card>
 
@@ -786,11 +792,15 @@ const styles = StyleSheet.create({
     gap: 12
   },
   weatherGhost: {
-    fontSize: 48,
-    opacity: 0.18,
+    alignItems: "center",
+    borderRadius: 24,
+    height: 56,
+    justifyContent: "center",
+    opacity: 0.72,
     position: "absolute",
-    right: -3,
-    top: -6
+    right: -4,
+    top: -8,
+    width: 56
   },
   weatherRange: {
     flexDirection: "row",
