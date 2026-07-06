@@ -44,14 +44,61 @@ function daysUntil(date: string | null) {
   return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
 }
 
-function deadlineLabel(deadline: string | null) {
-  const days = daysUntil(deadline);
+function scheduleLabel(value: string | null) {
+  const days = daysUntil(value);
   if (days === null) return null;
   if (days < 0) return `${Math.abs(days)}d überfällig`;
   if (days === 0) return "Heute";
   if (days === 1) return "Morgen";
   if (days <= 7) return `in ${days}d`;
-  return new Date(deadline ?? "").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
+  return new Date(value ?? "").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
+}
+
+function formatClock(value: string) {
+  return new Date(value).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
+function todoScheduleDate(todo: Todo) {
+  return todo.startAt;
+}
+
+function todoScheduleLabel(todo: Todo) {
+  if (!todo.startAt) return "Ohne Zeit";
+  const startLabel = scheduleLabel(todo.startAt) ?? "";
+  const startTime = formatClock(todo.startAt);
+  if (!todo.endAt) return `${startLabel} ${startTime}`.trim();
+  return `${startLabel} ${startTime}-${formatClock(todo.endAt)}`.trim();
+}
+
+function normalizeTime(value: string, fallback: string) {
+  const match = value.trim().match(/^(\d{1,2})(?::?(\d{2}))?$/);
+  if (!match) return fallback;
+  const hours = Math.min(Number(match[1]), 23);
+  const minutes = Math.min(Number(match[2] ?? "0"), 59);
+  return `${`${hours}`.padStart(2, "0")}:${`${minutes}`.padStart(2, "0")}`;
+}
+
+function localDateTimeWithOffset(date: Date) {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  const hours = `${date.getHours()}`.padStart(2, "0");
+  const minutes = `${date.getMinutes()}`.padStart(2, "0");
+  const timezoneOffset = -date.getTimezoneOffset();
+  const sign = timezoneOffset >= 0 ? "+" : "-";
+  const absoluteOffset = Math.abs(timezoneOffset);
+  const offsetHours = `${Math.floor(absoluteOffset / 60)}`.padStart(2, "0");
+  const offsetMinutes = `${absoluteOffset % 60}`.padStart(2, "0");
+
+  return `${year}-${month}-${day}T${hours}:${minutes}:00${sign}${offsetHours}:${offsetMinutes}`;
+}
+
+function dateTimeToIso(dateValue: string, timeValue: string, fallbackTime: string) {
+  if (!dateValue.trim()) return null;
+  const [year, month, day] = dateValue.split("-").map(Number);
+  if (!year || !month || !day) return null;
+  const [hours, minutes] = normalizeTime(timeValue, fallbackTime).split(":").map(Number);
+  return localDateTimeWithOffset(new Date(year, month - 1, day, hours, minutes, 0, 0));
 }
 
 function laneLabel(lane: Lane) {
@@ -68,8 +115,8 @@ function laneColor(lane: Lane, colors: AppColors) {
   return colors.success;
 }
 
-function deadlineColor(deadline: string | null, fallback: string, colors: AppColors) {
-  const days = daysUntil(deadline);
+function scheduleColor(value: string | null, fallback: string, colors: AppColors) {
+  const days = daysUntil(value);
   if (days === null) return fallback;
   if (days < 0) return colors.danger;
   if (days <= 1) return colors.warning;
@@ -158,8 +205,9 @@ function TodoRow({
 }) {
   const done = todo.status === "DONE";
   const itemLaneColor = laneColor(todo.priorityLane, colors);
-  const due = deadlineLabel(todo.deadline) ?? "Ohne Deadline";
-  const dueColor = todo.deadline ? deadlineColor(todo.deadline, itemLaneColor, colors) : colors.muted;
+  const scheduleDate = todoScheduleDate(todo);
+  const due = todoScheduleLabel(todo);
+  const dueColor = scheduleDate ? scheduleColor(scheduleDate, itemLaneColor, colors) : colors.muted;
 
   return (
     <Pressable
@@ -188,8 +236,8 @@ function TodoRow({
         <View style={[styles.laneTinyPill, { backgroundColor: `${itemLaneColor}18` }]}>
           <Text style={[styles.laneTinyText, { color: itemLaneColor }]}>{laneLabel(todo.priorityLane)}</Text>
         </View>
-        <View style={[styles.deadlinePill, { backgroundColor: `${dueColor}18` }]}>
-          <Text style={[styles.deadlineText, { color: dueColor }]}>{due}</Text>
+        <View style={[styles.schedulePill, { backgroundColor: `${dueColor}18` }]}>
+          <Text style={[styles.scheduleText, { color: dueColor }]}>{due}</Text>
         </View>
       </View>
     </Pressable>
@@ -246,9 +294,10 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const updateTodoMutation = useMutation({
     mutationFn: ({ form, todo }: { form: TodoDetailForm; todo: Todo }) =>
       todosApi.update(token, todo.id, {
-        deadline: form.deadline.trim() || null,
         description: form.description.trim() || null,
+        endAt: dateTimeToIso(form.endDate, form.endTime, "10:00"),
         priorityLane: form.lane,
+        startAt: dateTimeToIso(form.startDate, form.startTime, "09:00"),
         title: form.title.trim()
       }),
     onError: (error) => Alert.alert("Todo konnte nicht gespeichert werden", error instanceof Error ? error.message : "Fehler"),
@@ -682,12 +731,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700"
   },
-  deadlinePill: {
+  schedulePill: {
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5
   },
-  deadlineText: {
+  scheduleText: {
     fontSize: 12,
     fontWeight: "900"
   },

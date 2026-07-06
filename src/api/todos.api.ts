@@ -6,7 +6,8 @@ export type CreateTodoInput = {
   description?: string;
   area?: Area;
   priorityLane?: PriorityLane;
-  deadline?: string;
+  startAt?: string;
+  endAt?: string;
 };
 
 export type UpdateTodoInput = {
@@ -14,7 +15,8 @@ export type UpdateTodoInput = {
   description?: string | null;
   area?: Area;
   priorityLane?: PriorityLane;
-  deadline?: string | null;
+  startAt?: string | null;
+  endAt?: string | null;
 };
 
 export const todosApi = {

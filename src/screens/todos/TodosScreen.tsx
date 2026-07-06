@@ -4,6 +4,7 @@ import {
   Alert,
   Animated,
   GestureResponderEvent,
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
@@ -23,6 +24,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Clock,
   Flame,
   GraduationCap,
   ListTodo,
@@ -45,9 +47,12 @@ import { PriorityLane, Todo } from "../../types";
 type LaneFilter = "ALL" | PriorityLane;
 
 type TodoForm = {
-  deadline: string;
   description: string;
+  endDate: string;
+  endTime: string;
   lane: PriorityLane;
+  startDate: string;
+  startTime: string;
   title: string;
 };
 
@@ -92,27 +97,82 @@ function daysUntil(date: string | null) {
   return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
 }
 
-function deadlineColor(deadline: string | null, fallback: string, colors: AppColors) {
-  const days = daysUntil(deadline);
+function scheduleColor(value: string | null, fallback: string, colors: AppColors) {
+  const days = daysUntil(value);
   if (days === null) return fallback;
   if (days < 0) return colors.danger;
   if (days <= 1) return colors.warning;
   return fallback;
 }
 
-function formatDeadline(deadline: string | null) {
-  const days = daysUntil(deadline);
+function formatScheduleDate(value: string | null) {
+  const days = daysUntil(value);
   if (days === null) return "";
   if (days < 0) return `${Math.abs(days)}d überfällig`;
   if (days === 0) return "Heute";
   if (days === 1) return "Morgen";
   if (days <= 7) return `in ${days}d`;
-  return new Date(deadline ?? "").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
+  return new Date(value ?? "").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
 }
 
-function toDateInput(deadline: string | null) {
-  if (!deadline) return "";
-  return deadline.slice(0, 10);
+function formatClock(value: string) {
+  return new Date(value).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
+function formatTodoSchedule(todo: Todo) {
+  if (!todo.startAt) return "";
+  const startLabel = formatScheduleDate(todo.startAt);
+  const startTime = formatClock(todo.startAt);
+  if (!todo.endAt) return `${startLabel} ${startTime}`;
+  const endTime = formatClock(todo.endAt);
+  return `${startLabel} ${startTime}-${endTime}`;
+}
+
+function toDateInput(value: string | null) {
+  if (!value) return "";
+  return value.slice(0, 10);
+}
+
+function toTimeInput(value: string | null, fallback: string) {
+  if (!value) return fallback;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return fallback;
+  return `${`${date.getHours()}`.padStart(2, "0")}:${`${date.getMinutes()}`.padStart(2, "0")}`;
+}
+
+function normalizeTime(value: string, fallback: string) {
+  const match = value.trim().match(/^(\d{1,2})(?::?(\d{2}))?$/);
+  if (!match) return fallback;
+  const hours = Math.min(Number(match[1]), 23);
+  const minutes = Math.min(Number(match[2] ?? "0"), 59);
+  return `${`${hours}`.padStart(2, "0")}:${`${minutes}`.padStart(2, "0")}`;
+}
+
+function localDateTimeWithOffset(date: Date) {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  const hours = `${date.getHours()}`.padStart(2, "0");
+  const minutes = `${date.getMinutes()}`.padStart(2, "0");
+  const timezoneOffset = -date.getTimezoneOffset();
+  const sign = timezoneOffset >= 0 ? "+" : "-";
+  const absoluteOffset = Math.abs(timezoneOffset);
+  const offsetHours = `${Math.floor(absoluteOffset / 60)}`.padStart(2, "0");
+  const offsetMinutes = `${absoluteOffset % 60}`.padStart(2, "0");
+
+  return `${year}-${month}-${day}T${hours}:${minutes}:00${sign}${offsetHours}:${offsetMinutes}`;
+}
+
+function dateTimeToIso(dateValue: string, timeValue: string, fallbackTime: string) {
+  if (!dateValue.trim()) return null;
+  const [year, month, day] = dateValue.split("-").map(Number);
+  if (!year || !month || !day) return null;
+  const [hours, minutes] = normalizeTime(timeValue, fallbackTime).split(":").map(Number);
+  return localDateTimeWithOffset(new Date(year, month - 1, day, hours, minutes, 0, 0));
+}
+
+function todoScheduleDate(todo: Todo) {
+  return todo.startAt;
 }
 
 function toIsoDate(date: Date) {
@@ -156,36 +216,49 @@ function buildCalendarDays(month: Date) {
 
 function todoToForm(todo: Todo): TodoForm {
   return {
-    deadline: toDateInput(todo.deadline),
     description: todo.description ?? "",
+    endDate: toDateInput(todo.endAt),
+    endTime: toTimeInput(todo.endAt, "10:00"),
     lane: todo.priorityLane,
+    startDate: toDateInput(todo.startAt),
+    startTime: toTimeInput(todo.startAt, "09:00"),
     title: todo.title
   };
 }
 
 function emptyForm(lane: PriorityLane): TodoForm {
   return {
-    deadline: "",
     description: "",
+    endDate: "",
+    endTime: "10:00",
     lane,
+    startDate: "",
+    startTime: "09:00",
     title: ""
   };
 }
 
 function DatePickerModal({
   accent,
+  fallbackTime,
   onChange,
   onClose,
+  onTimeChange,
+  timeValue,
   value,
   visible
 }: {
   accent: string;
+  fallbackTime: string;
   onChange: (value: string) => void;
   onClose: () => void;
+  onTimeChange: (value: string) => void;
+  timeValue: string;
   value: string;
   visible: boolean;
 }) {
   const colors = useThemeColors();
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const [visibleMonth, setVisibleMonth] = useState(() => parseDateInput(value));
   const todayIso = toIsoDate(new Date());
   const days = useMemo(() => buildCalendarDays(visibleMonth), [visibleMonth]);
@@ -194,11 +267,31 @@ function DatePickerModal({
     if (visible) setVisibleMonth(parseDateInput(value));
   }, [value, visible]);
 
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener("keyboardDidShow", (event) => {
+      setKeyboardOffset(Math.min(event.endCoordinates.height * 0.35, 140));
+    });
+    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardOffset(0));
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.calendarModalRoot}>
         <Pressable onPress={onClose} style={styles.calendarBackdrop} />
-        <View style={[styles.calendarCard, { backgroundColor: colors.card }]}>
+        <View
+          style={[
+            styles.calendarCard,
+            {
+              backgroundColor: colors.card,
+              transform: [{ translateY: -keyboardOffset }]
+            }
+          ]}
+        >
           <View style={styles.calendarHeader}>
             <Pressable onPress={() => setVisibleMonth((current) => addMonths(current, -1))} style={[styles.calendarNav, { backgroundColor: colors.input }]}>
               <ChevronLeft color={colors.text} size={17} />
@@ -226,7 +319,6 @@ function DatePickerModal({
                   key={day.iso}
                   onPress={() => {
                     onChange(day.iso);
-                    onClose();
                   }}
                   style={[
                     styles.calendarDay,
@@ -244,11 +336,26 @@ function DatePickerModal({
             })}
           </View>
 
+          <View style={[styles.calendarTimeRow, { backgroundColor: colors.input }]}>
+            <Clock color={value ? accent : colors.muted} size={16} />
+            <View style={styles.dateFieldText}>
+              <Text style={[styles.dateFieldLabel, { color: colors.muted }]}>Uhrzeit</Text>
+              <TextInput
+                keyboardType="numbers-and-punctuation"
+                onBlur={() => onTimeChange(normalizeTime(timeValue, fallbackTime))}
+                onChangeText={onTimeChange}
+                placeholder="HH:MM"
+                placeholderTextColor={colors.muted}
+                style={[styles.timeInput, { color: timeValue ? colors.text : colors.muted }]}
+                value={timeValue}
+              />
+            </View>
+          </View>
+
           <View style={[styles.calendarFooter, { borderColor: colors.border }]}>
             <Pressable
               onPress={() => {
                 onChange("");
-                onClose();
               }}
               style={[styles.calendarFooterButton, { backgroundColor: colors.input }]}
             >
@@ -257,11 +364,13 @@ function DatePickerModal({
             <Pressable
               onPress={() => {
                 onChange(todayIso);
-                onClose();
               }}
               style={[styles.calendarFooterButton, { backgroundColor: `${accent}18` }]}
             >
               <Text style={[styles.calendarFooterText, { color: accent }]}>Heute</Text>
+            </Pressable>
+            <Pressable onPress={onClose} style={[styles.calendarFooterButton, { backgroundColor: accent }]}>
+              <Text style={[styles.calendarFooterText, { color: "#FFFFFF" }]}>Fertig</Text>
             </Pressable>
           </View>
         </View>
@@ -270,32 +379,40 @@ function DatePickerModal({
   );
 }
 
-function DateField({
+function DateTimeField({
   accent,
-  onChange,
+  fallbackTime,
+  label,
+  onDateChange,
+  onTimeChange,
+  timeValue,
   value
 }: {
   accent: string;
-  onChange: (value: string) => void;
+  fallbackTime: string;
+  label: string;
+  onDateChange: (value: string) => void;
+  onTimeChange: (value: string) => void;
+  timeValue: string;
   value: string;
 }) {
   const colors = useThemeColors();
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const label = value ? formatDeadline(value) : "Datum auswählen";
+  const valueLabel = value ? `${formatScheduleDate(value)} ${normalizeTime(timeValue, fallbackTime)}` : "Datum und Uhrzeit waehlen";
 
   return (
     <>
       <Pressable onPress={() => setCalendarOpen(true)} style={[styles.dateField, { backgroundColor: colors.input }]}>
         <CalendarDays color={value ? accent : colors.muted} size={17} />
         <View style={styles.dateFieldText}>
-          <Text style={[styles.dateFieldLabel, { color: colors.muted }]}>Deadline</Text>
-          <Text style={[styles.dateFieldValue, { color: value ? colors.text : colors.muted }]}>{label}</Text>
+          <Text style={[styles.dateFieldLabel, { color: colors.muted }]}>{label}</Text>
+          <Text style={[styles.dateFieldValue, { color: value ? colors.text : colors.muted }]}>{valueLabel}</Text>
         </View>
         {value ? (
           <Pressable
             onPress={(event) => {
               event.stopPropagation();
-              onChange("");
+              onDateChange("");
             }}
             style={[styles.dateClearButton, { backgroundColor: colors.card }]}
           >
@@ -305,7 +422,16 @@ function DateField({
           <ChevronRight color={colors.muted} opacity={0.55} size={16} />
         )}
       </Pressable>
-      <DatePickerModal accent={accent} onChange={onChange} onClose={() => setCalendarOpen(false)} value={value} visible={calendarOpen} />
+      <DatePickerModal
+        accent={accent}
+        fallbackTime={fallbackTime}
+        onChange={onDateChange}
+        onClose={() => setCalendarOpen(false)}
+        onTimeChange={onTimeChange}
+        timeValue={timeValue}
+        value={value}
+        visible={calendarOpen}
+      />
     </>
   );
 }
@@ -527,7 +653,26 @@ function DetailSheet({
 
         <View style={styles.sheetSection}>
           <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Planung</Text>
-          <DateField accent={accent} onChange={(deadline) => setForm((current) => (current ? { ...current, deadline } : current))} value={form.deadline} />
+          <View style={styles.dateTimeGrid}>
+            <DateTimeField
+              accent={accent}
+              fallbackTime="09:00"
+              label="Start"
+              onDateChange={(startDate) => setForm((current) => (current ? { ...current, startDate } : current))}
+              onTimeChange={(startTime) => setForm((current) => (current ? { ...current, startTime } : current))}
+              timeValue={form.startTime}
+              value={form.startDate}
+            />
+            <DateTimeField
+              accent={accent}
+              fallbackTime="10:00"
+              label="Ende"
+              onDateChange={(endDate) => setForm((current) => (current ? { ...current, endDate } : current))}
+              onTimeChange={(endTime) => setForm((current) => (current ? { ...current, endTime } : current))}
+              timeValue={form.endTime}
+              value={form.endDate}
+            />
+          </View>
         </View>
 
         <View style={styles.sheetSection}>
@@ -596,7 +741,26 @@ function AddSheet({
 
         <View style={styles.sheetSection}>
           <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Planung</Text>
-          <DateField accent={accent} onChange={(deadline) => setForm((current) => ({ ...current, deadline }))} value={form.deadline} />
+          <View style={styles.dateTimeGrid}>
+            <DateTimeField
+              accent={accent}
+              fallbackTime="09:00"
+              label="Start"
+              onDateChange={(startDate) => setForm((current) => ({ ...current, startDate }))}
+              onTimeChange={(startTime) => setForm((current) => ({ ...current, startTime }))}
+              timeValue={form.startTime}
+              value={form.startDate}
+            />
+            <DateTimeField
+              accent={accent}
+              fallbackTime="10:00"
+              label="Ende"
+              onDateChange={(endDate) => setForm((current) => ({ ...current, endDate }))}
+              onTimeChange={(endTime) => setForm((current) => ({ ...current, endTime }))}
+              timeValue={form.endTime}
+              value={form.endDate}
+            />
+          </View>
         </View>
 
         <Pressable onPress={submit} style={[styles.addSubmit, { backgroundColor: accent }]}>
@@ -625,9 +789,10 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
   const createMutation = useMutation({
     mutationFn: (form: TodoForm) =>
       todosApi.create(token, {
-        deadline: form.deadline.trim() || undefined,
         description: form.description.trim() || undefined,
+        endAt: dateTimeToIso(form.endDate, form.endTime, "10:00") ?? undefined,
         priorityLane: form.lane,
+        startAt: dateTimeToIso(form.startDate, form.startTime, "09:00") ?? undefined,
         title: form.title.trim()
       }),
     onError: (error) => Alert.alert("Todo konnte nicht erstellt werden", error instanceof Error ? error.message : "Fehler"),
@@ -640,9 +805,10 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
   const updateMutation = useMutation({
     mutationFn: ({ form, todo }: { form: TodoForm; todo: Todo }) =>
       todosApi.update(token, todo.id, {
-        deadline: form.deadline.trim() || null,
         description: form.description.trim() || null,
+        endAt: dateTimeToIso(form.endDate, form.endTime, "10:00"),
         priorityLane: form.lane,
+        startAt: dateTimeToIso(form.startDate, form.startTime, "09:00"),
         title: form.title.trim()
       }),
     onError: (error) => Alert.alert("Todo konnte nicht gespeichert werden", error instanceof Error ? error.message : "Fehler"),
@@ -713,9 +879,11 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
       laneTodos
         .filter((todo) => todo.status !== "DONE")
         .sort((a, b) => {
-          if (a.deadline && b.deadline) return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-          if (a.deadline) return -1;
-          if (b.deadline) return 1;
+          const aDate = todoScheduleDate(a);
+          const bDate = todoScheduleDate(b);
+          if (aDate && bDate) return new Date(aDate).getTime() - new Date(bDate).getTime();
+          if (aDate) return -1;
+          if (bDate) return 1;
           return 0;
         }),
     [laneTodos]
@@ -795,7 +963,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
           <View style={styles.openList}>
             {openTodos.map((todo) => {
               const itemColor = laneColor(todo.priorityLane, colors);
-              const dueColor = deadlineColor(todo.deadline, itemColor, colors);
+              const scheduleDate = todoScheduleDate(todo);
+              const dueColor = scheduleColor(scheduleDate, itemColor, colors);
+              const scheduleLabel = formatTodoSchedule(todo);
               return (
                 <View key={todo.id}>
                   <Pressable
@@ -827,9 +997,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
                         </Text>
                       ) : null}
                     </View>
-                    {todo.deadline ? (
-                      <View style={[styles.deadlinePill, { backgroundColor: `${dueColor}18` }]}>
-                        <Text style={[styles.deadlineText, { color: dueColor }]}>{formatDeadline(todo.deadline)}</Text>
+                    {scheduleDate ? (
+                      <View style={[styles.schedulePill, { backgroundColor: `${dueColor}18` }]}>
+                        <Text style={[styles.scheduleText, { color: dueColor }]}>{scheduleLabel}</Text>
                       </View>
                     ) : (
                       <ChevronRight color={colors.muted} opacity={0.4} size={14} />
@@ -878,9 +1048,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
                         <Text numberOfLines={1} style={[styles.completedTodoTitle, { color: colors.text }]}>
                           {todo.title}
                         </Text>
-                        {todo.deadline ? (
-                          <View style={[styles.completedDeadline, { backgroundColor: colors.input }]}>
-                            <Text style={[styles.completedDeadlineText, { color: colors.muted }]}>{formatDeadline(todo.deadline)}</Text>
+                        {todoScheduleDate(todo) ? (
+                          <View style={[styles.completedSchedule, { backgroundColor: colors.input }]}>
+                            <Text style={[styles.completedScheduleText, { color: colors.muted }]}>{formatTodoSchedule(todo)}</Text>
                           </View>
                         ) : null}
                       </Pressable>
@@ -966,13 +1136,13 @@ const styles = StyleSheet.create({
   completedBlock: {
     marginTop: 8
   },
-  completedDeadline: {
+  completedSchedule: {
     borderRadius: 999,
     opacity: 0.65,
     paddingHorizontal: 8,
     paddingVertical: 3
   },
-  completedDeadlineText: {
+  completedScheduleText: {
     fontSize: 11,
     fontWeight: "900"
   },
@@ -1076,6 +1246,16 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     textTransform: "capitalize"
   },
+  calendarTimeRow: {
+    alignItems: "center",
+    borderRadius: 14,
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 12,
+    minHeight: 50,
+    paddingHorizontal: 12,
+    paddingVertical: 8
+  },
   dateClearButton: {
     alignItems: "center",
     borderRadius: 11,
@@ -1104,12 +1284,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "900"
   },
-  deadlinePill: {
+  dateTimeGrid: {
+    gap: 8
+  },
+  schedulePill: {
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5
   },
-  deadlineText: {
+  scheduleText: {
     fontSize: 12,
     fontWeight: "900"
   },
@@ -1341,6 +1524,22 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 4,
     paddingTop: 8
+  },
+  timeField: {
+    alignItems: "center",
+    borderRadius: 16,
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingVertical: 8
+  },
+  timeInput: {
+    fontSize: 14,
+    fontWeight: "900",
+    includeFontPadding: false,
+    minHeight: 24,
+    padding: 0
   },
   todoBody: {
     flex: 1,

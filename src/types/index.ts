@@ -30,7 +30,8 @@ export type Todo = {
   status: TodoStatus;
   priorityLane: PriorityLane;
   area: Area;
-  deadline: string | null;
+  startAt: string | null;
+  endAt: string | null;
   reminderAt: string | null;
   calendarEnabled: boolean;
   completedAt: string | null;

@@ -117,7 +117,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation?: any })
         <Card style={styles.settingsList}>
           <View style={[styles.settingRow, !notificationsEnabled && styles.disabledRow]}>
             <ListTodo color={colors.muted} size={18} />
-            <Text style={[styles.settingLabel, { color: colors.text }]}>Todo-Deadlines</Text>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Todo-Zeiten</Text>
             <Text style={[styles.settingValue, { color: colors.muted }]}>09:00</Text>
             <Switch
               disabled={!notificationsEnabled}

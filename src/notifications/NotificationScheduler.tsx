@@ -19,19 +19,6 @@ Notifications.setNotificationHandler({
   })
 });
 
-function localDateAtHour(value: string, hour: number) {
-  const datePart = value.slice(0, 10);
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
-
-  if (match) {
-    const [, year, month, day] = match;
-    return new Date(Number(year), Number(month) - 1, Number(day), hour, 0, 0, 0);
-  }
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function parseHouseholdDueAt(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -39,8 +26,10 @@ function parseHouseholdDueAt(value: string | null) {
 }
 
 function todoNotificationDate(todo: Todo) {
-  if (!todo.deadline || todo.status !== "OPEN") return null;
-  return localDateAtHour(todo.deadline, 9);
+  if (todo.status !== "OPEN") return null;
+  if (!todo.startAt) return null;
+  const startAt = new Date(todo.startAt);
+  return Number.isNaN(startAt.getTime()) ? null : startAt;
 }
 
 function buildTodoRequests(todos: Todo[]) {
@@ -51,12 +40,12 @@ function buildTodoRequests(todos: Todo[]) {
     return [
       {
         content: {
-          body: "Die Deadline ist erreicht.",
+          body: "Das Todo startet jetzt.",
           data: { itemId: todo.id, module: "todos", owner: notificationOwner },
           sound: "default" as const,
           title: todo.title
         },
-        identifier: `todo-deadline-${todo.id}`,
+        identifier: `todo-start-${todo.id}`,
         trigger: {
           channelId: dueReminderChannelId,
           date,
