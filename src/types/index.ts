@@ -14,6 +14,8 @@ export type Area = "PERSONAL" | "UNI" | "WORK";
 export type PriorityLane = "MAIN" | "SIDE" | "UNI_WORK";
 export type TodoStatus = "OPEN" | "DONE" | "ARCHIVED";
 export type RecurrenceType = "DAILY" | "WEEKLY" | "MONTHLY" | "CUSTOM_INTERVAL";
+export type MediaType = "ANIME" | "MOVIE" | "SERIES";
+export type WatchStatus = "PLANNED" | "WATCHING" | "COMPLETED" | "PAUSED" | "DROPPED";
 
 export type Category = {
   id: string;
@@ -68,6 +70,37 @@ export type ShoppingList = {
   id: string;
   name: string;
   items: ShoppingItem[];
+};
+
+export type WatchItem = {
+  id: string;
+  title: string;
+  mediaType: MediaType;
+  status: WatchStatus;
+  releaseDate: string | null;
+  platform: string | null;
+  progress: number | null;
+  totalEpisodes: number | null;
+  rating: number | null;
+  notes: string | null;
+  seasons: WatchSeason[];
+};
+
+export type WatchSeason = {
+  id: string;
+  seasonNumber: number;
+  title: string | null;
+  releaseDate: string | null;
+  episodes: WatchEpisode[];
+};
+
+export type WatchEpisode = {
+  id: string;
+  episodeNumber: number;
+  title: string;
+  releaseDate: string | null;
+  watched: boolean;
+  watchedAt: string | null;
 };
 
 export type TodayDashboard = {

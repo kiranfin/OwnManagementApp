@@ -1,15 +1,16 @@
-import { Text, TextInput, TextInputProps, StyleSheet, View } from "react-native";
+import { StyleProp, Text, TextInput, TextInputProps, StyleSheet, View, ViewStyle } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
 
 type FieldProps = TextInputProps & {
+  containerStyle?: StyleProp<ViewStyle>;
   label: string;
 };
 
-export function Field({ label, multiline, style, ...props }: FieldProps) {
+export function Field({ containerStyle, label, multiline, style, ...props }: FieldProps) {
   const colors = useThemeColors();
 
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, containerStyle]}>
       <Text style={[styles.label, { color: colors.textSoft }]}>{label}</Text>
       <TextInput
         {...props}

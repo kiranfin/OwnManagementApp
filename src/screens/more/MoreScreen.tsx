@@ -44,6 +44,7 @@ export function MoreScreen({ navigation }: { navigation?: any }) {
     if (id === "randomizer") navigation?.navigate("Randomizer");
     if (id === "todos") navigation?.navigate("TodosList");
     if (id === "household") navigation?.navigate("Household");
+    if (id === "watchlist") navigation?.navigate("Watchlist");
   };
 
   return (

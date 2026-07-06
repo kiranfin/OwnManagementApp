@@ -5,6 +5,7 @@ import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
+import { WatchlistScreen } from "../screens/more/WatchlistScreen";
 import { CreateNoteScreen } from "../screens/notes/CreateNoteScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
@@ -33,6 +34,7 @@ type MoreStackParamList = {
   NotesList: undefined;
   CreateNote: undefined;
   NoteDetail: { note: Note };
+  Watchlist: undefined;
 };
 
 type SettingsStackParamList = {
@@ -66,6 +68,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notes" }} />
       <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Note erstellen" }} />
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Note" }} />
+      <MoreStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
     </MoreStack.Navigator>
   );
 }
