@@ -14,6 +14,7 @@ import { TodayScreen } from "../screens/today/TodayScreen";
 import { CreateTodoScreen } from "../screens/todos/CreateTodoScreen";
 import { EditTodoScreen } from "../screens/todos/EditTodoScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
+import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { Note, Todo } from "../types";
 import { useThemeColors } from "../store/theme.store";
@@ -26,6 +27,7 @@ type TodayStackParamList = {
   EditTodo: { todo: Todo };
   Household: { editTaskId?: string } | undefined;
   Weather: undefined;
+  WeatherLocations: undefined;
 };
 
 type MoreStackParamList = {
@@ -38,6 +40,7 @@ type MoreStackParamList = {
   NoteDetail: { note: Note };
   Watchlist: undefined;
   Weather: undefined;
+  WeatherLocations: undefined;
 };
 
 type SettingsStackParamList = {
@@ -58,6 +61,7 @@ function TodayNavigator() {
       <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
     </TodayStack.Navigator>
   );
 }
@@ -74,6 +78,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Note" }} />
       <MoreStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
     </MoreStack.Navigator>
   );
 }

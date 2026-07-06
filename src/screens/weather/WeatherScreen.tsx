@@ -1,16 +1,13 @@
-import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Location from "expo-location";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, CloudSun, Droplets, LocateFixed, MapPin, Navigation, Search, Sun, Wind } from "lucide-react-native";
-import { weatherApi } from "../../api/weather.api";
+import { useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ArrowLeft, CloudSun, Droplets, MapPin, Navigation, Pencil, RefreshCw, Sun, Wind } from "lucide-react-native";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { StateView } from "../../components/ui/StateView";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
-import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
-import { useWeatherSettingsStore } from "../../store/weather.store";
+import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
 import { WeatherDay, WeatherHour } from "../../types";
 import { formatPercent, formatTemperature, formatWeatherDay, formatWeatherTime, weatherIconForCode } from "../../utils/weather";
@@ -63,43 +60,9 @@ function DayRow({ colors, day }: { colors: AppColors; day: WeatherDay }) {
 
 export function WeatherScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
-  const token = useAuthStore((state) => state.accessToken) ?? "";
   const queryClient = useQueryClient();
-  const savedLocation = useWeatherSettingsStore((state) => state.location);
-  const setLocation = useWeatherSettingsStore((state) => state.setLocation);
+  const savedLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
   const forecast = useWeatherForecast(72);
-  const [search, setSearch] = useState("");
-
-  const locationSearch = useQuery({
-    enabled: Boolean(token && search.trim().length >= 2),
-    queryFn: () => weatherApi.searchLocations(token, { count: 6, language: "de", query: search.trim() }),
-    queryKey: ["weather", "locations", search.trim()],
-    staleTime: 60 * 60 * 1000
-  });
-
-  const currentLocationMutation = useMutation({
-    mutationFn: async () => {
-      const permission = await Location.requestForegroundPermissionsAsync();
-
-      if (permission.status !== "granted") {
-        throw new Error("Standortfreigabe wurde nicht erlaubt.");
-      }
-
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      return {
-        id: "current-location",
-        label: "Eigener Standort",
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        source: "current" as const
-      };
-    },
-    onError: (error) => Alert.alert("Standort konnte nicht gelesen werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: (location) => {
-      setLocation(location);
-      queryClient.invalidateQueries({ queryKey: ["weather"] });
-    }
-  });
 
   const now = new Date();
   const current = forecast.data?.current ?? null;
@@ -130,8 +93,28 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.text }]}>Wetter</Text>
           <Text style={[styles.locationLine, { color: colors.muted }]} numberOfLines={1}>
-            {savedLocation.label}
+            {savedLocation.name}
           </Text>
+        </View>
+        <View style={styles.headerActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation?.navigate("WeatherLocations")}
+            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+          >
+            <Pencil color={colors.muted} size={17} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Wetter aktualisieren"
+            onPress={() => {
+              queryClient.invalidateQueries({ queryKey: ["weather"] });
+              forecast.refetch();
+            }}
+            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+          >
+            <RefreshCw color={forecast.isFetching ? colors.primary : colors.muted} size={17} />
+          </Pressable>
         </View>
       </View>
 
@@ -139,7 +122,7 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
         <View style={styles.heroTop}>
           <View style={styles.heroPlace}>
             <MapPin color={colors.muted} size={16} />
-            <Text style={[styles.heroPlaceText, { color: colors.muted }]}>{forecast.data?.location.label ?? savedLocation.label}</Text>
+            <Text style={[styles.heroPlaceText, { color: colors.muted }]}>{savedLocation.label}</Text>
           </View>
           <Text style={[styles.heroUpdated, { color: colors.muted }]}>{current ? formatWeatherTime(current.time) : "--"}</Text>
         </View>
@@ -202,60 +185,6 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
             <Text style={[styles.detailValue, { color: colors.text }]}>{valueOrDash(current?.windDirectionDegrees, "°")}</Text>
           </Card>
         </View>
-      </View>
-
-      <View>
-        <SectionHeader colors={colors} title="Standort" />
-        <Card style={styles.locationCard}>
-          <Pressable
-            disabled={currentLocationMutation.isPending}
-            onPress={() => currentLocationMutation.mutate()}
-            style={({ pressed }) => [styles.locationButton, { backgroundColor: colors.input }, pressed && styles.pressed]}
-          >
-            <LocateFixed color={colors.primary} size={18} />
-            <Text style={[styles.locationButtonText, { color: colors.text }]}>
-              {currentLocationMutation.isPending ? "Standort wird gelesen" : "Eigenen Standort verwenden"}
-            </Text>
-          </Pressable>
-
-          <View style={[styles.searchBox, { backgroundColor: colors.input }]}>
-            <Search color={colors.muted} size={17} />
-            <TextInput
-              autoCapitalize="words"
-              onChangeText={setSearch}
-              placeholder="Ort suchen"
-              placeholderTextColor={colors.muted}
-              style={[styles.searchInput, { color: colors.text }]}
-              value={search}
-            />
-          </View>
-
-          {locationSearch.data?.locations.map((location) => (
-            <Pressable
-              key={location.id}
-              onPress={() => {
-                setLocation({
-                  id: location.id,
-                  label: location.displayName,
-                  latitude: location.latitude,
-                  longitude: location.longitude,
-                  source: "search"
-                });
-                setSearch("");
-                queryClient.invalidateQueries({ queryKey: ["weather"] });
-              }}
-              style={({ pressed }) => [styles.resultRow, pressed && styles.pressed]}
-            >
-              <View style={styles.resultText}>
-                <Text style={[styles.resultTitle, { color: colors.text }]}>{location.name}</Text>
-                <Text style={[styles.resultSubtitle, { color: colors.muted }]} numberOfLines={1}>
-                  {location.displayName}
-                </Text>
-              </View>
-              <Text style={[styles.resultMeta, { color: colors.muted }]}>{location.countryCode}</Text>
-            </Pressable>
-          ))}
-        </Card>
       </View>
 
       <View>
@@ -341,6 +270,11 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 2,
     paddingTop: 8
+  },
+  headerActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8
   },
   headerIcon: {
     alignItems: "center",
@@ -433,6 +367,14 @@ const styles = StyleSheet.create({
   hourTime: {
     fontSize: 11,
     fontWeight: "800"
+  },
+  iconButton: {
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    height: 36,
+    justifyContent: "center",
+    width: 36
   },
   locationButton: {
     alignItems: "center",

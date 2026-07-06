@@ -14,6 +14,7 @@ import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
+import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
 import { HouseholdTask, PriorityLane, Todo } from "../../types";
 import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
@@ -233,6 +234,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const userId = useAuthStore((state) => state.user?.id);
   const dashboard = useDashboardToday();
   const weatherForecast = useWeatherForecast(24);
+  const savedWeatherLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
   const queryClient = useQueryClient();
   const [lane, setLane] = useState<Lane>("ALL");
   const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
@@ -394,7 +396,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
           <View style={styles.infoLabelRow}>
             <Cloud color={colors.muted} size={11} />
             <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
-              {weatherForecast.data?.location.label ?? "Wetter"}
+              {savedWeatherLocation.name}
             </Text>
           </View>
           <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
@@ -798,8 +800,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     opacity: 0.72,
     position: "absolute",
-    right: -4,
-    top: -8,
+    right: 16,
+    top: 32,
     width: 56
   },
   weatherRange: {

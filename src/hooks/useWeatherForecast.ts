@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { weatherApi } from "../api/weather.api";
 import { useAuthStore } from "../store/auth.store";
-import { useWeatherSettingsStore } from "../store/weather.store";
+import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
 
 export function useWeatherForecast(forecastHours = 48) {
   const token = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id);
-  const location = useWeatherSettingsStore((state) => state.location);
+  const location = useWeatherSettingsStore(selectActiveWeatherLocation);
 
   return useQuery({
     enabled: Boolean(token && userId && location),
