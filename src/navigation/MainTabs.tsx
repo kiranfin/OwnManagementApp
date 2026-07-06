@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Home, LayoutGrid, Settings } from "lucide-react-native";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
+import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { CreateNoteScreen } from "../screens/notes/CreateNoteScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
@@ -26,6 +27,7 @@ type TodayStackParamList = {
 
 type MoreStackParamList = {
   MoreHome: undefined;
+  Randomizer: undefined;
   TodosList: undefined;
   Household: { editTaskId?: string } | undefined;
   NotesList: undefined;
@@ -58,6 +60,7 @@ function MoreNavigator() {
   return (
     <MoreStack.Navigator>
       <MoreStack.Screen name="MoreHome" component={MoreScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Randomizer" component={RandomizerScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notes" }} />

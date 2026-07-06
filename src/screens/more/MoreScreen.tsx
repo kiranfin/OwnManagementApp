@@ -41,6 +41,7 @@ export function MoreScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
 
   const openModule = (id: string) => {
+    if (id === "randomizer") navigation?.navigate("Randomizer");
     if (id === "todos") navigation?.navigate("TodosList");
     if (id === "household") navigation?.navigate("Household");
   };
