@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Bus, Check, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "lucide-react-native";
 import { householdApi } from "../../api/household.api";
+import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
 import { todosApi } from "../../api/todos.api";
@@ -16,16 +18,16 @@ import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
-import { HouseholdTask, PriorityLane, Todo } from "../../types";
+import { HouseholdTask, PriorityLane, Todo, TransitActiveConnection } from "../../types";
+import { getTransitLineColor } from "../../utils/transit";
 import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
 
 type Lane = "ALL" | PriorityLane;
 
-const departures = [
-  { delayed: false, direction: "Hauptbahnhof", line: "U6", minutes: 4, type: "U" },
-  { delayed: true, direction: "Universität", line: "S1", minutes: 8, type: "S" },
-  { delayed: false, direction: "Vaihingen", line: "82", minutes: 12, type: "B" }
-];
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+};
 
 function startOfDay(value: Date | string) {
   const date = new Date(value);
@@ -50,6 +52,84 @@ function scheduleLabel(value: string | null) {
 
 function formatClock(value: string) {
   return new Date(value).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
+function minutesUntil(value: string | null | undefined) {
+  if (!value) return null;
+  const timestamp = new Date(value).getTime();
+  if (Number.isNaN(timestamp)) return null;
+  return Math.max(0, Math.round((timestamp - Date.now()) / 60_000));
+}
+
+function departureLabel(value: string | null | undefined) {
+  const minutes = minutesUntil(value);
+  if (minutes === null) return "--";
+  if (minutes < 1) return "jetzt";
+  if (minutes < 60) return `${minutes}'`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours}h ${rest}'` : `${hours}h`;
+}
+
+function departureTimestamp(connection: TransitActiveConnection) {
+  const value = connection.live?.realtimeDeparture ?? connection.live?.plannedDeparture ?? null;
+  const timestamp = value ? new Date(value).getTime() : Number.POSITIVE_INFINITY;
+  return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
+}
+
+function formatStopName(value: string | null | undefined) {
+  if (!value) return "-";
+
+  return value
+    .replace(/^[^,]+,\s*/, "")
+    .replace(/\s+\([^)]*\)$/, "")
+    .trim();
+}
+
+function normalizeDisplayLine(value: string) {
+  return value.replace(/^S-Bahn\s+/i, "");
+}
+
+function TransitDepartureBadge({ color, line }: { color: string; line: string }) {
+  return (
+    <View style={[styles.transitLineBadge, { backgroundColor: color, borderRadius: line.startsWith("S") ? 999 : 4 }]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.transitLineBadgeText}>
+        {normalizeDisplayLine(line)}
+      </Text>
+    </View>
+  );
+}
+
+function TransitDeparturePreview({ colors, connection }: { colors: AppColors; connection: TransitActiveConnection }) {
+  const live = connection.live;
+  const line = live?.lineName ?? connection.name;
+  const departureTime = live?.realtimeDeparture ?? live?.plannedDeparture ?? null;
+  const lineColor = getTransitLineColor(live?.productName, live?.lineName, colors.muted);
+  const urgent = (minutesUntil(departureTime) ?? 99) <= 4;
+  const icon = connection.icon?.trim() || "🚌";
+  const direction = live?.direction ? formatStopName(live.direction) : formatStopName(connection.destinationName);
+
+  return (
+    <View style={[styles.departureTile, { backgroundColor: colors.input }]}>
+      <View style={styles.departureTileHeader}>
+        <Text style={styles.departureTileIcon}>{icon.slice(0, 2)}</Text>
+        <Text numberOfLines={1} style={[styles.departureTileName, { color: colors.text }]}>
+          {connection.name}
+        </Text>
+      </View>
+      <View style={styles.departureTileMain}>
+        <View style={styles.departureLineInfo}>
+          <TransitDepartureBadge color={lineColor} line={line} />
+          <Text numberOfLines={1} style={[styles.departureLineDirection, { color: colors.muted }]}>
+            {direction}
+          </Text>
+        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.departureTileMinutes, { color: urgent ? colors.danger : colors.primary }]}>
+          {departureLabel(departureTime)}
+        </Text>
+      </View>
+    </View>
+  );
 }
 
 function todoScheduleDate(todo: Todo) {
@@ -239,6 +319,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const [lane, setLane] = useState<Lane>("ALL");
   const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
   const [selectedTodo, setSelectedTodo] = useState<Todo | null>(null);
+  const [transitCoords, setTransitCoords] = useState<Coordinates | null>(null);
   const [, setMinuteTick] = useState(0);
 
   useEffect(() => {
@@ -247,17 +328,51 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
     return () => clearInterval(interval);
   }, []);
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-    queryClient.invalidateQueries({ queryKey: ["todos"] });
-    queryClient.invalidateQueries({ queryKey: ["weather"] });
-  };
+  const readTransitLocation = useCallback(async () => {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== "granted") return null;
+    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const nextCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+    setTransitCoords(nextCoords);
+    return nextCoords;
+  }, []);
+
+  useEffect(() => {
+    void readTransitLocation();
+  }, [readTransitLocation]);
+
+  useEffect(() => {
+    const unsubscribe = navigation?.addListener?.("focus", () => {
+      void readTransitLocation();
+      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] });
+    });
+
+    return unsubscribe;
+  }, [navigation, queryClient, readTransitLocation]);
 
   const householdTasks = useQuery({
     enabled: Boolean(token && userId),
     queryFn: () => householdApi.list(token),
     queryKey: ["household", userId]
   });
+
+  const transitOverview = useQuery({
+    enabled: Boolean(token && userId && transitCoords),
+    queryFn: () => transitApi.overview(token, transitCoords ?? undefined),
+    queryKey: ["transit", "overview", "today", userId, transitCoords?.latitude, transitCoords?.longitude],
+    refetchInterval: 45_000
+  });
+
+  const refresh = useCallback(async () => {
+    await readTransitLocation();
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] }),
+      queryClient.invalidateQueries({ queryKey: ["todos"] }),
+      queryClient.invalidateQueries({ queryKey: ["household"] }),
+      queryClient.invalidateQueries({ queryKey: ["weather"] }),
+      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
+    ]);
+  }, [queryClient, readTransitLocation]);
 
   const todoMutation = useMutation({
     mutationFn: (todo: Todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
@@ -348,6 +463,10 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const currentWeather = weatherForecast.data?.current ?? null;
   const todayWeather = weatherForecast.data?.daily[0] ?? null;
   const WeatherIcon = weatherIconForCode(currentWeather?.weatherCode);
+  const activeTransitPlace = transitOverview.data?.places.find((place) => place.id === transitOverview.data?.activePlaceId) ?? null;
+  const transitPlaceLabel = activeTransitPlace ? activeTransitPlace.name : "Nächste Abfahrten";
+  const transitDepartures = [...(activeTransitPlace?.connections ?? [])].sort((left, right) => departureTimestamp(left) - departureTimestamp(right)).slice(0, 2);
+  const refreshing = dashboard.isFetching || weatherForecast.isFetching || householdTasks.isFetching || transitOverview.isFetching;
 
   if (dashboard.isLoading) {
     return <StateView title="Dashboard wird geladen" type="loading" />;
@@ -372,14 +491,10 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-              queryClient.invalidateQueries({ queryKey: ["household"] });
-              queryClient.invalidateQueries({ queryKey: ["weather"] });
-            }}
+            onPress={() => void refresh()}
             style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <RefreshCw color={colors.muted} size={17} />
+            <RefreshCw color={refreshing ? colors.primary : colors.muted} size={17} />
           </Pressable>
         </View>
       </View>
@@ -410,28 +525,27 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
           </View>
         </Card>
 
-        <Card style={styles.infoCard}>
+        <Card onPress={() => navigation?.navigate("Transit")} style={[styles.infoCard, styles.transitInfoCard]}>
           <View style={styles.infoLabelRow}>
             <Bus color={colors.muted} size={11} />
-            <Text style={[styles.infoLabel, { color: colors.muted }]}>Nächste Abfahrten</Text>
+            <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
+              {transitPlaceLabel}
+            </Text>
           </View>
           <View style={styles.departureList}>
-            {departures.map((departure) => {
-              const color = departure.type === "S" ? colors.success : departure.type === "U" ? colors.primary : "#0EA5E9";
-              return (
-                <View key={`${departure.line}-${departure.minutes}`} style={styles.departureRow}>
-                  <View style={[styles.lineBadge, { backgroundColor: color }]}>
-                    <Text style={styles.lineBadgeText}>{departure.line}</Text>
-                  </View>
-                  <Text numberOfLines={1} style={[styles.departureDirection, { color: colors.muted }]}>
-                    {departure.direction}
-                  </Text>
-                  <Text style={[styles.departureTime, { color: departure.delayed ? colors.warning : departure.minutes <= 4 ? colors.danger : colors.text }]}>
-                    {departure.minutes}'
-                  </Text>
-                </View>
-              );
-            })}
+            {transitDepartures.length ? (
+              <View style={styles.departureTileGrid}>
+                {transitDepartures.map((departure) => (
+                  <TransitDeparturePreview key={departure.id} colors={colors} connection={departure} />
+                ))}
+              </View>
+            ) : (
+              <View style={styles.emptyDepartures}>
+                <Text style={[styles.emptyDepartureText, { color: colors.muted }]}>
+                  {transitOverview.isLoading || !transitCoords ? "Standort wird gelesen" : "Kein Ort im Radius"}
+                </Text>
+              </View>
+            )}
           </View>
         </Card>
       </View>
@@ -583,20 +697,97 @@ const styles = StyleSheet.create({
   departureDirection: {
     flex: 1,
     fontSize: 12,
-    fontWeight: "700"
+    fontWeight: "800"
+  },
+  departureBody: {
+    flex: 1,
+    gap: 1,
+    minWidth: 0
+  },
+  departureClock: {
+    fontSize: 10,
+    fontWeight: "800"
+  },
+  departureTileGrid: {
+    gap: 5
+  },
+  departureTile: {
+    borderRadius: 12,
+    gap: 4,
+    minHeight: 44,
+    paddingHorizontal: 7,
+    paddingVertical: 5
+  },
+  departureTileHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6
+  },
+  departureTileIcon: {
+    fontSize: 12,
+    lineHeight: 15
+  },
+  departureTileMain: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    justifyContent: "space-between"
+  },
+  departureLineDirection: {
+    flex: 1,
+    fontSize: 10,
+    fontWeight: "800",
+    minWidth: 0
+  },
+  departureLineInfo: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 6,
+    minWidth: 0
+  },
+  departureTileMinutes: {
+    flexShrink: 0,
+    fontSize: 12,
+    fontWeight: "900",
+    lineHeight: 15,
+    minWidth: 38,
+    textAlign: "right"
+  },
+  departureTileName: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "900",
+    minWidth: 0
   },
   departureList: {
-    gap: 10,
+    gap: 8,
     marginTop: 2
   },
   departureRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 8
+    gap: 7,
+    minHeight: 30
   },
   departureTime: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "900"
+  },
+  departureTimeBlock: {
+    alignItems: "flex-end",
+    gap: 1,
+    minWidth: 58,
+    width: 62
+  },
+  emptyDepartures: {
+    justifyContent: "center",
+    minHeight: 76
+  },
+  emptyDepartureText: {
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 18
   },
   emptyLane: {
     alignItems: "center",
@@ -698,6 +889,19 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "900"
   },
+  transitLineBadge: {
+    alignItems: "center",
+    height: 15,
+    justifyContent: "center",
+    minWidth: 23,
+    paddingHorizontal: 4
+  },
+  transitLineBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 7,
+    fontWeight: "900",
+    lineHeight: 10
+  },
   okText: {
     fontSize: 12,
     fontWeight: "800"
@@ -792,6 +996,10 @@ const styles = StyleSheet.create({
   topGrid: {
     flexDirection: "row",
     gap: 12
+  },
+  transitInfoCard: {
+    minHeight: 116,
+    paddingVertical: 10
   },
   weatherGhost: {
     alignItems: "center",

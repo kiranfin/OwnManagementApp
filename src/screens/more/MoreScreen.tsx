@@ -26,7 +26,7 @@ const modules = [
   { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0ea5e9", desc: "Anime - Filme - Serien" },
   { id: "birthdays", label: "Geburtstage", icon: Gift, color: "#f43f5e", desc: "Reminder" },
   { id: "weather", label: "Wetter", icon: Cloud, color: "#06b6d4", desc: "Stündlich & UV" },
-  { id: "bus", label: "Bus & Bahn", icon: Bus, color: "#6366f1", desc: "VVS - Coming soon" },
+  { id: "bus", label: "Bus & Bahn", icon: Bus, color: "#6366f1", desc: "VVS Live" },
   { id: "news", label: "News", icon: Newspaper, color: "#f59e0b", desc: "Tagesschau & mehr" },
   { id: "kantine", label: "Kantine", icon: Utensils, color: "#f97316", desc: "Bosch / Uni Stuttgart" },
   { id: "server", label: "Server", icon: Server, color: "#6e6e85", desc: "Hetzner Status" },
@@ -35,7 +35,7 @@ const modules = [
   { id: "tischtennis", label: "Tischtennis", icon: Trophy, color: "#10b981", desc: "Eigenes Backend" }
 ];
 
-const availableModules = ["randomizer", "todos", "household", "watchlist", "birthdays", "weather", "news"];
+const availableModules = ["randomizer", "todos", "household", "watchlist", "birthdays", "weather", "bus", "news"];
 
 export function MoreScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
@@ -46,6 +46,7 @@ export function MoreScreen({ navigation }: { navigation?: any }) {
     if (id === "household") navigation?.navigate("Household");
     if (id === "watchlist") navigation?.navigate("Watchlist");
     if (id === "weather") navigation?.navigate("Weather");
+    if (id === "bus") navigation?.navigate("Transit");
   };
 
   return (

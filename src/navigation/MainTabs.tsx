@@ -5,6 +5,7 @@ import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
+import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
 import { CreateNoteScreen } from "../screens/notes/CreateNoteScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
@@ -26,6 +27,7 @@ type TodayStackParamList = {
   CreateTodo: undefined;
   EditTodo: { todo: Todo };
   Household: { editTaskId?: string } | undefined;
+  Transit: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
 };
@@ -39,6 +41,7 @@ type MoreStackParamList = {
   CreateNote: undefined;
   NoteDetail: { note: Note };
   Watchlist: undefined;
+  Transit: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
 };
@@ -60,6 +63,7 @@ function TodayNavigator() {
       <TodayStack.Screen name="CreateTodo" component={CreateTodoScreen} options={{ title: "Todo erstellen" }} />
       <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
     </TodayStack.Navigator>
@@ -77,6 +81,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Note erstellen" }} />
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Note" }} />
       <MoreStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
     </MoreStack.Navigator>

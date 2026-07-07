@@ -110,6 +110,103 @@ export type WeatherLocationSearch = {
   locations: WeatherLocation[];
 };
 
+export type TransitStop = {
+  id: string;
+  name: string;
+  shortName: string;
+  parentName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  matchQuality: number | null;
+  stopId: string | null;
+};
+
+export type TransitStopSearch = {
+  provider: "vvs";
+  query: string;
+  locations: TransitStop[];
+};
+
+export type TransitConnection = {
+  id: string;
+  name: string;
+  icon: string | null;
+  originId: string;
+  originName: string;
+  destinationId: string;
+  destinationName: string;
+  sortOrder: number;
+  transitPlaceId: string;
+};
+
+export type TransitPlace = {
+  id: string;
+  name: string;
+  icon: string | null;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+  connections: TransitConnection[];
+  distanceKm?: number;
+};
+
+export type TransitLeg = {
+  delayMinutes: number | null;
+  destinationName: string | null;
+  direction: string | null;
+  durationMinutes: number | null;
+  lineName: string | null;
+  originName: string | null;
+  plannedArrival: string | null;
+  plannedDeparture: string | null;
+  platform: string | null;
+  productClass: number | null;
+  productName: string | null;
+  realtimeArrival: string | null;
+  realtimeDeparture: string | null;
+};
+
+export type TransitLiveJourney = {
+  delayMinutes: number | null;
+  direction: string | null;
+  durationMinutes: number | null;
+  interchanges: number;
+  legs: TransitLeg[];
+  lineName: string | null;
+  lineNumber: string | null;
+  plannedArrival: string | null;
+  plannedDeparture: string | null;
+  platform: string | null;
+  productClass: number | null;
+  productName: string | null;
+  realtimeArrival: string | null;
+  realtimeDeparture: string | null;
+};
+
+export type TransitActiveConnection = TransitConnection & {
+  error: string | null;
+  live: TransitLiveJourney | null;
+};
+
+export type TransitActive = {
+  provider: "vvs";
+  generatedAt: string;
+  place: TransitPlace | null;
+  connections: TransitActiveConnection[];
+};
+
+export type TransitOverviewPlace = Omit<TransitPlace, "connections" | "distanceKm"> & {
+  connections: TransitActiveConnection[];
+  distanceKm: number | null;
+};
+
+export type TransitOverview = {
+  provider: "vvs";
+  generatedAt: string;
+  activePlaceId: string | null;
+  places: TransitOverviewPlace[];
+};
+
 export type Category = {
   id: string;
   name: string;
