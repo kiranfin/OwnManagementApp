@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ArrowLeft, Bus, LocateFixed, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react-native";
@@ -820,13 +820,29 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
   const [editPlaceForm, setEditPlaceForm] = useState<PlaceForm>(initialPlaceForm);
   const [connectionForm, setConnectionForm] = useState<ConnectionForm>(initialConnectionForm);
 
+  const [locationResolved, setLocationResolved] = useState(false);
+
   const readLocation = async () => {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (permission.status !== "granted") return null;
-    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const nextCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-    setCoords(nextCoords);
-    return nextCoords;
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") return null;
+
+      // Last known position is available almost instantly, so distances show up right away.
+      const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 });
+      if (lastKnown) {
+        setCoords({ latitude: lastKnown.coords.latitude, longitude: lastKnown.coords.longitude });
+        setLocationResolved(true);
+      }
+
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const nextCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      setCoords(nextCoords);
+      return nextCoords;
+    } catch {
+      return null;
+    } finally {
+      setLocationResolved(true);
+    }
   };
 
   useEffect(() => {
@@ -834,7 +850,9 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
   }, []);
 
   const overview = useQuery({
-    enabled: Boolean(token && userId),
+    // Wait for the location so the first response already contains distances.
+    enabled: Boolean(token && userId && locationResolved),
+    placeholderData: keepPreviousData,
     queryFn: () => transitApi.overview(token, coords ?? undefined),
     queryKey: ["transit", "overview", userId, coords?.latitude, coords?.longitude],
     refetchInterval: 45_000
@@ -987,7 +1005,7 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
     }
   });
 
-  if (overview.isLoading) {
+  if (overview.isLoading || (!locationResolved && !overview.data)) {
     return <StateView title="Verbindungen werden geladen" type="loading" />;
   }
 
