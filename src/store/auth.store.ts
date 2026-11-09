@@ -3,11 +3,18 @@ import { create } from "zustand";
 import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
 import { ApiError, setAuthRefreshHandler } from "../api/client";
 import { AuthResponse, User } from "../types";
+import { getActiveBackendTarget } from "./backend.store";
 
-const ACCESS_TOKEN_KEY = "own_management_access_token";
-const ACTIVE_USER_ID_KEY = "own_management_active_user_id";
-const REFRESH_TOKEN_KEY = "own_management_refresh_token";
-const SAVED_ACCOUNTS_KEY = "own_management_saved_accounts";
+// Tokens belong to one backend. The server keeps the original keys; the local PC backend gets its own
+// set, so switching backends in a dev build never mixes sessions.
+function scopedKey(key: string) {
+  return getActiveBackendTarget() === "local" ? `${key}_local` : key;
+}
+
+const ACCESS_TOKEN_KEY = () => scopedKey("own_management_access_token");
+const ACTIVE_USER_ID_KEY = () => scopedKey("own_management_active_user_id");
+const REFRESH_TOKEN_KEY = () => scopedKey("own_management_refresh_token");
+const SAVED_ACCOUNTS_KEY = () => scopedKey("own_management_saved_accounts");
 
 export type SavedAccount = {
   accessToken: string;
@@ -51,7 +58,7 @@ function isSavedAccount(value: unknown): value is SavedAccount {
 }
 
 async function readSavedAccounts() {
-  const value = await SecureStore.getItemAsync(SAVED_ACCOUNTS_KEY);
+  const value = await SecureStore.getItemAsync(SAVED_ACCOUNTS_KEY());
   if (!value) return [];
 
   try {
@@ -63,22 +70,22 @@ async function readSavedAccounts() {
 }
 
 async function writeSavedAccounts(accounts: SavedAccount[]) {
-  await SecureStore.setItemAsync(SAVED_ACCOUNTS_KEY, JSON.stringify(accounts));
+  await SecureStore.setItemAsync(SAVED_ACCOUNTS_KEY(), JSON.stringify(accounts));
 }
 
 async function persistActiveAuth(auth: AuthResponse) {
   await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, auth.accessToken),
-    SecureStore.setItemAsync(ACTIVE_USER_ID_KEY, auth.user.id),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, auth.refreshToken)
+    SecureStore.setItemAsync(ACCESS_TOKEN_KEY(), auth.accessToken),
+    SecureStore.setItemAsync(ACTIVE_USER_ID_KEY(), auth.user.id),
+    SecureStore.setItemAsync(REFRESH_TOKEN_KEY(), auth.refreshToken)
   ]);
 }
 
 async function clearPersistedActiveAuth() {
   await Promise.all([
-    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.deleteItemAsync(ACTIVE_USER_ID_KEY),
-    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)
+    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY()),
+    SecureStore.deleteItemAsync(ACTIVE_USER_ID_KEY()),
+    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY())
   ]);
 }
 
@@ -103,9 +110,9 @@ async function persistAuth(auth: AuthResponse, savedAccounts: SavedAccount[]) {
 
 async function persistActiveSavedAccount(account: SavedAccount) {
   await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, account.accessToken),
-    SecureStore.setItemAsync(ACTIVE_USER_ID_KEY, account.user.id),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, account.refreshToken)
+    SecureStore.setItemAsync(ACCESS_TOKEN_KEY(), account.accessToken),
+    SecureStore.setItemAsync(ACTIVE_USER_ID_KEY(), account.user.id),
+    SecureStore.setItemAsync(REFRESH_TOKEN_KEY(), account.refreshToken)
   ]);
 }
 
@@ -124,9 +131,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   bootstrap: async () => {
     const [savedAccounts, activeUserId, legacyAccessToken, legacyRefreshToken] = await Promise.all([
       readSavedAccounts(),
-      SecureStore.getItemAsync(ACTIVE_USER_ID_KEY),
-      SecureStore.getItemAsync(ACCESS_TOKEN_KEY),
-      SecureStore.getItemAsync(REFRESH_TOKEN_KEY)
+      SecureStore.getItemAsync(ACTIVE_USER_ID_KEY()),
+      SecureStore.getItemAsync(ACCESS_TOKEN_KEY()),
+      SecureStore.getItemAsync(REFRESH_TOKEN_KEY())
     ]);
 
     const activeAccount =

@@ -1,10 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Bell, Check, ChevronRight, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "lucide-react-native";
-import { API_URL } from "../../api/client";
+import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
+import { getApiUrl, useBackendStore } from "../../store/backend.store";
 import { useNotificationSettingsStore } from "../../store/notification.store";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { accentColors } from "../../theme/colors";
@@ -30,6 +31,7 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
   const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosNotificationsEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
   const colors = useThemeColors();
+  useBackendStore(); // re-render when the backend target or URL changes
 
   return (
     <Screen>
@@ -91,11 +93,13 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
             <Database color={colors.muted} size={18} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>API</Text>
             <Text numberOfLines={1} style={[styles.settingValue, { color: colors.muted }]}>
-              {API_URL}
+              {getApiUrl()}
             </Text>
           </View>
         </Card>
       </View>
+
+      <BackendSwitcher />
 
       <View style={styles.sectionBlock}>
         <SectionTitle>Konto</SectionTitle>

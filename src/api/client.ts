@@ -1,4 +1,6 @@
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000/api";
+import { getApiUrl } from "../store/backend.store";
+
+export { getApiUrl };
 
 type RequestOptions = {
   body?: unknown;
@@ -38,15 +40,23 @@ async function readError(response: Response) {
 }
 
 async function sendRequest(path: string, options: RequestOptions, token: string | null | undefined) {
-  return fetch(`${API_URL}${path}`, {
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    headers: {
-      Accept: "application/json",
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    method: options.method ?? "GET"
-  });
+  const url = `${getApiUrl()}${path}`;
+
+  try {
+    return await fetch(url, {
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      headers: {
+        Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      method: options.method ?? "GET"
+    });
+  } catch (error) {
+    // Include the URL so "Network request failed" tells which backend could not be reached.
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new ApiError(`${reason} (${options.method ?? "GET"} ${url})`, 0);
+  }
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {

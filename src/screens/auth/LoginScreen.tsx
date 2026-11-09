@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, Sparkles, UserRound } from "lucide-react-native";
+import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
@@ -100,6 +101,8 @@ export function LoginScreen({ navigation }: { navigation: any }) {
         <Text style={[styles.linkMuted, { color: colors.muted }]}>Noch keinen Account?</Text>
         <Text style={[styles.link, { color: colors.primary }]}>Account erstellen</Text>
       </Pressable>
+
+      <BackendSwitcher />
     </Screen>
   );
 }

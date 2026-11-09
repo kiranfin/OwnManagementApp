@@ -4,6 +4,7 @@ import { ActivityIndicator, StatusBar, View } from "react-native";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
+import { hydrateBackendStore } from "./store/backend.store";
 import { useThemeColors, useThemeStore } from "./store/theme.store";
 
 const queryClient = new QueryClient({
@@ -22,7 +23,9 @@ export function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    bootstrap().finally(() => setReady(true));
+    hydrateBackendStore()
+      .then(bootstrap)
+      .finally(() => setReady(true));
   }, [bootstrap]);
 
   if (!ready) {
