@@ -1,1055 +1,293 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  Animated,
-  GestureResponderEvent,
-  Keyboard,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  StyleProp,
-  Text,
-  TextInput,
-  View,
-  ViewStyle
-} from "react-native";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  Clock,
-  Flame,
-  GraduationCap,
-  ListTodo,
-  Plus,
-  Trash2,
-  Zap,
-  X
-} from "lucide-react-native";
-import { todosApi } from "../../api/todos.api";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ArrowLeft, CheckCircle2, ChevronDown, Clock, ListTodo, Plus, Search, TextAlignStart, X } from "lucide-react-native";
 import { Screen } from "../../components/layout/Screen";
-import { TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
-import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";
+import { laneColor, LaneFilter, laneIcon, laneName, laneShortName, laneTextColor } from "../../components/todos/lanes";
+import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
+import { SwipeableTodoRow } from "../../components/todos/SwipeableTodoRow";
+import { TodoCheck } from "../../components/todos/TodoCheck";
+import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
 import { StateView } from "../../components/ui/StateView";
+import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
-import { useAuthStore } from "../../store/auth.store";
-import { useThemeColors } from "../../store/theme.store";
-import { AppColors } from "../../theme/colors";
-import { PriorityLane, Todo } from "../../types";
+import { useThemeColors, useThemeStore } from "../../store/theme.store";
+import { Todo } from "../../types";
+import { addDays, formatClock, formatDayLabel, formatShortDate, formatWeekday, startOfDay } from "../../utils/todoDates";
 
-type LaneFilter = "ALL" | PriorityLane;
+type GroupKey = "overdue" | "today" | "tomorrow" | "week" | "later" | "none";
 
-type TodoForm = {
-  description: string;
-  endDate: string;
-  endTime: string;
-  lane: PriorityLane;
-  startDate: string;
-  startTime: string;
-  title: string;
-};
-
-type ToggleTodoContext = {
-  previousTodos?: Todo[];
-};
-
-function laneName(lane: LaneFilter) {
-  if (lane === "ALL") return "Gesamt";
-  if (lane === "MAIN") return "Haupt";
-  if (lane === "SIDE") return "Side";
-  return "Uni / Work";
-}
-
-function laneShortName(lane: PriorityLane) {
-  if (lane === "UNI_WORK") return "Uni";
-  return laneName(lane);
-}
-
-function laneColor(lane: LaneFilter, colors: AppColors) {
-  if (lane === "ALL") return colors.textSoft;
-  if (lane === "MAIN") return colors.primary;
-  if (lane === "SIDE") return colors.warning;
-  return colors.success;
-}
-
-function laneIcon(lane: LaneFilter) {
-  if (lane === "ALL") return ListTodo;
-  if (lane === "MAIN") return Flame;
-  if (lane === "SIDE") return Zap;
-  return GraduationCap;
-}
-
-function startOfDay(value: Date | string) {
-  const date = new Date(value);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function daysUntil(date: string | null) {
-  if (!date) return null;
-  return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
-}
-
-function formatScheduleDate(value: string | null) {
-  const days = daysUntil(value);
-  if (days === null) return "";
-  if (days < 0) return `${Math.abs(days)}d überfällig`;
-  if (days === 0) return "Heute";
-  if (days === 1) return "Morgen";
-  if (days <= 7) return `in ${days}d`;
-  return new Date(value ?? "").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
-}
-
-function formatClock(value: string) {
-  return new Date(value).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-}
-
-function formatTodoSchedule(todo: Todo) {
-  if (!todo.startAt) return "";
-  const startLabel = formatScheduleDate(todo.startAt);
-  const startTime = formatClock(todo.startAt);
-  if (!todo.endAt) return `${startLabel} ${startTime}`;
-  const endTime = formatClock(todo.endAt);
-  return `${startLabel} ${startTime}-${endTime}`;
-}
-
-function toDateInput(value: string | null) {
-  if (!value) return "";
-  return value.slice(0, 10);
-}
-
-function toTimeInput(value: string | null, fallback: string) {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return `${`${date.getHours()}`.padStart(2, "0")}:${`${date.getMinutes()}`.padStart(2, "0")}`;
-}
-
-function normalizeTime(value: string, fallback: string) {
-  const match = value.trim().match(/^(\d{1,2})(?::?(\d{2}))?$/);
-  if (!match) return fallback;
-  const hours = Math.min(Number(match[1]), 23);
-  const minutes = Math.min(Number(match[2] ?? "0"), 59);
-  return `${`${hours}`.padStart(2, "0")}:${`${minutes}`.padStart(2, "0")}`;
-}
-
-function localDateTimeWithOffset(date: Date) {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  const hours = `${date.getHours()}`.padStart(2, "0");
-  const minutes = `${date.getMinutes()}`.padStart(2, "0");
-  const timezoneOffset = -date.getTimezoneOffset();
-  const sign = timezoneOffset >= 0 ? "+" : "-";
-  const absoluteOffset = Math.abs(timezoneOffset);
-  const offsetHours = `${Math.floor(absoluteOffset / 60)}`.padStart(2, "0");
-  const offsetMinutes = `${absoluteOffset % 60}`.padStart(2, "0");
-
-  return `${year}-${month}-${day}T${hours}:${minutes}:00${sign}${offsetHours}:${offsetMinutes}`;
-}
-
-function dateTimeToIso(dateValue: string, timeValue: string, fallbackTime: string) {
-  if (!dateValue.trim()) return null;
-  const [year, month, day] = dateValue.split("-").map(Number);
-  if (!year || !month || !day) return null;
-  const [hours, minutes] = normalizeTime(timeValue, fallbackTime).split(":").map(Number);
-  return localDateTimeWithOffset(new Date(year, month - 1, day, hours, minutes, 0, 0));
-}
-
-function todoScheduleDate(todo: Todo) {
-  return todo.startAt;
-}
-
-function toIsoDate(date: Date) {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateInput(value: string) {
-  if (!value) return new Date();
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) return new Date();
-  return new Date(year, month - 1, day);
-}
-
-function addMonths(date: Date, amount: number) {
-  return new Date(date.getFullYear(), date.getMonth() + amount, 1);
-}
-
-function monthTitle(date: Date) {
-  return date.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
-}
-
-function buildCalendarDays(month: Date) {
-  const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
-  const startOffset = (firstOfMonth.getDay() + 6) % 7;
-  const start = new Date(firstOfMonth);
-  start.setDate(firstOfMonth.getDate() - startOffset);
-
-  return Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + index);
-    return {
-      date,
-      inMonth: date.getMonth() === month.getMonth(),
-      iso: toIsoDate(date)
-    };
-  });
-}
-
-function todoToForm(todo: Todo): TodoForm {
-  return {
-    description: todo.description ?? "",
-    endDate: toDateInput(todo.endAt),
-    endTime: toTimeInput(todo.endAt, "10:00"),
-    lane: todo.priorityLane,
-    startDate: toDateInput(todo.startAt),
-    startTime: toTimeInput(todo.startAt, "09:00"),
-    title: todo.title
-  };
-}
-
-function emptyForm(lane: PriorityLane): TodoForm {
-  return {
-    description: "",
-    endDate: "",
-    endTime: "10:00",
-    lane,
-    startDate: "",
-    startTime: "09:00",
-    title: ""
-  };
-}
-
-function DatePickerModal({
-  accent,
-  fallbackTime,
-  onChange,
-  onClose,
-  onTimeChange,
-  timeValue,
-  value,
-  visible
-}: {
-  accent: string;
-  fallbackTime: string;
-  onChange: (value: string) => void;
-  onClose: () => void;
-  onTimeChange: (value: string) => void;
-  timeValue: string;
-  value: string;
-  visible: boolean;
-}) {
-  const colors = useThemeColors();
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
-  const [visibleMonth, setVisibleMonth] = useState(() => parseDateInput(value));
-  const todayIso = toIsoDate(new Date());
-  const days = useMemo(() => buildCalendarDays(visibleMonth), [visibleMonth]);
-
-  useEffect(() => {
-    if (visible) setVisibleMonth(parseDateInput(value));
-  }, [value, visible]);
-
-  useEffect(() => {
-    const showSubscription = Keyboard.addListener("keyboardDidShow", (event) => {
-      setKeyboardOffset(Math.min(event.endCoordinates.height * 0.35, 140));
-    });
-    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardOffset(0));
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
-
-  return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
-      <View style={styles.calendarModalRoot}>
-        <Pressable onPress={onClose} style={styles.calendarBackdrop} />
-        <View
-          style={[
-            styles.calendarCard,
-            {
-              backgroundColor: colors.card,
-              transform: [{ translateY: -keyboardOffset }]
-            }
-          ]}
-        >
-          <View style={styles.calendarHeader}>
-            <Pressable onPress={() => setVisibleMonth((current) => addMonths(current, -1))} style={[styles.calendarNav, { backgroundColor: colors.input }]}>
-              <ChevronLeft color={colors.text} size={17} />
-            </Pressable>
-            <Text style={[styles.calendarTitle, { color: colors.text }]}>{monthTitle(visibleMonth)}</Text>
-            <Pressable onPress={() => setVisibleMonth((current) => addMonths(current, 1))} style={[styles.calendarNav, { backgroundColor: colors.input }]}>
-              <ChevronRight color={colors.text} size={17} />
-            </Pressable>
-          </View>
-
-          <View style={styles.weekdayGrid}>
-            {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((day) => (
-              <Text key={day} style={[styles.weekdayText, { color: colors.muted }]}>
-                {day}
-              </Text>
-            ))}
-          </View>
-
-          <View style={styles.calendarGrid}>
-            {days.map((day) => {
-              const selected = value === day.iso;
-              const today = todayIso === day.iso;
-              return (
-                <Pressable
-                  key={day.iso}
-                  onPress={() => {
-                    onChange(day.iso);
-                  }}
-                  style={[
-                    styles.calendarDay,
-                    {
-                      backgroundColor: selected ? accent : today ? `${accent}18` : "transparent",
-                      opacity: day.inMonth ? 1 : 0.35
-                    }
-                  ]}
-                >
-                  <Text style={[styles.calendarDayText, { color: selected ? "#FFFFFF" : today ? accent : colors.text }]}>
-                    {day.date.getDate()}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={[styles.calendarTimeRow, { backgroundColor: colors.input }]}>
-            <Clock color={value ? accent : colors.muted} size={16} />
-            <View style={styles.dateFieldText}>
-              <Text style={[styles.dateFieldLabel, { color: colors.muted }]}>Uhrzeit</Text>
-              <TextInput
-                keyboardType="numbers-and-punctuation"
-                onBlur={() => onTimeChange(normalizeTime(timeValue, fallbackTime))}
-                onChangeText={onTimeChange}
-                placeholder="HH:MM"
-                placeholderTextColor={colors.muted}
-                style={[styles.timeInput, { color: timeValue ? colors.text : colors.muted }]}
-                value={timeValue}
-              />
-            </View>
-          </View>
-
-          <View style={[styles.calendarFooter, { borderColor: colors.border }]}>
-            <Pressable
-              onPress={() => {
-                onChange("");
-              }}
-              style={[styles.calendarFooterButton, { backgroundColor: colors.input }]}
-            >
-              <Text style={[styles.calendarFooterText, { color: colors.muted }]}>Entfernen</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                onChange(todayIso);
-              }}
-              style={[styles.calendarFooterButton, { backgroundColor: `${accent}18` }]}
-            >
-              <Text style={[styles.calendarFooterText, { color: accent }]}>Heute</Text>
-            </Pressable>
-            <Pressable onPress={onClose} style={[styles.calendarFooterButton, { backgroundColor: accent }]}>
-              <Text style={[styles.calendarFooterText, { color: "#FFFFFF" }]}>Fertig</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-function DateTimeField({
-  accent,
-  fallbackTime,
-  label,
-  onDateChange,
-  onTimeChange,
-  timeValue,
-  value
-}: {
-  accent: string;
-  fallbackTime: string;
+type Group = {
+  key: GroupKey;
   label: string;
-  onDateChange: (value: string) => void;
-  onTimeChange: (value: string) => void;
-  timeValue: string;
-  value: string;
-}) {
-  const colors = useThemeColors();
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const valueLabel = value ? `${formatScheduleDate(value)} ${normalizeTime(timeValue, fallbackTime)}` : "Datum und Uhrzeit waehlen";
+  sub?: string;
+  todos: Todo[];
+};
 
-  return (
-    <>
-      <Pressable onPress={() => setCalendarOpen(true)} style={[styles.dateField, { backgroundColor: colors.input }]}>
-        <CalendarDays color={value ? accent : colors.muted} size={17} />
-        <View style={styles.dateFieldText}>
-          <Text style={[styles.dateFieldLabel, { color: colors.muted }]}>{label}</Text>
-          <Text style={[styles.dateFieldValue, { color: value ? colors.text : colors.muted }]}>{valueLabel}</Text>
-        </View>
-        {value ? (
-          <Pressable
-            onPress={(event) => {
-              event.stopPropagation();
-              onDateChange("");
-            }}
-            style={[styles.dateClearButton, { backgroundColor: colors.card }]}
-          >
-            <X color={colors.muted} size={13} />
-          </Pressable>
-        ) : (
-          <ChevronRight color={colors.muted} opacity={0.55} size={16} />
-        )}
-      </Pressable>
-      <DatePickerModal
-        accent={accent}
-        fallbackTime={fallbackTime}
-        onChange={onDateChange}
-        onClose={() => setCalendarOpen(false)}
-        onTimeChange={onTimeChange}
-        timeValue={timeValue}
-        value={value}
-        visible={calendarOpen}
-      />
-    </>
-  );
+const FILTERS: LaneFilter[] = ["ALL", "MAIN", "SIDE", "UNI_WORK"];
+
+function byStart(a: Todo, b: Todo) {
+  return new Date(a.startAt ?? 0).getTime() - new Date(b.startAt ?? 0).getTime();
 }
 
-function LanePicker({
-  colors,
-  lane,
-  onChange
-}: {
-  colors: AppColors;
-  lane: PriorityLane;
-  onChange: (lane: PriorityLane) => void;
-}) {
-  const lanes: PriorityLane[] = ["MAIN", "SIDE", "UNI_WORK"];
-
-  return (
-    <View style={styles.sheetLaneGrid}>
-      {lanes.map((item) => {
-        const color = laneColor(item, colors);
-        const active = lane === item;
-        const Icon = laneIcon(item);
-        return (
-          <Pressable
-            key={item}
-            onPress={() => onChange(item)}
-            style={[
-              styles.sheetLaneButton,
-              {
-                backgroundColor: active ? `${color}20` : "transparent",
-                borderColor: active ? color : colors.border
-              }
-            ]}
-          >
-            <Icon color={active ? color : colors.muted} size={15} />
-            <Text style={[styles.sheetLaneText, { color: active ? color : colors.muted }]}>{laneShortName(item)}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+function timeRange(todo: Todo) {
+  if (!todo.startAt) return "";
+  const start = formatClock(todo.startAt);
+  return todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start;
 }
 
-function AnimatedCheckBox({
-  checked,
-  checkSize = 12,
-  color,
-  onPress,
-  size = 24,
-  style
-}: {
-  checked: boolean;
-  checkSize?: number;
-  color: string;
-  onPress: (event: GestureResponderEvent) => void;
-  size?: number;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const checkScale = useRef(new Animated.Value(checked ? 1 : 0)).current;
-  const [visualChecked, setVisualChecked] = useState(checked);
-
-  useEffect(() => {
-    setVisualChecked(checked);
-    Animated.spring(checkScale, {
-      friction: 5,
-      tension: 180,
-      toValue: checked ? 1 : 0,
-      useNativeDriver: true
-    }).start();
-  }, [checkScale, checked]);
-
-  const animatePress = (event: GestureResponderEvent) => {
-    const nextChecked = !checked;
-    setVisualChecked(nextChecked);
-
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(scale, {
-          duration: 70,
-          toValue: 0.82,
-          useNativeDriver: true
-        }),
-        Animated.timing(checkScale, {
-          duration: 70,
-          toValue: nextChecked ? 1 : 0,
-          useNativeDriver: true
-        })
-      ]),
-      Animated.parallel([
-        Animated.spring(scale, {
-          friction: 3,
-          tension: 220,
-          toValue: 1,
-          useNativeDriver: true
-        }),
-        Animated.spring(checkScale, {
-          friction: 5,
-          tension: 180,
-          toValue: nextChecked ? 1 : 0,
-          useNativeDriver: true
-        })
-      ])
-    ]).start();
-
-    onPress(event);
-  };
-
-  return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={animatePress} hitSlop={8}>
-      <Animated.View
-        style={[
-          styles.animatedCheckBox,
-          style,
-          {
-            backgroundColor: visualChecked ? color : "transparent",
-            borderColor: color,
-            borderRadius: Math.max(6, size * 0.25),
-            height: size,
-            transform: [{ scale }],
-            width: size
-          }
-        ]}
-      >
-        <Animated.View style={{ opacity: checkScale, transform: [{ scale: checkScale }] }}>
-          <Check color="#FFFFFF" size={checkSize} strokeWidth={3} />
-        </Animated.View>
-      </Animated.View>
-    </Pressable>
-  );
+function whenLabel(todo: Todo, group: GroupKey) {
+  if (!todo.startAt) return "";
+  if (group === "overdue") return formatDayLabel(todo.startAt);
+  if (group === "today" || group === "tomorrow") return timeRange(todo);
+  if (group === "week") return `${formatWeekday(todo.startAt)}, ${formatClock(todo.startAt)}`;
+  return `${formatShortDate(todo.startAt)}, ${formatClock(todo.startAt)}`;
 }
 
-function DetailSheet({
-  onClose,
-  onDelete,
-  onSave,
-  onToggle,
-  todo
-}: {
-  onClose: () => void;
-  onDelete: (todo: Todo) => void;
-  onSave: (todo: Todo, form: TodoForm) => void;
-  onToggle: (todo: Todo) => void;
-  todo: Todo | null;
-}) {
-  const colors = useThemeColors();
-  const [form, setForm] = useState<TodoForm | null>(null);
+function groupTodos(todos: Todo[], now: Date): Group[] {
+  const today = startOfDay(now);
+  const tomorrow = addDays(today, 1);
+  const dayAfter = addDays(today, 2);
+  const nextMonday = addDays(today, ((8 - today.getDay()) % 7) || 7);
 
-  useEffect(() => {
-    setForm(todo ? todoToForm(todo) : null);
-  }, [todo]);
+  const groups: Record<GroupKey, Todo[]> = { later: [], none: [], overdue: [], today: [], tomorrow: [], week: [] };
+  for (const todo of todos) {
+    if (!todo.startAt) {
+      groups.none.push(todo);
+      continue;
+    }
+    const start = new Date(todo.startAt);
+    if (start < today) groups.overdue.push(todo);
+    else if (start < tomorrow) groups.today.push(todo);
+    else if (start < dayAfter) groups.tomorrow.push(todo);
+    else if (start < nextMonday) groups.week.push(todo);
+    else groups.later.push(todo);
+  }
 
-  if (!todo || !form) return null;
-
-  const done = todo.status === "DONE";
-  const accent = laneColor(form.lane, colors);
-
-  const closeAndSave = () => {
-    if (form.title.trim()) onSave(todo, form);
-    onClose();
-  };
-  const LaneIcon = laneIcon(form.lane);
-
-  return (
-    <BottomSheet onClose={closeAndSave}>
-      <BottomSheetScrollView contentContainerStyle={styles.detailContent}>
-        <View style={styles.detailTopRow}>
-          <View style={styles.detailKicker}>
-            <View style={[styles.detailLaneIcon, { backgroundColor: `${accent}18` }]}>
-              <LaneIcon color={accent} size={16} />
-            </View>
-            <View>
-              <Text style={[styles.detailEyebrow, { color: colors.muted }]}>Todo</Text>
-              <Text style={[styles.detailLaneText, { color: accent }]}>{laneShortName(form.lane)}</Text>
-            </View>
-          </View>
-          <View style={styles.detailTopActions}>
-            <Pressable onPress={() => onDelete(todo)} style={[styles.sheetDelete, { backgroundColor: `${colors.danger}14` }]}>
-              <Trash2 color={colors.danger} size={15} />
-            </Pressable>
-            <Pressable onPress={closeAndSave} style={[styles.sheetClose, { backgroundColor: colors.input }]}>
-              <X color={colors.muted} size={14} />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.detailTitleRow}>
-          <AnimatedCheckBox checked={done} checkSize={13} color={accent} onPress={() => onToggle(todo)} size={28} style={styles.detailCheck} />
-          <TextInput
-            multiline
-            onChangeText={(title) => setForm((current) => (current ? { ...current, title } : current))}
-            placeholder="Titel..."
-            placeholderTextColor={colors.muted}
-            style={[
-              styles.detailTitle,
-              {
-                color: colors.text,
-                opacity: done ? 0.5 : 1,
-                textDecorationLine: done ? "line-through" : "none"
-              }
-            ]}
-            textAlignVertical="bottom"
-            value={form.title}
-          />
-        </View>
-
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Notizen</Text>
-          <TextInput
-            multiline
-            numberOfLines={3}
-            onChangeText={(description) => setForm((current) => (current ? { ...current, description } : current))}
-            placeholder="Notizen hinzufügen..."
-            placeholderTextColor={colors.muted}
-            style={[styles.notesInput, { backgroundColor: colors.input, color: colors.text }]}
-            textAlignVertical="top"
-            value={form.description}
-          />
-        </View>
-
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Planung</Text>
-          <View style={styles.dateTimeGrid}>
-            <DateTimeField
-              accent={accent}
-              fallbackTime="09:00"
-              label="Start"
-              onDateChange={(startDate) => setForm((current) => (current ? { ...current, startDate } : current))}
-              onTimeChange={(startTime) => setForm((current) => (current ? { ...current, startTime } : current))}
-              timeValue={form.startTime}
-              value={form.startDate}
-            />
-            <DateTimeField
-              accent={accent}
-              fallbackTime="10:00"
-              label="Ende"
-              onDateChange={(endDate) => setForm((current) => (current ? { ...current, endDate } : current))}
-              onTimeChange={(endTime) => setForm((current) => (current ? { ...current, endTime } : current))}
-              timeValue={form.endTime}
-              value={form.endDate}
-            />
-          </View>
-        </View>
-
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Prio Lane</Text>
-          <LanePicker colors={colors} lane={form.lane} onChange={(lane) => setForm((current) => (current ? { ...current, lane } : current))} />
-        </View>
-      </BottomSheetScrollView>
-    </BottomSheet>
-  );
-}
-
-function AddSheet({
-  activeLane,
-  onAdd,
-  onClose
-}: {
-  activeLane: PriorityLane;
-  onAdd: (form: TodoForm) => void;
-  onClose: () => void;
-}) {
-  const colors = useThemeColors();
-  const [form, setForm] = useState(() => emptyForm(activeLane));
-  const accent = laneColor(form.lane, colors);
-
-  useEffect(() => {
-    setForm(emptyForm(activeLane));
-  }, [activeLane]);
-
-  const submit = () => {
-    if (!form.title.trim()) return;
-    onAdd(form);
-  };
-
-  return (
-    <BottomSheet onClose={onClose} title="Todo hinzufügen">
-      <BottomSheetScrollView contentContainerStyle={styles.addContent}>
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Titel</Text>
-          <TextInput
-            onChangeText={(title) => setForm((current) => ({ ...current, title }))}
-            placeholder="Titel*"
-            placeholderTextColor={colors.muted}
-            style={[styles.formInput, { backgroundColor: colors.input, color: colors.text }]}
-            value={form.title}
-          />
-        </View>
-
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Notizen</Text>
-          <TextInput
-            multiline
-            numberOfLines={2}
-            onChangeText={(description) => setForm((current) => ({ ...current, description }))}
-            placeholder="Optional"
-            placeholderTextColor={colors.muted}
-            style={[styles.formInput, styles.formTextarea, { backgroundColor: colors.input, color: colors.text }]}
-            textAlignVertical="top"
-            value={form.description}
-          />
-        </View>
-
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Prio Lane</Text>
-          <LanePicker colors={colors} lane={form.lane} onChange={(lane) => setForm((current) => ({ ...current, lane }))} />
-        </View>
-
-        <View style={styles.sheetSection}>
-          <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Planung</Text>
-          <View style={styles.dateTimeGrid}>
-            <DateTimeField
-              accent={accent}
-              fallbackTime="09:00"
-              label="Start"
-              onDateChange={(startDate) => setForm((current) => ({ ...current, startDate }))}
-              onTimeChange={(startTime) => setForm((current) => ({ ...current, startTime }))}
-              timeValue={form.startTime}
-              value={form.startDate}
-            />
-            <DateTimeField
-              accent={accent}
-              fallbackTime="10:00"
-              label="Ende"
-              onDateChange={(endDate) => setForm((current) => ({ ...current, endDate }))}
-              onTimeChange={(endTime) => setForm((current) => ({ ...current, endTime }))}
-              timeValue={form.endTime}
-              value={form.endDate}
-            />
-          </View>
-        </View>
-
-        <Pressable onPress={submit} style={[styles.addSubmit, { backgroundColor: accent }]}>
-          <Text style={styles.addSubmitText}>Hinzufügen</Text>
-        </Pressable>
-      </BottomSheetScrollView>
-    </BottomSheet>
-  );
+  const result: Group[] = [
+    { key: "overdue", label: "Überfällig", todos: groups.overdue.sort(byStart) },
+    { key: "today", label: "Heute", sub: formatDayLabel(today), todos: groups.today.sort(byStart) },
+    { key: "tomorrow", label: "Morgen", sub: formatDayLabel(tomorrow), todos: groups.tomorrow.sort(byStart) },
+    { key: "week", label: "Diese Woche", todos: groups.week.sort(byStart) },
+    { key: "later", label: "Später", todos: groups.later.sort(byStart) },
+    { key: "none", label: "Ohne Datum", todos: groups.none }
+  ];
+  return result.filter((group) => group.todos.length > 0);
 }
 
 export function TodosScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
-  const token = useAuthStore((state) => state.accessToken) ?? "";
-  const userId = useAuthStore((state) => state.user?.id);
+  const mode = useThemeStore((state) => state.mode);
   const todos = useTodos();
-  const queryClient = useQueryClient();
-  const todosQueryKey = ["todos", userId] as const;
-  const [activeLane, setActiveLane] = useState<LaneFilter>("ALL");
+  const actions = useTodoActions();
+  const [lane, setLane] = useState<LaneFilter>("ALL");
   const [showAdd, setShowAdd] = useState(false);
-  const [showCompleted, setShowCompleted] = useState(false);
-  const [selectedTodo, setSelectedTodo] = useState<Todo | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["todos"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-  };
+  const all = todos.data ?? [];
+  const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;
+  const open = useMemo(() => all.filter((todo) => todo.status === "OPEN"), [all]);
 
-  const createMutation = useMutation({
-    mutationFn: (form: TodoForm) =>
-      todosApi.create(token, {
-        description: form.description.trim() || undefined,
-        endAt: dateTimeToIso(form.endDate, form.endTime, "10:00") ?? undefined,
-        priorityLane: form.lane,
-        startAt: dateTimeToIso(form.startDate, form.startTime, "09:00") ?? undefined,
-        title: form.title.trim()
-      }),
-    onError: (error) => Alert.alert("Todo konnte nicht erstellt werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: () => {
-      refresh();
-      setShowAdd(false);
-    }
-  });
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return all.filter((todo) => {
+      if (lane !== "ALL" && todo.priorityLane !== lane) return false;
+      if (!needle) return true;
+      return todo.title.toLowerCase().includes(needle) || (todo.description ?? "").toLowerCase().includes(needle);
+    });
+  }, [all, lane, query]);
 
-  const updateMutation = useMutation({
-    mutationFn: ({ form, todo }: { form: TodoForm; todo: Todo }) =>
-      todosApi.update(token, todo.id, {
-        description: form.description.trim() || null,
-        endAt: dateTimeToIso(form.endDate, form.endTime, "10:00"),
-        priorityLane: form.lane,
-        startAt: dateTimeToIso(form.startDate, form.startTime, "09:00"),
-        title: form.title.trim()
-      }),
-    onError: (error) => Alert.alert("Todo konnte nicht gespeichert werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: refresh
-  });
-
-  const toggleMutation = useMutation<Todo, Error, Todo, ToggleTodoContext>({
-    mutationFn: (todo: Todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
-    onError: (error, _todo, context) => {
-      if (context?.previousTodos) {
-        queryClient.setQueryData(todosQueryKey, context.previousTodos);
-      }
-
-      Alert.alert("Todo konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler");
-    },
-    onMutate: async (todo) => {
-      await queryClient.cancelQueries({ queryKey: todosQueryKey });
-
-      const previousTodos = queryClient.getQueryData<Todo[]>(todosQueryKey);
-      const nextStatus = todo.status === "DONE" ? "OPEN" : "DONE";
-      const completedAt = nextStatus === "DONE" ? new Date().toISOString() : null;
-
-      const updateTodo = (item: Todo): Todo =>
-        item.id === todo.id
-          ? {
-              ...item,
-              completedAt,
-              status: nextStatus
-            }
-          : item;
-
-      queryClient.setQueryData<Todo[]>(todosQueryKey, (current) => current?.map(updateTodo) ?? current);
-      setSelectedTodo((current) => (current?.id === todo.id ? updateTodo(current) : current));
-
-      return { previousTodos };
-    },
-    onSettled: refresh
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (todo: Todo) => todosApi.remove(token, todo.id),
-    onError: (error) => Alert.alert("Todo konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: () => {
-      refresh();
-      setSelectedTodo(null);
-    }
-  });
-
-  const laneConfigs = useMemo(
-    () =>
-      (["ALL", "MAIN", "SIDE", "UNI_WORK"] as LaneFilter[]).map((lane) => ({
-        color: laneColor(lane, colors),
-        Icon: laneIcon(lane),
-        key: lane,
-        label: laneName(lane)
-      })),
-    [colors]
+  const now = new Date();
+  const groups = groupTodos(
+    visible.filter((todo) => todo.status === "OPEN"),
+    now
   );
-  const activeLaneConfig = laneConfigs.find((lane) => lane.key === activeLane) ?? laneConfigs[0];
-
-  const laneTodos = useMemo(() => {
-    const items = todos.data ?? [];
-    if (activeLane === "ALL") return items;
-    return items.filter((todo) => todo.priorityLane === activeLane);
-  }, [activeLane, todos.data]);
-  const openTodos = useMemo(
-    () =>
-      laneTodos
-        .filter((todo) => todo.status !== "DONE")
-        .sort((a, b) => {
-          const aDate = todoScheduleDate(a);
-          const bDate = todoScheduleDate(b);
-          if (aDate && bDate) return new Date(aDate).getTime() - new Date(bDate).getTime();
-          if (aDate) return -1;
-          if (bDate) return 1;
-          return 0;
-        }),
-    [laneTodos]
-  );
-  const completedTodos = useMemo(() => laneTodos.filter((todo) => todo.status === "DONE"), [laneTodos]);
+  const done = visible
+    .filter((todo) => todo.status === "DONE")
+    .sort((a, b) => new Date(b.completedAt ?? 0).getTime() - new Date(a.completedAt ?? 0).getTime());
 
   if (todos.isLoading) return <StateView title="Todos werden geladen" type="loading" />;
   if (todos.isError) return <StateView message={todos.error.message} title="Todos konnten nicht geladen werden" type="error" />;
 
-  const ActiveLaneIcon = activeLaneConfig.Icon;
-  const screenAccent = activeLane === "ALL" ? colors.primary : activeLaneConfig.color;
+  const overdueCount = open.filter((todo) => todo.startAt && new Date(todo.startAt) < startOfDay(now)).length;
+  const todayCount = open.filter((todo) => todo.startAt && startOfDay(todo.startAt).getTime() === startOfDay(now).getTime()).length;
+  const summary = `${open.length} offen · ${todayCount} heute${overdueCount ? ` · ${overdueCount} überfällig` : ""}`;
+
+  const renderRow = (todo: Todo, group: GroupKey, index: number) => {
+    const color = laneColor(todo.priorityLane, colors);
+    const when = whenLabel(todo, group);
+
+    return (
+      <View key={todo.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: colors.border }] : null}>
+        <SwipeableTodoRow
+          onComplete={() => actions.toggle(todo)}
+          onDelete={() => actions.confirmRemove(todo)}
+          onTomorrow={group === "tomorrow" ? undefined : () => actions.moveToTomorrow(todo)}
+        >
+          <Pressable
+            onPress={() => setSelectedId(todo.id)}
+            style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.input : colors.card }]}
+          >
+            <TodoCheck checked={false} color={color} onToggle={() => actions.toggle(todo)} />
+            <View style={styles.rowBody}>
+              <Text numberOfLines={1} style={[styles.rowTitle, { color: colors.text }]}>
+                {todo.title}
+              </Text>
+              <View style={styles.meta}>
+                {when ? (
+                  <View style={styles.metaItem}>
+                    <Clock color={group === "overdue" ? colors.danger : colors.muted} size={12} strokeWidth={2.2} />
+                    <Text style={[styles.metaText, { color: group === "overdue" ? colors.danger : colors.muted }]}>{when}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.metaItem}>
+                  <View style={[styles.metaDot, { backgroundColor: color }]} />
+                  <Text style={[styles.metaText, { color: laneTextColor(todo.priorityLane, colors, mode) }]}>{laneName(todo.priorityLane)}</Text>
+                </View>
+                {todo.description ? <TextAlignStart accessibilityLabel="Hat Notizen" color={colors.muted} size={13} strokeWidth={2.2} /> : null}
+              </View>
+            </View>
+          </Pressable>
+        </SwipeableTodoRow>
+      </View>
+    );
+  };
 
   return (
     <Screen scroll={false}>
       <View style={styles.root}>
-        <View style={styles.titleRow}>
+        <View style={styles.header}>
           <Pressable
+            accessibilityLabel="Zurück"
             accessibilityRole="button"
             onPress={() => navigation?.goBack()}
-            style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <ArrowLeft color={colors.text} size={18} />
+            <ArrowLeft color={colors.muted} size={18} />
           </Pressable>
-          <View style={[styles.titleIcon, { backgroundColor: colors.primary }]}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.primary }]}>
             <ListTodo color="#FFFFFF" size={18} />
           </View>
-          <Text style={[styles.title, { color: colors.text }]}>Todos</Text>
+          <View style={styles.headerText}>
+            <Text style={[styles.title, { color: colors.text }]}>Todos</Text>
+            <Text numberOfLines={1} style={[styles.summary, { color: colors.muted }]}>
+              {summary}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
+            accessibilityRole="button"
+            onPress={() => {
+              setSearchOpen((value) => !value);
+              setQuery("");
+            }}
+            style={[
+              styles.iconButton,
+              { backgroundColor: searchOpen ? colors.primary : colors.card, borderColor: searchOpen ? colors.primary : colors.border }
+            ]}
+          >
+            {searchOpen ? <X color="#FFFFFF" size={17} /> : <Search color={colors.muted} size={17} />}
+          </Pressable>
         </View>
 
-        <View style={[styles.laneSelector, { backgroundColor: colors.background }]}>
-          <View style={styles.laneGrid}>
-            {laneConfigs.map((lane) => {
-              const open = (todos.data ?? []).filter((todo) => (lane.key === "ALL" || todo.priorityLane === lane.key) && todo.status !== "DONE").length;
-              const active = activeLane === lane.key;
-              const Icon = lane.Icon;
-              return (
-                <Pressable
-                  key={lane.key}
-                  onPress={() => setActiveLane(lane.key)}
-                  style={[
-                    styles.segmentTab,
-                    {
-                      backgroundColor: active ? colors.card : "transparent",
-                      borderColor: active ? colors.border : "transparent"
-                    }
-                  ]}
-                >
-                  <Icon color={active ? lane.color : colors.muted} size={14} />
-                  <Text style={[styles.segmentLabel, { color: active ? colors.text : colors.muted }]}>{lane.label}</Text>
-                  <Text style={[styles.segmentCount, { color: active ? lane.color : colors.muted }]}>{open}</Text>
-                </Pressable>
-              );
-            })}
+        {searchOpen ? (
+          <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Search color={colors.muted} size={16} />
+            <TextInput
+              accessibilityLabel="Todos durchsuchen"
+              autoFocus
+              onChangeText={setQuery}
+              placeholder="Todos durchsuchen…"
+              placeholderTextColor={colors.muted}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: colors.text }]}
+              value={query}
+            />
           </View>
-        </View>
+        ) : null}
 
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} style={styles.list}>
-          {openTodos.length === 0 && completedTodos.length === 0 ? (
-            <View style={styles.emptyState}>
-              <View style={[styles.emptyIcon, { backgroundColor: `${screenAccent}15` }]}>
-                <ActiveLaneIcon color={screenAccent} size={30} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>Keine Todos</Text>
-              <Text style={[styles.emptyMeta, { color: colors.muted }]}>Tippe auf + um eins hinzuzufügen</Text>
-            </View>
-          ) : null}
-
-          {openTodos.length === 0 && completedTodos.length > 0 ? (
-            <View style={styles.allDone}>
-              <CheckCircle2 color={screenAccent} size={36} />
-              <Text style={[styles.allDoneText, { color: colors.text }]}>Alles erledigt!</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.openList}>
-            {openTodos.map((todo) => {
-              const itemColor = laneColor(todo.priorityLane, colors);
-              const scheduleDate = todoScheduleDate(todo);
-              const scheduleLabel = formatTodoSchedule(todo);
-              return (
-                <View key={todo.id}>
-                  <Pressable
-                    onPress={() => setSelectedTodo(todo)}
-                    style={({ pressed }) => [
-                      styles.todoRow,
-                      {
-                        backgroundColor: pressed ? colors.input : colors.card,
-                        borderColor: colors.border
-                      }
-                    ]}
-                  >
-                    <AnimatedCheckBox
-                      checked={false}
-                      color={itemColor}
-                      onPress={(event) => {
-                        event.stopPropagation();
-                        toggleMutation.mutate(todo);
-                      }}
-                      style={styles.todoCheck}
-                    />
-                    <View style={styles.todoBody}>
-                      <Text numberOfLines={1} style={[styles.todoTitle, { color: colors.text }]}>
-                        {todo.title}
-                      </Text>
-                      {todo.description ? (
-                        <Text numberOfLines={1} style={[styles.todoDescription, { color: colors.muted }]}>
-                          {todo.description}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {scheduleDate ? (
-                      <Text numberOfLines={1} style={[styles.scheduleText, { color: colors.muted }]}>
-                        {scheduleLabel}
-                      </Text>
-                    ) : (
-                      <ChevronRight color={colors.muted} opacity={0.4} size={14} />
-                    )}
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-
-          {completedTodos.length > 0 ? (
-            <View style={styles.completedBlock}>
-              <Pressable onPress={() => setShowCompleted((value) => !value)} style={styles.completedToggle}>
-                <View style={[styles.completedLine, { backgroundColor: colors.border }]} />
-                <View style={styles.completedLabel}>
-                  {showCompleted ? <ChevronUp color={colors.muted} size={13} /> : <ChevronDown color={colors.muted} size={13} />}
-                  <Text style={[styles.completedText, { color: colors.muted }]}>{completedTodos.length} erledigt</Text>
-                </View>
-                <View style={[styles.completedLine, { backgroundColor: colors.border }]} />
+        <View style={styles.filters}>
+          {FILTERS.map((key) => {
+            const active = lane === key;
+            const Icon = laneIcon(key);
+            const count = open.filter((todo) => key === "ALL" || todo.priorityLane === key).length;
+            const iconColor = key === "ALL" ? (active ? colors.card : colors.textSoft) : laneColor(key, colors);
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                key={key}
+                onPress={() => setLane(key)}
+                style={[
+                  styles.filter,
+                  { backgroundColor: active ? colors.text : colors.card, borderColor: active ? colors.text : colors.border }
+                ]}
+              >
+                <Icon color={iconColor} size={15} strokeWidth={2.2} />
+                <Text style={[styles.filterText, { color: active ? colors.card : colors.textSoft }]}>{laneShortName(key)}</Text>
+                <Text style={[styles.filterCount, { color: active ? colors.card : colors.textSoft }]}>{count}</Text>
               </Pressable>
+            );
+          })}
+        </View>
 
-              {showCompleted
-                ? completedTodos.map((todo) => (
-                    <View key={todo.id}>
-                      <Pressable
-                        onPress={() => setSelectedTodo(todo)}
-                        style={({ pressed }) => [
-                          styles.todoRow,
-                          styles.completedRow,
-                          {
-                            backgroundColor: pressed ? colors.input : colors.card,
-                            borderColor: colors.border
-                          }
-                        ]}
-                      >
-                        <AnimatedCheckBox
-                          checked
-                          checkSize={11}
-                          color={laneColor(todo.priorityLane, colors)}
-                          onPress={(event) => {
-                            event.stopPropagation();
-                            toggleMutation.mutate(todo);
-                          }}
-                          style={styles.todoCheck}
-                        />
-                        <Text numberOfLines={1} style={[styles.completedTodoTitle, { color: colors.text }]}>
-                          {todo.title}
-                        </Text>
-                        {todoScheduleDate(todo) ? (
-                          <Text numberOfLines={1} style={[styles.completedScheduleText, { color: colors.muted }]}>
-                            {formatTodoSchedule(todo)}
+        <ScrollView contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.list}>
+          {groups.length === 0 ? (
+            <View style={styles.empty}>
+              <CheckCircle2 color={done.length ? colors.success : colors.muted} size={36} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                {query ? "Nichts gefunden" : done.length ? "Alles erledigt!" : "Keine Todos"}
+              </Text>
+              {!query ? <Text style={[styles.emptySub, { color: colors.muted }]}>Tippe unten, um eins hinzuzufügen.</Text> : null}
+            </View>
+          ) : null}
+
+          {groups.map((group) => (
+            <View key={group.key} style={styles.group}>
+              <View style={styles.groupHeader}>
+                <Text style={[styles.groupTitle, { color: group.key === "overdue" ? colors.danger : colors.text }]}>
+                  {group.label}
+                  {group.sub ? <Text style={[styles.groupSub, { color: colors.muted }]}>{`  ${group.sub}`}</Text> : null}
+                </Text>
+                <Text style={[styles.groupCount, { color: colors.muted }]}>{group.todos.length}</Text>
+              </View>
+              <View style={[styles.groupCard, { backgroundColor: colors.card }]}>
+                {group.todos.map((todo, index) => renderRow(todo, group.key, index))}
+              </View>
+            </View>
+          ))}
+
+          {done.length ? (
+            <View style={styles.group}>
+              <Pressable accessibilityRole="button" onPress={() => setShowDone((value) => !value)} style={styles.doneHeader}>
+                <Text style={[styles.groupTitle, { color: colors.muted }]}>
+                  Erledigt <Text style={styles.groupSub}>{done.length}</Text>
+                </Text>
+                <View style={{ transform: [{ rotate: showDone ? "180deg" : "0deg" }] }}>
+                  <ChevronDown color={colors.muted} size={18} />
+                </View>
+              </Pressable>
+              {showDone ? (
+                <View style={[styles.groupCard, { backgroundColor: colors.card }]}>
+                  {done.map((todo, index) => (
+                    <View key={todo.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: colors.border }] : null}>
+                      <SwipeableTodoRow onComplete={() => actions.toggle(todo)} onDelete={() => actions.confirmRemove(todo)} reopen>
+                        <Pressable
+                          onPress={() => setSelectedId(todo.id)}
+                          style={({ pressed }) => [styles.doneRow, { backgroundColor: pressed ? colors.input : colors.card }]}
+                        >
+                          <TodoCheck checked color={laneColor(todo.priorityLane, colors)} onToggle={() => actions.toggle(todo)} />
+                          <Text numberOfLines={1} style={[styles.doneTitle, { color: colors.muted }]}>
+                            {todo.title}
                           </Text>
-                        ) : null}
-                      </Pressable>
+                        </Pressable>
+                      </SwipeableTodoRow>
                     </View>
-                  ))
-                : null}
+                  ))}
+                </View>
+              ) : null}
             </View>
           ) : null}
 
@@ -1057,18 +295,31 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
         </ScrollView>
 
         <Pressable
+          accessibilityLabel="Neues Todo"
+          accessibilityRole="button"
           onPress={() => setShowAdd(true)}
-          style={[styles.fab, { backgroundColor: screenAccent, shadowColor: screenAccent }]}
+          style={[styles.addBar, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
-          <Plus color="#FFFFFF" size={24} />
+          <Text style={[styles.addBarText, { color: colors.muted }]}>Neues Todo…</Text>
+          <View style={[styles.addButton, { backgroundColor: colors.primary }]}>
+            <Plus color="#FFFFFF" size={22} strokeWidth={2.5} />
+          </View>
         </Pressable>
 
-        {showAdd ? <AddSheet activeLane={activeLane === "ALL" ? "MAIN" : activeLane} onAdd={(form) => createMutation.mutate(form)} onClose={() => setShowAdd(false)} /> : null}
+        {showAdd ? (
+          <CreateTodoSheet
+            creating={actions.creating}
+            defaultLane={lane === "ALL" ? "MAIN" : lane}
+            onClose={() => setShowAdd(false)}
+            onSubmit={(input) => actions.create(input, () => setShowAdd(false))}
+          />
+        ) : null}
+
         <TodoDetailSheet
-          onClose={() => setSelectedTodo(null)}
-          onDelete={(todo) => deleteMutation.mutate(todo)}
-          onSave={(todo, form) => updateMutation.mutate({ form, todo })}
-          onToggle={(todo) => toggleMutation.mutate(todo)}
+          onClose={() => setSelectedId(null)}
+          onDelete={(todo) => actions.confirmRemove(todo, () => setSelectedId(null))}
+          onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
+          onToggle={actions.toggle}
           todo={selectedTodo}
         />
       </View>
@@ -1077,508 +328,224 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
 }
 
 const styles = StyleSheet.create({
-  addContent: {
-    gap: 12,
-    paddingBottom: 32,
-    paddingHorizontal: 20,
-    paddingTop: 4
+  addBar: {
+    alignItems: "center",
+    borderRadius: 22,
+    borderWidth: 1,
+    bottom: -4,
+    elevation: 8,
+    flexDirection: "row",
+    gap: 10,
+    left: 0,
+    paddingLeft: 18,
+    paddingVertical: 6,
+    paddingRight: 6,
+    position: "absolute",
+    right: 0,
+    shadowColor: "#151724",
+    shadowOffset: { height: 12, width: 0 },
+    shadowOpacity: 0.14,
+    shadowRadius: 32
   },
-  addSubmit: {
+  addBarText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "500"
+  },
+  addButton: {
     alignItems: "center",
     borderRadius: 16,
     height: 48,
     justifyContent: "center",
-    marginTop: 2
-  },
-  addSubmitText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  allDone: {
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 24,
-    paddingVertical: 32
-  },
-  allDoneText: {
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.5)"
+    width: 48
   },
   bottomSpacer: {
-    height: 116
+    height: 110
   },
-  backButton: {
+  doneHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    height: 40,
+    justifyContent: "space-between",
+    paddingHorizontal: 4
+  },
+  doneRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 14,
+    minHeight: 52,
+    paddingHorizontal: 16
+  },
+  doneTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "500",
+    textDecorationLine: "line-through"
+  },
+  empty: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 56
+  },
+  emptySub: {
+    fontSize: 14,
+    fontWeight: "500"
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "800"
+  },
+  filter: {
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: "row",
+    gap: 5,
+    height: 40,
+    justifyContent: "center"
+  },
+  filterCount: {
+    fontSize: 12,
+    fontWeight: "700",
+    opacity: 0.65
+  },
+  filterText: {
+    fontSize: 13,
+    fontWeight: "700"
+  },
+  filters: {
+    flexDirection: "row",
+    gap: 8
+  },
+  group: {
+    gap: 8,
+    paddingTop: 14
+  },
+  groupCard: {
+    borderRadius: 20,
+    elevation: 1,
+    overflow: "hidden",
+    shadowColor: "#151724",
+    shadowOffset: { height: 1, width: 0 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2
+  },
+  groupCount: {
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  groupHeader: {
+    alignItems: "baseline",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 4
+  },
+  groupSub: {
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  groupTitle: {
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 2,
+    paddingTop: 8
+  },
+  headerIcon: {
+    alignItems: "center",
+    borderRadius: 12,
+    height: 36,
+    justifyContent: "center",
+    width: 36
+  },
+  headerText: {
+    flex: 1,
+    minWidth: 0
+  },
+  iconButton: {
     alignItems: "center",
     borderRadius: 12,
     borderWidth: 1,
     height: 36,
     justifyContent: "center",
     width: 36
-  },
-  animatedCheckBox: {
-    alignItems: "center",
-    borderWidth: 2,
-    justifyContent: "center",
-    marginTop: 0
-  },
-  completedBlock: {
-    marginTop: 8
-  },
-  completedScheduleText: {
-    fontSize: 11,
-    fontWeight: "900",
-    opacity: 0.65
-  },
-  completedLabel: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 5
-  },
-  completedLine: {
-    flex: 1,
-    height: 1
-  },
-  completedRow: {},
-  completedText: {
-    fontSize: 13,
-    fontWeight: "800"
-  },
-  completedTodoTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "800",
-    includeFontPadding: false,
-    lineHeight: 20,
-    opacity: 0.45,
-    textDecorationLine: "line-through"
-  },
-  completedToggle: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    paddingVertical: 12
-  },
-  calendarBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
-  },
-  calendarCard: {
-    borderRadius: 24,
-    elevation: 10,
-    padding: 16,
-    shadowColor: "#000000",
-    shadowOffset: { height: 12, width: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    width: "88%"
-  },
-  calendarDay: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 40,
-    justifyContent: "center",
-    width: "14.285%"
-  },
-  calendarDayText: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  calendarFooter: {
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 12,
-    paddingTop: 12
-  },
-  calendarFooterButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    flex: 1,
-    height: 42,
-    justifyContent: "center"
-  },
-  calendarFooterText: {
-    fontSize: 13,
-    fontWeight: "900"
-  },
-  calendarGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    rowGap: 4
-  },
-  calendarHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 14
-  },
-  calendarModalRoot: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center"
-  },
-  calendarNav: {
-    alignItems: "center",
-    borderRadius: 13,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  calendarTitle: {
-    fontSize: 17,
-    fontWeight: "900",
-    textTransform: "capitalize"
-  },
-  calendarTimeRow: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 12,
-    minHeight: 50,
-    paddingHorizontal: 12,
-    paddingVertical: 8
-  },
-  dateClearButton: {
-    alignItems: "center",
-    borderRadius: 11,
-    height: 26,
-    justifyContent: "center",
-    width: 26
-  },
-  dateField: {
-    alignItems: "center",
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 58,
-    paddingHorizontal: 14,
-    paddingVertical: 10
-  },
-  dateFieldLabel: {
-    fontSize: 11,
-    fontWeight: "800",
-    marginBottom: 2
-  },
-  dateFieldText: {
-    flex: 1
-  },
-  dateFieldValue: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  dateTimeGrid: {
-    gap: 8
-  },
-  scheduleText: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  detailCheck: {
-    marginTop: 4
-  },
-  detailContent: {
-    gap: 16,
-    paddingBottom: 18,
-    paddingHorizontal: 20
-  },
-  detailEyebrow: {
-    fontSize: 11,
-    fontWeight: "900",
-    textTransform: "uppercase"
-  },
-  detailKicker: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
-  },
-  detailLaneIcon: {
-    alignItems: "center",
-    borderRadius: 13,
-    height: 38,
-    justifyContent: "center",
-    width: 38
-  },
-  detailLaneText: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  detailTitle: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: "900",
-    includeFontPadding: false,
-    lineHeight: 28,
-    minHeight: 32,
-    paddingBottom: 0,
-    paddingTop: 0
-  },
-  detailTitleRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 0
-  },
-  detailTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 16
-  },
-  detailTopActions: {
-    flexDirection: "row",
-    gap: 8
-  },
-  divider: {
-    height: 1
-  },
-  dragArea: {
-    alignItems: "center",
-    paddingBottom: 4,
-    paddingTop: 12
-  },
-  dragHandle: {
-    borderRadius: 2,
-    height: 4,
-    opacity: 0.3,
-    width: 40
-  },
-  emptyIcon: {
-    alignItems: "center",
-    borderRadius: 24,
-    height: 64,
-    justifyContent: "center",
-    marginBottom: 2,
-    width: 64
-  },
-  emptyMeta: {
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  emptyState: {
-    alignItems: "center",
-    gap: 5,
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 56
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  fab: {
-    alignItems: "center",
-    borderRadius: 18,
-    bottom: -14,
-    elevation: 8,
-    height: 56,
-    justifyContent: "center",
-    position: "absolute",
-    right: 16,
-    shadowOffset: { height: 10, width: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    width: 56
-  },
-  formInput: {
-    borderRadius: 14,
-    fontSize: 14,
-    fontWeight: "800",
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 12
-  },
-  formTextarea: {
-    minHeight: 76
-  },
-  laneGrid: {
-    backgroundColor: "transparent",
-    flexDirection: "row",
-    gap: 6
-  },
-  laneSelector: {
-    paddingBottom: 10,
-    paddingTop: 10
   },
   list: {
     flex: 1
   },
   listContent: {
-    paddingTop: 12
+    paddingTop: 2
   },
-  modalRoot: {
-    flex: 1,
-    justifyContent: "flex-end"
+  meta: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10
   },
-  notesInput: {
-    borderRadius: 18,
-    fontSize: 14,
-    fontWeight: "700",
-    minHeight: 92,
-    padding: 14
+  metaDot: {
+    borderRadius: 3,
+    height: 6,
+    width: 6
   },
-  openList: {
-    paddingHorizontal: 0
+  metaItem: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4
+  },
+  metaText: {
+    fontSize: 12,
+    fontWeight: "600"
   },
   root: {
     flex: 1,
-    gap: 0
+    gap: 14
   },
-  sheet: {
-    alignSelf: "center",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: "88%",
-    overflow: "hidden",
-    width: "100%"
-  },
-  sheetClose: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 28,
-    justifyContent: "center",
-    width: 28
-  },
-  sheetDelete: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 28,
-    justifyContent: "center",
-    width: 28
-  },
-  sheetHeader: {
+  row: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
-    paddingBottom: 14,
-    paddingHorizontal: 20
+    gap: 14,
+    minHeight: 64,
+    paddingHorizontal: 16
   },
-  sheetLaneButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
+  rowBody: {
     flex: 1,
+    gap: 4,
+    minWidth: 0,
+    paddingVertical: 10
+  },
+  rowDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth
+  },
+  rowTitle: {
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  search: {
+    alignItems: "center",
+    borderRadius: 14,
+    borderWidth: 1,
     flexDirection: "row",
-    gap: 6,
-    minHeight: 42,
-    justifyContent: "center",
-    paddingHorizontal: 6
+    gap: 10,
+    height: 44,
+    paddingHorizontal: 14
   },
-  sheetLaneGrid: {
-    flexDirection: "row",
-    gap: 8
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "500",
+    paddingVertical: 0
   },
-  sheetLaneText: {
-    fontSize: 12,
-    fontWeight: "900",
-    textAlign: "center"
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "900"
-  },
-  sheetSection: {
-    gap: 8
-  },
-  sheetSectionLabel: {
-    fontSize: 11,
-    fontWeight: "900",
-    textTransform: "uppercase"
+  summary: {
+    fontSize: 13,
+    fontWeight: "700",
+    marginTop: 1
   },
   title: {
     fontSize: 30,
     fontWeight: "900"
-  },
-  titleIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  titleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 4,
-    paddingTop: 8
-  },
-  timeField: {
-    alignItems: "center",
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 58,
-    paddingHorizontal: 14,
-    paddingVertical: 8
-  },
-  timeInput: {
-    fontSize: 14,
-    fontWeight: "900",
-    includeFontPadding: false,
-    minHeight: 24,
-    padding: 0
-  },
-  todoBody: {
-    flex: 1,
-    minWidth: 0
-  },
-  todoCheck: {
-    marginTop: 0
-  },
-  todoDescription: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 3
-  },
-  todoRow: {
-    alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 14
-  },
-  todoTitle: {
-    fontSize: 14,
-    fontWeight: "900",
-    includeFontPadding: false,
-    lineHeight: 20
-  },
-  segmentCount: {
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  segmentLabel: {
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  segmentTab: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: "row",
-    gap: 4,
-    justifyContent: "center",
-    minHeight: 38,
-    paddingHorizontal: 4
-  },
-  weekdayGrid: {
-    flexDirection: "row",
-    marginBottom: 8
-  },
-  weekdayText: {
-    fontSize: 11,
-    fontWeight: "900",
-    textAlign: "center",
-    width: "14.285%"
   }
 });

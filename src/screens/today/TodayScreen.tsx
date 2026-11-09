@@ -2,27 +2,27 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bus, Check, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "lucide-react-native";
+import { Bus, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "lucide-react-native";
 import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
-import { todosApi } from "../../api/todos.api";
 import { Screen } from "../../components/layout/Screen";
-import { TodoDetailForm, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
+import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
+import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
 import { Card } from "../../components/ui/Card";
 import { StateView } from "../../components/ui/StateView";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
+import { useTodoActions } from "../../hooks/useTodoActions";
+import { useTodos } from "../../hooks/useTodos";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
-import { HouseholdTask, PriorityLane, Todo, TransitActiveConnection } from "../../types";
+import { HouseholdTask, TransitActiveConnection } from "../../types";
 import { getTransitLineColor } from "../../utils/transit";
 import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
-
-type Lane = "ALL" | PriorityLane;
 
 type Coordinates = {
   latitude: number;
@@ -38,20 +38,6 @@ function startOfDay(value: Date | string) {
 function daysUntil(date: string | null) {
   if (!date) return null;
   return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
-}
-
-function scheduleLabel(value: string | null) {
-  const days = daysUntil(value);
-  if (days === null) return null;
-  if (days < 0) return `${Math.abs(days)}d überfällig`;
-  if (days === 0) return "Heute";
-  if (days === 1) return "Morgen";
-  if (days <= 7) return `in ${days}d`;
-  return new Date(value ?? "").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
-}
-
-function formatClock(value: string) {
-  return new Date(value).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }
 
 function minutesUntil(value: string | null | undefined) {
@@ -132,63 +118,6 @@ function TransitDeparturePreview({ colors, connection }: { colors: AppColors; co
   );
 }
 
-function todoScheduleDate(todo: Todo) {
-  return todo.startAt;
-}
-
-function todoScheduleLabel(todo: Todo) {
-  if (!todo.startAt) return "Ohne Zeit";
-  const startLabel = scheduleLabel(todo.startAt) ?? "";
-  const startTime = formatClock(todo.startAt);
-  if (!todo.endAt) return `${startLabel} ${startTime}`.trim();
-  return `${startLabel} ${startTime}-${formatClock(todo.endAt)}`.trim();
-}
-
-function normalizeTime(value: string, fallback: string) {
-  const match = value.trim().match(/^(\d{1,2})(?::?(\d{2}))?$/);
-  if (!match) return fallback;
-  const hours = Math.min(Number(match[1]), 23);
-  const minutes = Math.min(Number(match[2] ?? "0"), 59);
-  return `${`${hours}`.padStart(2, "0")}:${`${minutes}`.padStart(2, "0")}`;
-}
-
-function localDateTimeWithOffset(date: Date) {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  const hours = `${date.getHours()}`.padStart(2, "0");
-  const minutes = `${date.getMinutes()}`.padStart(2, "0");
-  const timezoneOffset = -date.getTimezoneOffset();
-  const sign = timezoneOffset >= 0 ? "+" : "-";
-  const absoluteOffset = Math.abs(timezoneOffset);
-  const offsetHours = `${Math.floor(absoluteOffset / 60)}`.padStart(2, "0");
-  const offsetMinutes = `${absoluteOffset % 60}`.padStart(2, "0");
-
-  return `${year}-${month}-${day}T${hours}:${minutes}:00${sign}${offsetHours}:${offsetMinutes}`;
-}
-
-function dateTimeToIso(dateValue: string, timeValue: string, fallbackTime: string) {
-  if (!dateValue.trim()) return null;
-  const [year, month, day] = dateValue.split("-").map(Number);
-  if (!year || !month || !day) return null;
-  const [hours, minutes] = normalizeTime(timeValue, fallbackTime).split(":").map(Number);
-  return localDateTimeWithOffset(new Date(year, month - 1, day, hours, minutes, 0, 0));
-}
-
-function laneLabel(lane: Lane) {
-  if (lane === "ALL") return "Alle";
-  if (lane === "MAIN") return "Haupt";
-  if (lane === "SIDE") return "Side";
-  return "Uni";
-}
-
-function laneColor(lane: Lane, colors: AppColors) {
-  if (lane === "ALL") return colors.primary;
-  if (lane === "MAIN") return colors.primary;
-  if (lane === "SIDE") return colors.warning;
-  return colors.success;
-}
-
 function recurrenceDays(task: HouseholdTask) {
   if (task.recurrenceType === "DAILY") return 1;
   if (task.recurrenceType === "MONTHLY") return 30;
@@ -219,106 +148,18 @@ function uniqueTasks(tasks: HouseholdTask[]) {
   return tasks.filter((task, index, all) => all.findIndex((item) => item.id === task.id) === index);
 }
 
-function SectionHeader({ action, onAction, title, colors }: { action?: string; colors: AppColors; onAction?: () => void; title: string }) {
-  return (
-    <View style={styles.sectionHeader}>
-      <Text style={[styles.sectionTitle, { color: colors.muted }]}>{title}</Text>
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={[styles.sectionAction, { color: colors.primary }]}>{action}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-function TodoCheck({ checked, color, disabled, onPress }: { checked: boolean; color: string; disabled: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
-      onPress={(event) => {
-        event.stopPropagation();
-        onPress();
-      }}
-      style={[
-        styles.todoCheck,
-        {
-          backgroundColor: checked ? color : "transparent",
-          borderColor: color,
-          opacity: disabled ? 0.5 : 1
-        }
-      ]}
-    >
-      {checked ? <Check color="#FFFFFF" size={12} strokeWidth={3} /> : null}
-    </Pressable>
-  );
-}
-
-function TodoRow({
-  colors,
-  disabled,
-  onOpen,
-  onToggle,
-  todo
-}: {
-  colors: AppColors;
-  disabled: boolean;
-  onOpen: () => void;
-  onToggle: () => void;
-  todo: Todo;
-}) {
-  const done = todo.status === "DONE";
-  const itemLaneColor = laneColor(todo.priorityLane, colors);
-  const due = todoScheduleLabel(todo);
-
-  return (
-    <Pressable
-      onPress={onOpen}
-      style={({ pressed }) => [
-        styles.todoRow,
-        {
-          backgroundColor: pressed ? colors.input : colors.card,
-          borderColor: colors.border,
-          opacity: done ? 0.48 : 1
-        }
-      ]}
-    >
-      <TodoCheck checked={done} color={itemLaneColor} disabled={disabled} onPress={onToggle} />
-      <View style={styles.todoBody}>
-        <Text numberOfLines={1} style={[styles.todoTitle, { color: colors.text, textDecorationLine: done ? "line-through" : "none" }]}>
-          {todo.title}
-        </Text>
-        {todo.description && !done ? (
-          <Text numberOfLines={1} style={[styles.todoDescription, { color: colors.muted }]}>
-            {todo.description}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.todoSide}>
-        <View style={[styles.laneTinyPill, { backgroundColor: `${itemLaneColor}18` }]}>
-          <Text style={[styles.laneTinyText, { color: itemLaneColor }]}>{laneLabel(todo.priorityLane)}</Text>
-        </View>
-        <Text numberOfLines={1} style={[styles.scheduleText, { color: colors.muted }]}>
-          {due}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
 export function TodayScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const dashboard = useDashboardToday();
+  const todos = useTodos();
+  const todoActions = useTodoActions();
   const weatherForecast = useWeatherForecast(24);
   const savedWeatherLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
   const queryClient = useQueryClient();
-  const [lane, setLane] = useState<Lane>("ALL");
   const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
-  const [selectedTodo, setSelectedTodo] = useState<Todo | null>(null);
+  const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
   const [transitCoords, setTransitCoords] = useState<Coordinates | null>(null);
   const [, setMinuteTick] = useState(0);
 
@@ -374,48 +215,6 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
     ]);
   }, [queryClient, readTransitLocation]);
 
-  const todoMutation = useMutation({
-    mutationFn: (todo: Todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
-    onError: (error) => Alert.alert("Todo konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler"),
-    onMutate: (todo) => {
-      const nextStatus = todo.status === "DONE" ? "OPEN" : "DONE";
-      setSelectedTodo((current) =>
-        current?.id === todo.id
-          ? {
-              ...current,
-              completedAt: nextStatus === "DONE" ? new Date().toISOString() : null,
-              status: nextStatus
-            }
-          : current
-      );
-    },
-    onSuccess: () => {
-      refresh();
-    }
-  });
-
-  const updateTodoMutation = useMutation({
-    mutationFn: ({ form, todo }: { form: TodoDetailForm; todo: Todo }) =>
-      todosApi.update(token, todo.id, {
-        description: form.description.trim() || null,
-        endAt: dateTimeToIso(form.endDate, form.endTime, "10:00"),
-        priorityLane: form.lane,
-        startAt: dateTimeToIso(form.startDate, form.startTime, "09:00"),
-        title: form.title.trim()
-      }),
-    onError: (error) => Alert.alert("Todo konnte nicht gespeichert werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: refresh
-  });
-
-  const deleteTodoMutation = useMutation({
-    mutationFn: (todo: Todo) => todosApi.remove(token, todo.id),
-    onError: (error) => Alert.alert("Todo konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: () => {
-      refresh();
-      setSelectedTodo(null);
-    }
-  });
-
   const householdMutation = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.complete(token, task.id),
     onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler"),
@@ -440,22 +239,12 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const dateLabel = now.toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
 
   const data = dashboard.data;
-  const lanes = useMemo(
-    () => [
-      {
-        color: laneColor("ALL", colors),
-        key: "ALL" as Lane,
-        label: "Alle",
-        todos: [...(data?.todos.main ?? []), ...(data?.todos.side ?? []), ...(data?.todos.uniWork ?? [])]
-      },
-      { color: laneColor("MAIN", colors), key: "MAIN" as Lane, label: "Haupt", todos: data?.todos.main ?? [] },
-      { color: laneColor("SIDE", colors), key: "SIDE" as Lane, label: "Side", todos: data?.todos.side ?? [] },
-      { color: laneColor("UNI_WORK", colors), key: "UNI_WORK" as Lane, label: "Uni", todos: data?.todos.uniWork ?? [] }
-    ],
-    [colors, data]
+  const fallbackTodos = useMemo(
+    () => [...(data?.todos.main ?? []), ...(data?.todos.side ?? []), ...(data?.todos.uniWork ?? [])],
+    [data]
   );
-  const activeLane = lanes.find((item) => item.key === lane) ?? lanes[0];
-  const laneTodos = [...activeLane.todos].sort((a, b) => Number(a.status === "DONE") - Number(b.status === "DONE"));
+  const todoList = todos.data ?? fallbackTodos;
+  const selectedTodo = todoList.find((todo) => todo.id === selectedTodoId) ?? null;
   const fallbackHousehold = data ? uniqueTasks([...data.household.overdue, ...data.household.dueToday]) : [];
   const householdItems = sortHouseholdTasks(householdTasks.data?.length ? householdTasks.data : fallbackHousehold);
   const householdPreviewItems = householdItems.slice(0, 3);
@@ -550,59 +339,20 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         </Card>
       </View>
 
-      <View>
-        <SectionHeader action="Alle" colors={colors} onAction={() => navigation?.navigate("TodosList")} title="Todos" />
-        <View style={styles.todayTodoPanel}>
-          <View style={styles.lanePicker}>
-            {lanes.map((item) => {
-              const openCount = item.todos.filter((todo) => todo.status !== "DONE").length;
-              const active = item.key === lane;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => setLane(item.key)}
-                  style={[styles.laneChip, { backgroundColor: active ? item.color : colors.input }]}
-                >
-                  <Text style={[styles.laneChipText, { color: active ? "#FFFFFF" : colors.muted }]}>{item.label}</Text>
-                  {openCount > 0 ? (
-                    <View style={[styles.countBubble, { backgroundColor: active ? "rgba(255,255,255,0.28)" : colors.muted }]}>
-                      <Text style={[styles.countBubbleText, { color: active ? "#FFFFFF" : colors.card }]}>{openCount}</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={styles.todoList}>
-            {laneTodos.length ? (
-              laneTodos.map((todo, index) => (
-                <View key={todo.id}>
-                  {index > 0 ? <View style={[styles.itemDivider, { backgroundColor: colors.border }]} /> : null}
-                  <TodoRow
-                    colors={colors}
-                    disabled={todoMutation.isPending}
-                    onOpen={() => setSelectedTodo(todo)}
-                    onToggle={() => todoMutation.mutate(todo)}
-                    todo={todo}
-                  />
-                </View>
-              ))
-            ) : (
-              <View style={styles.emptyLane}>
-                <CheckCircle2 color={colors.success} size={16} />
-                <Text style={[styles.emptyText, { color: colors.muted }]}>Alle erledigt!</Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </View>
+      <TodayTodosCard
+        onDelete={(todo) => todoActions.confirmRemove(todo)}
+        onOpen={(todo) => setSelectedTodoId(todo.id)}
+        onShowAll={() => navigation?.navigate("TodosList")}
+        onToggle={todoActions.toggle}
+        onTomorrow={todoActions.moveToTomorrow}
+        todos={todoList}
+      />
 
       <TodoDetailSheet
-        onClose={() => setSelectedTodo(null)}
-        onDelete={(todo) => deleteTodoMutation.mutate(todo)}
-        onSave={(todo, form) => updateTodoMutation.mutate({ form, todo })}
-        onToggle={(todo) => todoMutation.mutate(todo)}
+        onClose={() => setSelectedTodoId(null)}
+        onDelete={(todo) => todoActions.confirmRemove(todo, () => setSelectedTodoId(null))}
+        onSave={(todo, form) => todoActions.update(todo, detailFormToUpdate(form))}
+        onToggle={todoActions.toggle}
         todo={selectedTodo}
       />
 
@@ -676,18 +426,6 @@ const styles = StyleSheet.create({
   },
   brandText: {
     fontSize: 30,
-    fontWeight: "900"
-  },
-  countBubble: {
-    alignItems: "center",
-    borderRadius: 8,
-    height: 16,
-    justifyContent: "center",
-    minWidth: 16,
-    paddingHorizontal: 4
-  },
-  countBubbleText: {
-    fontSize: 10,
     fontWeight: "900"
   },
   dateText: {
@@ -789,13 +527,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     lineHeight: 18
   },
-  emptyLane: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 7,
-    justifyContent: "center",
-    minHeight: 62
-  },
   emptyText: {
     fontSize: 14,
     fontWeight: "800"
@@ -855,28 +586,6 @@ const styles = StyleSheet.create({
     gap: 5,
     minHeight: 16
   },
-  itemDivider: {
-    height: 1,
-    marginLeft: 42
-  },
-  laneChip: {
-    alignItems: "center",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 32,
-    paddingHorizontal: 12
-  },
-  laneChipText: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  lanePicker: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    paddingTop: 0
-  },
   lineBadge: {
     alignItems: "center",
     borderRadius: 5,
@@ -933,65 +642,6 @@ const styles = StyleSheet.create({
   smallMuted: {
     fontSize: 12,
     fontWeight: "700"
-  },
-  scheduleText: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  laneTinyPill: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3
-  },
-  laneTinyText: {
-    fontSize: 10,
-    fontWeight: "900"
-  },
-  todoCheck: {
-    alignItems: "center",
-    borderRadius: 7,
-    borderWidth: 2,
-    height: 26,
-    justifyContent: "center",
-    marginTop: 0,
-    width: 26
-  },
-  todoBody: {
-    flex: 1,
-    minWidth: 0
-  },
-  todoDescription: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 3
-  },
-  todoList: {
-    paddingBottom: 8,
-    paddingTop: 10
-  },
-  todoRow: {
-    alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 10,
-    minHeight: 64,
-    paddingHorizontal: 14,
-    paddingVertical: 14
-  },
-  todoSide: {
-    alignItems: "flex-end",
-    gap: 5
-  },
-  todoTitle: {
-    fontSize: 14,
-    fontWeight: "900",
-    includeFontPadding: false,
-    lineHeight: 20
-  },
-  todayTodoPanel: {
-    gap: 0
   },
   topGrid: {
     flexDirection: "row",

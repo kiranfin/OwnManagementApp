@@ -25,11 +25,19 @@ function parseHouseholdDueAt(value: string | null) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** Custom reminder time if set, otherwise the todo's start. */
 function todoNotificationDate(todo: Todo) {
   if (todo.status !== "OPEN") return null;
-  if (!todo.startAt) return null;
+  const value = todo.reminderAt ?? todo.startAt;
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function todoNotificationBody(todo: Todo) {
+  if (!todo.reminderAt || !todo.startAt) return "Das Todo startet jetzt.";
   const startAt = new Date(todo.startAt);
-  return Number.isNaN(startAt.getTime()) ? null : startAt;
+  return `Startet um ${startAt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}.`;
 }
 
 function buildTodoRequests(todos: Todo[]) {
@@ -40,7 +48,7 @@ function buildTodoRequests(todos: Todo[]) {
     return [
       {
         content: {
-          body: "Das Todo startet jetzt.",
+          body: todoNotificationBody(todo),
           data: { itemId: todo.id, module: "todos", owner: notificationOwner },
           sound: "default" as const,
           title: todo.title

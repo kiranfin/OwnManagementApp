@@ -8,6 +8,7 @@ export type CreateTodoInput = {
   priorityLane?: PriorityLane;
   startAt?: string;
   endAt?: string;
+  reminderAt?: string;
 };
 
 export type UpdateTodoInput = {
@@ -17,6 +18,7 @@ export type UpdateTodoInput = {
   priorityLane?: PriorityLane;
   startAt?: string | null;
   endAt?: string | null;
+  reminderAt?: string | null;
 };
 
 export const todosApi = {
