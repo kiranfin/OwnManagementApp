@@ -27,6 +27,12 @@
       "expo-notifications",
       "expo-secure-store",
       [
+        "expo-calendar",
+        {
+          "calendarPermission": "OwnManagement trägt deine Todos in den Kalender ein."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "OwnManagement nutzt deinen Standort, um lokales Wetter anzuzeigen."

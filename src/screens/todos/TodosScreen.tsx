@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, CheckCircle2, ChevronDown, Clock, ListTodo, Plus, Search, TextAlignStart, X } from "lucide-react-native";
+import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, Clock, List, ListTodo, Plus, Search, TextAlignStart, X } from "lucide-react-native";
 import { Screen } from "../../components/layout/Screen";
 import { laneColor, LaneFilter, laneIcon, laneName, laneShortName, laneTextColor } from "../../components/todos/lanes";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
 import { SwipeableTodoRow } from "../../components/todos/SwipeableTodoRow";
+import { TodoCalendar } from "../../components/todos/TodoCalendar";
 import { TodoCheck } from "../../components/todos/TodoCheck";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
 import { StateView } from "../../components/ui/StateView";
@@ -24,6 +25,13 @@ type Group = {
 };
 
 const FILTERS: LaneFilter[] = ["ALL", "MAIN", "SIDE", "UNI_WORK"];
+
+type ViewMode = "list" | "calendar";
+
+const VIEWS: { Icon: typeof List; key: ViewMode; label: string }[] = [
+  { Icon: List, key: "list", label: "Liste" },
+  { Icon: CalendarDays, key: "calendar", label: "Kalender" }
+];
 
 function byStart(a: Todo, b: Todo) {
   return new Date(a.startAt ?? 0).getTime() - new Date(b.startAt ?? 0).getTime();
@@ -80,6 +88,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
   const todos = useTodos();
   const actions = useTodoActions();
   const [lane, setLane] = useState<LaneFilter>("ALL");
+  const [view, setView] = useState<ViewMode>("list");
   const [showAdd, setShowAdd] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -208,6 +217,24 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
           </View>
         ) : null}
 
+        <View style={[styles.viewSwitch, { backgroundColor: colors.input }]}>
+          {VIEWS.map(({ Icon, key, label }) => {
+            const active = view === key;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                key={key}
+                onPress={() => setView(key)}
+                style={[styles.viewOption, active && { backgroundColor: colors.card }]}
+              >
+                <Icon color={active ? colors.primary : colors.muted} size={15} strokeWidth={2.2} />
+                <Text style={[styles.viewText, { color: active ? colors.text : colors.muted }]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <View style={styles.filters}>
           {FILTERS.map((key) => {
             const active = lane === key;
@@ -233,6 +260,15 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
           })}
         </View>
 
+        {view === "calendar" ? (
+          <TodoCalendar
+            onDelete={(todo) => actions.confirmRemove(todo)}
+            onMoveToTomorrow={actions.moveToTomorrow}
+            onOpen={(todo) => setSelectedId(todo.id)}
+            onToggle={actions.toggle}
+            todos={visible}
+          />
+        ) : (
         <ScrollView contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.list}>
           {groups.length === 0 ? (
             <View style={styles.empty}>
@@ -293,6 +329,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
 
           <View style={styles.bottomSpacer} />
         </ScrollView>
+        )}
 
         <Pressable
           accessibilityLabel="Neues Todo"
@@ -547,5 +584,23 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 30,
     fontWeight: "900"
+  },
+  viewOption: {
+    alignItems: "center",
+    borderRadius: 9,
+    flex: 1,
+    flexDirection: "row",
+    gap: 6,
+    height: 32,
+    justifyContent: "center"
+  },
+  viewSwitch: {
+    borderRadius: 12,
+    flexDirection: "row",
+    padding: 3
+  },
+  viewText: {
+    fontSize: 13,
+    fontWeight: "700"
   }
 });

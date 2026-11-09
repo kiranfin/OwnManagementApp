@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StatusBar, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { CalendarSync } from "./calendar/CalendarSync";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
@@ -45,6 +46,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
         <NotificationScheduler />
+        <CalendarSync />
         <RootNavigator />
       </QueryClientProvider>
     </GestureHandlerRootView>

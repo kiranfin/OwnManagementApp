@@ -1,11 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Bell, Check, ChevronRight, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "lucide-react-native";
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Bell, CalendarSync, Check, ChevronRight, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "lucide-react-native";
+import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 import { getApiUrl, useBackendStore } from "../../store/backend.store";
+import { useCalendarSettingsStore } from "../../store/calendar.store";
 import { useNotificationSettingsStore } from "../../store/notification.store";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { accentColors } from "../../theme/colors";
@@ -30,8 +32,24 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
   const notificationsEnabled = useNotificationSettingsStore((state) => state.enabled);
   const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosNotificationsEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
+  const calendarSyncEnabled = useCalendarSettingsStore((state) => state.syncEnabled);
+  const setCalendarSyncEnabled = useCalendarSettingsStore((state) => state.setSyncEnabled);
   const colors = useThemeColors();
   useBackendStore(); // re-render when the backend target or URL changes
+
+  const toggleCalendarSync = async (enabled: boolean) => {
+    if (!enabled) {
+      setCalendarSyncEnabled(false);
+      return;
+    }
+
+    if (await requestCalendarAccess()) {
+      setCalendarSyncEnabled(true);
+      return;
+    }
+
+    Alert.alert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Todos synchronisiert werden können.");
+  };
 
   return (
     <Screen>
@@ -84,6 +102,21 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
             </Text>
             <ChevronRight color={colors.muted} size={18} />
           </Pressable>
+          {calendarSyncSupported ? (
+            <View style={styles.settingRow}>
+              <CalendarSync color={colors.muted} size={18} />
+              <Text style={[styles.settingLabel, { color: colors.text }]}>Kalender-Sync</Text>
+              <Text numberOfLines={1} style={[styles.settingValue, { color: colors.muted }]}>
+                {calendarSyncEnabled ? "Samsung / Android" : "Aus"}
+              </Text>
+              <Switch
+                onValueChange={toggleCalendarSync}
+                thumbColor="#FFFFFF"
+                trackColor={{ false: colors.border, true: colors.primary }}
+                value={calendarSyncEnabled}
+              />
+            </View>
+          ) : null}
           <View style={styles.settingRow}>
             <Shield color={colors.muted} size={18} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>Session</Text>
