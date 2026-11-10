@@ -487,3 +487,82 @@ export type DiscoveredService = {
   statusCode: number | null;
   suggestedUrl: string;
 };
+
+export type NewsFeedId = "top" | "inland" | "ausland" | "wirtschaft" | "sport" | "wissen" | "region";
+
+export type NewsItem = {
+  id: string;
+  /** Short line above the title, e.g. "Krieg gegen die Ukraine". */
+  topline: string | null;
+  title: string;
+  /** One sentence summary. Sport items from sportschau.de come without it. */
+  summary: string | null;
+  publishedAt: string | null;
+  ressort: string | null;
+  breaking: boolean;
+  /** Square thumbnail. */
+  imageUrl: string | null;
+  /** 16:9 image for the large first item. */
+  wideImageUrl: string | null;
+  /** Web article, for sharing and as the browser fallback. */
+  url: string;
+  /** tagesschau JSON of the full article, opened in the article screen. Null when there is none. */
+  detailsUrl: string | null;
+};
+
+export type NewsFeed = {
+  feed: NewsFeedId;
+  fetchedAt: string;
+  items: NewsItem[];
+};
+
+/** A piece of a paragraph. `articleUrl` opens another article in the app, `webUrl` the browser. */
+export type NewsSpan = {
+  text: string;
+  bold?: true;
+  italic?: true;
+  articleUrl?: string;
+  webUrl?: string;
+};
+
+export type NewsBlock =
+  | { type: "paragraph"; lead: boolean; spans: NewsSpan[] }
+  | { type: "heading"; text: string }
+  | { type: "quote"; text: string; author: string | null }
+  | { type: "image"; url: string; caption: string | null; copyright: string | null }
+  | {
+      type: "teaser";
+      topline: string | null;
+      title: string;
+      text: string | null;
+      imageUrl: string | null;
+      articleUrl: string | null;
+      webUrl: string | null;
+    }
+  | { type: "info"; title: string; spans: NewsSpan[] };
+
+export type NewsRelated = {
+  id: string;
+  topline: string | null;
+  title: string;
+  imageUrl: string | null;
+  publishedAt: string | null;
+  articleUrl: string;
+  webUrl: string | null;
+};
+
+export type NewsArticle = {
+  url: string;
+  webUrl: string;
+  topline: string | null;
+  title: string;
+  publishedAt: string | null;
+  ressort: string | null;
+  imageUrl: string | null;
+  imageCopyright: string | null;
+  blocks: NewsBlock[];
+  related: NewsRelated[];
+  /** Has videos or audios, which only the website shows. */
+  hasMedia: boolean;
+  fetchedAt: string;
+};

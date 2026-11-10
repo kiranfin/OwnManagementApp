@@ -6,6 +6,8 @@ import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
 import { CanteenScreen } from "../screens/canteen/CanteenScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
+import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
+import { NewsScreen } from "../screens/news/NewsScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { ServerScreen } from "../screens/server/ServerScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
@@ -22,6 +24,7 @@ import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { Note, Todo } from "../types";
+import { NewsArticleParams } from "../utils/news";
 import { useThemeColors } from "../store/theme.store";
 
 const Tabs = createBottomTabNavigator();
@@ -33,6 +36,8 @@ type TodayStackParamList = {
   CreateTodo: undefined;
   EditTodo: { todo: Todo };
   Household: { editTaskId?: string } | undefined;
+  News: undefined;
+  NewsArticle: NewsArticleParams;
   Transit: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
@@ -49,6 +54,8 @@ type MoreStackParamList = {
   NotesList: undefined;
   CreateNote: undefined;
   NoteDetail: { note: Note };
+  News: undefined;
+  NewsArticle: NewsArticleParams;
   Watchlist: undefined;
   Transit: undefined;
   Weather: undefined;
@@ -74,6 +81,8 @@ function TodayNavigator() {
       <TodayStack.Screen name="CreateTodo" component={CreateTodoScreen} options={{ title: "Todo erstellen" }} />
       <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
@@ -94,6 +103,8 @@ function MoreNavigator() {
       <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notizen" }} />
       <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Notiz erstellen" }} />
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Notiz" }} />
+      <MoreStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />

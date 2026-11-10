@@ -9,6 +9,7 @@ import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTa
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
 import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
 import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
+import { TodayNewsCard } from "../../components/news/TodayNewsCard";
 import { Screen } from "../../components/layout/Screen";
 import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
@@ -28,6 +29,7 @@ import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../stor
 import { AppColors } from "../../theme/colors";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { HouseholdTask, TransitActiveConnection } from "../../types";
+import { openNewsItem } from "../../utils/news";
 import { getTransitLineColor } from "../../utils/transit";
 import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
 
@@ -161,6 +163,7 @@ const widgetLabels: Record<HomeWidgetId, string> = {
   birthdays: "Geburtstage",
   canteen: "Mensa",
   household: "Haushalt",
+  news: "News",
   todos: "Todos",
   transit: "Abfahrten",
   weather: "Wetter"
@@ -270,6 +273,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       queryClient.invalidateQueries({ queryKey: ["household"] }),
       queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
       queryClient.invalidateQueries({ queryKey: ["canteen"] }),
+      queryClient.invalidateQueries({ queryKey: ["news"] }),
       queryClient.invalidateQueries({ queryKey: ["weather"] }),
       queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
     ]);
@@ -380,6 +384,9 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
     ),
     canteen: (
       <TodayCanteenCard onPress={() => navigation?.navigate("Canteen")} />
+    ),
+    news: (
+      <TodayNewsCard onOpenItem={(item) => openNewsItem(navigation, item)} onPress={() => navigation?.navigate("News")} />
     ),
     household: (
       <View style={styles.section}>

@@ -29,7 +29,7 @@ const modules: Module[] = [
   { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8B5CF6", desc: "Zufällig entscheiden", route: "Randomizer" },
   { id: "birthdays", label: "Geburtstage", icon: Cake, color: "#F43F5E", desc: "Reminder", route: "Birthdays" },
   { id: "kantine", label: "Kantine", icon: Utensils, color: "#F97316", desc: "Mensa Speiseplan", route: "Canteen" },
-  { id: "news", label: "News", icon: Newspaper, color: "#F59E0B", desc: "Tagesschau und mehr" },
+  { id: "news", label: "News", icon: Newspaper, color: "#F59E0B", desc: "Tagesschau Kurzmeldungen", route: "News" },
   { id: "server", label: "Server", icon: Server, color: "#6E6E85", desc: "Hetzner Status", route: "Server", ownerOnly: true },
   { id: "coc", label: "Clash of Clans", icon: Sword, color: "#F59E0B", desc: "Clan Tracker" },
   { id: "health", label: "Health", icon: Activity, color: "#F43F5E", desc: "Kalorien" },
