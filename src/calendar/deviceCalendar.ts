@@ -86,8 +86,11 @@ async function ensureLaneCalendars(laneColors: LaneColors) {
 
     if (found) {
       ids[lane] = found.id;
-      // Accent colour can change in the app settings; keep the calendar in sync.
-      await Calendar.updateCalendarAsync(found.id, { color: laneColors[lane], isSynced: true, isVisible: true }).catch(() => undefined);
+      // Android treats the calendar colour as read-only after creation (expo-calendar warns and ignores it),
+      // so only iOS gets the colour update; on Android we just make sure the calendar stays synced/visible.
+      const details: Partial<Calendar.Calendar> =
+        Platform.OS === "ios" ? { color: laneColors[lane], isSynced: true, isVisible: true } : { isSynced: true, isVisible: true };
+      await Calendar.updateCalendarAsync(found.id, details).catch(() => undefined);
       continue;
     }
 
