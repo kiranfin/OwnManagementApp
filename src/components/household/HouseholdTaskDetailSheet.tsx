@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   detailActionPrimaryText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   detailActionSecondary: {
     alignItems: "center",
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   },
   detailMeta: {
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   detailPanel: {
     alignItems: "center",
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   },
   detailTitle: {
     fontSize: 16,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   sheetContent: {
     gap: 18,
@@ -189,12 +189,12 @@ const styles = StyleSheet.create({
   },
   sheetKicker: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   sheetTitle: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 31
   }
 });

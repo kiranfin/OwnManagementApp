@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
+import { spacing } from "../../theme/tokens";
 
 type PrimaryButtonProps = {
   children: ReactNode;
@@ -22,16 +23,24 @@ export function PrimaryButton({ children, disabled, loading, onPress, style, var
       style={({ pressed }) => [
         styles.button,
         variant === "primary" && { backgroundColor: colors.primary },
-        variant === "secondary" && { backgroundColor: colors.accentSoft, borderColor: colors.border, borderWidth: 1 },
-        variant === "danger" && { backgroundColor: colors.danger },
+        variant === "secondary" && { backgroundColor: colors.accentSoft },
+        variant === "danger" && { backgroundColor: colors.dangerSoft },
         (pressed || disabled || loading) && styles.pressed,
         style
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "secondary" ? colors.primary : "#FFFFFF"} />
+        <ActivityIndicator color={variant === "secondary" ? colors.accentText : variant === "danger" ? colors.dangerText : "#FFFFFF"} />
       ) : (
-        <Text style={[styles.text, variant === "secondary" && { color: colors.primary }]}>{children}</Text>
+        <Text
+          style={[
+            styles.text,
+            variant === "secondary" && { color: colors.accentText },
+            variant === "danger" && { color: colors.dangerText }
+          ]}
+        >
+          {children}
+        </Text>
       )}
     </Pressable>
   );
@@ -43,7 +52,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     minHeight: 48,
     justifyContent: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 12
   },
   pressed: {
@@ -52,6 +61,6 @@ const styles = StyleSheet.create({
   text: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "800"
+    fontWeight: "600"
   }
 });

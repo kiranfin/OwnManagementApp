@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
+import { radius, spacing } from "../../theme/tokens";
 
 type CardProps = {
   children: ReactNode;
@@ -32,14 +33,14 @@ export function Card({ children, onPress, style }: CardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18,
+    borderRadius: radius.lg,
     borderWidth: 1,
     gap: 10,
-    padding: 16,
-    shadowColor: "#0F172A",
-    shadowOffset: { height: 8, width: 0 },
-    shadowOpacity: 0.05,
-    shadowRadius: 20
+    padding: spacing.lg,
+    shadowColor: "#12141F",
+    shadowOffset: { height: 4, width: 0 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12
   },
   pressed: {
     opacity: 0.82,

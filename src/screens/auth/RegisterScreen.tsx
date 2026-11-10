@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     paddingTop: 6
   },
   link: {
-    fontWeight: "900"
+    fontWeight: "700"
   },
   linkButton: {
     alignItems: "center",
@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 30,
-    fontWeight: "900"
+    fontWeight: "700"
   }
 });

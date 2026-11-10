@@ -1,5 +1,6 @@
 import { StyleProp, Text, TextInput, TextInputProps, StyleSheet, View, ViewStyle } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
+import { radius } from "../../theme/tokens";
 
 type FieldProps = TextInputProps & {
   containerStyle?: StyleProp<ViewStyle>;
@@ -15,7 +16,7 @@ export function Field({ containerStyle, label, multiline, style, ...props }: Fie
       <TextInput
         {...props}
         multiline={multiline}
-        placeholderTextColor="#98A2B3"
+        placeholderTextColor={colors.muted}
         style={[
           styles.input,
           { backgroundColor: colors.input, color: colors.text },
@@ -30,7 +31,7 @@ export function Field({ containerStyle, label, multiline, style, ...props }: Fie
 const styles = StyleSheet.create({
   input: {
     borderColor: "transparent",
-    borderRadius: 14,
+    borderRadius: radius.sm,
     borderWidth: 1,
     fontSize: 16,
     minHeight: 48,
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   multiline: {
     minHeight: 120,

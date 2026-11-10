@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, CloudSun, Droplets, MapPin, Navigation, Pencil, RefreshCw, Sun, Wind } from "../../components/ui/icons";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Droplets, MapPin, Navigation, Pencil, RefreshCw, Sun, Wind } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { IconButton } from "../../components/ui/IconButton";
 import { Card } from "../../components/ui/Card";
 import { StateView } from "../../components/ui/StateView";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
@@ -83,40 +85,26 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => navigation?.goBack()} style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <ArrowLeft color={colors.muted} size={18} />
-        </Pressable>
-        <View style={[styles.headerIcon, { backgroundColor: "#06B6D4" }]}>
-          <CloudSun color="#FFFFFF" size={18} />
-        </View>
-        <View style={styles.headerText}>
-          <Text style={[styles.title, { color: colors.text }]}>Wetter</Text>
-          <Text style={[styles.locationLine, { color: colors.muted }]} numberOfLines={1}>
-            {savedLocation.name}
-          </Text>
-        </View>
-        <View style={styles.headerActions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigation?.navigate("WeatherLocations")}
-            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-          >
-            <Pencil color={colors.muted} size={17} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Wetter aktualisieren"
-            onPress={() => {
-              queryClient.invalidateQueries({ queryKey: ["weather"] });
-              forecast.refetch();
-            }}
-            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-          >
-            <RefreshCw color={forecast.isFetching ? colors.primary : colors.muted} size={17} />
-          </Pressable>
-        </View>
-      </View>
+      <ScreenHeader
+        actions={
+          <>
+            <IconButton accessibilityLabel="Städte bearbeiten" icon={Pencil} onPress={() => navigation?.navigate("WeatherLocations")} size={17} />
+            <IconButton
+              accessibilityLabel="Wetter aktualisieren"
+              active={forecast.isFetching}
+              icon={RefreshCw}
+              onPress={() => {
+                queryClient.invalidateQueries({ queryKey: ["weather"] });
+                forecast.refetch();
+              }}
+              size={17}
+            />
+          </>
+        }
+        onBack={() => navigation?.goBack()}
+        subtitle={savedLocation.name}
+        title="Wetter"
+      />
 
       <Card style={[styles.heroCard, { backgroundColor: colors.card }]}>
         <View style={styles.heroTop}>
@@ -203,14 +191,6 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
   dayCondition: {
     flex: 1,
     fontSize: 12,
@@ -234,13 +214,13 @@ const styles = StyleSheet.create({
   },
   dayTemp: {
     fontSize: 13,
-    fontWeight: "900",
+    fontWeight: "700",
     textAlign: "right",
     width: 76
   },
   dayText: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   detailCard: {
     gap: 7,
@@ -255,43 +235,21 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   detailValue: {
     fontSize: 18,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   divider: {
     height: 1
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 2,
-    paddingTop: 8
-  },
-  headerActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8
-  },
-  headerIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  headerText: {
-    flex: 1
   },
   heroCard: {
     gap: 16
   },
   heroCondition: {
     fontSize: 18,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   heroFeels: {
     fontSize: 13,
@@ -319,7 +277,7 @@ const styles = StyleSheet.create({
   heroPlaceText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   heroStat: {
     flex: 1,
@@ -331,7 +289,7 @@ const styles = StyleSheet.create({
   },
   heroTemp: {
     fontSize: 58,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 64
   },
   heroTop: {
@@ -341,7 +299,7 @@ const styles = StyleSheet.create({
   },
   heroUpdated: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   hourCard: {
     alignItems: "center",
@@ -358,82 +316,15 @@ const styles = StyleSheet.create({
   },
   hourRain: {
     fontSize: 11,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   hourTemp: {
     fontSize: 17,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   hourTime: {
     fontSize: 11,
-    fontWeight: "800"
-  },
-  iconButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  locationButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 46,
-    paddingHorizontal: 14
-  },
-  locationButtonText: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  locationCard: {
-    gap: 12
-  },
-  locationLine: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginTop: 1
-  },
-  pressed: {
-    opacity: 0.7
-  },
-  resultMeta: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  resultRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 48
-  },
-  resultSubtitle: {
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  resultText: {
-    flex: 1,
-    gap: 2
-  },
-  resultTitle: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  searchBox: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 46,
-    paddingHorizontal: 14
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "800",
-    minHeight: 44
+    fontWeight: "600"
   },
   sectionHeader: {
     alignItems: "center",
@@ -443,24 +334,20 @@ const styles = StyleSheet.create({
   },
   sectionSubtitle: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   statLabel: {
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
     textTransform: "uppercase"
   },
   statValue: {
     fontSize: 15,
-    fontWeight: "900"
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
+    fontWeight: "700"
   }
 });

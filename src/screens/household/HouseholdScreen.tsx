@@ -9,7 +9,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import { Clock3, Plus, Sparkles, X } from "../../components/ui/icons";
+import { Clock3, Plus, X } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import {
   HouseholdIcon,
@@ -26,6 +26,9 @@ import {
 } from "../../components/household/HouseholdTaskTile";
 import { Screen } from "../../components/layout/Screen";
 import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";
+import { Chip, ChipRow } from "../../components/ui/Chip";
+import { Fab } from "../../components/ui/Fab";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
@@ -356,7 +359,7 @@ function CreateTaskSheet({
   );
 }
 
-export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: string } } }) {
+export function HouseholdScreen({ navigation, route }: { navigation?: any; route?: { params?: { editTaskId?: string } } }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const colors = useThemeColors();
@@ -367,6 +370,7 @@ export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: s
   const [editingTask, setEditingTask] = useState<HouseholdTask | null>(null);
   const [handledEditTaskId, setHandledEditTaskId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<HouseholdTask | null>(null);
+  const [filter, setFilter] = useState<"ALL" | "DUE" | "DONE">("ALL");
   const [, setMinuteTick] = useState(0);
 
   useEffect(() => {
@@ -453,31 +457,34 @@ export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: s
 
   const dueCount = sortedTasks.filter((task) => !householdDueState(task, colors).done).length;
   const doneCount = sortedTasks.length - dueCount;
+  const visibleTasks = sortedTasks.filter((task) => {
+    if (filter === "ALL") return true;
+    const done = householdDueState(task, colors).done;
+    return filter === "DONE" ? done : !done;
+  });
 
   return (
     <>
       <Screen scroll={false}>
         <View style={styles.root}>
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <View style={styles.titleHeader}>
-              <View style={styles.titleRow}>
-                <View style={[styles.titleIcon, { backgroundColor: colors.primary }]}>
-                  <Sparkles color="#FFFFFF" size={18} />
-                </View>
-                <Text style={[styles.title, { color: colors.text }]}>Haushalt</Text>
-              </View>
-            </View>
+            <ScreenHeader
+              onBack={() => navigation?.goBack()}
+              subtitle={`${dueCount} fällig · ${doneCount} erledigt`}
+              title="Haushalt"
+            />
 
-            <View style={styles.statsRow}>
-              <StatPill color={colors.warning} label="fällig" value={dueCount} />
-              <StatPill color={colors.success} label="ok" value={doneCount} />
-              <StatPill color={colors.primary} label="gesamt" value={sortedTasks.length} />
-            </View>
+            <ChipRow>
+              <Chip active={filter === "ALL"} count={sortedTasks.length} label="Alle" onPress={() => setFilter("ALL")} />
+              <Chip active={filter === "DUE"} count={dueCount} dotColor={colors.warning} label="Fällig" onPress={() => setFilter("DUE")} />
+              <Chip active={filter === "DONE"} count={doneCount} dotColor={colors.success} label="Erledigt" onPress={() => setFilter("DONE")} />
+            </ChipRow>
 
             {sortedTasks.length ? (
               <View style={styles.grid}>
-                {sortedTasks.map((task) => (
+                {visibleTasks.map((task) => (
                   <HouseholdTaskTile
+                    columns={2}
                     key={task.id}
                     loading={completeMutation.isPending}
                     onComplete={() => completeMutation.mutate(task)}
@@ -495,12 +502,7 @@ export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: s
             )}
           </ScrollView>
 
-          <Pressable
-            onPress={() => setCreateOpen(true)}
-            style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
-          >
-            <Plus color="#FFFFFF" size={24} />
-          </Pressable>
+          <Fab label="Aufgabe" onPress={() => setCreateOpen(true)} />
         </View>
       </Screen>
 
@@ -541,17 +543,6 @@ export function HouseholdScreen({ route }: { route?: { params?: { editTaskId?: s
 }
 
 const styles = StyleSheet.create({
-  addButton: {
-    alignItems: "center",
-    borderRadius: 18,
-    height: 52,
-    justifyContent: "center",
-    width: 52
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.48)"
-  },
   closeButton: {
     alignItems: "center",
     borderRadius: 15,
@@ -562,94 +553,6 @@ const styles = StyleSheet.create({
   content: {
     gap: 16,
     paddingBottom: 116
-  },
-  description: {
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 21
-  },
-  detailActionPrimary: {
-    alignItems: "center",
-    borderRadius: 16,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    minHeight: 50
-  },
-  detailActionPrimaryText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  detailActionSecondary: {
-    alignItems: "center",
-    borderRadius: 16,
-    height: 50,
-    justifyContent: "center",
-    width: 54
-  },
-  detailActions: {
-    flexDirection: "row",
-    gap: 10
-  },
-  detailCopy: {
-    flex: 1,
-    gap: 3
-  },
-  detailHeaderText: {
-    flex: 1,
-    paddingRight: 12
-  },
-  detailIcon: {
-    alignItems: "center",
-    borderRadius: 17,
-    height: 48,
-    justifyContent: "center",
-    width: 48
-  },
-  detailIconText: {
-    fontSize: 24,
-    lineHeight: 28
-  },
-  detailMeta: {
-    fontSize: 13,
-    fontWeight: "800"
-  },
-  detailPanel: {
-    alignItems: "center",
-    borderRadius: 20,
-    flexDirection: "row",
-    gap: 12,
-    padding: 14
-  },
-  detailTitle: {
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  dragArea: {
-    alignItems: "center",
-    paddingBottom: 4,
-    paddingTop: 12
-  },
-  dragHandle: {
-    borderRadius: 2,
-    height: 4,
-    opacity: 0.3,
-    width: 40
-  },
-  emptyButton: {
-    alignItems: "center",
-    borderRadius: 15,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 46,
-    paddingHorizontal: 16
-  },
-  emptyButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "900"
   },
   emptyPanel: {
     alignItems: "center",
@@ -665,7 +568,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   emojiGrid: {
     flexDirection: "row",
@@ -684,58 +587,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 22
   },
-  fab: {
-    alignItems: "center",
-    borderRadius: 18,
-    bottom: -14,
-    elevation: 8,
-    height: 56,
-    justifyContent: "center",
-    position: "absolute",
-    right: 16,
-    shadowOffset: { height: 10, width: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    width: 56
-  },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10
-  },
-  titleHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 4,
-    paddingTop: 8
-  },
-  titleIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
+    gap: 12,
+    justifyContent: "space-between"
   },
   inputGroup: {
     gap: 8
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: "900"
-  },
-  iconGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  iconOption: {
-    alignItems: "center",
-    borderRadius: 15,
-    borderWidth: 1,
-    height: 44,
-    justifyContent: "center",
-    width: 44
+    fontWeight: "700"
   },
   iconGridLarge: {
     flexDirection: "row",
@@ -744,7 +607,7 @@ const styles = StyleSheet.create({
   },
   iconOptionLabel: {
     fontSize: 9,
-    fontWeight: "900",
+    fontWeight: "700",
     maxWidth: "100%"
   },
   iconOptionLarge: {
@@ -777,12 +640,8 @@ const styles = StyleSheet.create({
   intervalInput: {
     flex: 1,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "700",
     textAlign: "center"
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: "flex-end"
   },
   nameInputRow: {
     alignItems: "center",
@@ -791,13 +650,6 @@ const styles = StyleSheet.create({
   },
   nameTextInput: {
     flex: 1
-  },
-  moreButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 24,
-    justifyContent: "center",
-    width: 24
   },
   optionButton: {
     borderRadius: 16,
@@ -809,7 +661,7 @@ const styles = StyleSheet.create({
   },
   optionDescription: {
     fontSize: 11,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   optionGrid: {
     flexDirection: "row",
@@ -818,18 +670,10 @@ const styles = StyleSheet.create({
   },
   optionTitle: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   root: {
     flex: 1
-  },
-  sheet: {
-    alignSelf: "center",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: "88%",
-    overflow: "hidden",
-    width: "100%"
   },
   sheetContent: {
     gap: 18,
@@ -843,12 +687,12 @@ const styles = StyleSheet.create({
   },
   sheetKicker: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   sheetTitle: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 31
   },
   statDot: {
@@ -858,7 +702,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 11,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   statPill: {
     alignItems: "center",
@@ -872,12 +716,8 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 24
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: 10
   },
   stepper: {
     alignItems: "center",
@@ -895,7 +735,7 @@ const styles = StyleSheet.create({
   },
   stepperButtonText: {
     fontSize: 22,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   submitButton: {
     alignItems: "center",
@@ -908,76 +748,14 @@ const styles = StyleSheet.create({
   submitText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "900"
-  },
-  taskTile: {
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 8,
-    minHeight: 154,
-    padding: 10,
-    width: "31%"
+    fontWeight: "700"
   },
   textInput: {
     borderRadius: 16,
     fontSize: 17,
-    fontWeight: "800",
+    fontWeight: "600",
     minHeight: 54,
     paddingHorizontal: 14
-  },
-  tileCheck: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 28,
-    justifyContent: "center",
-    width: 28
-  },
-  tileDue: {
-    flex: 1,
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  tileFooter: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 4,
-    marginTop: "auto"
-  },
-  tileIcon: {
-    alignItems: "center",
-    borderRadius: 13,
-    height: 32,
-    justifyContent: "center",
-    width: 32
-  },
-  tileIconText: {
-    fontSize: 18,
-    lineHeight: 22
-  },
-  tileMeta: {
-    fontSize: 11,
-    fontWeight: "800"
-  },
-  tileTitle: {
-    fontSize: 13,
-    fontWeight: "900",
-    lineHeight: 17,
-    minHeight: 34
-  },
-  tileTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: 0
-  },
-  titleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
   },
   timeGrid: {
     flexDirection: "row",
@@ -999,6 +777,6 @@ const styles = StyleSheet.create({
   },
   timeOptionText: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   }
 });

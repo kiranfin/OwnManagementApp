@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bus, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "../../components/ui/icons";
+import { Bus, CheckCircle2, ChevronRight, MapPin, RefreshCw } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
@@ -11,6 +11,8 @@ import { Screen } from "../../components/layout/Screen";
 import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
 import { Card } from "../../components/ui/Card";
+import { IconButton } from "../../components/ui/IconButton";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useTodoActions } from "../../hooks/useTodoActions";
@@ -20,6 +22,7 @@ import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
+import { radius, spacing, typography } from "../../theme/tokens";
 import { HouseholdTask, TransitActiveConnection } from "../../types";
 import { getTransitLineColor } from "../../utils/transit";
 import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
@@ -78,7 +81,7 @@ function normalizeDisplayLine(value: string) {
 
 function TransitDepartureBadge({ color, line }: { color: string; line: string }) {
   return (
-    <View style={[styles.transitLineBadge, { backgroundColor: color, borderRadius: line.startsWith("S") ? 999 : 4 }]}>
+    <View style={[styles.transitLineBadge, { backgroundColor: color, borderRadius: line.startsWith("S") ? 999 : 6 }]}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={styles.transitLineBadgeText}>
         {normalizeDisplayLine(line)}
       </Text>
@@ -92,30 +95,32 @@ function TransitDeparturePreview({ colors, connection }: { colors: AppColors; co
   const departureTime = live?.realtimeDeparture ?? live?.plannedDeparture ?? null;
   const lineColor = getTransitLineColor(live?.productName, live?.lineName, colors.muted);
   const urgent = (minutesUntil(departureTime) ?? 99) <= 4;
-  const icon = connection.icon?.trim() || "🚌";
   const direction = live?.direction ? formatStopName(live.direction) : formatStopName(connection.destinationName);
 
   return (
     <View style={[styles.departureTile, { backgroundColor: colors.input }]}>
-      <View style={styles.departureTileHeader}>
-        <Text style={styles.departureTileIcon}>{icon.slice(0, 2)}</Text>
-        <Text numberOfLines={1} style={[styles.departureTileName, { color: colors.text }]}>
+      <TransitDepartureBadge color={lineColor} line={line} />
+      <View style={styles.departureBody}>
+        <Text numberOfLines={1} style={[styles.departureName, { color: colors.text }]}>
           {connection.name}
         </Text>
-      </View>
-      <View style={styles.departureTileMain}>
-        <View style={styles.departureLineInfo}>
-          <TransitDepartureBadge color={lineColor} line={line} />
-          <Text numberOfLines={1} style={[styles.departureLineDirection, { color: colors.muted }]}>
-            {direction}
-          </Text>
-        </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.departureTileMinutes, { color: urgent ? colors.danger : colors.primary }]}>
-          {departureLabel(departureTime)}
+        <Text numberOfLines={1} style={[styles.departureDirection, { color: colors.muted }]}>
+          {direction}
         </Text>
       </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.departureMinutes, { color: urgent ? colors.danger : colors.accentText }]}>
+        {departureLabel(departureTime)}
+      </Text>
     </View>
   );
+}
+
+function greeting(date: Date) {
+  const hour = date.getHours();
+  if (hour < 5) return "Gute Nacht";
+  if (hour < 11) return "Guten Morgen";
+  if (hour < 18) return "Guten Tag";
+  return "Guten Abend";
 }
 
 function recurrenceDays(task: HouseholdTask) {
@@ -267,75 +272,56 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <View style={styles.appHeader}>
-        <View style={styles.brand}>
-          <View style={[styles.brandIcon, { backgroundColor: colors.primary }]}>
-            <Home color="#FFFFFF" size={18} />
-          </View>
-          <Text style={[styles.brandText, { color: colors.text }]}>Home</Text>
-        </View>
-        <View style={styles.headerActions}>
-          <Pressable accessibilityRole="button" style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Pencil color={colors.muted} size={17} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void refresh()}
-            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-          >
-            <RefreshCw color={refreshing ? colors.primary : colors.muted} size={17} />
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={styles.greetingBlock}>
-        <Text style={[styles.dateText, { color: colors.muted }]}>{dateLabel}</Text>
-      </View>
+      <ScreenHeader
+        actions={<IconButton accessibilityLabel="Aktualisieren" active={refreshing} icon={RefreshCw} onPress={() => void refresh()} />}
+        subtitle={dateLabel}
+        title={greeting(now)}
+      />
 
       <View style={styles.topGrid}>
         <Card onPress={() => navigation?.navigate("Weather")} style={styles.infoCard}>
-          <View style={[styles.weatherGhost, { backgroundColor: `${colors.primary}14` }]}>
-            <WeatherIcon color={colors.primary} size={36} />
-          </View>
           <View style={styles.infoLabelRow}>
-            <Cloud color={colors.muted} size={11} />
+            <MapPin color={colors.muted} size={13} />
             <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
               {savedWeatherLocation.name}
             </Text>
           </View>
-          <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
-          <Text numberOfLines={1} style={[styles.smallMuted, { color: colors.muted }]}>
+          <View style={styles.weatherMain}>
+            <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
+            <View style={[styles.weatherIcon, { backgroundColor: colors.accentSoft }]}>
+              <WeatherIcon color={colors.accentText} size={24} />
+            </View>
+          </View>
+          <Text numberOfLines={1} style={[styles.weatherLabel, { color: colors.textSoft }]}>
             {currentWeather?.weatherLabel ?? (weatherForecast.isError ? "Nicht verfügbar" : "Wird geladen")}
           </Text>
           <View style={styles.weatherRange}>
-            <Text style={[styles.rangeHigh, { color: colors.warning }]}>↑{formatTemperature(todayWeather?.temperatureMaxC)}</Text>
-            <Text style={[styles.rangeLow, { color: colors.muted }]}>↓{formatTemperature(todayWeather?.temperatureMinC)}</Text>
-            <Text style={[styles.rangeLow, { color: colors.muted }]}>{formatPercent(todayWeather?.precipitationProbabilityMaxPercent)}</Text>
+            <Text style={[styles.rangeText, { color: colors.warningText }]}>↑ {formatTemperature(todayWeather?.temperatureMaxC)}</Text>
+            <Text style={[styles.rangeText, { color: colors.muted }]}>↓ {formatTemperature(todayWeather?.temperatureMinC)}</Text>
+            <Text style={[styles.rangeText, { color: colors.muted }]}>{formatPercent(todayWeather?.precipitationProbabilityMaxPercent)}</Text>
           </View>
         </Card>
 
-        <Card onPress={() => navigation?.navigate("Transit")} style={[styles.infoCard, styles.transitInfoCard]}>
+        <Card onPress={() => navigation?.navigate("Transit")} style={styles.infoCard}>
           <View style={styles.infoLabelRow}>
-            <Bus color={colors.muted} size={11} />
+            <Bus color={colors.muted} size={13} />
             <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
               {transitPlaceLabel}
             </Text>
           </View>
-          <View style={styles.departureList}>
-            {transitDepartures.length ? (
-              <View style={styles.departureTileGrid}>
-                {transitDepartures.map((departure) => (
-                  <TransitDeparturePreview key={departure.id} colors={colors} connection={departure} />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.emptyDepartures}>
-                <Text style={[styles.emptyDepartureText, { color: colors.muted }]}>
-                  {transitOverview.isLoading || !transitCoords ? "Standort wird gelesen" : "Kein Ort im Radius"}
-                </Text>
-              </View>
-            )}
-          </View>
+          {transitDepartures.length ? (
+            <View style={styles.departureList}>
+              {transitDepartures.map((departure) => (
+                <TransitDeparturePreview key={departure.id} colors={colors} connection={departure} />
+              ))}
+            </View>
+          ) : (
+            <View style={styles.emptyDepartures}>
+              <Text style={[styles.emptyDepartureText, { color: colors.muted }]}>
+                {transitOverview.isLoading || !transitCoords ? "Standort wird gelesen" : "Kein Ort im Radius"}
+              </Text>
+            </View>
+          )}
         </Card>
       </View>
 
@@ -356,15 +342,16 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         todo={selectedTodo}
       />
 
-      <View>
+      <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.muted }]}>Haushalt</Text>
-          <View style={styles.householdHeaderRight}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Haushalt</Text>
+          <View style={styles.sectionHeaderRight}>
             <Text style={[styles.okText, { color: colors.muted }]}>
-              {okHousehold}/{householdItems.length} ok
+              {okHousehold} von {householdItems.length} ok
             </Text>
-            <Pressable onPress={() => navigation?.navigate("Household")}>
-              <Text style={[styles.sectionAction, { color: colors.primary }]}>Alle</Text>
+            <Pressable accessibilityRole="link" hitSlop={10} onPress={() => navigation?.navigate("Household")} style={styles.sectionAction}>
+              <Text style={[styles.sectionActionText, { color: colors.accentText }]}>Alle</Text>
+              <ChevronRight color={colors.accentText} size={16} />
             </Pressable>
           </View>
         </View>
@@ -405,180 +392,76 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
 }
 
 const styles = StyleSheet.create({
-  appHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 4,
-    paddingTop: 8
-  },
-  brand: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
-  },
-  brandIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  brandText: {
-    fontSize: 30,
-    fontWeight: "900"
-  },
-  dateText: {
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  departureDirection: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "800"
-  },
   departureBody: {
     flex: 1,
     gap: 1,
     minWidth: 0
   },
-  departureClock: {
-    fontSize: 10,
-    fontWeight: "800"
-  },
-  departureTileGrid: {
-    gap: 5
-  },
-  departureTile: {
-    borderRadius: 12,
-    gap: 4,
-    minHeight: 44,
-    paddingHorizontal: 7,
-    paddingVertical: 5
-  },
-  departureTileHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6
-  },
-  departureTileIcon: {
-    fontSize: 12,
-    lineHeight: 15
-  },
-  departureTileMain: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "space-between"
-  },
-  departureLineDirection: {
-    flex: 1,
-    fontSize: 10,
-    fontWeight: "800",
-    minWidth: 0
-  },
-  departureLineInfo: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    minWidth: 0
-  },
-  departureTileMinutes: {
-    flexShrink: 0,
-    fontSize: 12,
-    fontWeight: "900",
-    lineHeight: 15,
-    minWidth: 38,
-    textAlign: "right"
-  },
-  departureTileName: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "900",
-    minWidth: 0
+  departureDirection: {
+    fontSize: 11,
+    fontWeight: "500"
   },
   departureList: {
-    gap: 8,
-    marginTop: 2
+    gap: 6
   },
-  departureRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 7,
-    minHeight: 30
-  },
-  departureTime: {
+  departureMinutes: {
+    flexShrink: 0,
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700",
+    minWidth: 34,
+    textAlign: "right"
   },
-  departureTimeBlock: {
-    alignItems: "flex-end",
-    gap: 1,
-    minWidth: 58,
-    width: 62
+  departureName: {
+    fontSize: 12,
+    fontWeight: "600"
+  },
+  departureTile: {
+    alignItems: "center",
+    borderRadius: radius.sm,
+    flexDirection: "row",
+    gap: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6
   },
   emptyDepartures: {
+    flex: 1,
     justifyContent: "center",
     minHeight: 76
   },
   emptyDepartureText: {
-    fontSize: 13,
-    fontWeight: "800",
-    lineHeight: 18
-  },
-  emptyText: {
-    fontSize: 14,
-    fontWeight: "800"
+    ...typography.meta
   },
   emptyHouseholdTile: {
     alignItems: "center",
-    borderRadius: 18,
+    borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
     justifyContent: "center",
     minHeight: 92,
     padding: 14,
     width: "100%"
   },
-  greetingBlock: {
-    gap: 3
-  },
-  householdHeaderRight: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14
+  emptyText: {
+    fontSize: 14,
+    fontWeight: "600"
   },
   householdGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10
   },
-  iconButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  headerActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8
-  },
   infoCard: {
     flex: 1,
-    minHeight: 136,
-    overflow: "hidden",
+    gap: 6,
+    minHeight: 148,
     padding: 14
   },
   infoLabel: {
     flexShrink: 1,
-    fontSize: 11,
-    fontWeight: "900",
-    textTransform: "uppercase"
+    fontSize: 12,
+    fontWeight: "600"
   },
   infoLabelRow: {
     alignItems: "center",
@@ -586,90 +469,79 @@ const styles = StyleSheet.create({
     gap: 5,
     minHeight: 16
   },
-  lineBadge: {
-    alignItems: "center",
-    borderRadius: 5,
-    height: 20,
-    justifyContent: "center",
-    width: 34
-  },
-  lineBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900"
-  },
-  transitLineBadge: {
-    alignItems: "center",
-    height: 15,
-    justifyContent: "center",
-    minWidth: 23,
-    paddingHorizontal: 4
-  },
-  transitLineBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 7,
-    fontWeight: "900",
-    lineHeight: 10
-  },
   okText: {
-    fontSize: 12,
-    fontWeight: "800"
+    ...typography.meta
   },
-  rangeHigh: {
+  rangeText: {
     fontSize: 12,
-    fontWeight: "900"
+    fontWeight: "600"
   },
-  rangeLow: {
-    fontSize: 12,
-    fontWeight: "900"
+  section: {
+    gap: spacing.md
   },
   sectionAction: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 2
+  },
+  sectionActionText: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "600"
   },
   sectionHeader: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 12
+    justifyContent: "space-between"
+  },
+  sectionHeaderRight: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: "900",
-    letterSpacing: 0,
-    textTransform: "uppercase"
-  },
-  smallMuted: {
-    fontSize: 12,
-    fontWeight: "700"
+    ...typography.section
   },
   topGrid: {
     flexDirection: "row",
-    gap: 12
+    gap: spacing.md
   },
-  transitInfoCard: {
-    minHeight: 116,
-    paddingVertical: 10
-  },
-  weatherGhost: {
+  transitLineBadge: {
     alignItems: "center",
-    borderRadius: 24,
-    height: 56,
+    height: 20,
     justifyContent: "center",
-    opacity: 0.72,
-    position: "absolute",
-    right: 16,
-    top: 32,
-    width: 56
+    minWidth: 30,
+    paddingHorizontal: 6
+  },
+  transitLineBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  weatherIcon: {
+    alignItems: "center",
+    borderRadius: 14,
+    height: 44,
+    justifyContent: "center",
+    width: 44
+  },
+  weatherLabel: {
+    ...typography.meta
+  },
+  weatherMain: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
+    justifyContent: "space-between"
   },
   weatherRange: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 2
+    flexWrap: "wrap",
+    gap: 10
   },
   weatherTemp: {
-    fontSize: 38,
-    fontWeight: "900",
-    lineHeight: 42
+    fontSize: 36,
+    fontWeight: "700",
+    letterSpacing: -1,
+    lineHeight: 40
   }
 });

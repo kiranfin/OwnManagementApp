@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, Check, LocateFixed, MapPin, Search, Trash2 } from "../../components/ui/icons";
+import { Check, LocateFixed, MapPin, Search, Trash2 } from "../../components/ui/icons";
 import { weatherApi } from "../../api/weather.api";
 import { Screen } from "../../components/layout/Screen";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Card } from "../../components/ui/Card";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
@@ -113,15 +114,7 @@ export function WeatherLocationsScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => navigation?.goBack()} style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <ArrowLeft color={colors.muted} size={18} />
-        </Pressable>
-        <View style={styles.headerText}>
-          <Text style={[styles.title, { color: colors.text }]}>Städte</Text>
-          <Text style={[styles.subtitle, { color: colors.muted }]}>Speichern und schnell wechseln</Text>
-        </View>
-      </View>
+      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Speichern und schnell wechseln" title="Städte" />
 
       <Card style={styles.locationList}>
         {locations.map((location) => {
@@ -215,7 +208,7 @@ const styles = StyleSheet.create({
   },
   currentText: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   deleteButton: {
     alignItems: "center",
@@ -226,24 +219,6 @@ const styles = StyleSheet.create({
   editorCard: {
     gap: 12
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 2,
-    paddingTop: 8
-  },
-  headerText: {
-    flex: 1
-  },
-  iconButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
   locationList: {
     gap: 10
   },
@@ -252,7 +227,7 @@ const styles = StyleSheet.create({
   },
   resultMeta: {
     fontSize: 12,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   resultRow: {
     alignItems: "center",
@@ -270,7 +245,7 @@ const styles = StyleSheet.create({
   },
   resultTitle: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   savedButton: {
     alignItems: "center",
@@ -301,7 +276,7 @@ const styles = StyleSheet.create({
   },
   savedTitle: {
     fontSize: 15,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   searchBox: {
     alignItems: "center",
@@ -314,16 +289,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     minHeight: 44
-  },
-  subtitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginTop: 1
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
   }
 });

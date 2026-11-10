@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   options: {
     flexDirection: "row",
