@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bus, CheckCircle2, ChevronRight, MapPin, RefreshCw } from "../../components/ui/icons";
+import { ArrowDown, ArrowUp, Bus, CheckCircle2, Check, ChevronRight, MapPin, Pencil, RefreshCw, RotateCcw } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
@@ -22,6 +22,7 @@ import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { useAuthStore } from "../../store/auth.store";
+import { HomeWidgetId, normalizeHomeWidgetOrder, useHomeLayoutStore } from "../../store/homeLayout.store";
 import { useThemeColors } from "../../store/theme.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
@@ -156,6 +157,49 @@ function uniqueTasks(tasks: HouseholdTask[]) {
   return tasks.filter((task, index, all) => all.findIndex((item) => item.id === task.id) === index);
 }
 
+const widgetLabels: Record<HomeWidgetId, string> = {
+  birthdays: "Geburtstage",
+  canteen: "Mensa",
+  household: "Haushalt",
+  todos: "Todos",
+  transit: "Abfahrten",
+  weather: "Wetter"
+};
+
+/** Weather and transit are half width cards that share a row when they sit next to each other. */
+const halfWidthWidgets: HomeWidgetId[] = ["weather", "transit"];
+
+function EditFrame({
+  canMoveDown,
+  canMoveUp,
+  children,
+  colors,
+  label,
+  onMove
+}: {
+  canMoveDown: boolean;
+  canMoveUp: boolean;
+  children: ReactNode;
+  colors: AppColors;
+  label: string;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  return (
+    <View style={[styles.editFrame, { borderColor: colors.accent }]}>
+      <View style={styles.editBar}>
+        <Text numberOfLines={1} style={[styles.editLabel, { color: colors.accentText }]}>
+          {label}
+        </Text>
+        <IconButton accessibilityLabel={`${label} nach oben`} disabled={!canMoveUp} icon={ArrowUp} onPress={() => onMove(-1)} />
+        <IconButton accessibilityLabel={`${label} nach unten`} disabled={!canMoveDown} icon={ArrowDown} onPress={() => onMove(1)} />
+      </View>
+      <View pointerEvents="none" style={styles.editContent}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 export function TodayScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -167,6 +211,11 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const weatherForecast = useWeatherForecast(24);
   const savedWeatherLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
   const queryClient = useQueryClient();
+  const storedOrder = useHomeLayoutStore((state) => state.order);
+  const moveWidget = useHomeLayoutStore((state) => state.move);
+  const resetWidgetOrder = useHomeLayoutStore((state) => state.reset);
+  const widgetOrder = useMemo(() => normalizeHomeWidgetOrder(storedOrder), [storedOrder]);
+  const [editing, setEditing] = useState(false);
   const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
   const [transitCoords, setTransitCoords] = useState<Coordinates | null>(null);
@@ -268,69 +317,55 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const transitDepartures = [...(activeTransitPlace?.connections ?? [])].sort((left, right) => departureTimestamp(left) - departureTimestamp(right)).slice(0, 2);
   const refreshing = dashboard.isFetching || weatherForecast.isFetching || householdTasks.isFetching || transitOverview.isFetching;
 
-  if (dashboard.isLoading) {
-    return <StateView title="Dashboard wird geladen" type="loading" />;
-  }
-
-  if (dashboard.isError) {
-    return <StateView message={dashboard.error.message} title="Dashboard konnte nicht geladen werden" type="error" />;
-  }
-
-  return (
-    <Screen>
-      <ScreenHeader
-        actions={<IconButton accessibilityLabel="Aktualisieren" active={refreshing} icon={RefreshCw} onPress={() => void refresh()} />}
-        subtitle={dateLabel}
-        title={greeting(now)}
-      />
-
-      <View style={styles.topGrid}>
-        <Card onPress={() => navigation?.navigate("Weather")} style={styles.infoCard}>
-          <View style={styles.infoLabelRow}>
-            <MapPin color={colors.muted} size={13} />
-            <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
-              {savedWeatherLocation.name}
-            </Text>
-          </View>
-          <View style={styles.weatherMain}>
-            <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
-            <View style={[styles.weatherIcon, { backgroundColor: colors.accentSoft }]}>
-              <WeatherIcon color={colors.accentText} size={24} />
-            </View>
-          </View>
-          <Text numberOfLines={1} style={[styles.weatherLabel, { color: colors.textSoft }]}>
-            {currentWeather?.weatherLabel ?? (weatherForecast.isError ? "Nicht verfügbar" : "Wird geladen")}
+  const widgets: Record<HomeWidgetId, ReactNode> = {
+    weather: (
+      <Card onPress={() => navigation?.navigate("Weather")} style={styles.infoCard}>
+        <View style={styles.infoLabelRow}>
+          <MapPin color={colors.muted} size={13} />
+          <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
+            {savedWeatherLocation.name}
           </Text>
-          <View style={styles.weatherRange}>
-            <Text style={[styles.rangeText, { color: colors.warningText }]}>↑ {formatTemperature(todayWeather?.temperatureMaxC)}</Text>
-            <Text style={[styles.rangeText, { color: colors.muted }]}>↓ {formatTemperature(todayWeather?.temperatureMinC)}</Text>
-            <Text style={[styles.rangeText, { color: colors.muted }]}>{formatPercent(todayWeather?.precipitationProbabilityMaxPercent)}</Text>
+        </View>
+        <View style={styles.weatherMain}>
+          <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
+          <View style={[styles.weatherIcon, { backgroundColor: colors.accentSoft }]}>
+            <WeatherIcon color={colors.accentText} size={24} />
           </View>
-        </Card>
-
-        <Card onPress={() => navigation?.navigate("Transit")} style={styles.infoCard}>
-          <View style={styles.infoLabelRow}>
-            <Bus color={colors.muted} size={13} />
-            <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
-              {transitPlaceLabel}
+        </View>
+        <Text numberOfLines={1} style={[styles.weatherLabel, { color: colors.textSoft }]}>
+          {currentWeather?.weatherLabel ?? (weatherForecast.isError ? "Nicht verfügbar" : "Wird geladen")}
+        </Text>
+        <View style={styles.weatherRange}>
+          <Text style={[styles.rangeText, { color: colors.warningText }]}>↑ {formatTemperature(todayWeather?.temperatureMaxC)}</Text>
+          <Text style={[styles.rangeText, { color: colors.muted }]}>↓ {formatTemperature(todayWeather?.temperatureMinC)}</Text>
+          <Text style={[styles.rangeText, { color: colors.muted }]}>{formatPercent(todayWeather?.precipitationProbabilityMaxPercent)}</Text>
+        </View>
+      </Card>
+    ),
+    transit: (
+      <Card onPress={() => navigation?.navigate("Transit")} style={styles.infoCard}>
+        <View style={styles.infoLabelRow}>
+          <Bus color={colors.muted} size={13} />
+          <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
+            {transitPlaceLabel}
+          </Text>
+        </View>
+        {transitDepartures.length ? (
+          <View style={styles.departureList}>
+            {transitDepartures.map((departure) => (
+              <TransitDeparturePreview key={departure.id} colors={colors} connection={departure} />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyDepartures}>
+            <Text style={[styles.emptyDepartureText, { color: colors.muted }]}>
+              {transitOverview.isLoading || !transitCoords ? "Standort wird gelesen" : "Kein Ort im Radius"}
             </Text>
           </View>
-          {transitDepartures.length ? (
-            <View style={styles.departureList}>
-              {transitDepartures.map((departure) => (
-                <TransitDeparturePreview key={departure.id} colors={colors} connection={departure} />
-              ))}
-            </View>
-          ) : (
-            <View style={styles.emptyDepartures}>
-              <Text style={[styles.emptyDepartureText, { color: colors.muted }]}>
-                {transitOverview.isLoading || !transitCoords ? "Standort wird gelesen" : "Kein Ort im Radius"}
-              </Text>
-            </View>
-          )}
-        </Card>
-      </View>
-
+        )}
+      </Card>
+    ),
+    todos: (
       <TodayTodosCard
         onDelete={(todo) => todoActions.confirmRemove(todo)}
         onOpen={(todo) => setSelectedTodoId(todo.id)}
@@ -339,19 +374,14 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         onTomorrow={todoActions.moveToTomorrow}
         todos={todoList}
       />
-
+    ),
+    birthdays: (
       <TodayBirthdayCard birthdays={birthdays.data ?? []} onPress={() => navigation?.navigate("Birthdays")} />
-
+    ),
+    canteen: (
       <TodayCanteenCard onPress={() => navigation?.navigate("Canteen")} />
-
-      <TodoDetailSheet
-        onClose={() => setSelectedTodoId(null)}
-        onDelete={(todo) => todoActions.confirmRemove(todo, () => setSelectedTodoId(null))}
-        onSave={(todo, form) => todoActions.update(todo, detailFormToUpdate(form))}
-        onToggle={todoActions.toggle}
-        todo={selectedTodo}
-      />
-
+    ),
+    household: (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Haushalt</Text>
@@ -385,6 +415,93 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
           )}
         </View>
       </View>
+    )
+  };
+
+  // Half width widgets (weather, transit) share a row when they sit next to each other. While editing, every widget gets its own row.
+  const rows: HomeWidgetId[][] = [];
+  for (const id of widgetOrder) {
+    const previousRow = rows[rows.length - 1];
+    const canShareRow = !editing && halfWidthWidgets.includes(id) && previousRow && previousRow.length < 2 && halfWidthWidgets.includes(previousRow[0]);
+    if (canShareRow) previousRow.push(id);
+    else rows.push([id]);
+  }
+
+  function renderRow(row: HomeWidgetId[]) {
+    const first = row[0];
+    const content = halfWidthWidgets.includes(first) ? (
+      <View style={styles.topGrid}>
+        {row.map((id) => (
+          <Fragment key={id}>{widgets[id]}</Fragment>
+        ))}
+      </View>
+    ) : (
+      widgets[first]
+    );
+
+    if (!editing) return content;
+
+    const index = widgetOrder.indexOf(first);
+    return (
+      <EditFrame
+        canMoveDown={index < widgetOrder.length - 1}
+        canMoveUp={index > 0}
+        colors={colors}
+        label={widgetLabels[first]}
+        onMove={(direction) => moveWidget(first, direction)}
+      >
+        {content}
+      </EditFrame>
+    );
+  }
+
+  if (dashboard.isLoading) {
+    return <StateView title="Dashboard wird geladen" type="loading" />;
+  }
+
+  if (dashboard.isError) {
+    return <StateView message={dashboard.error.message} title="Dashboard konnte nicht geladen werden" type="error" />;
+  }
+
+  return (
+    <Screen>
+      <ScreenHeader
+        actions={
+          <>
+            <IconButton
+              accessibilityLabel={editing ? "Bearbeiten beenden" : "Widgets anordnen"}
+              active={editing}
+              icon={editing ? Check : Pencil}
+              onPress={() => setEditing((value) => !value)}
+            />
+            <IconButton accessibilityLabel="Aktualisieren" active={refreshing} icon={RefreshCw} onPress={() => void refresh()} />
+          </>
+        }
+        subtitle={dateLabel}
+        title={greeting(now)}
+      />
+
+      {editing ? (
+        <View style={[styles.editHint, { backgroundColor: colors.accentSoft }]}>
+          <Text style={[styles.editHintText, { color: colors.accentText }]}>Mit den Pfeilen die Reihenfolge ändern.</Text>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={resetWidgetOrder} style={styles.editReset}>
+            <RotateCcw color={colors.accentText} size={14} />
+            <Text style={[styles.editResetText, { color: colors.accentText }]}>Zurücksetzen</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {rows.map((row) => (
+        <Fragment key={row.join("-")}>{renderRow(row)}</Fragment>
+      ))}
+
+      <TodoDetailSheet
+        onClose={() => setSelectedTodoId(null)}
+        onDelete={(todo) => todoActions.confirmRemove(todo, () => setSelectedTodoId(null))}
+        onSave={(todo, form) => todoActions.update(todo, detailFormToUpdate(form))}
+        onToggle={todoActions.toggle}
+        todo={selectedTodo}
+      />
 
       <HouseholdTaskDetailSheet
         loading={householdMutation.isPending || deleteHouseholdMutation.isPending}
@@ -433,6 +550,48 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: spacing.sm,
     paddingVertical: 6
+  },
+  editBar: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm
+  },
+  editContent: {
+    opacity: 0.6
+  },
+  editFrame: {
+    borderRadius: radius.lg,
+    borderStyle: "dashed",
+    borderWidth: 1.5,
+    gap: spacing.sm,
+    padding: spacing.sm
+  },
+  editHint: {
+    alignItems: "center",
+    borderRadius: radius.sm,
+    flexDirection: "row",
+    gap: spacing.md,
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm
+  },
+  editHintText: {
+    ...typography.meta,
+    flex: 1
+  },
+  editLabel: {
+    ...typography.section,
+    flex: 1,
+    paddingLeft: spacing.xs
+  },
+  editReset: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4
+  },
+  editResetText: {
+    fontSize: 13,
+    fontWeight: "600"
   },
   emptyDepartures: {
     flex: 1,

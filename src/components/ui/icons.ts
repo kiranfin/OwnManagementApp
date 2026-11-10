@@ -4,8 +4,10 @@
 
 export { default as Activity } from "lucide-react-native/icons/activity";
 export { default as AlertCircle } from "lucide-react-native/icons/circle-alert";
+export { default as ArrowDown } from "lucide-react-native/icons/arrow-down";
 export { default as ArrowLeft } from "lucide-react-native/icons/arrow-left";
 export { default as ArrowRight } from "lucide-react-native/icons/arrow-right";
+export { default as ArrowUp } from "lucide-react-native/icons/arrow-up";
 export { default as Bath } from "lucide-react-native/icons/bath";
 export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as BrushCleaning } from "lucide-react-native/icons/brush-cleaning";
