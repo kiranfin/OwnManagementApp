@@ -75,7 +75,7 @@ export function MoreScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <ScreenHeader subtitle={`${available.length} aktiv · ${upcoming.length} geplant`} title="Module" />
+      <ScreenHeader title="Module" />
 
       <View style={styles.grid}>
         {available.map((module) => (
