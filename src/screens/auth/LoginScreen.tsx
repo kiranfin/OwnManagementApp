@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   },
   accountName: {
     fontSize: 15,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   accountRow: {
     alignItems: "center",
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 34,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   error: {
     fontSize: 14,
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   },
   formTitle: {
     fontSize: 20,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   hero: {
     alignItems: "center",
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     paddingTop: 18
   },
   link: {
-    fontWeight: "900"
+    fontWeight: "700"
   },
   linkButton: {
     alignItems: "center",

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { ArrowLeft, Bell, Home, ListTodo } from "../../components/ui/icons";
+import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { Bell, Home, ListTodo } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Card } from "../../components/ui/Card";
 import { SectionTitle } from "../../components/ui/Typography";
 import {
@@ -83,15 +84,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation?: any })
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation?.goBack()} style={[styles.backButton, { backgroundColor: colors.input }]}>
-          <ArrowLeft color={colors.text} size={19} />
-        </Pressable>
-        <View style={[styles.headerIcon, { backgroundColor: colors.primary }]}>
-          <Bell color="#FFFFFF" size={18} />
-        </View>
-        <Text style={[styles.title, { color: colors.text }]}>Notifications</Text>
-      </View>
+      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Todos und Haushalt" title="Benachrichtigungen" />
 
       <View style={styles.sectionBlock}>
         <SectionTitle>Allgemein</SectionTitle>
@@ -146,29 +139,8 @@ export function NotificationSettingsScreen({ navigation }: { navigation?: any })
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
   disabledRow: {
     opacity: 0.48
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 4,
-    paddingTop: 8
-  },
-  headerIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
   },
   sectionBlock: {
     gap: 12
@@ -176,7 +148,7 @@ const styles = StyleSheet.create({
   settingLabel: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   settingRow: {
     alignItems: "center",
@@ -193,10 +165,5 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     maxWidth: 130,
     textAlign: "right"
-  },
-  title: {
-    flexShrink: 1,
-    fontSize: 30,
-    fontWeight: "900"
   }
 });

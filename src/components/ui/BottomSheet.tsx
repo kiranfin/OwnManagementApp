@@ -80,8 +80,14 @@ export function BottomSheet({
           {title ? (
             <View style={styles.header}>
               <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-              <Pressable onPress={onClose} style={[styles.closeButton, { backgroundColor: colors.input }]}>
-                <X color={colors.muted} size={14} />
+              <Pressable
+                accessibilityLabel="Schließen"
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={onClose}
+                style={[styles.closeButton, { backgroundColor: colors.input }]}
+              >
+                <X color={colors.textSoft} size={16} />
               </Pressable>
             </View>
           ) : null}
@@ -118,10 +124,10 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     alignItems: "center",
-    borderRadius: 14,
-    height: 28,
+    borderRadius: 18,
+    height: 36,
     justifyContent: "center",
-    width: 28
+    width: 36
   },
   dragArea: {
     alignItems: "center",
@@ -153,7 +159,7 @@ const styles = StyleSheet.create({
     width: "100%"
   },
   title: {
-    fontSize: 18,
-    fontWeight: "900"
+    fontSize: 20,
+    fontWeight: "700"
   }
 });

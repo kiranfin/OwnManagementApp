@@ -1,16 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Layers, Pencil, Plus, Save, Star, Trash2, Tv, X } from "../../components/ui/icons";
+import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clapperboard, LucideIcon, Pencil, Plus, Save, Search, Sparkles, Star, Trash2, Tv, TvMinimalPlay, X } from "../../components/ui/icons";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, watchlistApi } from "../../api/watchlist.api";
 import { Screen } from "../../components/layout/Screen";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { Chip, ChipRow } from "../../components/ui/Chip";
+import { Fab } from "../../components/ui/Fab";
+import { IconButton } from "../../components/ui/IconButton";
+import { StatusPill } from "../../components/ui/StatusPill";
+import { SectionTitle } from "../../components/ui/Typography";
 import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";
 import { StateView } from "../../components/ui/StateView";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
+import { AppColors } from "../../theme/colors";
+import { radius, spacing, typography } from "../../theme/tokens";
 import { MediaType, WatchEpisode, WatchItem, WatchSeason, WatchStatus } from "../../types";
 
-type WatchFilter = "UPCOMING" | "ALL";
 type MediaSubFilter = "ALL" | MediaType;
 
 type WatchItemForm = {
@@ -58,11 +65,6 @@ const emptyEpisodeForm: EpisodeForm = {
   releaseDate: "",
   title: ""
 };
-
-const filterTabs: { Icon: typeof Tv; key: WatchFilter; label: string }[] = [
-  { Icon: Calendar, key: "UPCOMING", label: "Upcoming" },
-  { Icon: Tv, key: "ALL", label: "All" }
-];
 
 const mediaOptions: { label: string; value: MediaType }[] = [
   { label: "Anime", value: "ANIME" },
@@ -253,12 +255,14 @@ function sortItems(items: WatchItem[]) {
   });
 }
 
-export function WatchlistScreen() {
+export function WatchlistScreen({ navigation }: { navigation?: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const colors = useThemeColors();
   const queryClient = useQueryClient();
-  const [activeFilter, setActiveFilter] = useState<WatchFilter>("UPCOMING");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [activeMediaFilter, setActiveMediaFilter] = useState<MediaSubFilter>("ALL");
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState<WatchItemForm>(emptyItemForm);
@@ -347,43 +351,41 @@ export function WatchlistScreen() {
     onSuccess: invalidate
   });
 
-  const filteredItems = useMemo(() => {
-    const data = items.data ?? [];
-    const filtered =
-      activeFilter === "UPCOMING"
-        ? data.filter(isUpcoming)
-        : activeMediaFilter === "ALL"
-          ? data
-          : data.filter((item) => item.mediaType === activeMediaFilter);
-    return sortItems(filtered);
-  }, [activeFilter, activeMediaFilter, items.data]);
+  const allItems = useMemo(() => items.data ?? [], [items.data]);
+
+  const visibleItems = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return sortItems(
+      allItems.filter(
+        (item) =>
+          (activeMediaFilter === "ALL" || item.mediaType === activeMediaFilter) && (!search || item.title.toLowerCase().includes(search))
+      )
+    );
+  }, [activeMediaFilter, allItems, query]);
+
+  const continueItems = useMemo(() => visibleItems.filter((item) => item.status === "WATCHING"), [visibleItems]);
+  const upcomingItems = useMemo(() => visibleItems.filter(isUpcoming), [visibleItems]);
 
   const sectionedItems = useMemo(
     () =>
       mediaSections.map((section) => ({
         ...section,
-        items: filteredItems.filter((item) => item.mediaType === section.value)
+        items: visibleItems.filter((item) => item.mediaType === section.value)
       })),
-    [filteredItems]
+    [visibleItems]
   );
 
-  const tabCounts = useMemo(() => {
-    const data = items.data ?? [];
-    return {
-      ALL: data.length,
-      UPCOMING: data.filter(isUpcoming).length
-    };
-  }, [items.data]);
+  const mediaTabCounts = useMemo(
+    () => ({
+      ALL: allItems.length,
+      ANIME: allItems.filter((item) => item.mediaType === "ANIME").length,
+      MOVIE: allItems.filter((item) => item.mediaType === "MOVIE").length,
+      SERIES: allItems.filter((item) => item.mediaType === "SERIES").length
+    }),
+    [allItems]
+  );
 
-  const mediaTabCounts = useMemo(() => {
-    const data = items.data ?? [];
-    return {
-      ALL: data.length,
-      ANIME: data.filter((item) => item.mediaType === "ANIME").length,
-      MOVIE: data.filter((item) => item.mediaType === "MOVIE").length,
-      SERIES: data.filter((item) => item.mediaType === "SERIES").length
-    };
-  }, [items.data]);
+  const watchingCount = allItems.filter((item) => item.status === "WATCHING").length;
 
   const addSeason = (item: WatchItem) => {
     const form = seasonForms[item.id] ?? emptySeasonForm;
@@ -422,101 +424,119 @@ export function WatchlistScreen() {
     <>
       <Screen scroll={false}>
         <View style={styles.root}>
-          <View style={styles.header}>
-            <View style={[styles.titleIcon, { backgroundColor: colors.primary }]}>
-              <Tv color="#FFFFFF" size={18} />
-            </View>
-            <Text style={[styles.title, { color: colors.text }]}>Watchlist</Text>
-          </View>
+          <ScreenHeader
+            actions={
+              <IconButton
+                accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
+                active={searchOpen}
+                icon={searchOpen ? X : Search}
+                onPress={() => {
+                  setSearchOpen((value) => !value);
+                  setQuery("");
+                }}
+              />
+            }
+            onBack={() => navigation?.goBack()}
+            subtitle={`${allItems.length} Einträge${watchingCount ? ` · ${watchingCount} am Schauen` : ""}`}
+            title="Watchlist"
+          />
 
-          <View style={styles.filterGrid}>
-            {filterTabs.map((tab) => {
-              const active = activeFilter === tab.key;
-              const Icon = tab.Icon;
-
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => setActiveFilter(tab.key)}
-                  style={[
-                    styles.filterTab,
-                    {
-                      backgroundColor: active ? colors.card : "transparent",
-                      borderColor: active ? colors.border : "transparent"
-                    }
-                  ]}
-                >
-                  <Icon color={active ? colors.primary : colors.muted} size={15} />
-                  <Text numberOfLines={1} style={[styles.filterLabel, { color: active ? colors.text : colors.muted }]}>
-                    {tab.label}
-                  </Text>
-                  <Text style={[styles.filterCount, { color: active ? colors.primary : colors.muted }]}>{tabCounts[tab.key]}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {activeFilter === "ALL" ? (
-            <View style={styles.subFilterRow}>
-              {mediaSubTabs.map((tab) => {
-                const active = activeMediaFilter === tab.value;
-
-                return (
-                  <Pressable
-                    key={tab.value}
-                    onPress={() => setActiveMediaFilter(tab.value)}
-                    style={[
-                      styles.subFilterTab,
-                      {
-                        backgroundColor: active ? colors.card : "transparent",
-                        borderColor: active ? colors.border : "transparent"
-                      }
-                    ]}
-                  >
-                    <Text style={[styles.subFilterText, { color: active ? colors.text : colors.muted }]}>{tab.label}</Text>
-                    <Text style={[styles.subFilterCount, { color: active ? colors.primary : colors.muted }]}>{mediaTabCounts[tab.value]}</Text>
-                  </Pressable>
-                );
-              })}
+          {searchOpen ? (
+            <View style={[ui.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Search color={colors.muted} size={16} />
+              <TextInput
+                accessibilityLabel="Watchlist durchsuchen"
+                autoFocus
+                onChangeText={setQuery}
+                placeholder="Titel suchen…"
+                placeholderTextColor={colors.muted}
+                returnKeyType="search"
+                style={[ui.searchInput, { color: colors.text }]}
+                value={query}
+              />
             </View>
           ) : null}
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <ChipRow>
+            {mediaSubTabs.map((tab) => (
+              <Chip
+                active={activeMediaFilter === tab.value}
+                count={mediaTabCounts[tab.value]}
+                dotColor={tab.value === "ALL" ? undefined : mediaBadgeColors[tab.value].text}
+                key={tab.value}
+                label={tab.label}
+                onPress={() => setActiveMediaFilter(tab.value)}
+              />
+            ))}
+          </ChipRow>
 
-          <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} style={styles.list}>
-            {filteredItems.length ? (
-              activeFilter === "ALL" && activeMediaFilter === "ALL" ? (
-                sectionedItems.map((section) =>
-                  section.items.length ? (
-                    <View key={section.value} style={styles.mediaSection}>
-                      <View style={styles.mediaSectionHeader}>
-                        <Text style={[styles.mediaSectionTitle, { color: colors.text }]}>{section.label}</Text>
-                        <Text style={[styles.mediaSectionCount, { color: colors.muted }]}>{section.items.length}</Text>
-                      </View>
-                      {section.items.map((item) => (
-                        <WatchListRow key={item.id} item={item} onPress={() => setSelectedItem(item)} />
+          <ScrollView contentContainerStyle={ui.content} showsVerticalScrollIndicator={false} style={styles.list}>
+            {visibleItems.length ? (
+              <>
+                {continueItems.length ? (
+                  <View style={ui.section}>
+                    <SectionTitle>{`Weiter schauen · ${continueItems.length}`}</SectionTitle>
+                    <ScrollView contentContainerStyle={ui.continueRow} horizontal showsHorizontalScrollIndicator={false} style={ui.continueScroller}>
+                      {continueItems.map((item) => (
+                        <ContinueCard
+                          item={item}
+                          key={item.id}
+                          loading={updateEpisodeMutation.isPending}
+                          onMarkWatched={(episode) => updateEpisodeMutation.mutate({ episode, watched: true })}
+                          onPress={() => setSelectedItem(item)}
+                        />
+                      ))}
+                    </ScrollView>
+                  </View>
+                ) : null}
+
+                {upcomingItems.length ? (
+                  <View style={ui.section}>
+                    <View style={ui.sectionHeader}>
+                      <SectionTitle>{`Demnächst · ${upcomingItems.length}`}</SectionTitle>
+                      {upcomingItems.length > 3 ? (
+                        <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setShowAllUpcoming((value) => !value)} style={ui.sectionAction}>
+                          <Text style={[ui.sectionActionText, { color: colors.accentText }]}>{showAllUpcoming ? "Weniger" : `Alle ${upcomingItems.length}`}</Text>
+                          <ChevronRight color={colors.accentText} size={15} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    <View style={[ui.group, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      {(showAllUpcoming ? upcomingItems : upcomingItems.slice(0, 3)).map((item, index) => (
+                        <UpcomingRow first={index === 0} item={item} key={item.id} onPress={() => setSelectedItem(item)} />
                       ))}
                     </View>
+                  </View>
+                ) : null}
+
+                {sectionedItems.map((section) =>
+                  section.items.length ? (
+                    <View key={section.value} style={ui.section}>
+                      <SectionTitle>{`${section.label} · ${section.items.length}`}</SectionTitle>
+                      <View style={[ui.group, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        {section.items.map((item, index) => (
+                          <WatchListRow first={index === 0} item={item} key={item.id} onPress={() => setSelectedItem(item)} />
+                        ))}
+                      </View>
+                    </View>
                   ) : null
-                )
-              ) : (
-                filteredItems.map((item) => <WatchListRow key={item.id} item={item} onPress={() => setSelectedItem(item)} />)
-              )
+                )}
+              </>
             ) : (
               <View style={styles.emptyState}>
                 <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
-                  <Tv color={colors.primary} size={30} />
+                  <Tv color={colors.accentText} size={30} />
                 </View>
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>Keine Einträge</Text>
-                <Text style={[styles.emptyText, { color: colors.muted }]}>Tippe auf + und füge einen Titel hinzu.</Text>
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>{query.trim() ? "Nichts gefunden" : "Keine Einträge"}</Text>
+                <Text style={[styles.emptyText, { color: colors.muted }]}>
+                  {query.trim() ? "Kein Titel passt zu deiner Suche." : "Tippe auf Eintrag und füge einen Titel hinzu."}
+                </Text>
               </View>
             )}
             <View style={styles.bottomSpacer} />
           </ScrollView>
 
-          <Pressable onPress={() => setCreateOpen(true)} style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
-            <Plus color="#FFFFFF" size={24} />
-          </Pressable>
+          <Fab label="Eintrag" onPress={() => setCreateOpen(true)} />
         </View>
       </Screen>
 
@@ -571,48 +591,352 @@ export function WatchlistScreen() {
   );
 }
 
-function WatchListRow({ item, onPress }: { item: WatchItem; onPress: () => void }) {
+function nextEpisode(item: WatchItem) {
+  const seasons = [...item.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
+
+  for (const season of seasons) {
+    const episodes = [...season.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber);
+    const episode = episodes.find((entry) => !entry.watched);
+    if (episode) return { episode, season, seasonTotal: episodes.length };
+  }
+
+  return null;
+}
+
+function daysUntilRelease(value: string | null) {
+  if (!value) return null;
+  return Math.round((startOfDay(value).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
+}
+
+function releaseCountdown(value: string | null) {
+  const days = daysUntilRelease(value);
+  if (days === null) return "";
+  if (days <= 0) return "Heute";
+  if (days === 1) return "Morgen";
+  return `in ${days} Tagen`;
+}
+
+function statusColor(status: WatchStatus, colors: AppColors) {
+  if (status === "WATCHING") return colors.accentText;
+  if (status === "COMPLETED") return colors.successText;
+  if (status === "PAUSED") return colors.warningText;
+  if (status === "DROPPED") return colors.dangerText;
+  return colors.textSoft;
+}
+
+function progressInfo(item: WatchItem) {
+  const progress = getProgress(item);
+  if (progress.total) return { label: `${progress.watched} / ${progress.total} Folgen`, ratio: progress.watched / progress.total };
+  if (item.totalEpisodes) {
+    const watched = item.progress ?? 0;
+    return { label: `${watched} / ${item.totalEpisodes} Folgen`, ratio: watched / item.totalEpisodes };
+  }
+  return null;
+}
+
+const mediaIcons: Record<MediaType, LucideIcon> = {
+  ANIME: Sparkles,
+  MOVIE: Clapperboard,
+  SERIES: TvMinimalPlay
+};
+
+function MediaTile({ mediaType }: { mediaType: MediaType }) {
+  const mediaColors = mediaBadgeColors[mediaType];
+  const Icon = mediaIcons[mediaType];
+
+  return (
+    <View accessibilityLabel={mediaLabels[mediaType]} style={[ui.mediaTile, { backgroundColor: mediaColors.background }]}>
+      <Icon color={mediaColors.text} size={19} strokeWidth={2.1} />
+    </View>
+  );
+}
+
+function ContinueCard({
+  item,
+  loading,
+  onMarkWatched,
+  onPress
+}: {
+  item: WatchItem;
+  loading: boolean;
+  onMarkWatched: (episode: WatchEpisode) => void;
+  onPress: () => void;
+}) {
   const colors = useThemeColors();
-  const mediaColors = mediaBadgeColors[item.mediaType];
-  const ratingColorsForItem = ratingBadgeColors(item.rating);
+  const next = nextEpisode(item);
+  const progress = progressInfo(item);
+  const subtitle = next
+    ? `Staffel ${next.season.seasonNumber} · Folge ${next.episode.episodeNumber} von ${next.seasonTotal}`
+    : progress?.label ?? mediaLabels[item.mediaType];
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.listRow,
-        {
-          backgroundColor: pressed ? colors.input : colors.card,
-          borderColor: colors.border
-        }
-      ]}
+      style={({ pressed }) => [ui.continueCard, { backgroundColor: colors.card, borderColor: colors.border }, pressed && ui.pressed]}
     >
-      <View style={styles.rowBody}>
-        <Text numberOfLines={1} style={[styles.rowTitle, { color: colors.text }]}>
-          {item.title}
-        </Text>
-        {item.releaseDate ? (
-          <View style={styles.rowMeta}>
-            <Calendar color={colors.primary} size={13} />
-            <Text numberOfLines={1} style={[styles.rowDate, { color: colors.textSoft }]}>
-              {formatDate(item.releaseDate)}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.badgeColumn}>
-        <View style={[styles.badge, { backgroundColor: mediaColors.background }]}>
-          <Text style={[styles.badgeText, { color: mediaColors.text }]}>{mediaLabels[item.mediaType]}</Text>
-        </View>
-        <View style={[styles.badge, { backgroundColor: ratingColorsForItem.background }]}>
-          {item.rating ? <Star color={ratingColorsForItem.text} fill={ratingColorsForItem.text} size={12} /> : null}
-          <Text style={[styles.badgeText, { color: ratingColorsForItem.text }]}>{item.rating ? `${item.rating}/10` : "Rating -"}</Text>
+      <View style={ui.continueHeader}>
+        <MediaTile mediaType={item.mediaType} />
+        <View style={ui.rowText}>
+          <Text numberOfLines={1} style={[ui.cardTitle, { color: colors.text }]}>
+            {item.title}
+          </Text>
+          <Text numberOfLines={1} style={[ui.rowMeta, { color: colors.muted }]}>
+            {subtitle}
+          </Text>
         </View>
       </View>
-      <ChevronRight color={colors.muted} opacity={0.4} size={16} />
+      {progress ? (
+        <View style={[ui.progressTrack, { backgroundColor: colors.input }]}>
+          <View style={[ui.progressFill, { backgroundColor: colors.primary, width: `${Math.round(Math.min(1, progress.ratio) * 100)}%` }]} />
+        </View>
+      ) : null}
+      {next ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={loading}
+          onPress={(event) => {
+            event.stopPropagation();
+            onMarkWatched(next.episode);
+          }}
+          style={({ pressed }) => [ui.watchedButton, { backgroundColor: colors.accentSoft }, (pressed || loading) && ui.pressed]}
+        >
+          <Check color={colors.accentText} size={15} strokeWidth={2.6} />
+          <Text style={[ui.watchedButtonText, { color: colors.accentText }]}>{`Folge ${next.episode.episodeNumber} gesehen`}</Text>
+        </Pressable>
+      ) : null}
     </Pressable>
   );
 }
+
+function UpcomingRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: () => void }) {
+  const colors = useThemeColors();
+  const date = item.releaseDate ? new Date(item.releaseDate) : null;
+  const weekday = date ? date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "").toUpperCase() : "";
+  const day = date ? `${date.getDate()}` : "";
+  const tileBackground = first ? colors.accentSoft : colors.input;
+  const tileColor = first ? colors.accentText : colors.textSoft;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [ui.row, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && ui.pressed]}
+    >
+      <View style={[ui.dateTile, { backgroundColor: tileBackground }]}>
+        <Text style={[ui.dateWeekday, { color: tileColor }]}>{weekday}</Text>
+        <Text style={[ui.dateDay, { color: tileColor }]}>{day}</Text>
+      </View>
+      <View style={ui.rowText}>
+        <Text numberOfLines={1} style={[ui.rowTitle, { color: colors.text }]}>
+          {item.title}
+        </Text>
+        <View style={ui.rowMetaLine}>
+          <View style={[ui.dot, { backgroundColor: mediaBadgeColors[item.mediaType].text }]} />
+          <Text numberOfLines={1} style={[ui.rowMeta, { color: colors.muted }]}>
+            {`${mediaLabels[item.mediaType]} · ${statusLabels[item.status]}`}
+          </Text>
+        </View>
+      </View>
+      <StatusPill label={releaseCountdown(item.releaseDate)} tone={first ? "accent" : "neutral"} />
+    </Pressable>
+  );
+}
+
+function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: () => void }) {
+  const colors = useThemeColors();
+  const progress = progressInfo(item);
+  const upcoming = isUpcoming(item);
+  const rating = ratingBadgeColors(item.rating);
+  const detail = upcoming ? `ab ${formatDate(item.releaseDate)}` : progress ? progress.label : item.releaseDate ? formatDate(item.releaseDate) : item.platform;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [ui.row, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && ui.pressed]}
+    >
+      <MediaTile mediaType={item.mediaType} />
+      <View style={ui.rowText}>
+        <Text numberOfLines={1} style={[ui.rowTitle, { color: colors.text }]}>
+          {item.title}
+        </Text>
+        <Text numberOfLines={1} style={[ui.rowMeta, { color: colors.muted }]}>
+          <Text style={[ui.rowStatus, { color: statusColor(item.status, colors) }]}>{statusLabels[item.status]}</Text>
+          {detail ? ` · ${detail}` : ""}
+        </Text>
+      </View>
+      {upcoming ? (
+        <StatusPill label={releaseCountdown(item.releaseDate)} />
+      ) : item.rating ? (
+        <View style={[ui.ratingPill, { backgroundColor: rating.background }]}>
+          <Star color={rating.text} fill={rating.text} size={11} />
+          <Text style={[ui.ratingText, { color: rating.text }]}>{item.rating}</Text>
+        </View>
+      ) : (
+        <StatusPill label="ohne Rating" />
+      )}
+    </Pressable>
+  );
+}
+
+const ui = StyleSheet.create({
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  content: {
+    gap: 20,
+    paddingTop: 4
+  },
+  continueCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: 10,
+    padding: 14,
+    width: 236
+  },
+  continueHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10
+  },
+  continueRow: {
+    gap: spacing.md,
+    paddingRight: spacing.lg
+  },
+  continueScroller: {
+    marginRight: -spacing.lg
+  },
+  dateDay: {
+    fontSize: 17,
+    fontWeight: "700",
+    lineHeight: 19
+  },
+  dateTile: {
+    alignItems: "center",
+    borderRadius: radius.sm,
+    height: 44,
+    justifyContent: "center",
+    width: 40
+  },
+  dateWeekday: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.4
+  },
+  dot: {
+    borderRadius: 4,
+    height: 7,
+    width: 7
+  },
+  group: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingHorizontal: 14
+  },
+  mediaTile: {
+    alignItems: "center",
+    borderRadius: 11,
+    height: 36,
+    justifyContent: "center",
+    width: 36
+  },
+  pressed: {
+    opacity: 0.7
+  },
+  progressFill: {
+    borderRadius: radius.full,
+    height: 6
+  },
+  progressTrack: {
+    borderRadius: radius.full,
+    height: 6,
+    overflow: "hidden"
+  },
+  ratingPill: {
+    alignItems: "center",
+    borderRadius: radius.full,
+    flexDirection: "row",
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 3
+  },
+  ratingText: {
+    fontSize: 12,
+    fontWeight: "700"
+  },
+  row: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
+    minHeight: 64
+  },
+  rowMeta: {
+    fontSize: 12,
+    fontWeight: "500"
+  },
+  rowMetaLine: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6
+  },
+  rowStatus: {
+    fontWeight: "600"
+  },
+  rowText: {
+    flex: 1,
+    gap: 3,
+    minWidth: 0
+  },
+  rowTitle: {
+    ...typography.body
+  },
+  search: {
+    alignItems: "center",
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 10,
+    height: 44,
+    paddingHorizontal: 14
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "500",
+    paddingVertical: 0
+  },
+  section: {
+    gap: spacing.sm
+  },
+  sectionAction: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 2
+  },
+  sectionActionText: {
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  sectionHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
+  watchedButton: {
+    alignItems: "center",
+    borderRadius: radius.sm,
+    flexDirection: "row",
+    gap: 6,
+    height: 36,
+    justifyContent: "center"
+  },
+  watchedButtonText: {
+    fontSize: 13,
+    fontWeight: "600"
+  }
+});
 
 function WatchItemFormSheet({
   form,
@@ -1255,24 +1579,6 @@ function DetailListRow({ badgeColors, label, value }: { badgeColors?: BadgeColor
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    alignItems: "center",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    justifyContent: "center",
-    minWidth: 62,
-    paddingHorizontal: 8,
-    paddingVertical: 5
-  },
-  badgeColumn: {
-    alignItems: "flex-end",
-    gap: 6
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: "900"
-  },
   bottomSpacer: {
     height: 108
   },
@@ -1302,7 +1608,7 @@ const styles = StyleSheet.create({
   },
   calendarDayText: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   calendarField: {
     alignItems: "center",
@@ -1316,7 +1622,7 @@ const styles = StyleSheet.create({
   calendarFieldText: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   calendarFooter: {
     borderTopWidth: 1,
@@ -1334,7 +1640,7 @@ const styles = StyleSheet.create({
   },
   calendarFooterText: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   calendarGrid: {
     flexDirection: "row",
@@ -1361,11 +1667,8 @@ const styles = StyleSheet.create({
   },
   calendarTitle: {
     fontSize: 17,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "capitalize"
-  },
-  compactForm: {
-    gap: 8
   },
   detailActions: {
     flexDirection: "row",
@@ -1382,7 +1685,7 @@ const styles = StyleSheet.create({
   },
   detailKicker: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   detailList: {
@@ -1390,7 +1693,7 @@ const styles = StyleSheet.create({
   },
   detailListLabel: {
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   detailListRow: {
     alignItems: "center",
@@ -1400,7 +1703,7 @@ const styles = StyleSheet.create({
   },
   detailListValue: {
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "700",
     flexShrink: 1
   },
   detailNotes: {
@@ -1424,19 +1727,16 @@ const styles = StyleSheet.create({
   },
   detailTabText: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   detailTitle: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 30
   },
   detailTitleBlock: {
     flex: 1,
     gap: 2
-  },
-  divider: {
-    height: 1
   },
   emptyIcon: {
     alignItems: "center",
@@ -1448,7 +1748,7 @@ const styles = StyleSheet.create({
   },
   emptySheetText: {
     fontSize: 14,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   emptyState: {
     alignItems: "center",
@@ -1464,7 +1764,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   episodeRow: {
     alignItems: "center",
@@ -1474,56 +1774,11 @@ const styles = StyleSheet.create({
   },
   episodeTitle: {
     fontSize: 14,
-    fontWeight: "800"
-  },
-  fab: {
-    alignItems: "center",
-    borderRadius: 18,
-    bottom: -14,
-    elevation: 8,
-    height: 56,
-    justifyContent: "center",
-    position: "absolute",
-    right: 16,
-    shadowOffset: { height: 10, width: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    width: 56
+    fontWeight: "600"
   },
   fieldRow: {
     flexDirection: "row",
     gap: 10
-  },
-  filterCount: {
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  filterGrid: {
-    flexDirection: "row",
-    gap: 8,
-    paddingBottom: 10
-  },
-  filterLabel: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  filterTab: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "center",
-    minHeight: 40,
-    paddingHorizontal: 8
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    paddingBottom: 12,
-    paddingTop: 8
   },
   iconButton: {
     alignItems: "center",
@@ -1544,42 +1799,10 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   list: {
     flex: 1
-  },
-  listContent: {
-    paddingTop: 12
-  },
-  listRow: {
-    alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 10,
-    minHeight: 74,
-    paddingHorizontal: 14,
-    paddingVertical: 12
-  },
-  mediaSection: {
-    marginBottom: 12
-  },
-  mediaSectionCount: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  mediaSectionHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingBottom: 8,
-    paddingHorizontal: 2
-  },
-  mediaSectionTitle: {
-    fontSize: 15,
-    fontWeight: "900"
   },
   optionButton: {
     alignItems: "center",
@@ -1598,7 +1821,7 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   optionalAddButton: {
     alignItems: "center",
@@ -1612,7 +1835,7 @@ const styles = StyleSheet.create({
   },
   optionalAddText: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   optionalForm: {
     borderRadius: 18,
@@ -1620,32 +1843,16 @@ const styles = StyleSheet.create({
     padding: 10
   },
   root: {
-    flex: 1
+    flex: 1,
+    gap: 12
   },
   rowBody: {
     flex: 1,
     minWidth: 0
   },
-  rowDate: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "800"
-  },
   rowField: {
     flex: 1,
     minWidth: 0
-  },
-  rowMeta: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 5,
-    marginTop: 5
-  },
-  rowTitle: {
-    fontSize: 15,
-    fontWeight: "900",
-    includeFontPadding: false,
-    lineHeight: 20
   },
   seasonBlock: {
     borderRadius: 18,
@@ -1660,7 +1867,7 @@ const styles = StyleSheet.create({
   },
   seasonMeta: {
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "600",
     marginTop: 2
   },
   seasonNumberInput: {
@@ -1669,16 +1876,7 @@ const styles = StyleSheet.create({
   },
   seasonTitle: {
     fontSize: 15,
-    fontWeight: "900"
-  },
-  sectionHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   sheetContent: {
     gap: 16,
@@ -1692,12 +1890,12 @@ const styles = StyleSheet.create({
   },
   sheetKicker: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   sheetTitle: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 31
   },
   smallField: {
@@ -1721,7 +1919,7 @@ const styles = StyleSheet.create({
   submitText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   statusBadge: {
     borderRadius: 999,
@@ -1730,56 +1928,22 @@ const styles = StyleSheet.create({
   },
   statusBadgeText: {
     fontSize: 12,
-    fontWeight: "900"
-  },
-  subFilterCount: {
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  subFilterRow: {
-    flexDirection: "row",
-    gap: 6,
-    paddingBottom: 10
-  },
-  subFilterTab: {
-    alignItems: "center",
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 5,
-    minHeight: 34,
-    paddingHorizontal: 10,
-    paddingVertical: 7
-  },
-  subFilterText: {
-    fontSize: 12,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   textArea: {
     borderRadius: 16,
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     minHeight: 92,
     padding: 14
   },
   textInput: {
     borderRadius: 16,
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     minHeight: 50,
     paddingHorizontal: 14,
     paddingVertical: 10
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
-  },
-  titleIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
   },
   watchedText: {
     textDecorationLine: "line-through"
@@ -1790,7 +1954,7 @@ const styles = StyleSheet.create({
   },
   weekdayText: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textAlign: "center",
     width: "14.285%"
   }

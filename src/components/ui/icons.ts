@@ -19,6 +19,7 @@ export { default as ChevronDown } from "lucide-react-native/icons/chevron-down";
 export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left";
 export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
 export { default as Circle } from "lucide-react-native/icons/circle";
+export { default as Clapperboard } from "lucide-react-native/icons/clapperboard";
 export { default as Clock } from "lucide-react-native/icons/clock";
 export { default as Clock3 } from "lucide-react-native/icons/clock-3";
 export { default as Cloud } from "lucide-react-native/icons/cloud";
@@ -72,6 +73,7 @@ export { default as TextAlignStart } from "lucide-react-native/icons/text-align-
 export { default as Trash2 } from "lucide-react-native/icons/trash";
 export { default as Trophy } from "lucide-react-native/icons/trophy";
 export { default as Tv } from "lucide-react-native/icons/tv";
+export { default as TvMinimalPlay } from "lucide-react-native/icons/tv-minimal-play";
 export { default as UserRound } from "lucide-react-native/icons/user-round";
 export { default as Utensils } from "lucide-react-native/icons/utensils";
 export { default as WashingMachine } from "lucide-react-native/icons/washing-machine";

@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, MoreHorizontal } from "../ui/icons";
+import { Check } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
+import { radius, spacing } from "../../theme/tokens";
 import { HouseholdTask } from "../../types";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 
@@ -69,12 +70,22 @@ export function sortHouseholdTasks(tasks: HouseholdTask[]) {
   });
 }
 
+function dueTextColor(state: ReturnType<typeof householdDueState>, colors: AppColors) {
+  if (state.done) return colors.successText;
+  if (state.color === colors.danger) return colors.dangerText;
+  if (state.color === colors.warning) return colors.warningText;
+  return colors.muted;
+}
+
 export function HouseholdTaskTile({
+  columns = 3,
   loading,
   onComplete,
   onOpen,
   task
 }: {
+  /** 3 for the compact preview on Heute, 2 for the full grid on the Haushalt screen. */
+  columns?: 2 | 3;
   loading: boolean;
   onComplete: () => void;
   onOpen: () => void;
@@ -85,143 +96,143 @@ export function HouseholdTaskTile({
   const disabled = loading || state.done;
   const recurrence = householdRecurrenceText(task);
   const time = householdTimeLabel(task.nextDueAt);
+  const large = columns === 2;
 
   return (
     <Pressable
+      accessibilityRole="button"
       onLongPress={onOpen}
       onPress={onOpen}
       style={({ pressed }) => [
         styles.taskTile,
-        {
-          backgroundColor: colors.card,
-          borderColor: state.done ? colors.border : state.color,
-          opacity: pressed ? 0.76 : 1
-        }
+        large ? styles.taskTileLarge : styles.taskTileCompact,
+        { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.76 : 1 }
       ]}
     >
       <View style={styles.tileTopRow}>
-        <View style={[styles.tileIcon, { backgroundColor: state.tone }]}>
-          <HouseholdIcon color={state.color} icon={householdIconValue(task)} size={18} textStyle={styles.tileIconText} />
+        <View style={[styles.tileIcon, large && styles.tileIconLarge, { backgroundColor: state.tone }]}>
+          <HouseholdIcon color={state.color} icon={householdIconValue(task)} size={large ? 20 : 18} textStyle={styles.tileIconText} />
         </View>
         <Pressable
-          hitSlop={8}
-          onPress={(event) => {
-            event.stopPropagation();
-            onOpen();
-          }}
-          style={[styles.moreButton, { backgroundColor: colors.input }]}
-        >
-          <MoreHorizontal color={colors.muted} size={14} />
-        </Pressable>
-      </View>
-
-      <Text numberOfLines={2} style={[styles.tileTitle, { color: colors.text }]}>
-        {task.title}
-      </Text>
-      <View style={styles.tileMetaBlock}>
-        <Text numberOfLines={1} style={[styles.tileMeta, { color: colors.muted }]}>
-          {recurrence}
-        </Text>
-        {time ? (
-          <Text numberOfLines={1} style={[styles.tileTime, { color: colors.muted }]}>
-            {time}
-          </Text>
-        ) : null}
-      </View>
-
-      <View style={styles.tileFooter}>
-        <Text numberOfLines={1} style={[styles.tileDue, { color: state.color }]}>
-          {state.label}
-        </Text>
-        <Pressable
+          accessibilityLabel={state.done ? "Erledigt" : "Als erledigt markieren"}
           accessibilityRole="button"
           disabled={disabled}
+          hitSlop={8}
           onPress={(event) => {
             event.stopPropagation();
             onComplete();
           }}
           style={[
             styles.tileCheck,
-            {
-              backgroundColor: state.done ? colors.successSoft : state.color,
-              opacity: disabled && !state.done ? 0.45 : 1
-            }
+            large && styles.tileCheckLarge,
+            state.done
+              ? { backgroundColor: colors.success, borderColor: colors.success }
+              : { backgroundColor: colors.card, borderColor: colors.border },
+            loading && !state.done && styles.tileCheckLoading
           ]}
         >
-          <Check color={state.done ? colors.success : "#FFFFFF"} size={14} strokeWidth={3} />
+          <Check color={state.done ? "#FFFFFF" : colors.textSoft} size={large ? 17 : 15} strokeWidth={2.6} />
         </Pressable>
+      </View>
+
+      <View style={styles.tileText}>
+        <Text numberOfLines={2} style={[styles.tileTitle, large && styles.tileTitleLarge, { color: colors.text }]}>
+          {task.title}
+        </Text>
+        <Text numberOfLines={1} style={[styles.tileMeta, { color: colors.muted }]}>
+          {time ? `${recurrence} · ${time}` : recurrence}
+        </Text>
+      </View>
+
+      <View style={styles.tileFooter}>
+        <Text numberOfLines={1} style={[styles.tileDue, { backgroundColor: state.tone, color: dueTextColor(state, colors) }]}>
+          {state.label}
+        </Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  moreButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 24,
-    justifyContent: "center",
-    width: 24
-  },
   taskTile: {
-    borderRadius: 18,
+    borderRadius: radius.md,
     borderWidth: 1,
-    gap: 8,
-    minHeight: 166,
-    padding: 10,
+    gap: spacing.sm
+  },
+  taskTileCompact: {
+    minHeight: 150,
+    padding: spacing.md,
     width: "31%"
+  },
+  taskTileLarge: {
+    borderRadius: radius.lg,
+    gap: 10,
+    minHeight: 156,
+    padding: 14,
+    width: "48%"
   },
   tileCheck: {
     alignItems: "center",
-    borderRadius: 12,
-    height: 28,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    height: 30,
     justifyContent: "center",
-    width: 28
+    width: 30
+  },
+  tileCheckLarge: {
+    height: 36,
+    width: 36
+  },
+  tileCheckLoading: {
+    opacity: 0.45
   },
   tileDue: {
-    flex: 1,
+    borderRadius: radius.full,
     fontSize: 11,
-    fontWeight: "900"
+    fontWeight: "600",
+    overflow: "hidden",
+    paddingHorizontal: 8,
+    paddingVertical: 3
   },
   tileFooter: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 4,
+    alignItems: "flex-start",
     marginTop: "auto"
   },
   tileIcon: {
     alignItems: "center",
-    borderRadius: 13,
-    height: 32,
+    borderRadius: 11,
+    height: 34,
     justifyContent: "center",
-    width: 32
+    width: 34
+  },
+  tileIconLarge: {
+    borderRadius: 13,
+    height: 40,
+    width: 40
   },
   tileIconText: {
     fontSize: 18,
     lineHeight: 22
   },
   tileMeta: {
-    fontSize: 11,
-    fontWeight: "800",
-    lineHeight: 14
-  },
-  tileMetaBlock: {
-    gap: 1,
-    minHeight: 29
-  },
-  tileTime: {
     fontSize: 12,
-    fontWeight: "900",
-    lineHeight: 14
+    fontWeight: "500",
+    lineHeight: 16
+  },
+  tileText: {
+    gap: 2
   },
   tileTitle: {
-    fontSize: 13,
-    fontWeight: "900",
-    lineHeight: 17,
-    minHeight: 34
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 18
+  },
+  tileTitleLarge: {
+    fontSize: 15,
+    lineHeight: 20
   },
   tileTopRow: {
-    alignItems: "center",
+    alignItems: "flex-start",
     flexDirection: "row",
     justifyContent: "space-between"
   }

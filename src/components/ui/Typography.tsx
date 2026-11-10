@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { StyleSheet, Text } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
+import { typography } from "../../theme/tokens";
 
 export function Title({ children }: { children: ReactNode }) {
   const colors = useThemeColors();
@@ -22,19 +23,16 @@ export function Muted({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   muted: {
+    ...typography.meta,
     fontSize: 14,
     lineHeight: 20
   },
   section: {
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 0.8,
-    marginTop: 4,
-    textTransform: "uppercase"
+    ...typography.overline,
+    marginHorizontal: 4,
+    marginTop: 4
   },
   title: {
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: 0
+    ...typography.display
   }
 });

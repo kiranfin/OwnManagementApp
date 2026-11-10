@@ -2,14 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, Bus, LocateFixed, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "../../components/ui/icons";
+import { Bus, ChevronRight, LocateFixed, MapPin, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2, X } from "../../components/ui/icons";
 import { CreateTransitConnectionInput, transitApi } from "../../api/transit.api";
 import { Screen } from "../../components/layout/Screen";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { IconButton } from "../../components/ui/IconButton";
+import { Fab } from "../../components/ui/Fab";
 import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";
 import { StateView } from "../../components/ui/StateView";
+import { StatusPill, statusToneColors } from "../../components/ui/StatusPill";
+import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
+import { radius, spacing, typography } from "../../theme/tokens";
 import { TransitActiveConnection, TransitLeg, TransitOverviewPlace, TransitStop } from "../../types";
 import { getTransitLineColor } from "../../utils/transit";
 
@@ -229,35 +235,75 @@ function StopResult({ onSelect, stop }: { onSelect: (stop: TransitStop) => void;
   );
 }
 
-function ConnectionRow({ connection, onPress }: { connection: TransitActiveConnection; onPress: () => void }) {
+function departureOf(connection: TransitActiveConnection) {
+  return connection.live?.realtimeDeparture ?? connection.live?.plannedDeparture ?? null;
+}
+
+function departureTimestamp(connection: TransitActiveConnection) {
+  const value = departureOf(connection);
+  const timestamp = value ? new Date(value).getTime() : Number.POSITIVE_INFINITY;
+  return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
+}
+
+function shortCountdown(value: string | null | undefined) {
+  const minutes = minutesUntil(value);
+  if (minutes === null) return "--";
+  if (minutes < 1) return "jetzt";
+  if (minutes < 60) return `${minutes} min`;
+  return formatTime(value);
+}
+
+function nextDeparture(place: TransitOverviewPlace) {
+  return [...place.connections].sort((left, right) => departureTimestamp(left) - departureTimestamp(right))[0] ?? null;
+}
+
+function connectionLabel(count: number) {
+  return count === 1 ? "1 Verbindung" : `${count} Verbindungen`;
+}
+
+function ConnectionRow({ connection, first, onPress }: { connection: TransitActiveConnection; first: boolean; onPress: () => void }) {
   const colors = useThemeColors();
   const live = connection.live;
-  const departure = live?.realtimeDeparture ?? live?.plannedDeparture ?? null;
+  const departure = departureOf(connection);
   const delay = live?.delayMinutes ?? null;
-  const delayColor = delay === null ? colors.muted : delay > 2 ? colors.warning : colors.success;
+  const urgent = (minutesUntil(departure) ?? 99) <= 4;
+  const delayText = !live ? (connection.error ? "keine Live-Daten" : "") : delay === null ? "" : delay === 0 ? "pünktlich" : delay > 0 ? `+${delay}` : `${delay}`;
+  const delayColor = delay !== null && delay > 0 ? colors.warningText : delay === 0 ? colors.successText : colors.muted;
+  const legs = live?.legs.length ? live.legs.slice(0, 3) : null;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.connectionRow, { backgroundColor: colors.card, borderColor: colors.border }, pressed && styles.pressed]}>
-      <View style={styles.connectionLeft}>
-        <Text style={[styles.countdownText, { color: colors.primary }]}>{formatCountdown(departure)}</Text>
-        <Text style={[styles.connectionTime, { color: colors.text }]}>
-          {formatTime(live?.plannedDeparture)} / {formatTime(live?.realtimeDeparture)}
-        </Text>
-        <Text style={[styles.connectionSub, { color: delayColor }]}>{formatDelay(delay)}</Text>
-      </View>
-      <View style={styles.connectionRight}>
-        <View style={styles.badgeRow}>
-          {live?.legs.length ? (
-            live.legs.slice(0, 3).map((leg, index) => <LineBadge key={`${connection.id}-${index}`} lineName={leg.lineName} productName={leg.productName} size="small" />)
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [tui.connection, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && tui.pressed]}
+    >
+      <View style={tui.connectionText}>
+        <View style={tui.badges}>
+          {legs ? (
+            legs.map((leg, index) => (
+              <View key={`${connection.id}-${index}`} style={tui.badgeStep}>
+                {index > 0 ? <ChevronRight color={colors.muted} size={12} /> : null}
+                <LineBadge lineName={leg.lineName} productName={leg.productName} size="small" />
+              </View>
+            ))
           ) : (
             <LineBadge lineName={live?.lineName} productName={live?.productName} size="small" />
           )}
         </View>
-        <Text numberOfLines={1} style={[styles.connectionTitle, { color: colors.text }]}>
+        <Text numberOfLines={1} style={[tui.connectionName, { color: colors.text }]}>
           {connection.name}
         </Text>
-        <Text numberOfLines={1} style={[styles.connectionRoute, { color: colors.muted }]}>
+        <Text numberOfLines={1} style={[tui.connectionRoute, { color: colors.muted }]}>
           {formatStopName(connection.originName)} → {formatStopName(connection.destinationName)}
+        </Text>
+      </View>
+      <View style={tui.connectionTime}>
+        <Text numberOfLines={1} style={[tui.countdown, { color: urgent ? colors.danger : colors.accentText }]}>
+          {shortCountdown(departure)}
+        </Text>
+        <Text numberOfLines={1} style={[tui.clock, { color: colors.muted }]}>
+          {departure ? formatTime(live?.plannedDeparture ?? departure) : ""}
+          {delayText ? <Text style={{ color: delayColor }}>{`${departure ? " " : ""}${delayText}`}</Text> : null}
         </Text>
       </View>
     </Pressable>
@@ -267,73 +313,130 @@ function ConnectionRow({ connection, onPress }: { connection: TransitActiveConne
 function PlaceCard({
   active,
   onAddConnection,
+  onHeaderPress,
   onOpenConnection,
   onOpenPlace,
-  onRemovePlace,
   place
 }: {
   active: boolean;
   onAddConnection: () => void;
+  onHeaderPress: () => void;
   onOpenConnection: (connection: TransitActiveConnection) => void;
   onOpenPlace: () => void;
-  onRemovePlace: () => void;
   place: TransitOverviewPlace;
 }) {
   const colors = useThemeColors();
   const distance = formatDistance(place.distanceKm);
+  const meta = [connectionLabel(place.connections.length), active ? `Radius ${place.radiusKm} km` : distance].filter(Boolean).join(" · ");
 
   return (
-    <View style={[styles.placeCard, { backgroundColor: colors.card, borderColor: active ? colors.primary : colors.border }]}>
-      <Pressable onPress={onOpenPlace} style={({ pressed }) => [styles.placeHeader, pressed && styles.pressed]}>
-        <View style={[styles.placeIcon, { backgroundColor: active ? colors.accentSoft : colors.input }]}>
-          <TransitIcon color={active ? colors.primary : colors.muted} icon={place.icon} />
+    <View style={[tui.card, { backgroundColor: colors.card, borderColor: active ? colors.primary : colors.border }, active && tui.cardActive]}>
+      <Pressable accessibilityRole="button" onPress={onHeaderPress} style={({ pressed }) => [tui.cardHeader, pressed && tui.pressed]}>
+        <View style={[tui.placeIcon, { backgroundColor: active ? colors.accentSoft : colors.input }]}>
+          <TransitIcon color={active ? colors.accentText : colors.textSoft} icon={place.icon} />
         </View>
-        <View style={styles.placeText}>
-          <Text style={[styles.placeTitle, { color: colors.text }]}>{place.name}</Text>
-          <Text style={[styles.placeSubtitle, { color: colors.muted }]}>
-            {place.connections.length} Verbindung(en) · Radius {place.radiusKm} km
+        <View style={tui.placeText}>
+          <Text numberOfLines={1} style={[tui.placeName, { color: colors.text }]}>
+            {place.name}
+          </Text>
+          <Text numberOfLines={1} style={[tui.placeMeta, { color: colors.muted }]}>
+            {meta}
           </Text>
         </View>
-        {distance ? (
-          <View style={[styles.placeDistancePill, { backgroundColor: active ? colors.accentSoft : colors.input }]}>
-            <MapPin color={active ? colors.primary : colors.muted} size={12} />
-            <Text numberOfLines={1} style={[styles.placeDistanceText, { color: active ? colors.primary : colors.muted }]}>
-              {distance}
-            </Text>
-          </View>
-        ) : null}
         <Pressable
+          accessibilityLabel="Ort bearbeiten"
+          accessibilityRole="button"
+          hitSlop={6}
           onPress={(event) => {
             event.stopPropagation();
-            onAddConnection();
+            onOpenPlace();
           }}
-          style={[styles.smallIconButton, { backgroundColor: colors.accentSoft }]}
+          style={[tui.moreButton, { backgroundColor: colors.input }]}
         >
-          <Plus color={colors.primary} size={16} />
-        </Pressable>
-        <Pressable
-          onPress={(event) => {
-            event.stopPropagation();
-            onRemovePlace();
-          }}
-          style={[styles.smallIconButton, { backgroundColor: colors.input }]}
-        >
-          <Trash2 color={colors.muted} size={15} />
+          <MoreHorizontal color={colors.textSoft} size={18} />
         </Pressable>
       </Pressable>
 
       {place.connections.length ? (
-        <View style={styles.connectionList}>
-          {place.connections.map((connection) => (
-            <ConnectionRow key={connection.id} connection={connection} onPress={() => onOpenConnection(connection)} />
+        <View style={[tui.connections, { borderTopColor: colors.border }]}>
+          {place.connections.map((connection, index) => (
+            <ConnectionRow key={connection.id} connection={connection} first={index === 0} onPress={() => onOpenConnection(connection)} />
           ))}
         </View>
-      ) : (
-        <Pressable onPress={onAddConnection} style={[styles.emptyConnection, { backgroundColor: colors.input }]}>
-          <Plus color={colors.primary} size={16} />
-          <Text style={[styles.emptyConnectionText, { color: colors.primary }]}>Verbindung hinzufügen</Text>
-        </Pressable>
-      )}
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={onAddConnection}
+        style={({ pressed }) => [tui.addConnection, { borderTopColor: colors.border }, pressed && tui.pressed]}
+      >
+        <Plus color={colors.accentText} size={16} />
+        <Text style={[tui.addConnectionText, { color: colors.accentText }]}>Verbindung hinzufügen</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function PlaceRow({ first, onPress, place }: { first: boolean; onPress: () => void; place: TransitOverviewPlace }) {
+  const colors = useThemeColors();
+  const next = nextDeparture(place);
+  const nextLine = next?.live?.lineName?.replace(/^S-Bahn\s+/i, "").trim();
+  const nextDepartureTime = next ? departureOf(next) : null;
+  const meta = [connectionLabel(place.connections.length), formatDistance(place.distanceKm)].filter(Boolean).join(" · ");
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [tui.placeRow, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && tui.pressed]}
+    >
+      <View style={[tui.placeRowIcon, { backgroundColor: colors.input }]}>
+        <TransitIcon color={colors.textSoft} icon={place.icon} size={18} />
+      </View>
+      <View style={tui.placeText}>
+        <Text numberOfLines={1} style={[tui.placeRowName, { color: colors.text }]}>
+          {place.name}
+        </Text>
+        <Text numberOfLines={1} style={[tui.placeMeta, { color: colors.muted }]}>
+          {meta}
+        </Text>
+      </View>
+      {nextLine && nextDepartureTime ? <StatusPill label={`${nextLine} ${formatCountdown(nextDepartureTime)}`} /> : null}
+      <ChevronRight color={colors.muted} size={18} />
+    </Pressable>
+  );
+}
+
+function LocationBanner({
+  activePlace,
+  hasCoords,
+  locationResolved,
+  updatedAt
+}: {
+  activePlace: TransitOverviewPlace | null;
+  hasCoords: boolean;
+  locationResolved: boolean;
+  updatedAt: number;
+}) {
+  const colors = useThemeColors();
+  const distance = activePlace ? formatDistance(activePlace.distanceKm) : null;
+  const tone = activePlace ? statusToneColors("success", colors) : statusToneColors("neutral", colors);
+  const label = activePlace
+    ? `Du bist bei ${activePlace.name}${distance ? ` · ${distance}` : ""}`
+    : !locationResolved
+      ? "Standort wird gelesen"
+      : hasCoords
+        ? "Kein gespeicherter Ort in der Nähe"
+        : "Standort nicht verfügbar";
+  const textColor = activePlace ? tone.text : colors.textSoft;
+
+  return (
+    <View style={[tui.banner, { backgroundColor: tone.background }]}>
+      <View style={[tui.bannerDot, { backgroundColor: activePlace ? colors.success : colors.muted }]} />
+      <Text numberOfLines={1} style={[tui.bannerText, { color: textColor }]}>
+        {label}
+      </Text>
+      {updatedAt ? <Text style={[tui.bannerMeta, { color: textColor }]}>{`Live · ${formatTime(new Date(updatedAt).toISOString())}`}</Text> : null}
     </View>
   );
 }
@@ -821,6 +924,7 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
   const [connectionForm, setConnectionForm] = useState<ConnectionForm>(initialConnectionForm);
 
   const [locationResolved, setLocationResolved] = useState(false);
+  const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null);
 
   const readLocation = async () => {
     try {
@@ -1014,73 +1118,99 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
   }
 
   const places = overview.data?.places ?? [];
+  const activePlace = places.find((place) => place.id === overview.data?.activePlaceId) ?? null;
+  const otherPlaces = places.filter((place) => place.id !== activePlace?.id);
+
+  const renderPlaceCard = (place: TransitOverviewPlace, active: boolean) => (
+    <PlaceCard
+      key={place.id}
+      active={active}
+      onAddConnection={() => {
+        setSelectedPlaceId(place.id);
+        setConnectionForm(initialConnectionForm);
+        setConnectionOpen(true);
+      }}
+      onHeaderPress={() => {
+        if (active) {
+          setSelectedPlaceId(place.id);
+          setDetailPlace(place);
+          return;
+        }
+        setExpandedPlaceId(null);
+      }}
+      onOpenConnection={setSelectedConnection}
+      onOpenPlace={() => {
+        setSelectedPlaceId(place.id);
+        setDetailPlace(place);
+      }}
+      place={place}
+    />
+  );
 
   return (
     <>
       <Screen scroll={false}>
         <View style={styles.root}>
-          <View style={styles.header}>
-            <Pressable accessibilityRole="button" onPress={() => navigation?.goBack()} style={[styles.headerButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <ArrowLeft color={colors.muted} size={18} />
-            </Pressable>
-            <View style={[styles.titleIcon, { backgroundColor: colors.primary }]}>
-              <Bus color="#FFFFFF" size={18} />
-            </View>
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: colors.text }]}>Bus & Bahn</Text>
-              <Text style={[styles.subtitle, { color: colors.muted }]}>
-                {places.length} Ort(e) · {places.reduce((total, place) => total + place.connections.length, 0)} Verbindung(en)
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                void readLocation().then(() => overview.refetch());
-              }}
-              style={[styles.headerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            >
-              <RefreshCw color={overview.isFetching ? colors.primary : colors.muted} size={17} />
-            </Pressable>
-          </View>
+          <ScreenHeader
+            actions={
+              <IconButton
+                accessibilityLabel="Abfahrten aktualisieren"
+                active={overview.isFetching}
+                icon={RefreshCw}
+                onPress={() => {
+                  void readLocation().then(() => overview.refetch());
+                }}
+                size={17}
+              />
+            }
+            onBack={() => navigation?.goBack()}
+            subtitle={`${places.length} ${places.length === 1 ? "Ort" : "Orte"} · ${places.reduce((total, place) => total + place.connections.length, 0)} Verbindungen`}
+            title="Bus und Bahn"
+          />
 
-          <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={tui.content} showsVerticalScrollIndicator={false}>
             {places.length ? (
-              places.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  active={place.id === overview.data?.activePlaceId}
-                  onAddConnection={() => {
-                    setSelectedPlaceId(place.id);
-                    setConnectionForm(initialConnectionForm);
-                    setConnectionOpen(true);
-                  }}
-                  onOpenConnection={setSelectedConnection}
-                  onOpenPlace={() => {
-                    setSelectedPlaceId(place.id);
-                    setDetailPlace(place);
-                  }}
-                  onRemovePlace={() =>
-                    Alert.alert("Ort löschen", `${place.name} inklusive Verbindungen löschen?`, [
-                      { text: "Abbrechen", style: "cancel" },
-                      { onPress: () => removePlace.mutate(place), style: "destructive", text: "Löschen" }
-                    ])
-                  }
-                  place={place}
+              <>
+                <LocationBanner
+                  activePlace={activePlace}
+                  hasCoords={Boolean(coords)}
+                  locationResolved={locationResolved}
+                  updatedAt={overview.dataUpdatedAt}
                 />
-              ))
+
+                {activePlace ? renderPlaceCard(activePlace, true) : null}
+
+                {otherPlaces.length ? (
+                  <View style={tui.section}>
+                    <SectionTitle>{`${activePlace ? "Weitere Orte" : "Orte"} · ${otherPlaces.length}`}</SectionTitle>
+                    {otherPlaces.some((place) => place.id === expandedPlaceId)
+                      ? otherPlaces
+                          .filter((place) => place.id === expandedPlaceId)
+                          .map((place) => renderPlaceCard(place, false))
+                      : null}
+                    {otherPlaces.some((place) => place.id !== expandedPlaceId) ? (
+                      <View style={[tui.group, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        {otherPlaces
+                          .filter((place) => place.id !== expandedPlaceId)
+                          .map((place, index) => (
+                            <PlaceRow first={index === 0} key={place.id} onPress={() => setExpandedPlaceId(place.id)} place={place} />
+                          ))}
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+              </>
             ) : (
               <View style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <MapPin color={colors.primary} size={28} />
+                <MapPin color={colors.accentText} size={28} />
                 <Text style={[styles.emptyTitle, { color: colors.text }]}>Noch keine Orte</Text>
-                <Text style={[styles.emptyText, { color: colors.muted }]}>Tippe auf + und lege deinen ersten Standortbereich an.</Text>
+                <Text style={[styles.emptyText, { color: colors.muted }]}>Tippe auf Ort und lege deinen ersten Standortbereich an.</Text>
               </View>
             )}
             <View style={styles.bottomSpacer} />
           </ScrollView>
 
-          <Pressable onPress={() => setPlaceOpen(true)} style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
-            <Plus color="#FFFFFF" size={24} />
-          </Pressable>
+          <Fab label="Ort" onPress={() => setPlaceOpen(true)} />
         </View>
       </Screen>
 
@@ -1141,7 +1271,12 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
       <PlaceDetailSheet
         loading={removePlace.isPending || updatePlace.isPending}
         onClose={() => setDetailPlace(null)}
-        onDelete={(place) => removePlace.mutate(place)}
+        onDelete={(place) =>
+          Alert.alert("Ort löschen", `${place.name} inklusive Verbindungen löschen?`, [
+            { style: "cancel", text: "Abbrechen" },
+            { onPress: () => removePlace.mutate(place), style: "destructive", text: "Löschen" }
+          ])
+        }
         onEdit={(place) => {
           setEditPlaceForm(formFromPlace(place));
           setEditingPlace(place);
@@ -1164,60 +1299,11 @@ export function TransitScreen({ navigation }: { navigation?: any }) {
 }
 
 const styles = StyleSheet.create({
-  badgeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 5,
-    justifyContent: "flex-end"
-  },
   bottomSpacer: {
     height: 104
   },
-  connectionLeft: {
-    gap: 2,
-    width: 104
-  },
-  connectionList: {
-    gap: 8
-  },
-  connectionRight: {
-    alignItems: "flex-end",
-    flex: 1,
-    gap: 4,
-    minWidth: 0
-  },
-  connectionRoute: {
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  connectionRow: {
-    alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 88,
-    padding: 12
-  },
-  connectionSub: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  connectionTime: {
-    fontSize: 13,
-    fontWeight: "900"
-  },
-  connectionTitle: {
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  countdownText: {
-    fontSize: 18,
-    fontWeight: "900",
-    lineHeight: 23
-  },
   customIcon: {
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 24
   },
   detailActions: {
@@ -1232,7 +1318,7 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   detailList: {
     gap: 10
@@ -1246,11 +1332,11 @@ const styles = StyleSheet.create({
   },
   detailTime: {
     fontSize: 20,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   detailTitle: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 30
   },
   detailTitleBlock: {
@@ -1260,24 +1346,12 @@ const styles = StyleSheet.create({
   detailValue: {
     flexShrink: 1,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "700",
     textAlign: "right"
-  },
-  emptyConnection: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 12
-  },
-  emptyConnectionText: {
-    fontSize: 13,
-    fontWeight: "900"
   },
   emptySheetText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     lineHeight: 20
   },
   emptyState: {
@@ -1294,39 +1368,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: "900"
-  },
-  fab: {
-    alignItems: "center",
-    borderRadius: 18,
-    bottom: -14,
-    elevation: 8,
-    height: 56,
-    justifyContent: "center",
-    position: "absolute",
-    right: 16,
-    shadowOffset: { height: 10, width: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    width: 56
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    paddingBottom: 12,
-    paddingTop: 8
-  },
-  headerButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  headerText: {
-    flex: 1
+    fontWeight: "700"
   },
   heroLeft: {
     flex: 1,
@@ -1356,7 +1398,7 @@ const styles = StyleSheet.create({
   iconInput: {
     borderRadius: 16,
     fontSize: 22,
-    fontWeight: "900",
+    fontWeight: "700",
     height: 54,
     textAlign: "center",
     width: 54
@@ -1366,7 +1408,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   legCard: {
     borderRadius: 16,
@@ -1381,7 +1423,7 @@ const styles = StyleSheet.create({
   },
   legArrow: {
     fontSize: 25,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 25
   },
   legArrowRow: {
@@ -1391,7 +1433,7 @@ const styles = StyleSheet.create({
   },
   legDirection: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   legHeader: {
     alignItems: "center",
@@ -1412,7 +1454,7 @@ const styles = StyleSheet.create({
   },
   legMeta: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   legRail: {
     alignItems: "center",
@@ -1423,14 +1465,9 @@ const styles = StyleSheet.create({
     gap: 10,
     minHeight: 90
   },
-  legSubtitle: {
-    fontSize: 12,
-    fontWeight: "800",
-    marginTop: 2
-  },
   legStop: {
     fontSize: 14,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   legStops: {
     gap: 3,
@@ -1438,14 +1475,10 @@ const styles = StyleSheet.create({
   },
   legTime: {
     fontSize: 15,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   legTimes: {
     gap: 2
-  },
-  legTitle: {
-    fontSize: 14,
-    fontWeight: "900"
   },
   lineBadge: {
     alignItems: "center",
@@ -1462,14 +1495,10 @@ const styles = StyleSheet.create({
   lineBadgeText: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   lineBadgeTextSmall: {
     fontSize: 11
-  },
-  listContent: {
-    gap: 12,
-    paddingBottom: 8
   },
   locationHint: {
     alignItems: "center",
@@ -1481,7 +1510,7 @@ const styles = StyleSheet.create({
   locationHintText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     lineHeight: 18
   },
   nameInput: {
@@ -1494,21 +1523,21 @@ const styles = StyleSheet.create({
   },
   nextDay: {
     fontSize: 13,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   nextLabel: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   nextValue: {
     fontSize: 34,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 39
   },
   placeConnectionRoute: {
     fontSize: 12,
-    fontWeight: "800"
+    fontWeight: "600"
   },
   placeConnectionSummary: {
     alignItems: "center",
@@ -1525,13 +1554,7 @@ const styles = StyleSheet.create({
   },
   placeConnectionTitle: {
     fontSize: 14,
-    fontWeight: "900"
-  },
-  placeCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    gap: 12,
-    padding: 14
+    fontWeight: "700"
   },
   placeDetailHero: {
     alignItems: "center",
@@ -1549,47 +1572,18 @@ const styles = StyleSheet.create({
   },
   placeDetailLabel: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   placeDetailName: {
     fontSize: 18,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 23
   },
   placeDetailText: {
     flex: 1,
     gap: 3,
     minWidth: 0
-  },
-  placeDistancePill: {
-    alignItems: "center",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    maxWidth: 82,
-    minHeight: 28,
-    paddingHorizontal: 8
-  },
-  placeDistanceText: {
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  placeHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 9
-  },
-  placeIcon: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  placeSubtitle: {
-    fontSize: 12,
-    fontWeight: "700"
   },
   placeMetric: {
     borderRadius: 14,
@@ -1606,21 +1600,12 @@ const styles = StyleSheet.create({
   },
   placeMetricLabel: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   placeMetricValue: {
     fontSize: 16,
-    fontWeight: "900"
-  },
-  placeText: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0
-  },
-  placeTitle: {
-    fontSize: 16,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   plannedRow: {
     flexDirection: "row",
@@ -1631,7 +1616,8 @@ const styles = StyleSheet.create({
     opacity: 0.72
   },
   root: {
-    flex: 1
+    flex: 1,
+    gap: 16
   },
   searchBox: {
     alignItems: "center",
@@ -1644,17 +1630,17 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     minHeight: 44
   },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   selectedStop: {
     fontSize: 13,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   sheetContent: {
     gap: 16,
@@ -1668,24 +1654,17 @@ const styles = StyleSheet.create({
   },
   sheetKicker: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "700",
     textTransform: "uppercase"
   },
   sheetTitle: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 31
-  },
-  smallIconButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 32,
-    justifyContent: "center",
-    width: 32
   },
   stopMeta: {
     fontSize: 11,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   stopResult: {
     alignItems: "center",
@@ -1703,7 +1682,7 @@ const styles = StyleSheet.create({
   },
   stopTitle: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   submitButton: {
     alignItems: "center",
@@ -1716,34 +1695,175 @@ const styles = StyleSheet.create({
   submitText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "900"
-  },
-  subtitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginTop: 1
+    fontWeight: "700"
   },
   textInput: {
     borderRadius: 16,
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "600",
     minHeight: 54,
     paddingHorizontal: 14
   },
   timeLabel: {
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
     textTransform: "uppercase"
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
-  },
-  titleIcon: {
+  }
+});
+
+const tui = StyleSheet.create({
+  addConnection: {
     alignItems: "center",
-    borderRadius: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: 6,
+    height: 48,
+    justifyContent: "center"
+  },
+  addConnectionText: {
+    fontSize: 14,
+    fontWeight: "600"
+  },
+  badgeStep: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4
+  },
+  badges: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4
+  },
+  banner: {
+    alignItems: "center",
+    borderRadius: radius.sm,
+    flexDirection: "row",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10
+  },
+  bannerDot: {
+    borderRadius: 4,
+    height: 8,
+    width: 8
+  },
+  bannerMeta: {
+    fontSize: 12,
+    fontWeight: "500"
+  },
+  bannerText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  card: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    overflow: "hidden"
+  },
+  cardActive: {
+    borderWidth: 1.5
+  },
+  cardHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
+    padding: 14
+  },
+  clock: {
+    fontSize: 12,
+    fontWeight: "600"
+  },
+  connection: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
+    minHeight: 72,
+    paddingVertical: spacing.md
+  },
+  connectionName: {
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  connectionRoute: {
+    fontSize: 12,
+    fontWeight: "500"
+  },
+  connectionText: {
+    flex: 1,
+    gap: 4,
+    minWidth: 0
+  },
+  connectionTime: {
+    alignItems: "flex-end",
+    gap: 3,
+    maxWidth: "40%"
+  },
+  connections: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: 14
+  },
+  content: {
+    gap: spacing.lg,
+    paddingBottom: spacing.sm
+  },
+  countdown: {
+    fontSize: 22,
+    fontWeight: "700",
+    lineHeight: 26
+  },
+  group: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingHorizontal: 14
+  },
+  moreButton: {
+    alignItems: "center",
+    borderRadius: radius.full,
     height: 36,
     justifyContent: "center",
     width: 36
+  },
+  placeIcon: {
+    alignItems: "center",
+    borderRadius: 13,
+    height: 40,
+    justifyContent: "center",
+    width: 40
+  },
+  placeMeta: {
+    fontSize: 12,
+    fontWeight: "500"
+  },
+  placeName: {
+    ...typography.section
+  },
+  placeRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
+    minHeight: 64
+  },
+  placeRowIcon: {
+    alignItems: "center",
+    borderRadius: 11,
+    height: 36,
+    justifyContent: "center",
+    width: 36
+  },
+  placeRowName: {
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  placeText: {
+    flex: 1,
+    gap: 2,
+    minWidth: 0
+  },
+  pressed: {
+    opacity: 0.7
+  },
+  section: {
+    gap: spacing.sm
   }
 });

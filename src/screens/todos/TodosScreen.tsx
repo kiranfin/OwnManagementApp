@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, Clock, List, ListTodo, Plus, Search, TextAlignStart, X } from "../../components/ui/icons";
+import { CalendarDays, CheckCircle2, ChevronDown, Clock, List, Search, TextAlignStart, X } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { laneColor, LaneFilter, laneIcon, laneName, laneShortName, laneTextColor } from "../../components/todos/lanes";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
@@ -8,6 +8,9 @@ import { SwipeableTodoRow } from "../../components/todos/SwipeableTodoRow";
 import { TodoCalendar } from "../../components/todos/TodoCalendar";
 import { TodoCheck } from "../../components/todos/TodoCheck";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
+import { Fab } from "../../components/ui/Fab";
+import { IconButton } from "../../components/ui/IconButton";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
@@ -167,56 +170,41 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
   return (
     <Screen scroll={false}>
       <View style={styles.root}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel="Zurück"
-            accessibilityRole="button"
-            onPress={() => navigation?.goBack()}
-            style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-          >
-            <ArrowLeft color={colors.muted} size={18} />
-          </Pressable>
-          <View style={[styles.headerIcon, { backgroundColor: colors.primary }]}>
-            <ListTodo color="#FFFFFF" size={18} />
-          </View>
-          <View style={styles.headerText}>
-            <Text style={[styles.title, { color: colors.text }]}>Todos</Text>
-            <Text numberOfLines={1} style={[styles.summary, { color: colors.muted }]}>
-              {summary}
-            </Text>
-          </View>
-          <View style={[styles.viewSwitch, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {VIEWS.map(({ Icon, key, label }) => {
-              const active = view === key;
-              return (
-                <Pressable
-                  accessibilityLabel={label}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  key={key}
-                  onPress={() => setView(key)}
-                  style={[styles.viewOption, active && { backgroundColor: colors.accentSoft }]}
-                >
-                  <Icon color={active ? colors.primary : colors.muted} size={17} strokeWidth={2.2} />
-                </Pressable>
-              );
-            })}
-          </View>
-          <Pressable
-            accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
-            accessibilityRole="button"
-            onPress={() => {
-              setSearchOpen((value) => !value);
-              setQuery("");
-            }}
-            style={[
-              styles.iconButton,
-              { backgroundColor: searchOpen ? colors.primary : colors.card, borderColor: searchOpen ? colors.primary : colors.border }
-            ]}
-          >
-            {searchOpen ? <X color="#FFFFFF" size={17} /> : <Search color={colors.muted} size={17} />}
-          </Pressable>
-        </View>
+        <ScreenHeader
+          actions={
+            <>
+              <View style={[styles.viewSwitch, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {VIEWS.map(({ Icon, key, label }) => {
+                  const active = view === key;
+                  return (
+                    <Pressable
+                      accessibilityLabel={label}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      key={key}
+                      onPress={() => setView(key)}
+                      style={[styles.viewOption, active && { backgroundColor: colors.accentSoft }]}
+                    >
+                      <Icon color={active ? colors.accentText : colors.muted} size={18} strokeWidth={2.2} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <IconButton
+                accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
+                active={searchOpen}
+                icon={searchOpen ? X : Search}
+                onPress={() => {
+                  setSearchOpen((value) => !value);
+                  setQuery("");
+                }}
+              />
+            </>
+          }
+          onBack={() => navigation?.goBack()}
+          subtitle={summary}
+          title="Todos"
+        />
 
         {searchOpen ? (
           <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -333,17 +321,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
         </ScrollView>
         )}
 
-        <Pressable
-          accessibilityLabel="Neues Todo"
-          accessibilityRole="button"
-          onPress={() => setShowAdd(true)}
-          style={[styles.addBar, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <Text style={[styles.addBarText, { color: colors.muted }]}>Neues Todo…</Text>
-          <View style={[styles.addButton, { backgroundColor: colors.primary }]}>
-            <Plus color="#FFFFFF" size={22} strokeWidth={2.5} />
-          </View>
-        </Pressable>
+        <Fab label="Todo" onPress={() => setShowAdd(true)} />
 
         {showAdd ? (
           <CreateTodoSheet
@@ -367,37 +345,6 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
 }
 
 const styles = StyleSheet.create({
-  addBar: {
-    alignItems: "center",
-    borderRadius: 22,
-    borderWidth: 1,
-    bottom: -4,
-    elevation: 8,
-    flexDirection: "row",
-    gap: 10,
-    left: 0,
-    paddingLeft: 18,
-    paddingVertical: 6,
-    paddingRight: 6,
-    position: "absolute",
-    right: 0,
-    shadowColor: "#151724",
-    shadowOffset: { height: 12, width: 0 },
-    shadowOpacity: 0.14,
-    shadowRadius: 32
-  },
-  addBarText: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "500"
-  },
-  addButton: {
-    alignItems: "center",
-    borderRadius: 16,
-    height: 48,
-    justifyContent: "center",
-    width: 48
-  },
   bottomSpacer: {
     height: 110
   },
@@ -488,32 +435,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "800"
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 2,
-    paddingTop: 8
-  },
-  headerIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  headerText: {
-    flex: 1,
-    minWidth: 0
-  },
-  iconButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
   list: {
     flex: 1
   },
@@ -578,29 +499,20 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     paddingVertical: 0
   },
-  summary: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginTop: 1
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
-  },
   viewOption: {
     alignItems: "center",
-    borderRadius: 9,
-    height: 30,
+    borderRadius: 999,
+    height: 36,
     justifyContent: "center",
-    width: 32
+    width: 38
   },
   viewSwitch: {
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     flexDirection: "row",
     gap: 2,
-    height: 36,
-    paddingHorizontal: 2
+    height: 44,
+    paddingHorizontal: 3
   }
 });

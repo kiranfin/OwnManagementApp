@@ -1,124 +1,147 @@
-import { StyleSheet, Text, View } from "react-native";
-import { Activity, Bus, Cloud, Dices, Gift, Home, LayoutGrid, ListTodo, Newspaper, Server, Sword, Trophy, Tv, Utensils } from "../../components/ui/icons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Activity, Bus, Cloud, Dices, Gift, Home, ListTodo, LucideIcon, Newspaper, Server, Sword, Trophy, Tv, Utensils } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
-import { Card } from "../../components/ui/Card";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StatusPill } from "../../components/ui/StatusPill";
+import { SectionTitle } from "../../components/ui/Typography";
 import { useThemeColors } from "../../store/theme.store";
+import { radius, spacing } from "../../theme/tokens";
 
-const modules = [
-  { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8b5cf6", desc: "Zufällig entscheiden" },
-  { id: "todos", label: "Todos", icon: ListTodo, color: "#6366f1", desc: "Lanes & Aufgaben" },
-  { id: "household", label: "Haushalt", icon: Home, color: "#10b981", desc: "Routinen & Aufgaben" },
-  { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0ea5e9", desc: "Anime - Filme - Serien" },
-  { id: "birthdays", label: "Geburtstage", icon: Gift, color: "#f43f5e", desc: "Reminder" },
-  { id: "weather", label: "Wetter", icon: Cloud, color: "#06b6d4", desc: "Stündlich & UV" },
-  { id: "bus", label: "Bus & Bahn", icon: Bus, color: "#6366f1", desc: "VVS Live" },
-  { id: "news", label: "News", icon: Newspaper, color: "#f59e0b", desc: "Tagesschau & mehr" },
-  { id: "kantine", label: "Kantine", icon: Utensils, color: "#f97316", desc: "Bosch / Uni Stuttgart" },
-  { id: "server", label: "Server", icon: Server, color: "#6e6e85", desc: "Hetzner Status" },
-  { id: "coc", label: "Clash of Clans", icon: Sword, color: "#f59e0b", desc: "Clan Tracker" },
-  { id: "health", label: "Health", icon: Activity, color: "#f43f5e", desc: "Kalorien - Coming soon" },
-  { id: "tischtennis", label: "Tischtennis", icon: Trophy, color: "#10b981", desc: "Eigenes Backend" }
+type Module = {
+  color: string;
+  desc: string;
+  icon: LucideIcon;
+  id: string;
+  label: string;
+  /** Stack screen to open. Modules without a route are shown greyed out as "Bald verfügbar". */
+  route?: string;
+};
+
+const modules: Module[] = [
+  { id: "todos", label: "Todos", icon: ListTodo, color: "#6366F1", desc: "Lanes und Aufgaben", route: "TodosList" },
+  { id: "household", label: "Haushalt", icon: Home, color: "#10B981", desc: "Routinen und Aufgaben", route: "Household" },
+  { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0EA5E9", desc: "Anime, Filme, Serien", route: "Watchlist" },
+  { id: "weather", label: "Wetter", icon: Cloud, color: "#06B6D4", desc: "Stündlich und UV", route: "Weather" },
+  { id: "bus", label: "Bus und Bahn", icon: Bus, color: "#6366F1", desc: "VVS Live", route: "Transit" },
+  { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8B5CF6", desc: "Zufällig entscheiden", route: "Randomizer" },
+  { id: "birthdays", label: "Geburtstage", icon: Gift, color: "#F43F5E", desc: "Reminder" },
+  { id: "news", label: "News", icon: Newspaper, color: "#F59E0B", desc: "Tagesschau und mehr" },
+  { id: "kantine", label: "Kantine", icon: Utensils, color: "#F97316", desc: "Bosch / Uni Stuttgart" },
+  { id: "server", label: "Server", icon: Server, color: "#6E6E85", desc: "Hetzner Status" },
+  { id: "coc", label: "Clash of Clans", icon: Sword, color: "#F59E0B", desc: "Clan Tracker" },
+  { id: "health", label: "Health", icon: Activity, color: "#F43F5E", desc: "Kalorien" },
+  { id: "tischtennis", label: "Tischtennis", icon: Trophy, color: "#10B981", desc: "Eigenes Backend" }
 ];
 
-const availableModules = ["randomizer", "todos", "household", "watchlist", "birthdays", "weather", "bus", "news"];
+function ModuleCard({ module, onPress }: { module: Module; onPress?: () => void }) {
+  const colors = useThemeColors();
+  const Icon = module.icon;
+  const available = Boolean(onPress);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !available }}
+      disabled={!available}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        !available && styles.cardUnavailable,
+        pressed && styles.pressed
+      ]}
+    >
+      <View style={styles.cardTop}>
+        <View style={[styles.icon, { backgroundColor: `${module.color}1F` }]}>
+          <Icon color={module.color} size={20} />
+        </View>
+        {!available ? <StatusPill label="Bald" /> : null}
+      </View>
+      <View style={styles.cardText}>
+        <Text numberOfLines={1} style={[styles.cardTitle, { color: colors.text }]}>
+          {module.label}
+        </Text>
+        <Text numberOfLines={1} style={[styles.cardMeta, { color: colors.muted }]}>
+          {module.desc}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
 
 export function MoreScreen({ navigation }: { navigation?: any }) {
-  const colors = useThemeColors();
-
-  const openModule = (id: string) => {
-    if (id === "randomizer") navigation?.navigate("Randomizer");
-    if (id === "todos") navigation?.navigate("TodosList");
-    if (id === "household") navigation?.navigate("Household");
-    if (id === "watchlist") navigation?.navigate("Watchlist");
-    if (id === "weather") navigation?.navigate("Weather");
-    if (id === "bus") navigation?.navigate("Transit");
-  };
+  const available = modules.filter((module) => module.route);
+  const upcoming = modules.filter((module) => !module.route);
 
   return (
     <Screen>
-      <View style={styles.titleRow}>
-        <View style={[styles.titleIcon, { backgroundColor: colors.primary }]}>
-          <LayoutGrid color="#FFFFFF" size={18} />
-        </View>
-        <Text style={[styles.title, { color: colors.text }]}>Module</Text>
+      <ScreenHeader subtitle={`${available.length} aktiv · ${upcoming.length} geplant`} title="Module" />
+
+      <View style={styles.grid}>
+        {available.map((module) => (
+          <ModuleCard key={module.id} module={module} onPress={() => navigation?.navigate(module.route)} />
+        ))}
       </View>
 
-      <View style={styles.moduleGrid}>
-        {modules.map((mod) => {
-          const Icon = mod.icon;
-          const isAvailable = availableModules.includes(mod.id);
-
-          return (
-            <Card
-              key={mod.id}
-              onPress={isAvailable ? () => openModule(mod.id) : undefined}
-              style={[styles.moduleCard, !isAvailable && styles.moduleCardUnavailable]}
-            >
-              <View style={[styles.moduleIcon, { backgroundColor: `${mod.color}20` }]}>
-                <Icon color={mod.color} size={20} />
-              </View>
-              <Text style={[styles.moduleTitle, { color: colors.text }]}>{mod.label}</Text>
-              <Text style={[styles.moduleMeta, { color: colors.muted }]}>{mod.desc}</Text>
-              {!isAvailable && <Text style={[styles.comingSoon, { color: colors.muted }]}>Bald verfügbar</Text>}
-            </Card>
-          );
-        })}
+      <View style={styles.section}>
+        <SectionTitle>Bald verfügbar</SectionTitle>
+        <View style={styles.grid}>
+          {upcoming.map((module) => (
+            <ModuleCard key={module.id} module={module} />
+          ))}
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  comingSoon: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 8
-  },
-  moduleCard: {
-    minHeight: 132,
+  card: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: 10,
+    minHeight: 112,
+    padding: 14,
     width: "48%"
   },
-  moduleCardUnavailable: {
+  cardMeta: {
+    fontSize: 12,
+    fontWeight: "500"
+  },
+  cardText: {
+    gap: 2
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  cardTop: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
+  cardUnavailable: {
     opacity: 0.5
   },
-  moduleGrid: {
+  grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12
+    gap: spacing.md,
+    justifyContent: "space-between"
   },
-  moduleIcon: {
+  icon: {
     alignItems: "center",
-    borderRadius: 16,
+    borderRadius: 13,
     height: 40,
     justifyContent: "center",
-    marginBottom: 2,
     width: 40
   },
-  moduleMeta: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: -6
+  pressed: {
+    opacity: 0.82,
+    transform: [{ scale: 0.99 }]
   },
-  moduleTitle: {
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
-  },
-  titleIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  titleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 4,
-    paddingTop: 8
+  section: {
+    gap: spacing.sm,
+    marginTop: spacing.sm
   }
 });

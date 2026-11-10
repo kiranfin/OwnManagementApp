@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, Coins, Dices, RotateCcw, Sparkles } from "../../components/ui/icons";
+import { Coins, Dices, RotateCcw, Sparkles } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
+import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
@@ -113,19 +114,7 @@ export function RandomizerScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => navigation?.goBack()}
-          style={[styles.backButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <ArrowLeft color={colors.text} size={18} />
-        </Pressable>
-        <View style={[styles.titleIcon, { backgroundColor: colors.primary }]}>
-          <Dices color="#FFFFFF" size={18} />
-        </View>
-        <Text style={[styles.title, { color: colors.text }]}>Randomizer</Text>
-      </View>
+      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Münze oder Auswahl" title="Randomizer" />
 
       <View style={[styles.segmented, { backgroundColor: colors.input }]}>
         <ModeButton active={mode === "coin"} color="#F59E0B" icon={<Coins color={mode === "coin" ? "#FFFFFF" : "#F59E0B"} size={18} />} label="Münze" onPress={() => setMode("coin")} />
@@ -179,14 +168,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12
   },
-  backButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
   modeButton: {
     alignItems: "center",
     borderRadius: 14,
@@ -199,7 +180,7 @@ const styles = StyleSheet.create({
   },
   modeLabel: {
     fontSize: 14,
-    fontWeight: "900"
+    fontWeight: "700"
   },
   resetButton: {
     alignItems: "center",
@@ -219,7 +200,7 @@ const styles = StyleSheet.create({
   },
   resultEyebrow: {
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "700",
     letterSpacing: 0.8,
     marginTop: 8,
     textTransform: "uppercase"
@@ -245,7 +226,7 @@ const styles = StyleSheet.create({
   },
   resultText: {
     fontSize: 34,
-    fontWeight: "900",
+    fontWeight: "700",
     lineHeight: 40,
     maxWidth: "88%",
     textAlign: "center"
@@ -258,23 +239,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
     padding: 6
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "900"
-  },
-  titleIcon: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  titleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 4,
-    paddingTop: 8
   }
 });

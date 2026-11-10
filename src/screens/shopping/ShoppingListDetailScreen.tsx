@@ -66,6 +66,6 @@ const styles = StyleSheet.create({
   itemTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: "800"
+    fontWeight: "600"
   }
 });

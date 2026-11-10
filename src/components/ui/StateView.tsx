@@ -22,10 +22,12 @@ export function StateView({ message, title, type = "empty" }: StateViewProps) {
 const styles = StyleSheet.create({
   message: {
     fontSize: 14,
+    fontWeight: "500",
+    lineHeight: 20,
     textAlign: "center"
   },
   title: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "700",
     textAlign: "center"
   },
