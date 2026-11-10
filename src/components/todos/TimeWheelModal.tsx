@@ -19,7 +19,17 @@ function parseTime(value: string, fallback: string) {
   return { hours: Number(match?.[1] ?? 9), minutes: Number(match?.[2] ?? 0) };
 }
 
-function Wheel({ onChange, values, value }: { onChange: (value: number) => void; value: number; values: number[] }) {
+type WheelProps = {
+  /** Text shown for a value, defaults to a zero padded number. */
+  formatLabel?: (value: number) => string;
+  onChange: (value: number) => void;
+  value: number;
+  values: number[];
+  /** Column width, defaults to 84. */
+  width?: number;
+};
+
+export function Wheel({ formatLabel = pad, onChange, values, value, width }: WheelProps) {
   const colors = useThemeColors();
   const scrollRef = useRef<ScrollView>(null);
   const initialIndex = Math.max(0, values.indexOf(value));
@@ -35,7 +45,7 @@ function Wheel({ onChange, values, value }: { onChange: (value: number) => void;
   };
 
   return (
-    <View style={styles.wheel}>
+    <View style={[styles.wheel, width !== undefined && { width }]}>
       <View pointerEvents="none" style={[styles.band, { backgroundColor: colors.input }]} />
       <ScrollView
         contentContainerStyle={{ paddingVertical: PADDING }}
@@ -60,7 +70,7 @@ function Wheel({ onChange, values, value }: { onChange: (value: number) => void;
           const distance = Math.abs(index - activeIndex);
           return (
             <Pressable
-              accessibilityLabel={pad(item)}
+              accessibilityLabel={formatLabel(item)}
               key={item}
               onPress={() => {
                 scrollRef.current?.scrollTo({ animated: true, y: index * ITEM_HEIGHT });
@@ -70,6 +80,8 @@ function Wheel({ onChange, values, value }: { onChange: (value: number) => void;
               style={styles.item}
             >
               <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
                 style={[
                   styles.itemText,
                   {
@@ -79,7 +91,7 @@ function Wheel({ onChange, values, value }: { onChange: (value: number) => void;
                   }
                 ]}
               >
-                {pad(item)}
+                {formatLabel(item)}
               </Text>
             </Pressable>
           );

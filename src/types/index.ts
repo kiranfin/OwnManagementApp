@@ -249,6 +249,15 @@ export type Note = {
   pinned: boolean;
 };
 
+export type Birthday = {
+  id: string;
+  name: string;
+  day: number;
+  month: number;
+  year: number | null;
+  note: string | null;
+};
+
 export type ShoppingItem = {
   id: string;
   name: string;

@@ -3,9 +3,14 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 type NotificationSettingsState = {
+  birthdaysEnabled: boolean;
+  /** Time of day for birthday reminders, "HH:mm". */
+  birthdayTime: string;
   enabled: boolean;
   hasHydrated: boolean;
   householdEnabled: boolean;
+  setBirthdaysEnabled: (enabled: boolean) => void;
+  setBirthdayTime: (time: string) => void;
   setEnabled: (enabled: boolean) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
   setHouseholdEnabled: (enabled: boolean) => void;
@@ -22,9 +27,13 @@ const storage = {
 export const useNotificationSettingsStore = create<NotificationSettingsState>()(
   persist(
     (set) => ({
+      birthdaysEnabled: true,
+      birthdayTime: "09:00",
       enabled: true,
       hasHydrated: false,
       householdEnabled: true,
+      setBirthdaysEnabled: (birthdaysEnabled) => set({ birthdaysEnabled }),
+      setBirthdayTime: (birthdayTime) => set({ birthdayTime }),
       setEnabled: (enabled) => set({ enabled }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       setHouseholdEnabled: (householdEnabled) => set({ householdEnabled }),
@@ -37,6 +46,8 @@ export const useNotificationSettingsStore = create<NotificationSettingsState>()(
         state?.setHasHydrated(true);
       },
       partialize: (state) => ({
+        birthdaysEnabled: state.birthdaysEnabled,
+        birthdayTime: state.birthdayTime,
         enabled: state.enabled,
         householdEnabled: state.householdEnabled,
         todosEnabled: state.todosEnabled

@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
+import { birthdaysApi } from "../api/birthdays.api";
 import { householdApi } from "../api/household.api";
 import { todosApi } from "../api/todos.api";
 import { useAuthStore } from "../store/auth.store";
 import { useNotificationSettingsStore } from "../store/notification.store";
-import { HouseholdTask, Todo } from "../types";
+import { Birthday, HouseholdTask, Todo } from "../types";
+import { nextOccurrence } from "../utils/birthdays";
+import { addDays, normalizeTime, startOfDay } from "../utils/todoDates";
 import { dueReminderChannelId, ensureNotificationChannel, ensureNotificationPermissions } from "./permissions";
 
 const notificationOwner = "own-management-due-reminder";
@@ -88,6 +91,53 @@ function buildHouseholdRequests(tasks: HouseholdTask[]) {
   });
 }
 
+/**
+ * iOS keeps at most 64 pending local notifications and todos and household share that budget,
+ * so only the nearest birthdays are scheduled. The scheduler re-runs on every app start and data change,
+ * so later ones get scheduled as they come closer.
+ */
+const MAX_BIRTHDAY_NOTIFICATIONS = 30;
+
+/** Next occurrence of the birthday at `time` ("HH:mm"). If that moment already passed today, it is next year's. */
+function birthdayNotificationDate(birthday: Birthday, time: string, now: Date) {
+  const [hours, minutes] = normalizeTime(time, "09:00").split(":").map(Number);
+  const atTime = (day: Date) => {
+    const date = new Date(day);
+    date.setHours(hours, minutes, 0, 0);
+    return date;
+  };
+
+  const first = atTime(nextOccurrence(birthday, now));
+  return first > now ? first : atTime(nextOccurrence(birthday, addDays(startOfDay(now), 1)));
+}
+
+function buildBirthdayRequests(birthdays: Birthday[], time: string) {
+  const now = new Date();
+
+  return birthdays
+    .map((birthday) => ({ birthday, date: birthdayNotificationDate(birthday, time, now) }))
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(0, MAX_BIRTHDAY_NOTIFICATIONS)
+    .map(({ birthday, date }) => {
+      const age = birthday.year === null ? null : date.getFullYear() - birthday.year;
+
+      return {
+        content: {
+          body: age !== null && age > 0 ? `Wird heute ${age}.` : "Denk dran zu gratulieren.",
+          data: { itemId: birthday.id, module: "birthdays", owner: notificationOwner },
+          sound: "default" as const,
+          title: `${birthday.name} hat heute Geburtstag`
+        },
+        identifier: `birthday-${birthday.id}-${date.getFullYear()}`,
+        trigger: {
+          channelId: dueReminderChannelId,
+          date,
+          type: Notifications.SchedulableTriggerInputTypes.DATE
+        }
+      };
+    });
+}
+
 async function cancelOwnScheduledNotifications() {
   const scheduledNotifications = await Notifications.getAllScheduledNotificationsAsync();
   const ownNotifications = scheduledNotifications.filter((notification) => notification.content.data?.owner === notificationOwner);
@@ -102,6 +152,9 @@ export function NotificationScheduler() {
   const settingsReady = useNotificationSettingsStore((state) => state.hasHydrated);
   const householdEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
+  const birthdaysEnabled = useNotificationSettingsStore((state) => state.birthdaysEnabled);
+  const birthdayTime = useNotificationSettingsStore((state) => state.birthdayTime);
+  const shouldLoadBirthdays = Boolean(settingsReady && token && userId && enabled && birthdaysEnabled);
   const shouldLoadTodos = Boolean(settingsReady && token && userId && enabled && todosEnabled);
   const shouldLoadHousehold = Boolean(settingsReady && token && userId && enabled && householdEnabled);
 
@@ -117,6 +170,12 @@ export function NotificationScheduler() {
     queryKey: ["household", userId]
   });
 
+  const birthdays = useQuery({
+    enabled: shouldLoadBirthdays,
+    queryFn: () => birthdaysApi.list(token ?? ""),
+    queryKey: ["birthdays", userId]
+  });
+
   useEffect(() => {
     let cancelled = false;
 
@@ -126,7 +185,9 @@ export function NotificationScheduler() {
       const shouldScheduleTodos = enabled && todosEnabled && Boolean(todos.data);
       const shouldScheduleHousehold = enabled && householdEnabled && Boolean(household.data);
 
-      if (!token || (!shouldScheduleTodos && !shouldScheduleHousehold)) {
+      const shouldScheduleBirthdays = enabled && birthdaysEnabled && Boolean(birthdays.data);
+
+      if (!token || (!shouldScheduleTodos && !shouldScheduleHousehold && !shouldScheduleBirthdays)) {
         await cancelOwnScheduledNotifications();
         return;
       }
@@ -142,7 +203,8 @@ export function NotificationScheduler() {
 
       const requests = [
         ...(shouldScheduleTodos ? buildTodoRequests(todos.data ?? []) : []),
-        ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? []) : [])
+        ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? []) : []),
+        ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime) : [])
       ];
 
       await Promise.all(requests.map((request) => Notifications.scheduleNotificationAsync(request)));
@@ -155,7 +217,19 @@ export function NotificationScheduler() {
     return () => {
       cancelled = true;
     };
-  }, [enabled, household.data, householdEnabled, settingsReady, todos.data, todosEnabled, token, userId]);
+  }, [
+    birthdays.data,
+    birthdaysEnabled,
+    birthdayTime,
+    enabled,
+    household.data,
+    householdEnabled,
+    settingsReady,
+    todos.data,
+    todosEnabled,
+    token,
+    userId
+  ]);
 
   return null;
 }

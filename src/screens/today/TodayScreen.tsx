@@ -7,6 +7,7 @@ import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
+import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
 import { Screen } from "../../components/layout/Screen";
 import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
@@ -14,6 +15,7 @@ import { Card } from "../../components/ui/Card";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
+import { useBirthdays } from "../../hooks/useBirthdays";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
@@ -159,6 +161,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const userId = useAuthStore((state) => state.user?.id);
   const dashboard = useDashboardToday();
   const todos = useTodos();
+  const birthdays = useBirthdays();
   const todoActions = useTodoActions();
   const weatherForecast = useWeatherForecast(24);
   const savedWeatherLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
@@ -215,6 +218,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] }),
       queryClient.invalidateQueries({ queryKey: ["todos"] }),
       queryClient.invalidateQueries({ queryKey: ["household"] }),
+      queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
       queryClient.invalidateQueries({ queryKey: ["weather"] }),
       queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
     ]);
@@ -333,6 +337,8 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         onTomorrow={todoActions.moveToTomorrow}
         todos={todoList}
       />
+
+      <TodayBirthdayCard birthdays={birthdays.data ?? []} onPress={() => navigation?.navigate("Birthdays")} />
 
       <TodoDetailSheet
         onClose={() => setSelectedTodoId(null)}

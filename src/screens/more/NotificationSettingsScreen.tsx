@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Switch, Text, View } from "react-native";
-import { Bell, Home, ListTodo } from "../../components/ui/icons";
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Bell, Cake, Home, ListTodo } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
+import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Card } from "../../components/ui/Card";
 import { SectionTitle } from "../../components/ui/Typography";
@@ -27,7 +28,12 @@ export function NotificationSettingsScreen({ navigation }: { navigation?: any })
   const setNotificationsEnabled = useNotificationSettingsStore((state) => state.setEnabled);
   const setHouseholdNotificationsEnabled = useNotificationSettingsStore((state) => state.setHouseholdEnabled);
   const setTodosNotificationsEnabled = useNotificationSettingsStore((state) => state.setTodosEnabled);
+  const birthdaysNotificationsEnabled = useNotificationSettingsStore((state) => state.birthdaysEnabled);
+  const birthdayTime = useNotificationSettingsStore((state) => state.birthdayTime);
+  const setBirthdaysNotificationsEnabled = useNotificationSettingsStore((state) => state.setBirthdaysEnabled);
+  const setBirthdayTime = useNotificationSettingsStore((state) => state.setBirthdayTime);
   const [permissionStatus, setPermissionStatus] = useState<NotificationPermissionStatus>("unknown");
+  const [birthdayTimeOpen, setBirthdayTimeOpen] = useState(false);
 
   useEffect(() => {
     getNotificationPermissionStatus().then(setPermissionStatus);
@@ -82,9 +88,21 @@ export function NotificationSettingsScreen({ navigation }: { navigation?: any })
     }
   };
 
+  const toggleBirthdayNotifications = async (enabled: boolean) => {
+    if (!enabled) {
+      setBirthdaysNotificationsEnabled(false);
+      return;
+    }
+
+    if (await requestNotificationAccess()) {
+      setNotificationsEnabled(true);
+      setBirthdaysNotificationsEnabled(true);
+    }
+  };
+
   return (
     <Screen>
-      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Todos und Haushalt" title="Benachrichtigungen" />
+      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Todos, Haushalt und Geburtstage" title="Benachrichtigungen" />
 
       <View style={styles.sectionBlock}>
         <SectionTitle>Allgemein</SectionTitle>
@@ -132,8 +150,39 @@ export function NotificationSettingsScreen({ navigation }: { navigation?: any })
               value={notificationsEnabled && householdNotificationsEnabled}
             />
           </View>
+          <View style={[styles.settingRow, !notificationsEnabled && styles.disabledRow]}>
+            <Cake color={colors.muted} size={18} />
+            <View style={styles.settingText}>
+              <Text style={[styles.settingLabel, { color: colors.text }]}>Geburtstage</Text>
+              <Text style={[styles.settingHint, { color: colors.muted }]}>Erinnerung am Tag selbst</Text>
+            </View>
+            <Pressable
+              accessibilityLabel="Erinnerungszeit ändern"
+              accessibilityRole="button"
+              disabled={!notificationsEnabled}
+              onPress={() => setBirthdayTimeOpen(true)}
+              style={[styles.timeButton, { backgroundColor: colors.accentSoft }]}
+            >
+              <Text style={[styles.timeText, { color: colors.accentText }]}>{birthdayTime}</Text>
+            </Pressable>
+            <Switch
+              disabled={!notificationsEnabled}
+              onValueChange={toggleBirthdayNotifications}
+              thumbColor="#FFFFFF"
+              trackColor={{ false: colors.border, true: colors.primary }}
+              value={notificationsEnabled && birthdaysNotificationsEnabled}
+            />
+          </View>
         </Card>
       </View>
+
+      <TimeWheelModal
+        onClose={() => setBirthdayTimeOpen(false)}
+        onConfirm={setBirthdayTime}
+        title="Erinnerungszeit"
+        value={birthdayTime}
+        visible={birthdayTimeOpen}
+      />
     </Screen>
   );
 }
@@ -158,6 +207,26 @@ const styles = StyleSheet.create({
   },
   settingsList: {
     gap: 8
+  },
+  settingHint: {
+    fontSize: 12,
+    fontWeight: "500"
+  },
+  settingText: {
+    flex: 1,
+    gap: 1
+  },
+  timeButton: {
+    alignItems: "center",
+    borderRadius: 999,
+    height: 36,
+    justifyContent: "center",
+    minWidth: 60,
+    paddingHorizontal: 12
+  },
+  timeText: {
+    fontSize: 14,
+    fontWeight: "600"
   },
   settingValue: {
     flexShrink: 1,

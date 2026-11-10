@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Activity, Bus, Cloud, Dices, Gift, Home, ListTodo, LucideIcon, Newspaper, Server, Sword, Trophy, Tv, Utensils } from "../../components/ui/icons";
+import { Activity, Bus, Cake, Cloud, Dices, Home, ListTodo, LucideIcon, Newspaper, Server, Sword, Trophy, Tv, Utensils } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StatusPill } from "../../components/ui/StatusPill";
@@ -24,7 +24,7 @@ const modules: Module[] = [
   { id: "weather", label: "Wetter", icon: Cloud, color: "#06B6D4", desc: "Stündlich und UV", route: "Weather" },
   { id: "bus", label: "Bus und Bahn", icon: Bus, color: "#6366F1", desc: "VVS Live", route: "Transit" },
   { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8B5CF6", desc: "Zufällig entscheiden", route: "Randomizer" },
-  { id: "birthdays", label: "Geburtstage", icon: Gift, color: "#F43F5E", desc: "Reminder" },
+  { id: "birthdays", label: "Geburtstage", icon: Cake, color: "#F43F5E", desc: "Reminder", route: "Birthdays" },
   { id: "news", label: "News", icon: Newspaper, color: "#F59E0B", desc: "Tagesschau und mehr" },
   { id: "kantine", label: "Kantine", icon: Utensils, color: "#F97316", desc: "Bosch / Uni Stuttgart" },
   { id: "server", label: "Server", icon: Server, color: "#6E6E85", desc: "Hetzner Status" },

@@ -11,6 +11,7 @@ export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as BrushCleaning } from "lucide-react-native/icons/brush-cleaning";
 export { default as Bubbles } from "lucide-react-native/icons/bubbles";
 export { default as Bus } from "lucide-react-native/icons/bus";
+export { default as Cake } from "lucide-react-native/icons/cake";
 export { default as Calendar } from "lucide-react-native/icons/calendar";
 export { default as CalendarDays } from "lucide-react-native/icons/calendar-days";
 export { default as CalendarSync } from "lucide-react-native/icons/calendar-sync";
