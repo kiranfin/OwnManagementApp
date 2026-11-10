@@ -1,15 +1,19 @@
-import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../ui/icons";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
-import { Todo } from "../../types";
+import { CreateTodoInput } from "../../api/todos.api";
+import { PriorityLane, Todo } from "../../types";
 import { buildWeeks, CalendarMode, groupTodosByDay, rangeTitle, shiftAnchor, startOfMonth, startOfWeek, WEEKDAY_LABELS } from "../../utils/calendarGrid";
-import { formatClock, formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
-import { laneColor, laneName, laneTextColor } from "./lanes";
-import { SwipeableTodoRow } from "./SwipeableTodoRow";
-import { TodoCheck } from "./TodoCheck";
+import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
+import { laneColor, laneTextColor } from "./lanes";
+import { TodoDayModal } from "./TodoDayModal";
 
 type TodoCalendarProps = {
+  creating: boolean;
+  /** Lane for todos added from the day popup. */
+  defaultLane: PriorityLane;
+  onCreate: (input: CreateTodoInput, onSuccess: () => void) => void;
   onDelete: (todo: Todo) => void;
   onMoveToTomorrow: (todo: Todo) => void;
   onOpen: (todo: Todo) => void;
@@ -23,21 +27,41 @@ const MODES: { key: CalendarMode; label: string }[] = [
   { key: "month", label: "Monat" }
 ];
 
-const MAX_CHIPS = 3;
-const MAX_DOTS = 3;
+/** Chip sizes per mode; the month grid has much shorter rows, so its chips are more compact. */
+const CHIP = {
+  month: { font: 9, gap: 1, height: 14 },
+  twoWeeks: { font: 10, gap: 2, height: 18 }
+} as const;
 
-export function TodoCalendar({ onDelete, onMoveToTomorrow, onOpen, onToggle, todos }: TodoCalendarProps) {
+const CELL_PADDING_TOP = 4;
+const CELL_PADDING_BOTTOM = 4;
+const CELL_GAP = 3;
+const BADGE_SIZE = 22;
+
+/** How many chip slots fit below the day number in a row of the given height (at least one). */
+function chipSlots(rowHeight: number, mode: CalendarMode) {
+  const { gap, height } = CHIP[mode];
+  const available = rowHeight - CELL_PADDING_TOP - CELL_PADDING_BOTTOM - BADGE_SIZE - CELL_GAP;
+  return Math.max(1, Math.floor((available + gap) / (height + gap)));
+}
+
+export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMoveToTomorrow, onOpen, onToggle, todos }: TodoCalendarProps) {
   const colors = useThemeColors();
   const themeMode = useThemeStore((state) => state.mode);
-  const [mode, setMode] = useState<CalendarMode>("twoWeeks");
-  const [anchor, setAnchor] = useState(() => startOfWeek(new Date()));
+  const [mode, setMode] = useState<CalendarMode>("month");
+  const [anchor, setAnchor] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => new Date());
+  const [gridHeight, setGridHeight] = useState(0);
+  const [sheetDay, setSheetDay] = useState<Date | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const pendingOpen = useRef<Todo | null>(null);
   const today = new Date();
 
   const weeks = useMemo(() => buildWeeks(mode, anchor), [anchor, mode]);
   const byDay = useMemo(() => groupTodosByDay(todos), [todos]);
-  const selectedTodos = byDay.get(toIsoDate(selected)) ?? [];
   const month = anchor.getMonth();
+  const chip = CHIP[mode];
+  const slots = gridHeight ? chipSlots(gridHeight / weeks.length, mode) : 1;
 
   const switchMode = (next: CalendarMode) => {
     if (next === mode) return;
@@ -57,10 +81,28 @@ export function TodoCalendar({ onDelete, onMoveToTomorrow, onOpen, onToggle, tod
     setSelected(day);
     // Tapping a grayed-out day of the neighbouring month jumps to that month.
     if (mode === "month" && day.getMonth() !== month) setAnchor(startOfMonth(day));
+    setSheetDay(day);
+    setSheetOpen(true);
   };
 
+  const flushPendingOpen = () => {
+    const todo = pendingOpen.current;
+    pendingOpen.current = null;
+    if (todo) onOpen(todo);
+  };
+
+  // The detail sheet is its own modal. iOS can't present it while the day popup is still animating out,
+  // so there we wait for onDismiss; other platforms can swap right away.
+  const openFromSheet = (todo: Todo) => {
+    pendingOpen.current = todo;
+    setSheetOpen(false);
+    if (Platform.OS !== "ios") flushPendingOpen();
+  };
+
+  const onGridLayout = (event: LayoutChangeEvent) => setGridHeight(event.nativeEvent.layout.height);
+
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
+    <View style={styles.root}>
       <View style={[styles.card, { backgroundColor: colors.card }]}>
         <View style={styles.toolbar}>
           <View style={[styles.segment, { backgroundColor: colors.input }]}>
@@ -108,139 +150,99 @@ export function TodoCalendar({ onDelete, onMoveToTomorrow, onOpen, onToggle, tod
           ))}
         </View>
 
-        {weeks.map((week) => (
-          <View key={toIsoDate(week[0])} style={[styles.week, { borderTopColor: colors.border }]}>
-            {week.map((day) => {
-              const dayTodos = byDay.get(toIsoDate(day)) ?? [];
-              const isToday = isSameDay(day, today);
-              const isSelected = isSameDay(day, selected);
-              const outside = mode === "month" && day.getMonth() !== month;
+        <View onLayout={onGridLayout} style={styles.grid}>
+          {weeks.map((week) => (
+            <View key={toIsoDate(week[0])} style={[styles.week, { borderTopColor: colors.border }]}>
+              {week.map((day) => {
+                const dayTodos = byDay.get(toIsoDate(day)) ?? [];
+                const isToday = isSameDay(day, today);
+                const isSelected = sheetOpen && sheetDay !== null && isSameDay(day, sheetDay);
+                const outside = mode === "month" && day.getMonth() !== month;
+                // If not everything fits, the last slot becomes the "+n" counter.
+                const shown = dayTodos.length > slots ? dayTodos.slice(0, slots - 1) : dayTodos;
+                const hidden = dayTodos.length - shown.length;
 
-              return (
-                <Pressable
-                  accessibilityLabel={`${formatDayLabel(day)}, ${dayTodos.length} Todos`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  key={toIsoDate(day)}
-                  onPress={() => pickDay(day)}
-                  style={[
-                    styles.cell,
-                    mode === "twoWeeks" ? styles.cellTall : styles.cellShort,
-                    isSelected && { backgroundColor: colors.accentSoft }
-                  ]}
-                >
-                  <View style={[styles.dayBadge, isToday && { backgroundColor: colors.primary }]}>
-                    <Text
-                      style={[
-                        styles.dayNumber,
-                        { color: isToday ? "#FFFFFF" : outside ? colors.muted : colors.text },
-                        outside && styles.outside
-                      ]}
-                    >
-                      {day.getDate()}
-                    </Text>
-                  </View>
+                return (
+                  <Pressable
+                    accessibilityLabel={`${formatDayLabel(day)}, ${dayTodos.length} Todos`}
+                    accessibilityRole="button"
+                    key={toIsoDate(day)}
+                    onPress={() => pickDay(day)}
+                    style={({ pressed }) => [
+                      styles.cell,
+                      (pressed || isSelected) && { backgroundColor: colors.accentSoft },
+                      outside && styles.outside
+                    ]}
+                  >
+                    <View style={[styles.dayBadge, isToday && { backgroundColor: colors.primary }]}>
+                      <Text style={[styles.dayNumber, { color: isToday ? "#FFFFFF" : outside ? colors.muted : colors.text }]}>
+                        {day.getDate()}
+                      </Text>
+                    </View>
 
-                  {mode === "twoWeeks" ? (
-                    <View style={styles.chips}>
-                      {dayTodos.slice(0, MAX_CHIPS).map((todo) => {
+                    <View style={[styles.chips, { gap: chip.gap }]}>
+                      {shown.map((todo) => {
                         const color = laneColor(todo.priorityLane, colors);
                         return (
                           <View
                             key={todo.id}
-                            style={[styles.chip, { backgroundColor: `${color}26`, borderLeftColor: color }, todo.status === "DONE" && styles.done]}
+                            style={[
+                              styles.chip,
+                              { backgroundColor: `${color}26`, borderLeftColor: color, height: chip.height },
+                              todo.status === "DONE" && styles.done
+                            ]}
                           >
                             <Text
                               ellipsizeMode="tail"
                               numberOfLines={1}
-                              style={[styles.chipText, { color: laneTextColor(todo.priorityLane, colors, themeMode) }]}
+                              style={[
+                                styles.chipText,
+                                { color: laneTextColor(todo.priorityLane, colors, themeMode), fontSize: chip.font },
+                                todo.status === "DONE" && styles.struck
+                              ]}
                             >
                               {todo.title}
                             </Text>
                           </View>
                         );
                       })}
-                      {dayTodos.length > MAX_CHIPS ? (
-                        <Text style={[styles.more, { color: colors.muted }]}>{`+${dayTodos.length - MAX_CHIPS}`}</Text>
+                      {hidden > 0 ? (
+                        <View style={[styles.more, { backgroundColor: colors.input, height: chip.height }]}>
+                          <Text style={[styles.moreText, { color: colors.textSoft, fontSize: chip.font }]}>{`+${hidden}`}</Text>
+                        </View>
                       ) : null}
                     </View>
-                  ) : (
-                    <View style={styles.dots}>
-                      {dayTodos.slice(0, MAX_DOTS).map((todo) => (
-                        <View
-                          key={todo.id}
-                          style={[styles.dot, { backgroundColor: laneColor(todo.priorityLane, colors) }, todo.status === "DONE" && styles.done]}
-                        />
-                      ))}
-                    </View>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.dayHeader}>
-        <Text style={[styles.dayTitle, { color: colors.text }]}>
-          {isSameDay(selected, today) ? "Heute" : formatDayLabel(selected)}
-          {isSameDay(selected, today) ? <Text style={[styles.daySub, { color: colors.muted }]}>{`  ${formatDayLabel(selected)}`}</Text> : null}
-        </Text>
-        <Text style={[styles.daySub, { color: colors.muted }]}>{selectedTodos.length}</Text>
-      </View>
-
-      {selectedTodos.length === 0 ? (
-        <Text style={[styles.emptyDay, { color: colors.muted }]}>Keine Todos an diesem Tag.</Text>
-      ) : (
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          {selectedTodos.map((todo, index) => {
-            const done = todo.status === "DONE";
-            const color = laneColor(todo.priorityLane, colors);
-            const time = todo.endAt ? `${formatClock(todo.startAt ?? "")} – ${formatClock(todo.endAt)}` : formatClock(todo.startAt ?? "");
-
-            return (
-              <View key={todo.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: colors.border }] : null}>
-                <SwipeableTodoRow
-                  onComplete={() => onToggle(todo)}
-                  onDelete={() => onDelete(todo)}
-                  onTomorrow={done ? undefined : () => onMoveToTomorrow(todo)}
-                  reopen={done}
-                >
-                  <Pressable onPress={() => onOpen(todo)} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.input : colors.card }]}>
-                    <TodoCheck checked={done} color={color} onToggle={() => onToggle(todo)} />
-                    <View style={styles.rowBody}>
-                      <Text
-                        numberOfLines={1}
-                        style={[styles.rowTitle, { color: done ? colors.muted : colors.text }, done && styles.struck]}
-                      >
-                        {todo.title}
-                      </Text>
-                      <View style={styles.meta}>
-                        <Text style={[styles.metaText, { color: colors.muted }]}>{time}</Text>
-                        <View style={[styles.metaDot, { backgroundColor: color }]} />
-                        <Text style={[styles.metaText, { color: laneTextColor(todo.priorityLane, colors, themeMode) }]}>{laneName(todo.priorityLane)}</Text>
-                      </View>
-                    </View>
                   </Pressable>
-                </SwipeableTodoRow>
-              </View>
-            );
-          })}
+                );
+              })}
+            </View>
+          ))}
         </View>
-      )}
+      </View>
 
-      <View style={styles.bottomSpacer} />
-    </ScrollView>
+      <TodoDayModal
+        creating={creating}
+        day={sheetDay}
+        defaultLane={defaultLane}
+        onClose={() => setSheetOpen(false)}
+        onCreate={onCreate}
+        onDelete={onDelete}
+        onDismiss={flushPendingOpen}
+        onMoveToTomorrow={onMoveToTomorrow}
+        onOpen={openFromSheet}
+        onToggle={onToggle}
+        todos={sheetDay ? byDay.get(toIsoDate(sheetDay)) ?? [] : []}
+        visible={sheetOpen}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bottomSpacer: {
-    height: 110
-  },
   card: {
     borderRadius: 20,
     elevation: 1,
+    flex: 1,
     overflow: "hidden",
     shadowColor: "#151724",
     shadowOffset: { height: 1, width: 0 },
@@ -250,107 +252,58 @@ const styles = StyleSheet.create({
   cell: {
     alignItems: "center",
     flex: 1,
-    gap: 3,
+    gap: CELL_GAP,
+    overflow: "hidden",
+    paddingBottom: CELL_PADDING_BOTTOM,
     paddingHorizontal: 2,
-    paddingTop: 4
-  },
-  cellShort: {
-    height: 54
-  },
-  cellTall: {
-    height: 104
+    paddingTop: CELL_PADDING_TOP
   },
   chip: {
     alignSelf: "stretch",
     borderLeftWidth: 2,
     borderRadius: 4,
-    height: 16,
     justifyContent: "center",
     paddingHorizontal: 3
   },
   chips: {
-    alignSelf: "stretch",
-    gap: 2
+    alignSelf: "stretch"
   },
   chipText: {
-    fontSize: 9.5,
     fontWeight: "700"
-  },
-  content: {
-    gap: 8,
-    paddingTop: 2
   },
   dayBadge: {
     alignItems: "center",
-    borderRadius: 11,
-    height: 22,
+    borderRadius: BADGE_SIZE / 2,
+    height: BADGE_SIZE,
     justifyContent: "center",
-    minWidth: 22,
+    minWidth: BADGE_SIZE,
     paddingHorizontal: 4
-  },
-  dayHeader: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 4,
-    paddingTop: 8
   },
   dayNumber: {
     fontSize: 13,
     fontWeight: "700"
   },
-  dayTitle: {
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  daySub: {
-    fontSize: 13,
-    fontWeight: "600"
-  },
   done: {
-    opacity: 0.4
+    opacity: 0.45
   },
-  dot: {
-    borderRadius: 3,
-    height: 6,
-    width: 6
-  },
-  dots: {
-    flexDirection: "row",
-    gap: 3,
-    height: 6
-  },
-  emptyDay: {
-    fontSize: 14,
-    fontWeight: "500",
-    paddingHorizontal: 4,
-    paddingVertical: 12
-  },
-  meta: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8
-  },
-  metaDot: {
-    borderRadius: 3,
-    height: 6,
-    width: 6
-  },
-  metaText: {
-    fontSize: 12,
-    fontWeight: "600"
+  grid: {
+    flex: 1
   },
   more: {
-    fontSize: 10,
-    fontWeight: "700",
-    textAlign: "center"
+    alignItems: "center",
+    alignSelf: "stretch",
+    borderRadius: 4,
+    justifyContent: "center"
+  },
+  moreText: {
+    fontWeight: "800"
   },
   nav: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
     paddingHorizontal: 8,
-    paddingVertical: 4
+    paddingVertical: 2
   },
   navButton: {
     alignItems: "center",
@@ -365,28 +318,10 @@ const styles = StyleSheet.create({
   outside: {
     opacity: 0.45
   },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14,
-    minHeight: 60,
-    paddingHorizontal: 16
-  },
-  rowBody: {
+  root: {
     flex: 1,
-    gap: 4,
-    minWidth: 0,
-    paddingVertical: 10
-  },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth
-  },
-  rowTitle: {
-    fontSize: 15,
-    fontWeight: "600"
-  },
-  scroll: {
-    flex: 1
+    // Keeps the last week row clear of the floating "Neues Todo" bar.
+    paddingBottom: 68
   },
   segment: {
     borderRadius: 10,
@@ -428,6 +363,7 @@ const styles = StyleSheet.create({
   },
   week: {
     borderTopWidth: StyleSheet.hairlineWidth,
+    flex: 1,
     flexDirection: "row"
   },
   weekday: {

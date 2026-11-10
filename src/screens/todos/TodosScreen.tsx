@@ -185,6 +185,23 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
               {summary}
             </Text>
           </View>
+          <View style={[styles.viewSwitch, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {VIEWS.map(({ Icon, key, label }) => {
+              const active = view === key;
+              return (
+                <Pressable
+                  accessibilityLabel={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  key={key}
+                  onPress={() => setView(key)}
+                  style={[styles.viewOption, active && { backgroundColor: colors.accentSoft }]}
+                >
+                  <Icon color={active ? colors.primary : colors.muted} size={17} strokeWidth={2.2} />
+                </Pressable>
+              );
+            })}
+          </View>
           <Pressable
             accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
             accessibilityRole="button"
@@ -217,24 +234,6 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
           </View>
         ) : null}
 
-        <View style={[styles.viewSwitch, { backgroundColor: colors.input }]}>
-          {VIEWS.map(({ Icon, key, label }) => {
-            const active = view === key;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                key={key}
-                onPress={() => setView(key)}
-                style={[styles.viewOption, active && { backgroundColor: colors.card }]}
-              >
-                <Icon color={active ? colors.primary : colors.muted} size={15} strokeWidth={2.2} />
-                <Text style={[styles.viewText, { color: active ? colors.text : colors.muted }]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
         <View style={styles.filters}>
           {FILTERS.map((key) => {
             const active = lane === key;
@@ -262,6 +261,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
 
         {view === "calendar" ? (
           <TodoCalendar
+            creating={actions.creating}
+            defaultLane={lane === "ALL" ? "MAIN" : lane}
+            onCreate={actions.create}
             onDelete={(todo) => actions.confirmRemove(todo)}
             onMoveToTomorrow={actions.moveToTomorrow}
             onOpen={(todo) => setSelectedId(todo.id)}
@@ -588,19 +590,17 @@ const styles = StyleSheet.create({
   viewOption: {
     alignItems: "center",
     borderRadius: 9,
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    height: 32,
-    justifyContent: "center"
+    height: 30,
+    justifyContent: "center",
+    width: 32
   },
   viewSwitch: {
+    alignItems: "center",
     borderRadius: 12,
+    borderWidth: 1,
     flexDirection: "row",
-    padding: 3
-  },
-  viewText: {
-    fontSize: 13,
-    fontWeight: "700"
+    gap: 2,
+    height: 36,
+    paddingHorizontal: 2
   }
 });
