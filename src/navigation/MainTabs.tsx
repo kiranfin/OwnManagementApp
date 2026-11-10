@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { StyleSheet, View } from "react-native";
 import { Home, LayoutGrid, LucideIcon, Settings } from "../components/ui/icons";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
+import { CanteenScreen } from "../screens/canteen/CanteenScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
@@ -27,6 +28,7 @@ type TodayStackParamList = {
   TodayHome: undefined;
   TodosList: undefined;
   Birthdays: undefined;
+  Canteen: undefined;
   CreateTodo: undefined;
   EditTodo: { todo: Todo };
   Household: { editTaskId?: string } | undefined;
@@ -39,6 +41,7 @@ type MoreStackParamList = {
   MoreHome: undefined;
   Randomizer: undefined;
   Birthdays: undefined;
+  Canteen: undefined;
   TodosList: undefined;
   Household: { editTaskId?: string } | undefined;
   NotesList: undefined;
@@ -65,6 +68,7 @@ function TodayNavigator() {
       <TodayStack.Screen name="TodayHome" component={TodayScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="CreateTodo" component={CreateTodoScreen} options={{ title: "Todo erstellen" }} />
       <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
@@ -81,6 +85,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="MoreHome" component={MoreScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Randomizer" component={RandomizerScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notizen" }} />

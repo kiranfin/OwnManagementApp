@@ -8,6 +8,7 @@ import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
 import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
+import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
 import { Screen } from "../../components/layout/Screen";
 import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
@@ -219,6 +220,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       queryClient.invalidateQueries({ queryKey: ["todos"] }),
       queryClient.invalidateQueries({ queryKey: ["household"] }),
       queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
+      queryClient.invalidateQueries({ queryKey: ["canteen"] }),
       queryClient.invalidateQueries({ queryKey: ["weather"] }),
       queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
     ]);
@@ -339,6 +341,8 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       />
 
       <TodayBirthdayCard birthdays={birthdays.data ?? []} onPress={() => navigation?.navigate("Birthdays")} />
+
+      <TodayCanteenCard onPress={() => navigation?.navigate("Canteen")} />
 
       <TodoDetailSheet
         onClose={() => setSelectedTodoId(null)}

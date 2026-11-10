@@ -329,3 +329,57 @@ export type TodayDashboard = {
     serverStatus: null;
   };
 };
+
+export type CanteenDiet = "vegan" | "vegetarian" | "meat" | "fish";
+
+export type CanteenPriceGroup = "students" | "employees" | "guests";
+
+export type CanteenNutrition = {
+  per: string;
+  energyKj: number | null;
+  energyKcal: number | null;
+  fat: number | null;
+  saturatedFat: number | null;
+  carbohydrates: number | null;
+  sugar: number | null;
+  protein: number | null;
+  salt: number | null;
+};
+
+export type CanteenMeal = {
+  id: string;
+  category: string;
+  subcategory: string | null;
+  name: string;
+  imageUrl: string | null;
+  prices: Record<CanteenPriceGroup, number | null> & {
+    /** Set for buffet items sold by weight, e.g. "100 g". */
+    unit: string | null;
+  };
+  diet: CanteenDiet | null;
+  /** Pictogram labels except vegan and vegetarian, e.g. "Veganer Renner", "Schwein". */
+  labels: string[];
+  allergens: string[];
+  additives: string[];
+  nutrition: CanteenNutrition | null;
+};
+
+export type CanteenCategory = {
+  name: string;
+  meals: CanteenMeal[];
+};
+
+export type CanteenDay = {
+  locationId: number;
+  locationName: string;
+  /** "YYYY-MM-DD" */
+  date: string;
+  closed: boolean;
+  categories: CanteenCategory[];
+  fetchedAt: string;
+};
+
+export type CanteenLocation = {
+  id: number;
+  name: string;
+};
