@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Bus, ChevronRight, LocateFixed, MapPin, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2, X } from "../../components/ui/icons";
 import { CreateTransitConnectionInput, transitApi } from "../../api/transit.api";
 import { Screen } from "../../components/layout/Screen";
@@ -544,8 +544,8 @@ function PlaceSheet({
         </View>
 
         <Pressable disabled={!canSubmit || loading} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, { backgroundColor: colors.primary, opacity: !canSubmit || loading ? 0.45 : pressed ? 0.78 : 1 }]}>
-          <Plus color="#FFFFFF" size={18} />
-          <Text style={styles.submitText}>{loading ? "Wird gespeichert..." : submitLabel}</Text>
+          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Plus color="#FFFFFF" size={18} />}
+          <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
     </BottomSheet>
@@ -626,8 +626,8 @@ function ConnectionSheet({
         />
 
         <Pressable disabled={!canSubmit || loading} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, { backgroundColor: colors.primary, opacity: !canSubmit || loading ? 0.45 : pressed ? 0.78 : 1 }]}>
-          <Plus color="#FFFFFF" size={18} />
-          <Text style={styles.submitText}>{loading ? "Wird gespeichert..." : submitLabel}</Text>
+          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Plus color="#FFFFFF" size={18} />}
+          <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
     </BottomSheet>

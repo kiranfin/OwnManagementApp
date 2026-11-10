@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -351,8 +352,8 @@ function CreateTaskSheet({
             }
           ]}
         >
-          <Plus color="#FFFFFF" size={18} />
-          <Text style={styles.submitText}>{loading ? "Wird gespeichert..." : submitLabel}</Text>
+          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Plus color="#FFFFFF" size={18} />}
+          <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
     </BottomSheet>

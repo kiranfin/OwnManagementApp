@@ -53,6 +53,7 @@ Small labels like chips, pills and buttons use 600.
 - `Chip` / `ChipRow`: filter chips. Active chip is filled with `text` color. Optional dot in the lane or status color, optional count.
 - `StatusPill`: small state label ("Heute", "1 Tag drüber", "Bald") with tones danger, warning, success, accent, neutral.
 - `Fab`: create button bottom right with plus icon and a short label ("Todo", "Aufgabe", "Ort", "Eintrag"). Every list module uses it.
+- `StateView`: the one loading, error and empty state. Loading and error fill the whole screen inside the safe area (nothing under the camera or status bar) with a soft round badge (spinner or alert icon), title and optional message. Empty is inline inside a `Screen`. Always use it for `isLoading` early returns, never a bare `ActivityIndicator`. Buttons that save show a white spinner and "Wird gespeichert" (`PrimaryButton` does this with `loading`).
 - `Card`, `PrimaryButton` (primary, secondary = soft accent, danger = soft red), `Field`, `BottomSheet`, `StateView`, `SectionTitle`.
 
 ## Tab bar

@@ -3,6 +3,7 @@
 // dev builds a lot. Add new icons here (file name = kebab case name on lucide.dev) and import them from this module.
 
 export { default as Activity } from "lucide-react-native/icons/activity";
+export { default as AlertCircle } from "lucide-react-native/icons/circle-alert";
 export { default as ArrowLeft } from "lucide-react-native/icons/arrow-left";
 export { default as ArrowRight } from "lucide-react-native/icons/arrow-right";
 export { default as Bath } from "lucide-react-native/icons/bath";

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clapperboard, LucideIcon, Pencil, Plus, Save, Search, Sparkles, Star, Trash2, Tv, TvMinimalPlay, X } from "../../components/ui/icons";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, watchlistApi } from "../../api/watchlist.api";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
@@ -1044,8 +1044,8 @@ function WatchItemFormSheet({
             }
           ]}
         >
-          <Save color="#FFFFFF" size={18} />
-          <Text style={styles.submitText}>{loading ? "Wird gespeichert..." : submitLabel}</Text>
+          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Save color="#FFFFFF" size={18} />}
+          <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
     </BottomSheet>

@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StatusBar, View } from "react-native";
+import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CalendarSync } from "./calendar/CalendarSync";
+import { StateView } from "./components/ui/StateView";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
@@ -34,9 +35,7 @@ export function App() {
     return (
       <>
         <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
-        <View style={{ alignItems: "center", backgroundColor: colors.background, flex: 1, justifyContent: "center" }}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <StateView type="loading" />
       </>
     );
   }
