@@ -7,6 +7,7 @@ import { CanteenScreen } from "../screens/canteen/CanteenScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
+import { ServerScreen } from "../screens/server/ServerScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
@@ -40,6 +41,7 @@ type TodayStackParamList = {
 type MoreStackParamList = {
   MoreHome: undefined;
   Randomizer: undefined;
+  Server: undefined;
   Birthdays: undefined;
   Canteen: undefined;
   TodosList: undefined;
@@ -84,6 +86,7 @@ function MoreNavigator() {
     <MoreStack.Navigator>
       <MoreStack.Screen name="MoreHome" component={MoreScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Randomizer" component={RandomizerScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />

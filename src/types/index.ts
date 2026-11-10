@@ -383,3 +383,107 @@ export type CanteenLocation = {
   id: number;
   name: string;
 };
+
+// Server module. Mirrors OwnManagementBackend/src/server/server.types.ts and monitored-services.service.ts.
+
+export type ServerMetricType = "cpu" | "network" | "disk";
+export type ServerMetricRange = "1h" | "24h" | "7d";
+
+export type ServerInfo = {
+  id: number;
+  name: string;
+  status: string;
+  created: string;
+  type: { name: string; cores: number; memoryGb: number; diskGb: number };
+  location: { city: string; code: string; country: string };
+  ipv4: string | null;
+  ipv6: string | null;
+  image: string | null;
+  traffic: { includedBytes: number | null; outgoingBytes: number | null; ingoingBytes: number | null };
+};
+
+export type ServerSystemStats = {
+  platform: string;
+  hostname: string;
+  cpuCount: number;
+  /** Whole machine, 0 to 100. */
+  cpuPercent: number | null;
+  load: [number, number, number] | null;
+  uptimeSeconds: number;
+  memory: { totalBytes: number; availableBytes: number } | null;
+  disk: { path: string; totalBytes: number; freeBytes: number } | null;
+};
+
+export type ServerOverview = {
+  hetznerConfigured: boolean;
+  hetznerError: string | null;
+  server: ServerInfo | null;
+  system: ServerSystemStats;
+  updatedAt: string;
+};
+
+export type ServerMetricSeriesKey = "cpu" | "in" | "out" | "read" | "write";
+
+export type ServerMetrics = {
+  type: ServerMetricType;
+  range: ServerMetricRange;
+  stepSeconds: number;
+  unit: "percent" | "bytesPerSecond";
+  /** points: [timestamp in ms, value]. */
+  series: { key: ServerMetricSeriesKey; points: [number, number][] }[];
+};
+
+export type ServiceExpect = "2xx" | "200" | "json";
+export type ServiceStatus = "online" | "slow" | "offline" | "unknown" | "paused";
+export type ServiceReason = "process_missing" | "timeout" | "refused" | "http_status" | "unexpected_body" | "error";
+
+export type MonitoredService = {
+  id: string;
+  name: string;
+  healthUrl: string;
+  expect: ServiceExpect;
+  timeoutMs: number;
+  enabled: boolean;
+  source: "self" | "manual" | "discovered";
+  status: ServiceStatus;
+  reason: ServiceReason | null;
+  lastCheck: {
+    checkedAt: string;
+    ok: boolean;
+    statusCode: number | null;
+    latencyMs: number | null;
+    error: string | null;
+    processRunning: boolean | null;
+  } | null;
+  lastOkAt: string | null;
+  /** Start of the current outage, null while online. */
+  failingSince: string | null;
+  uptime24h: number | null;
+  uptime7d: number | null;
+  avgLatency24h: number | null;
+  /** Oldest first, at most 40. */
+  recent: { checkedAt: string; state: "ok" | "slow" | "fail"; latencyMs: number | null }[];
+};
+
+export type HealthCheckResult = {
+  ok: boolean;
+  slow: boolean;
+  statusCode: number | null;
+  latencyMs: number | null;
+  error: string | null;
+  reason: ServiceReason | null;
+  processRunning: boolean | null;
+  bodyPreview: string | null;
+};
+
+export type DiscoveredService = {
+  key: string;
+  via: "process" | "docker";
+  name: string;
+  port: number;
+  command: string | null;
+  directory: string | null;
+  healthPath: string | null;
+  statusCode: number | null;
+  suggestedUrl: string;
+};

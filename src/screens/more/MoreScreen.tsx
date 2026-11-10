@@ -4,6 +4,7 @@ import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { SectionTitle } from "../../components/ui/Typography";
+import { useServerAccess } from "../../hooks/useServer";
 import { useThemeColors } from "../../store/theme.store";
 import { radius, spacing } from "../../theme/tokens";
 
@@ -15,6 +16,8 @@ type Module = {
   label: string;
   /** Stack screen to open. Modules without a route are shown greyed out as "Bald verfügbar". */
   route?: string;
+  /** Only shown when the backend says this account is the owner (OWNER_EMAILS). */
+  ownerOnly?: boolean;
 };
 
 const modules: Module[] = [
@@ -27,7 +30,7 @@ const modules: Module[] = [
   { id: "birthdays", label: "Geburtstage", icon: Cake, color: "#F43F5E", desc: "Reminder", route: "Birthdays" },
   { id: "kantine", label: "Kantine", icon: Utensils, color: "#F97316", desc: "Mensa Speiseplan", route: "Canteen" },
   { id: "news", label: "News", icon: Newspaper, color: "#F59E0B", desc: "Tagesschau und mehr" },
-  { id: "server", label: "Server", icon: Server, color: "#6E6E85", desc: "Hetzner Status" },
+  { id: "server", label: "Server", icon: Server, color: "#6E6E85", desc: "Hetzner Status", route: "Server", ownerOnly: true },
   { id: "coc", label: "Clash of Clans", icon: Sword, color: "#F59E0B", desc: "Clan Tracker" },
   { id: "health", label: "Health", icon: Activity, color: "#F43F5E", desc: "Kalorien" },
   { id: "tischtennis", label: "Tischtennis", icon: Trophy, color: "#10B981", desc: "Eigenes Backend" }
@@ -70,8 +73,10 @@ function ModuleCard({ module, onPress }: { module: Module; onPress?: () => void 
 }
 
 export function MoreScreen({ navigation }: { navigation?: any }) {
-  const available = modules.filter((module) => module.route);
-  const upcoming = modules.filter((module) => !module.route);
+  const serverAccess = useServerAccess();
+  const visible = modules.filter((module) => !module.ownerOnly || serverAccess.data?.allowed);
+  const available = visible.filter((module) => module.route);
+  const upcoming = visible.filter((module) => !module.route);
 
   return (
     <Screen>
