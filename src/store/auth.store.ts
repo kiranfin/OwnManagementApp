@@ -149,29 +149,45 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
 
-    try {
-      if (accessToken) {
-        const freshUser = await authApi.me(accessToken);
-        const currentAccessToken = get().accessToken;
-        const currentRefreshToken = get().refreshToken;
+    const target = getActiveBackendTarget();
+    // A background check must not touch the session of another backend the user switched to meanwhile.
+    const isStale = () => getActiveBackendTarget() !== target;
 
-        if (currentAccessToken && currentRefreshToken) {
-          const auth = {
-            accessToken: currentAccessToken,
-            refreshToken: currentRefreshToken,
-            user: freshUser
-          };
-          const nextAccounts = await persistAuth(auth, get().savedAccounts);
-          set({ savedAccounts: nextAccounts, user: freshUser });
+    const validateSession = async () => {
+      try {
+        if (accessToken) {
+          const freshUser = await authApi.me(accessToken);
+          if (isStale()) return;
+          const currentAccessToken = get().accessToken;
+          const currentRefreshToken = get().refreshToken;
+
+          if (currentAccessToken && currentRefreshToken) {
+            const auth = {
+              accessToken: currentAccessToken,
+              refreshToken: currentRefreshToken,
+              user: freshUser
+            };
+            const nextAccounts = await persistAuth(auth, get().savedAccounts);
+            set({ savedAccounts: nextAccounts, user: freshUser });
+          }
+        } else {
+          await get().refreshSession();
         }
-      } else {
-        await get().refreshSession();
+      } catch (error) {
+        if (isUnauthorized(error) && !isStale()) {
+          await get().removeSavedAccount(user?.id ?? "");
+        }
       }
-    } catch (error) {
-      if (isUnauthorized(error)) {
-        await get().removeSavedAccount(user?.id ?? "");
-      }
+    };
+
+    // With a cached user the app can open right away and check the session in the background.
+    // If the check says the tokens are invalid, the store drops the account and the login screen shows.
+    if (user && accessToken) {
+      void validateSession();
+      return;
     }
+
+    await validateSession();
   },
 
   login: async (input) => {

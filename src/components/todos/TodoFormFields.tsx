@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowRight, Bell, CalendarDays, ChevronRight } from "lucide-react-native";
+import { ArrowRight, Bell, CalendarDays, ChevronRight } from "../ui/icons";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { PriorityLane } from "../../types";
 import { addDays, formatDayLabel, parseIsoDate, startOfDay, toIsoDate, upcomingWeekend } from "../../utils/todoDates";

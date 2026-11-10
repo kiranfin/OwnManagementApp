@@ -1,4 +1,4 @@
-import { Flame, GraduationCap, ListTodo, Zap } from "lucide-react-native";
+import { Flame, GraduationCap, ListTodo, Zap } from "../ui/icons";
 import { AppColors, ThemeMode } from "../../theme/colors";
 import { PriorityLane } from "../../types";
 

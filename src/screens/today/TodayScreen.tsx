@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bus, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "lucide-react-native";
+import { Bus, CheckCircle2, Cloud, Home, Pencil, RefreshCw } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";

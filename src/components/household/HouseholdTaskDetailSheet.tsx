@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Pencil, Trash2, X } from "lucide-react-native";
+import { Check, Pencil, Trash2, X } from "../ui/icons";
 import { BottomSheet } from "../ui/BottomSheet";
 import { useThemeColors } from "../../store/theme.store";
 import { HouseholdTask } from "../../types";

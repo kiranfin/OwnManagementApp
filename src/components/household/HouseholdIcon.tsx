@@ -1,21 +1,7 @@
 import { Text } from "react-native";
 import { type TextStyle } from "react-native";
-import {
-  Bath,
-  BrushCleaning,
-  Bubbles,
-  Home as HomeIcon,
-  Paintbrush,
-  Recycle,
-  Refrigerator,
-  ShowerHead,
-  Sparkles,
-  SprayCan,
-  Trash2,
-  Utensils,
-  WashingMachine
-} from "lucide-react-native";
-import { type LucideIcon } from "lucide-react-native";
+import { Bath, BrushCleaning, Bubbles, Home as HomeIcon, Paintbrush, Recycle, Refrigerator, ShowerHead, Sparkles, SprayCan, Trash2, Utensils, WashingMachine } from "../ui/icons";
+import type { LucideIcon } from "../ui/icons";
 
 export const defaultHouseholdIcon = "brush-cleaning";
 

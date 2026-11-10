@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, Bus, LocateFixed, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react-native";
+import { ArrowLeft, Bus, LocateFixed, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "../../components/ui/icons";
 import { CreateTransitConnectionInput, transitApi } from "../../api/transit.api";
 import { Screen } from "../../components/layout/Screen";
 import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";

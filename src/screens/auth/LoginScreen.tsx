@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Sparkles, UserRound } from "lucide-react-native";
+import { Check, Sparkles, UserRound } from "../../components/ui/icons";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";

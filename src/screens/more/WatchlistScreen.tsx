@@ -1,20 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Calendar,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  Layers,
-  Pencil,
-  Plus,
-  Save,
-  Star,
-  Trash2,
-  Tv,
-  X
-} from "lucide-react-native";
+import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Layers, Pencil, Plus, Save, Star, Trash2, Tv, X } from "../../components/ui/icons";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, watchlistApi } from "../../api/watchlist.api";

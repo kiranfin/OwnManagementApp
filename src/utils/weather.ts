@@ -1,4 +1,5 @@
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, LucideIcon, Sun } from "lucide-react-native";
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun } from "../components/ui/icons";
+import type { LucideIcon } from "../components/ui/icons";
 
 export function formatTemperature(value: number | null | undefined) {
   if (typeof value !== "number") return "--°";

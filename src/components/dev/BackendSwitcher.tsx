@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Laptop, Server } from "lucide-react-native";
+import { Laptop, Server } from "../ui/icons";
 import { useAuthStore } from "../../store/auth.store";
 import { autoLocalUrl, BackendTarget, backendSwitchEnabled, resolveBackendUrl, useBackendStore } from "../../store/backend.store";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";

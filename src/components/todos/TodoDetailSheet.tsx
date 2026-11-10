@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { Check, RotateCcw, Trash2, X } from "lucide-react-native";
+import { Check, RotateCcw, Trash2, X } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { Todo } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";

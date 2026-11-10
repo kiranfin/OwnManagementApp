@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, ChevronRight } from "../ui/icons";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { Todo } from "../../types";
 import { buildWeeks, CalendarMode, groupTodosByDay, rangeTitle, shiftAnchor, startOfMonth, startOfWeek, WEEKDAY_LABELS } from "../../utils/calendarGrid";

@@ -1,5 +1,5 @@
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { Bell, CalendarSync, Check, ChevronRight, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "lucide-react-native";
+import { Bell, CalendarSync, Check, ChevronRight, Database, LogOut, Moon, Palette, Shield, Sun, UserRound } from "../../components/ui/icons";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";

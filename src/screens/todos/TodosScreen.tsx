@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, Clock, List, ListTodo, Plus, Search, TextAlignStart, X } from "lucide-react-native";
+import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, Clock, List, ListTodo, Plus, Search, TextAlignStart, X } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { laneColor, LaneFilter, laneIcon, laneName, laneShortName, laneTextColor } from "../../components/todos/lanes";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";

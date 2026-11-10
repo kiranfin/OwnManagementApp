@@ -9,12 +9,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import {
-  Clock3,
-  Plus,
-  Sparkles,
-  X
-} from "lucide-react-native";
+import { Clock3, Plus, Sparkles, X } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import {
   HouseholdIcon,

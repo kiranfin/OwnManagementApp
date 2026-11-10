@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { ArrowLeft, Bell, Home, ListTodo } from "lucide-react-native";
+import { ArrowLeft, Bell, Home, ListTodo } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { SectionTitle } from "../../components/ui/Typography";

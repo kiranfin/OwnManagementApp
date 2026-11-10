@@ -39,8 +39,14 @@ async function readError(response: Response) {
   return new ApiError(message, response.status);
 }
 
+// Without a timeout an unreachable host (wrong IP, PC asleep, other network) keeps a request pending
+// until the OS gives up, which can take minutes and leaves the app stuck on a spinner.
+const REQUEST_TIMEOUT_MS = 10_000;
+
 async function sendRequest(path: string, options: RequestOptions, token: string | null | undefined) {
   const url = `${getApiUrl()}${path}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     return await fetch(url, {
@@ -50,12 +56,19 @@ async function sendRequest(path: string, options: RequestOptions, token: string 
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
-      method: options.method ?? "GET"
+      method: options.method ?? "GET",
+      signal: controller.signal
     });
   } catch (error) {
     // Include the URL so "Network request failed" tells which backend could not be reached.
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = controller.signal.aborted
+      ? `Timeout after ${REQUEST_TIMEOUT_MS / 1000}s`
+      : error instanceof Error
+        ? error.message
+        : String(error);
     throw new ApiError(`${reason} (${options.method ?? "GET"} ${url})`, 0);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

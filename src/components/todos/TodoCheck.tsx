@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet } from "react-native";
-import { Check } from "lucide-react-native";
+import { Check } from "../ui/icons";
 
 const TOGGLE_DELAY_MS = 260;
 

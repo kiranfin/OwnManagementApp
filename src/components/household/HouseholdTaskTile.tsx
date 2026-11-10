@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, MoreHorizontal } from "lucide-react-native";
+import { Check, MoreHorizontal } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { HouseholdTask } from "../../types";

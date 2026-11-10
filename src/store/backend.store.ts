@@ -7,7 +7,14 @@ export type BackendTarget = "local" | "server";
 
 const FALLBACK_URL = "http://localhost:3000/api";
 
-export const defaultServerUrl = process.env.EXPO_PUBLIC_SERVER_API_URL ?? process.env.EXPO_PUBLIC_API_URL ?? FALLBACK_URL;
+function stripTrailingSlash(url: string) {
+  return url.trim().replace(/\/+$/, "");
+}
+
+// Request paths start with "/", so a trailing slash in the env URL would produce "//" in every request.
+export const defaultServerUrl = stripTrailingSlash(
+  process.env.EXPO_PUBLIC_SERVER_API_URL ?? process.env.EXPO_PUBLIC_API_URL ?? FALLBACK_URL
+);
 const LOCAL_BACKEND_PORT = 3000;
 
 // The dev client loads its bundle from Metro on the PC, so the host in the bundle URL is the PC's address.
@@ -24,7 +31,7 @@ function detectPcHost() {
 const detectedPcHost = __DEV__ ? detectPcHost() : null;
 
 export const autoLocalUrl = detectedPcHost ? `http://${detectedPcHost}:${LOCAL_BACKEND_PORT}/api` : null;
-export const defaultLocalUrl = process.env.EXPO_PUBLIC_LOCAL_API_URL ?? autoLocalUrl ?? FALLBACK_URL;
+export const defaultLocalUrl = stripTrailingSlash(process.env.EXPO_PUBLIC_LOCAL_API_URL ?? autoLocalUrl ?? FALLBACK_URL);
 
 type BackendState = {
   localUrl: string | null;
@@ -41,7 +48,7 @@ const storage = {
 };
 
 function normalizeUrl(url: string) {
-  const trimmed = url.trim().replace(/\/+$/, "");
+  const trimmed = stripTrailingSlash(url);
   return trimmed.length ? trimmed : null;
 }
 

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, Coins, Dices, RotateCcw, Sparkles } from "lucide-react-native";
+import { ArrowLeft, Coins, Dices, RotateCcw, Sparkles } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowLeft, Check, LocateFixed, MapPin, Search, Trash2 } from "lucide-react-native";
+import { ArrowLeft, Check, LocateFixed, MapPin, Search, Trash2 } from "../../components/ui/icons";
 import { weatherApi } from "../../api/weather.api";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { parseIsoDate, toIsoDate } from "../../utils/todoDates";
 

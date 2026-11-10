@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { Check, ChevronDown, Clock, SquareCheck, TextAlignStart } from "lucide-react-native";
+import { Check, ChevronDown, Clock, SquareCheck, TextAlignStart } from "../ui/icons";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { Todo } from "../../types";

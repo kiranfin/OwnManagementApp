@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Plus, Sparkles, X } from "lucide-react-native";
+import { Plus, Sparkles, X } from "../ui/icons";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useThemeColors } from "../../store/theme.store";
 import { PriorityLane } from "../../types";

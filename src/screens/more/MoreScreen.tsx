@@ -1,20 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import {
-  Activity,
-  Bus,
-  Cloud,
-  Dices,
-  Gift,
-  Home,
-  LayoutGrid,
-  ListTodo,
-  Newspaper,
-  Server,
-  Sword,
-  Trophy,
-  Tv,
-  Utensils
-} from "lucide-react-native";
+import { Activity, Bus, Cloud, Dices, Gift, Home, LayoutGrid, ListTodo, Newspaper, Server, Sword, Trophy, Tv, Utensils } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { useThemeColors } from "../../store/theme.store";

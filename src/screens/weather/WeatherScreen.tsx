@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, CloudSun, Droplets, MapPin, Navigation, Pencil, RefreshCw, Sun, Wind } from "lucide-react-native";
+import { ArrowLeft, CloudSun, Droplets, MapPin, Navigation, Pencil, RefreshCw, Sun, Wind } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { StateView } from "../../components/ui/StateView";

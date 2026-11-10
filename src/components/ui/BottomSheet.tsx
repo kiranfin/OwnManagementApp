@@ -13,7 +13,7 @@ import {
   View,
   ViewStyle
 } from "react-native";
-import { X } from "lucide-react-native";
+import { X } from "./icons";
 import { useThemeColors } from "../../store/theme.store";
 
 type BottomSheetProps = {

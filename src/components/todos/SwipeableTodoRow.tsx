@@ -1,7 +1,7 @@
 import { ReactNode, useRef } from "react";
 import { Animated, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Swipeable from "react-native-gesture-handler/Swipeable";
-import { ArrowRight, Check, RotateCcw, Trash2 } from "lucide-react-native";
+import { ArrowRight, Check, RotateCcw, Trash2 } from "../ui/icons";
 
 const DONE_COLOR = "#047857";
 const TOMORROW_COLOR = "#C2410C";
