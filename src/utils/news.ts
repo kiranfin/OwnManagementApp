@@ -1,6 +1,14 @@
 import { Linking } from "react-native";
 import { NewsFeedId, NewsItem } from "../types";
 
+/** Params of the NewsStories screen. The items come from the cached feed, so only the position is passed. */
+export type NewsStoriesParams = {
+  feed: NewsFeedId;
+  /** Same limit as the row that opened the stories. */
+  limit?: number;
+  startId: string;
+};
+
 /** Params of the NewsArticle screen. The preview fields fill the header while the article loads. */
 export type NewsArticleParams = {
   detailsUrl: string;
@@ -27,6 +35,20 @@ const RESSORT_LABELS: Record<string, string> = {
   wirtschaft: "Wirtschaft",
   wissen: "Wissen"
 };
+
+/**
+ * The items that become stories. Eilmeldungen have their own red card in the top feed, so they are left out here.
+ * The row and the story screen both call this with the same limit, so the index of a card is the index in the story.
+ */
+export function storyItems(feed: NewsFeedId, items: NewsItem[], limit?: number) {
+  const list = feed === "top" ? items.filter((item) => !item.breaking) : items;
+  return limit ? list.slice(0, limit) : list;
+}
+
+/** Biggest image a story has. It is shown portrait, so the square one is cropped and sharper than the 16:9 one. */
+export function storyImage(item: NewsItem) {
+  return item.storyImageUrl ?? item.wideImageUrl ?? item.imageUrl;
+}
 
 export function newsFeedLabel(feed: NewsFeedId) {
   return NEWS_FEEDS.find((item) => item.id === feed)?.label ?? "News";

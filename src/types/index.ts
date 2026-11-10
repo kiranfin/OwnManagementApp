@@ -504,6 +504,8 @@ export type NewsItem = {
   imageUrl: string | null;
   /** 16:9 image for the large first item. */
   wideImageUrl: string | null;
+  /** Large square image for the stories. Missing on a backend that is not updated yet, then the other images are used. */
+  storyImageUrl?: string | null;
   /** Web article, for sharing and as the browser fallback. */
   url: string;
   /** tagesschau JSON of the full article, opened in the article screen. Null when there is none. */

@@ -8,6 +8,7 @@ import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
 import { NewsScreen } from "../screens/news/NewsScreen";
+import { NewsStoriesScreen } from "../screens/news/NewsStoriesScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { ServerScreen } from "../screens/server/ServerScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
@@ -24,7 +25,7 @@ import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { Note, Todo } from "../types";
-import { NewsArticleParams } from "../utils/news";
+import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
 import { useThemeColors } from "../store/theme.store";
 
 const Tabs = createBottomTabNavigator();
@@ -38,6 +39,7 @@ type TodayStackParamList = {
   Household: { editTaskId?: string } | undefined;
   News: undefined;
   NewsArticle: NewsArticleParams;
+  NewsStories: NewsStoriesParams;
   Transit: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
@@ -56,6 +58,7 @@ type MoreStackParamList = {
   NoteDetail: { note: Note };
   News: undefined;
   NewsArticle: NewsArticleParams;
+  NewsStories: NewsStoriesParams;
   Watchlist: undefined;
   Transit: undefined;
   Weather: undefined;
@@ -66,6 +69,9 @@ type SettingsStackParamList = {
   NotificationSettings: undefined;
   SettingsHome: undefined;
 };
+
+/** Stories cover the whole screen, tab bar included. The swipe down to close is done in the screen itself. */
+const storyScreenOptions = { animation: "slide_from_bottom", gestureEnabled: false, headerShown: false, presentation: "fullScreenModal" } as const;
 
 const TodayStack = createNativeStackNavigator<TodayStackParamList>();
 const MoreStack = createNativeStackNavigator<MoreStackParamList>();
@@ -83,6 +89,7 @@ function TodayNavigator() {
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
@@ -105,6 +112,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Notiz" }} />
       <MoreStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <MoreStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />

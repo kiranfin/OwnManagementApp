@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { NewsItem } from "../../types";
-import { Card } from "../ui/Card";
 import { NewsImage } from "./NewsImage";
 
 /** Red card for an Eilmeldung, shown above everything else in the top feed. */
@@ -23,27 +22,6 @@ export function NewsBreakingCard({ age, item, onPress }: { age: string | null; i
       </View>
       <Text style={[styles.breakingTitle, { color: colors.text }]}>{item.title}</Text>
     </Pressable>
-  );
-}
-
-/** First item of a feed: large 16:9 image, title and up to three lines of summary. */
-export function NewsHero({ item, meta, onPress }: { item: NewsItem; meta: string | null; onPress: () => void }) {
-  const colors = useThemeColors();
-
-  return (
-    <Card onPress={onPress} style={styles.hero}>
-      <NewsImage iconSize={32} style={styles.heroImage} uri={item.wideImageUrl ?? item.imageUrl} />
-      <View style={styles.heroBody}>
-        {item.topline ? <Text style={[styles.topline, { color: colors.accentText }]}>{item.topline}</Text> : null}
-        <Text style={[styles.heroTitle, { color: colors.text }]}>{item.title}</Text>
-        {item.summary ? (
-          <Text numberOfLines={3} style={[styles.heroSummary, { color: colors.textSoft }]}>
-            {item.summary}
-          </Text>
-        ) : null}
-        {meta ? <Text style={[styles.meta, styles.heroMeta, { color: colors.muted }]}>{meta}</Text> : null}
-      </View>
-    </Card>
   );
 }
 
@@ -111,35 +89,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingHorizontal: 9,
     paddingVertical: 3
-  },
-  hero: {
-    gap: 0,
-    overflow: "hidden",
-    padding: 0
-  },
-  heroBody: {
-    gap: spacing.xs,
-    paddingBottom: 14,
-    paddingHorizontal: 14,
-    paddingTop: spacing.md
-  },
-  heroImage: {
-    aspectRatio: 16 / 9,
-    width: "100%"
-  },
-  heroMeta: {
-    marginTop: 6
-  },
-  heroSummary: {
-    fontSize: 14,
-    fontWeight: "500",
-    lineHeight: 20,
-    marginTop: 2
-  },
-  heroTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    lineHeight: 23
   },
   meta: {
     fontSize: 12,

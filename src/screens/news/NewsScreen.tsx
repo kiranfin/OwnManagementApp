@@ -1,29 +1,22 @@
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
-import { NewsBreakingCard, NewsHero, NewsRow } from "../../components/news/NewsItems";
+import { NewsBreakingCard } from "../../components/news/NewsItems";
+import { NewsStoryRow } from "../../components/news/NewsStories";
 import { Chip } from "../../components/ui/Chip";
 import { IconButton } from "../../components/ui/IconButton";
 import { RefreshCw } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
-import { SectionTitle } from "../../components/ui/Typography";
 import { useNewsFeed } from "../../hooks/useNews";
 import { useNewsSettingsStore } from "../../store/news.store";
 import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing } from "../../theme/tokens";
-import { NewsFeedId, NewsItem } from "../../types";
-import { formatNewsAge, NEWS_FEEDS, newsFeedLabel, openNewsItem, ressortLabel } from "../../utils/news";
+import { spacing } from "../../theme/tokens";
+import { formatNewsAge, NEWS_FEEDS, openNewsItem, storyItems } from "../../utils/news";
 import { formatClock } from "../../utils/todoDates";
 
 /** The backend usually answers from its cache in a few ms. The spinner stays at least this long so it does not flicker. */
 const MIN_REFRESH_MS = 600;
-
-/** "vor 12 Min · Ausland" in the top feed. Inside a ressort the ressort name would be the same on every row. */
-function itemMeta(item: NewsItem, feed: NewsFeedId, now: Date) {
-  const parts = [formatNewsAge(item.publishedAt, now), feed === "top" ? ressortLabel(item.ressort) : null];
-  return parts.filter(Boolean).join(" · ") || null;
-}
 
 export function NewsScreen({ navigation }: { navigation?: any }) {
   const colors = useThemeColors();
@@ -32,6 +25,7 @@ export function NewsScreen({ navigation }: { navigation?: any }) {
   const news = useNewsFeed(feed);
   // Only a pull sets this. news.isRefetching would also show the spinner for background refetches.
   const [pullRefreshing, setPullRefreshing] = useState(false);
+  const [rowHeight, setRowHeight] = useState(0);
 
   const refresh = async () => {
     setPullRefreshing(true);
@@ -44,10 +38,9 @@ export function NewsScreen({ navigation }: { navigation?: any }) {
 
   const now = new Date();
   const items = news.data?.items ?? [];
-  // Eilmeldungen get their own red card, but only in the top feed. In a ressort they are a normal row.
+  // Eilmeldungen get their own red card, but only in the top feed. In a ressort they are a normal story.
   const breaking = feed === "top" ? items.filter((item) => item.breaking) : [];
-  const regular = feed === "top" ? items.filter((item) => !item.breaking) : items;
-  const [hero, ...rest] = regular;
+  const stories = storyItems(feed, items);
 
   return (
     <Screen scroll={false}>
@@ -93,22 +86,16 @@ export function NewsScreen({ navigation }: { navigation?: any }) {
               <NewsBreakingCard age={formatNewsAge(item.publishedAt, now)} item={item} key={item.id} onPress={() => openNewsItem(navigation, item)} />
             ))}
 
-            {hero ? <NewsHero item={hero} meta={itemMeta(hero, feed, now)} onPress={() => openNewsItem(navigation, hero)} /> : null}
-
-            {rest.length ? (
-              <View style={styles.section}>
-                <SectionTitle>{feed === "top" ? "Weitere Meldungen" : `Mehr aus ${newsFeedLabel(feed)}`}</SectionTitle>
-                <View style={[styles.list, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  {rest.map((item, index) => (
-                    <NewsRow
-                      first={index === 0}
-                      item={item}
-                      key={item.id}
-                      meta={itemMeta(item, feed, now)}
-                      onPress={() => openNewsItem(navigation, item)}
-                    />
-                  ))}
-                </View>
+            {stories.length ? (
+              // Takes all the space between the chips and the footer, the cards grow to that height.
+              <View onLayout={(event) => setRowHeight(Math.floor(event.nativeEvent.layout.height))} style={styles.rowArea}>
+                {rowHeight ? (
+                  <NewsStoryRow
+                    height={rowHeight}
+                    items={stories}
+                    onOpen={(item) => navigation?.navigate("NewsStories", { feed, startId: item.id })}
+                  />
+                ) : null}
               </View>
             ) : null}
 
@@ -130,24 +117,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg
   },
   content: {
+    flexGrow: 1,
     gap: spacing.lg,
-    paddingBottom: 116
+    paddingBottom: spacing.sm
   },
   footer: {
     fontSize: 12,
     fontWeight: "500",
     marginHorizontal: 4
   },
-  list: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: 14
-  },
   loading: {
     alignItems: "center",
     paddingVertical: 48
   },
-  section: {
-    gap: spacing.sm
+  rowArea: {
+    flex: 1,
+    // On a small screen the cards stay big enough and the page scrolls a little.
+    minHeight: 360
   }
 });

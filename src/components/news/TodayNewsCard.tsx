@@ -3,31 +3,43 @@ import { useNewsFeed } from "../../hooks/useNews";
 import { useThemeColors } from "../../store/theme.store";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { NewsItem } from "../../types";
-import { formatClock } from "../../utils/todoDates";
-import { Card } from "../ui/Card";
+import { storyItems } from "../../utils/news";
 import { ChevronRight } from "../ui/icons";
+import { NewsStoryRow } from "./NewsStories";
 
-const HEADLINES = 3;
+/** Stories on Heute. The story screen gets the same limit, so the card index is the story index. */
+export const TODAY_STORY_LIMIT = 10;
 
 /**
- * Top headlines on Heute. A headline opens the article (onOpenItem), the rest of the card opens the News module.
+ * Top stories on Heute as a row of small cards. A card opens the story screen (onOpenStory), an Eilmeldung opens
+ * its article (onOpenItem), the header opens the News module (onPress).
  * Renders nothing while loading or when the request fails.
  */
-export function TodayNewsCard({ onOpenItem, onPress }: { onOpenItem: (item: NewsItem) => void; onPress: () => void }) {
+export function TodayNewsCard({
+  onOpenItem,
+  onOpenStory,
+  onPress
+}: {
+  onOpenItem: (item: NewsItem) => void;
+  onOpenStory: (item: NewsItem) => void;
+  onPress: () => void;
+}) {
   const colors = useThemeColors();
   const news = useNewsFeed("top");
   const items = news.data?.items ?? [];
   const breaking = items.find((item) => item.breaking) ?? null;
-  const headlines = items.filter((item) => !item.breaking).slice(0, HEADLINES);
+  const stories = storyItems("top", items, TODAY_STORY_LIMIT);
 
   if (!news.data || !items.length) return null;
 
   return (
-    <Card onPress={onPress} style={styles.card}>
+    <View style={styles.section}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>Nachrichten</Text>
-        <Text style={[styles.source, { color: colors.muted }]}>tagesschau</Text>
-        <ChevronRight color={colors.muted} size={18} />
+        <Pressable accessibilityRole="link" hitSlop={10} onPress={onPress} style={styles.action}>
+          <Text style={[styles.actionText, { color: colors.accentText }]}>Alle</Text>
+          <ChevronRight color={colors.accentText} size={16} />
+        </Pressable>
       </View>
 
       {breaking ? (
@@ -44,38 +56,21 @@ export function TodayNewsCard({ onOpenItem, onPress }: { onOpenItem: (item: News
         </Pressable>
       ) : null}
 
-      <View>
-        {headlines.map((item, index) => (
-          <Pressable
-            accessibilityRole="link"
-            key={item.id}
-            onPress={() => onOpenItem(item)}
-            style={({ pressed }) => [
-              styles.headline,
-              index > 0 && { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-              pressed && styles.pressed
-            ]}
-          >
-            {item.topline ? (
-              <Text numberOfLines={1} style={[styles.topline, { color: colors.accentText }]}>
-                {item.topline}
-              </Text>
-            ) : null}
-            <Text numberOfLines={2} style={[styles.headlineTitle, { color: colors.text }]}>
-              {item.title}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <Text style={[styles.footer, { borderColor: colors.border, color: colors.muted }]}>
-        {`Stand ${formatClock(news.data.fetchedAt)} · alle Meldungen ansehen`}
-      </Text>
-    </Card>
+      {stories.length ? <NewsStoryRow items={stories} onOpen={onOpenStory} size="small" /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  action: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 2
+  },
+  actionText: {
+    ...typography.meta,
+    fontWeight: "600"
+  },
   breaking: {
     alignItems: "flex-start",
     borderRadius: radius.sm,
@@ -90,10 +85,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 19
   },
-  card: {
-    gap: spacing.sm,
-    padding: 14
-  },
   eil: {
     borderRadius: radius.full,
     color: "#FFFFFF",
@@ -105,37 +96,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2
   },
-  footer: {
-    ...typography.meta,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 10
-  },
   header: {
     alignItems: "center",
     flexDirection: "row",
-    gap: spacing.sm
-  },
-  headline: {
-    gap: 2,
-    paddingVertical: spacing.sm
-  },
-  headlineTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 19
+    justifyContent: "space-between"
   },
   pressed: {
     opacity: 0.7
   },
-  source: {
-    ...typography.meta
+  section: {
+    gap: spacing.md
   },
   title: {
-    ...typography.section,
-    flex: 1
-  },
-  topline: {
-    fontSize: 12,
-    fontWeight: "600"
+    ...typography.section
   }
 });

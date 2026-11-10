@@ -9,7 +9,7 @@ import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTa
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
 import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
 import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
-import { TodayNewsCard } from "../../components/news/TodayNewsCard";
+import { TODAY_STORY_LIMIT, TodayNewsCard } from "../../components/news/TodayNewsCard";
 import { Screen } from "../../components/layout/Screen";
 import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
@@ -386,7 +386,11 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       <TodayCanteenCard onPress={() => navigation?.navigate("Canteen")} />
     ),
     news: (
-      <TodayNewsCard onOpenItem={(item) => openNewsItem(navigation, item)} onPress={() => navigation?.navigate("News")} />
+      <TodayNewsCard
+        onOpenItem={(item) => openNewsItem(navigation, item)}
+        onOpenStory={(item) => navigation?.navigate("NewsStories", { feed: "top", limit: TODAY_STORY_LIMIT, startId: item.id })}
+        onPress={() => navigation?.navigate("News")}
+      />
     ),
     household: (
       <View style={styles.section}>
