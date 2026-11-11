@@ -4,8 +4,12 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 type CalendarSettingsState = {
   hasHydrated: boolean;
+  /** Samsung / device calendar -> todos (read-only entries with a source badge). */
+  importEnabled: boolean;
   setHasHydrated: (hasHydrated: boolean) => void;
+  setImportEnabled: (enabled: boolean) => void;
   setSyncEnabled: (enabled: boolean) => void;
+  /** Todos -> device calendar. */
   syncEnabled: boolean;
 };
 
@@ -19,7 +23,9 @@ export const useCalendarSettingsStore = create<CalendarSettingsState>()(
   persist(
     (set) => ({
       hasHydrated: false,
+      importEnabled: false,
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
+      setImportEnabled: (importEnabled) => set({ importEnabled }),
       setSyncEnabled: (syncEnabled) => set({ syncEnabled }),
       syncEnabled: false
     }),
@@ -28,7 +34,7 @@ export const useCalendarSettingsStore = create<CalendarSettingsState>()(
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },
-      partialize: (state) => ({ syncEnabled: state.syncEnabled }),
+      partialize: (state) => ({ importEnabled: state.importEnabled, syncEnabled: state.syncEnabled }),
       storage: createJSONStorage(() => storage)
     }
   )

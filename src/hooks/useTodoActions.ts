@@ -92,11 +92,15 @@ export function useTodoActions() {
     onSettled: refresh
   });
 
+  // Entries from the device calendar are read-only and have no backend id, so no mutation may touch them.
+  const editable = (todo: Todo) => !todo.source;
+
   return {
     create: (input: CreateTodoInput, onSuccess?: () => void) => create.mutate(input, { onSuccess: () => onSuccess?.() }),
     creating: create.isPending,
     /** Asks for confirmation first; `onDeleted` runs right after the user confirms. */
     confirmRemove: (todo: Todo, onDeleted?: () => void) =>
+      editable(todo) &&
       Alert.alert("Todo löschen?", `„${todo.title}“ wird endgültig gelöscht.`, [
         { style: "cancel", text: "Abbrechen" },
         {
@@ -108,8 +112,8 @@ export function useTodoActions() {
           text: "Löschen"
         }
       ]),
-    moveToTomorrow: (todo: Todo) => update.mutate({ input: shiftTodoToTomorrow(todo), todo }),
-    toggle: (todo: Todo) => toggle.mutate(todo),
-    update: (todo: Todo, input: UpdateTodoInput) => update.mutate({ input, todo })
+    moveToTomorrow: (todo: Todo) => editable(todo) && update.mutate({ input: shiftTodoToTomorrow(todo), todo }),
+    toggle: (todo: Todo) => editable(todo) && toggle.mutate(todo),
+    update: (todo: Todo, input: UpdateTodoInput) => editable(todo) && update.mutate({ input, todo })
   };
 }

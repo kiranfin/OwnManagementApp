@@ -6,7 +6,7 @@ import { CreateTodoInput } from "../../api/todos.api";
 import { PriorityLane, Todo } from "../../types";
 import { buildWeeks, CalendarMode, groupTodosByDay, rangeTitle, shiftAnchor, startOfMonth, startOfWeek, WEEKDAY_LABELS } from "../../utils/calendarGrid";
 import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
-import { laneColor, laneTextColor } from "./lanes";
+import { todoColor, todoTextColor } from "./lanes";
 import { TodoDayModal } from "./TodoDayModal";
 
 type TodoCalendarProps = {
@@ -182,7 +182,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
 
                     <View style={[styles.chips, { gap: chip.gap }]}>
                       {shown.map((todo) => {
-                        const color = laneColor(todo.priorityLane, colors);
+                        const color = todoColor(todo, colors);
                         return (
                           <View
                             key={todo.id}
@@ -197,7 +197,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
                               numberOfLines={1}
                               style={[
                                 styles.chipText,
-                                { color: laneTextColor(todo.priorityLane, colors, themeMode), fontSize: chip.font },
+                                { color: todoTextColor(todo, colors, themeMode), fontSize: chip.font },
                                 todo.status === "DONE" && styles.struck
                               ]}
                             >

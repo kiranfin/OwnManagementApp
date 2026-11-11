@@ -4,6 +4,7 @@ import { Check, RotateCcw, Trash2, X } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { Todo } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { ExternalTodoSheet } from "./ExternalTodoSheet";
 import { laneColor } from "./lanes";
 import { TodoCheck } from "./TodoCheck";
 import { TodoDetailForm, todoToForm } from "./todoForm";
@@ -41,6 +42,7 @@ export function TodoDetailSheet({
   }, [todo?.id]);
 
   if (!todo || !form) return null;
+  if (todo.source) return <ExternalTodoSheet onClose={onClose} todo={todo} />;
 
   const done = todo.status === "DONE";
   const accent = laneColor(form.lane, colors);

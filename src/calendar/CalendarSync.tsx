@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { todosApi } from "../api/todos.api";
@@ -21,6 +21,8 @@ export function CalendarSync() {
   const userId = useAuthStore((state) => state.user?.id);
   const syncEnabled = useCalendarSettingsStore((state) => state.syncEnabled);
   const settingsReady = useCalendarSettingsStore((state) => state.hasHydrated);
+  const importEnabled = useCalendarSettingsStore((state) => state.importEnabled);
+  const queryClient = useQueryClient();
   const colors = useThemeColors();
   const active = Boolean(calendarSyncSupported && settingsReady && syncEnabled && token && userId);
 
@@ -46,6 +48,15 @@ export function CalendarSync() {
     });
     return () => subscription.remove();
   }, [active, refetch]);
+
+  // Re-read the device calendar when coming back from Samsung Calendar (import runs through useTodos).
+  useEffect(() => {
+    if (!calendarSyncSupported || !importEnabled) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") queryClient.invalidateQueries({ queryKey: ["todos", "device"] });
+    });
+    return () => subscription.remove();
+  }, [importEnabled, queryClient]);
 
   useEffect(() => {
     if (!calendarSyncSupported || !settingsReady || syncEnabled) return;

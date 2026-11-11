@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet } from "react-native";
-import { Check } from "../ui/icons";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { CalendarDays, Check } from "../ui/icons";
 
 const TOGGLE_DELAY_MS = 260;
 
@@ -9,6 +9,7 @@ type TodoCheckProps = {
   color: string;
   disabled?: boolean;
   onToggle: () => void;
+  readOnly?: boolean;
   size?: number;
 };
 
@@ -17,7 +18,7 @@ type TodoCheckProps = {
  * filled lane color with white check when done. Shows the new state immediately and
  * fires onToggle after a short delay so the fill is visible before the row moves away.
  */
-export function TodoCheck({ checked, color, disabled = false, onToggle, size = 26 }: TodoCheckProps) {
+export function TodoCheck({ checked, color, disabled = false, onToggle, readOnly = false, size = 26 }: TodoCheckProps) {
   const [visualChecked, setVisualChecked] = useState(checked);
   const scale = useRef(new Animated.Value(1)).current;
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,6 +54,15 @@ export function TodoCheck({ checked, color, disabled = false, onToggle, size = 2
       resync.current = setTimeout(() => setVisualChecked(checkedRef.current), 1500);
     }, TOGGLE_DELAY_MS);
   };
+
+  // Entries from the device calendar cannot be completed here: same box, calendar icon, no press.
+  if (readOnly) {
+    return (
+      <View style={[styles.box, { backgroundColor: `${color}24`, borderRadius: Math.round(size * 0.35), height: size, width: size }]}>
+        <CalendarDays color={color} opacity={0.7} size={Math.round(size * 0.5)} strokeWidth={2.4} />
+      </View>
+    );
+  }
 
   const hitSlop = Math.max(0, Math.ceil((44 - size) / 2));
 

@@ -11,6 +11,8 @@ const ACTION_WIDTH = 84;
 type SwipeableTodoRowProps = {
   children: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
+  /** Read-only rows (device calendar entries) do not swipe at all. */
+  disabled?: boolean;
   /** Swipe right. */
   onComplete: () => void;
   /** Swipe left → "Löschen". */
@@ -22,8 +24,10 @@ type SwipeableTodoRowProps = {
 };
 
 /** Row wrapper: swipe right to complete, swipe left to reveal "Morgen" and "Löschen". */
-export function SwipeableTodoRow({ children, containerStyle, onComplete, onDelete, onTomorrow, reopen = false }: SwipeableTodoRowProps) {
+export function SwipeableTodoRow({ children, containerStyle, disabled = false, onComplete, onDelete, onTomorrow, reopen = false }: SwipeableTodoRowProps) {
   const swipeable = useRef<Swipeable>(null);
+  if (disabled) return <View style={containerStyle}>{children}</View>;
+
   const rightActions = [
     onTomorrow ? { color: TOMORROW_COLOR, Icon: ArrowRight, key: "tomorrow", label: "Morgen", onPress: onTomorrow } : null,
     onDelete ? { color: DELETE_COLOR, Icon: Trash2, key: "delete", label: "Löschen", onPress: onDelete } : null

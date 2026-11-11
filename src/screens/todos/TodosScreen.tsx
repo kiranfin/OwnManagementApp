@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { CalendarDays, CheckCircle2, ChevronDown, Clock, List, Search, TextAlignStart, X } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
-import { laneColor, LaneFilter, laneIcon, laneName, laneShortName, laneTextColor } from "../../components/todos/lanes";
+import { laneColor, LaneFilter, laneIcon, laneName, laneShortName, matchesLane, todoColor, todoTextColor } from "../../components/todos/lanes";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
+import { SourceBadge } from "../../components/todos/SourceBadge";
 import { SwipeableTodoRow } from "../../components/todos/SwipeableTodoRow";
 import { TodoCalendar } from "../../components/todos/TodoCalendar";
 import { TodoCheck } from "../../components/todos/TodoCheck";
@@ -100,12 +101,13 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
 
   const all = todos.data ?? [];
   const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;
-  const open = useMemo(() => all.filter((todo) => todo.status === "OPEN"), [all]);
+  // Entries from the device calendar are shown in the list but are not counted as open todos.
+  const open = useMemo(() => all.filter((todo) => todo.status === "OPEN" && !todo.source), [all]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return all.filter((todo) => {
-      if (lane !== "ALL" && todo.priorityLane !== lane) return false;
+      if (!matchesLane(todo, lane)) return false;
       if (!needle) return true;
       return todo.title.toLowerCase().includes(needle) || (todo.description ?? "").toLowerCase().includes(needle);
     });
@@ -128,12 +130,13 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
   const summary = `${open.length} offen · ${todayCount} heute${overdueCount ? ` · ${overdueCount} überfällig` : ""}`;
 
   const renderRow = (todo: Todo, group: GroupKey, index: number) => {
-    const color = laneColor(todo.priorityLane, colors);
+    const color = todoColor(todo, colors);
     const when = whenLabel(todo, group);
 
     return (
       <View key={todo.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: colors.border }] : null}>
         <SwipeableTodoRow
+          disabled={Boolean(todo.source)}
           onComplete={() => actions.toggle(todo)}
           onDelete={() => actions.confirmRemove(todo)}
           onTomorrow={group === "tomorrow" ? undefined : () => actions.moveToTomorrow(todo)}
@@ -142,7 +145,7 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
             onPress={() => setSelectedId(todo.id)}
             style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.input : colors.card }]}
           >
-            <TodoCheck checked={false} color={color} onToggle={() => actions.toggle(todo)} />
+            <TodoCheck checked={false} color={color} onToggle={() => actions.toggle(todo)} readOnly={Boolean(todo.source)} />
             <View style={styles.rowBody}>
               <Text numberOfLines={1} style={[styles.rowTitle, { color: colors.text }]}>
                 {todo.title}
@@ -154,10 +157,14 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
                     <Text style={[styles.metaText, { color: group === "overdue" ? colors.danger : colors.muted }]}>{when}</Text>
                   </View>
                 ) : null}
-                <View style={styles.metaItem}>
-                  <View style={[styles.metaDot, { backgroundColor: color }]} />
-                  <Text style={[styles.metaText, { color: laneTextColor(todo.priorityLane, colors, mode) }]}>{laneName(todo.priorityLane)}</Text>
-                </View>
+                {todo.source ? (
+                  <SourceBadge source={todo.source} />
+                ) : (
+                  <View style={styles.metaItem}>
+                    <View style={[styles.metaDot, { backgroundColor: color }]} />
+                    <Text style={[styles.metaText, { color: todoTextColor(todo, colors, mode) }]}>{laneName(todo.priorityLane)}</Text>
+                  </View>
+                )}
                 {todo.description ? <TextAlignStart accessibilityLabel="Hat Notizen" color={colors.muted} size={13} strokeWidth={2.2} /> : null}
               </View>
             </View>

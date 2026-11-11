@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { Bell, CalendarSync, Check, ChevronRight, Database, LogOut, LucideIcon, Moon, Shield, Sun, UserRound } from "../../components/ui/icons";
+import { Bell, CalendarArrowDown, CalendarSync, Check, ChevronRight, Database, LogOut, LucideIcon, Moon, Shield, Sun, UserRound } from "../../components/ui/icons";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
@@ -38,6 +38,8 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
   const todosNotificationsEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
   const calendarSyncEnabled = useCalendarSettingsStore((state) => state.syncEnabled);
   const setCalendarSyncEnabled = useCalendarSettingsStore((state) => state.setSyncEnabled);
+  const calendarImportEnabled = useCalendarSettingsStore((state) => state.importEnabled);
+  const setCalendarImportEnabled = useCalendarSettingsStore((state) => state.setImportEnabled);
   const colors = useThemeColors();
   useBackendStore(); // re-render when the backend target or URL changes
 
@@ -53,6 +55,20 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
     }
 
     Alert.alert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Todos synchronisiert werden können.");
+  };
+
+  const toggleCalendarImport = async (enabled: boolean) => {
+    if (!enabled) {
+      setCalendarImportEnabled(false);
+      return;
+    }
+
+    if (await requestCalendarAccess()) {
+      setCalendarImportEnabled(true);
+      return;
+    }
+
+    Alert.alert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Termine als Todos angezeigt werden können.");
   };
 
   return (
@@ -132,20 +148,36 @@ export function SettingsScreen({ navigation }: { navigation?: any }) {
             value={notificationSummary(notificationsEnabled, todosNotificationsEnabled, householdNotificationsEnabled)}
           />
           {calendarSyncSupported ? (
-            <SettingRow
-              icon={CalendarSync}
-              iconTone="accent"
-              label="Kalender-Sync"
-              right={
-                <Switch
-                  onValueChange={toggleCalendarSync}
-                  thumbColor="#FFFFFF"
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  value={calendarSyncEnabled}
-                />
-              }
-              value={calendarSyncEnabled ? "Samsung / Android" : "Aus"}
-            />
+            <>
+              <SettingRow
+                icon={CalendarSync}
+                iconTone="accent"
+                label="Todos in Kalender"
+                right={
+                  <Switch
+                    onValueChange={toggleCalendarSync}
+                    thumbColor="#FFFFFF"
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    value={calendarSyncEnabled}
+                  />
+                }
+                value={calendarSyncEnabled ? "Samsung / Android" : "Aus"}
+              />
+              <SettingRow
+                icon={CalendarArrowDown}
+                iconTone="accent"
+                label="Kalender in Todos"
+                right={
+                  <Switch
+                    onValueChange={toggleCalendarImport}
+                    thumbColor="#FFFFFF"
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    value={calendarImportEnabled}
+                  />
+                }
+                value={calendarImportEnabled ? "Samsung / Android" : "Aus"}
+              />
+            </>
           ) : null}
           <SettingRow icon={Shield} label="Session" value="Refresh aktiv" />
           <SettingRow icon={Database} label="API" last value={getApiUrl()} />

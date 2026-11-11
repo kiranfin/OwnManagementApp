@@ -1,14 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { todosApi } from "../api/todos.api";
+import { calendarSyncSupported, fetchDeviceCalendarTodos } from "../calendar/deviceCalendar";
 import { useAuthStore } from "../store/auth.store";
+import { useCalendarSettingsStore } from "../store/calendar.store";
 
+/**
+ * The user's todos. While "Kalender in Todos" is on, read-only entries from the device calendar
+ * (Todo.source === "samsung") are mixed in. They live in their own query, so the backend cache that
+ * the optimistic todo updates patch is never touched by them.
+ */
 export function useTodos() {
   const token = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id);
+  const importEnabled = useCalendarSettingsStore((state) => state.importEnabled);
+  const settingsReady = useCalendarSettingsStore((state) => state.hasHydrated);
 
-  return useQuery({
+  const todos = useQuery({
     enabled: Boolean(token && userId),
     queryFn: () => todosApi.list(token ?? ""),
     queryKey: ["todos", userId]
   });
+
+  const deviceTodos = useQuery({
+    enabled: Boolean(calendarSyncSupported && settingsReady && importEnabled && userId),
+    queryFn: fetchDeviceCalendarTodos,
+    queryKey: ["todos", "device", userId]
+  });
+
+  const data = useMemo(() => {
+    if (!todos.data) return todos.data;
+    if (!importEnabled || !deviceTodos.data?.length) return todos.data;
+    return [...todos.data, ...deviceTodos.data];
+  }, [deviceTodos.data, importEnabled, todos.data]);
+
+  return { ...todos, data };
 }

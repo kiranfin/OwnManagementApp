@@ -13,6 +13,7 @@ import { PriorityLane, Todo } from "../types";
 
 const CALENDAR_SOURCE_NAME = "OwnManagement";
 const MARKER_PREFIX = "OwnManagement-ID:";
+const DEVICE_ID_PREFIX = "device:";
 const DEFAULT_DURATION_MS = 30 * 60_000;
 const PAST_WINDOW_DAYS = 90;
 const FUTURE_WINDOW_DAYS = 730;
@@ -175,6 +176,59 @@ export async function syncTodosToCalendar(todos: Todo[], laneColors: LaneColors)
       title: wanted.title
     });
   }
+}
+
+const IMPORT_FUTURE_DAYS = 60;
+
+/**
+ * Reverse direction: device calendar (Samsung Calendar) -> read-only todo entries.
+ *
+ * - Nothing is stored in the backend, the entries only live in memory next to the real todos.
+ * - OwnManagement's own lane calendars are skipped, so synced todos never come back as duplicates.
+ * - Hidden calendars, cancelled events and all-day events (holidays, birthdays) are skipped.
+ * - Only today and the next 60 days are read; past events are not turned into overdue todos.
+ */
+export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
+  if (!(await getCalendarAccess())) return [];
+
+  const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+  const ids = calendars
+    .filter((calendar) => calendar.source?.name !== CALENDAR_SOURCE_NAME && calendar.isVisible !== false)
+    .map((calendar) => calendar.id);
+  if (ids.length === 0) return [];
+
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(from.getTime() + IMPORT_FUTURE_DAYS * DAY_MS);
+  const events = await Calendar.getEventsAsync(ids, from, to);
+
+  return events.flatMap((event): Todo[] => {
+    if (event.allDay || event.status === Calendar.EventStatus.CANCELED) return [];
+    if (todoIdFromNotes(event.notes)) return [];
+
+    const start = new Date(event.startDate);
+    if (Number.isNaN(start.getTime())) return [];
+    const end = new Date(event.endDate);
+
+    return [
+      {
+        area: "PERSONAL",
+        calendarEnabled: false,
+        category: null,
+        completedAt: null,
+        description: event.notes?.trim() || null,
+        endAt: !Number.isNaN(end.getTime()) && end > start ? end.toISOString() : null,
+        // Recurring events share one id across all instances, so the start time makes the key unique.
+        id: `${DEVICE_ID_PREFIX}${event.id}:${start.getTime()}`,
+        priorityLane: "MAIN",
+        reminderAt: null,
+        source: "samsung",
+        startAt: start.toISOString(),
+        status: "OPEN",
+        title: event.title?.trim() || "Ohne Titel"
+      }
+    ];
+  });
 }
 
 /** Removes the OwnManagement calendars (and with them all synced events) from the device. */

@@ -7,7 +7,8 @@ import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { PriorityLane, Todo } from "../../types";
 import { parseQuickTodo } from "../../utils/parseQuickTodo";
 import { addDays, formatClock, isSameDay, toIsoDate } from "../../utils/todoDates";
-import { laneColor, laneName, laneTextColor } from "./lanes";
+import { laneName, todoColor, todoTextColor } from "./lanes";
+import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoCheck } from "./TodoCheck";
 import { detailFormToCreate, emptyTodoForm } from "./todoForm";
@@ -132,11 +133,12 @@ export function TodoDayModal({
                 <View style={[styles.rows, { borderColor: colors.border }]}>
                   {todos.map((todo, index) => {
                     const done = todo.status === "DONE";
-                    const color = laneColor(todo.priorityLane, colors);
+                    const color = todoColor(todo, colors);
 
                     return (
                       <View key={todo.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: colors.border }] : null}>
                         <SwipeableTodoRow
+                          disabled={Boolean(todo.source)}
                           onComplete={() => onToggle(todo)}
                           onDelete={() => onDelete(todo)}
                           onTomorrow={done ? undefined : () => onMoveToTomorrow(todo)}
@@ -146,7 +148,7 @@ export function TodoDayModal({
                             onPress={() => onOpen(todo)}
                             style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.input : colors.card }]}
                           >
-                            <TodoCheck checked={done} color={color} onToggle={() => onToggle(todo)} />
+                            <TodoCheck checked={done} color={color} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} />
                             <View style={styles.rowBody}>
                               <Text
                                 numberOfLines={2}
@@ -159,12 +161,16 @@ export function TodoDayModal({
                                   <Clock color={colors.muted} size={12} strokeWidth={2.2} />
                                   <Text style={[styles.metaText, { color: colors.muted }]}>{timeRange(todo)}</Text>
                                 </View>
-                                <View style={styles.metaItem}>
-                                  <View style={[styles.metaDot, { backgroundColor: color }]} />
-                                  <Text style={[styles.metaText, { color: laneTextColor(todo.priorityLane, colors, themeMode) }]}>
-                                    {laneName(todo.priorityLane)}
-                                  </Text>
-                                </View>
+                                {todo.source ? (
+                                  <SourceBadge source={todo.source} />
+                                ) : (
+                                  <View style={styles.metaItem}>
+                                    <View style={[styles.metaDot, { backgroundColor: color }]} />
+                                    <Text style={[styles.metaText, { color: todoTextColor(todo, colors, themeMode) }]}>
+                                      {laneName(todo.priorityLane)}
+                                    </Text>
+                                  </View>
+                                )}
                               </View>
                             </View>
                           </Pressable>

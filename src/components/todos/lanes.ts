@@ -1,6 +1,6 @@
 import { Flame, GraduationCap, ListTodo, Zap } from "../ui/icons";
 import { AppColors, ThemeMode } from "../../theme/colors";
-import { PriorityLane } from "../../types";
+import { PriorityLane, Todo } from "../../types";
 
 export type LaneFilter = "ALL" | PriorityLane;
 
@@ -29,6 +29,20 @@ export function laneTextColor(lane: PriorityLane, colors: AppColors, mode: Theme
   if (mode === "dark" || lane === "MAIN") return laneColor(lane, colors);
   if (lane === "SIDE") return "#C2410C";
   return "#047857";
+}
+
+/** Lane color for normal todos, a neutral grey for read-only entries from the device calendar. */
+export function todoColor(todo: Todo, colors: AppColors) {
+  return todo.source ? colors.muted : laneColor(todo.priorityLane, colors);
+}
+
+export function todoTextColor(todo: Todo, colors: AppColors, mode: ThemeMode) {
+  return todo.source ? colors.textSoft : laneTextColor(todo.priorityLane, colors, mode);
+}
+
+/** Entries from the device calendar are not part of any lane, so lane filters hide them. */
+export function matchesLane(todo: Todo, lane: LaneFilter) {
+  return lane === "ALL" || (!todo.source && todo.priorityLane === lane);
 }
 
 export function laneIcon(lane: LaneFilter) {

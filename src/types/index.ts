@@ -215,8 +215,13 @@ export type Category = {
   area: Area;
 };
 
+/** Where a todo comes from. Missing means it is a normal todo of the app (backend). */
+export type TodoSource = "samsung";
+
 export type Todo = {
   id: string;
+  /** Set for read-only entries imported from the device calendar. Never sent to the backend. */
+  source?: TodoSource;
   title: string;
   description: string | null;
   status: TodoStatus;

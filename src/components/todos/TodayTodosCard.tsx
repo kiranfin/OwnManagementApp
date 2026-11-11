@@ -6,7 +6,8 @@ import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { Todo } from "../../types";
 import { formatClock, formatShortDate, formatWeekday, startOfDay } from "../../utils/todoDates";
-import { laneColor, LaneFilter, laneName, laneTextColor } from "./lanes";
+import { laneColor, LaneFilter, laneName, matchesLane, todoColor, todoTextColor } from "./lanes";
+import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoCheck } from "./TodoCheck";
 
@@ -92,8 +93,9 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
     };
   }, [now, todos]);
 
-  const inLane = (todo: Todo) => lane === "ALL" || todo.priorityLane === lane;
-  const openAll = [...buckets.overdue, ...buckets.today, ...buckets.untimed];
+  const inLane = (todo: Todo) => matchesLane(todo, lane);
+  // Entries from the device calendar are listed but never counted: they cannot be completed here.
+  const openAll = [...buckets.overdue, ...buckets.today, ...buckets.untimed].filter((todo) => !todo.source);
   const overdue = buckets.overdue.filter(inLane);
   const today = buckets.today.filter(inLane);
   const untimed = buckets.untimed.filter(inLane);
@@ -107,13 +109,14 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
   const isEmpty = overdue.length + today.length + untimed.length === 0;
 
   const renderRow = (todo: Todo, overdueRow: boolean) => {
-    const color = laneColor(todo.priorityLane, colors);
-    const textColor = laneTextColor(todo.priorityLane, colors, mode);
+    const color = todoColor(todo, colors);
+    const textColor = todoTextColor(todo, colors, mode);
     const startAt = todo.startAt ?? "";
 
     return (
       <SwipeableTodoRow
         containerStyle={styles.swipeContainer}
+        disabled={Boolean(todo.source)}
         key={todo.id}
         onComplete={() => onToggle(todo)}
         onDelete={() => onDelete(todo)}
@@ -131,14 +134,20 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
             {overdueRow ? formatShortDate(startAt) : todo.endAt ? formatClock(todo.endAt) : ""}
           </Text>
         </View>
-        <TodoCheck checked={false} color={color} onToggle={() => onToggle(todo)} />
+        <TodoCheck checked={false} color={color} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} />
         <View style={styles.rowBody}>
           <Text numberOfLines={1} style={[styles.rowTitle, { color: colors.text }]}>
             {todo.title}
           </Text>
           <View style={styles.metaRow}>
-            <View style={[styles.metaDot, { backgroundColor: color }]} />
-            <Text style={[styles.metaText, { color: textColor }]}>{laneName(todo.priorityLane)}</Text>
+            {todo.source ? (
+              <SourceBadge source={todo.source} />
+            ) : (
+              <>
+                <View style={[styles.metaDot, { backgroundColor: color }]} />
+                <Text style={[styles.metaText, { color: textColor }]}>{laneName(todo.priorityLane)}</Text>
+              </>
+            )}
             {todo.description ? (
               <View style={styles.metaInline}>
                 <Text style={[styles.metaText, styles.metaMuted, { color: colors.muted }]}>·</Text>
@@ -254,7 +263,7 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
                   { backgroundColor: pressed ? colors.input : colors.card, borderColor: colors.border }
                 ]}
               >
-                <TodoCheck checked={false} color={laneColor(todo.priorityLane, colors)} onToggle={() => onToggle(todo)} size={20} />
+                <TodoCheck checked={false} color={todoColor(todo, colors)} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} size={20} />
                 <Text numberOfLines={1} style={[styles.untimedChipText, { color: colors.text }]}>
                   {todo.title}
                 </Text>
