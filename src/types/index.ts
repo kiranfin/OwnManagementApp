@@ -222,6 +222,8 @@ export type Todo = {
   id: string;
   /** Set for read-only entries imported from the device calendar. Never sent to the backend. */
   source?: TodoSource;
+  /** Only set on imported entries: the event has no times, just days. */
+  allDay?: boolean;
   title: string;
   description: string | null;
   status: TodoStatus;

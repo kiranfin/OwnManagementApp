@@ -1,6 +1,7 @@
 import * as Calendar from "expo-calendar";
 import { Platform } from "react-native";
 import { PriorityLane, Todo } from "../types";
+import { isMultiDay } from "../utils/todoRange";
 
 /**
  * One-way sync: OwnManagement todos -> device calendar (Samsung Calendar reads the Android calendar provider).
@@ -180,13 +181,20 @@ export async function syncTodosToCalendar(todos: Todo[], laneColors: LaneColors)
 
 const IMPORT_FUTURE_DAYS = 60;
 
+function utcDayToLocal(value: string | Date) {
+  const date = new Date(value);
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
 /**
  * Reverse direction: device calendar (Samsung Calendar) -> read-only todo entries.
  *
  * - Nothing is stored in the backend, the entries only live in memory next to the real todos.
  * - OwnManagement's own lane calendars are skipped, so synced todos never come back as duplicates.
- * - Hidden calendars, cancelled events and all-day events (holidays, birthdays) are skipped.
- * - Only today and the next 60 days are read; past events are not turned into overdue todos.
+ * - Hidden calendars and cancelled events are skipped. All-day events only count when they span several days,
+ *   so holidays and birthdays stay out.
+ * - Only today and the next 60 days are read (plus ranges that started earlier and still run); past events
+ *   are not turned into overdue todos.
  */
 export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
   if (!(await getCalendarAccess())) return [];
@@ -203,21 +211,27 @@ export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
   const events = await Calendar.getEventsAsync(ids, from, to);
 
   return events.flatMap((event): Todo[] => {
-    if (event.allDay || event.status === Calendar.EventStatus.CANCELED) return [];
-    if (todoIdFromNotes(event.notes)) return [];
+    if (event.status === Calendar.EventStatus.CANCELED || todoIdFromNotes(event.notes)) return [];
 
-    const start = new Date(event.startDate);
+    // Android stores all-day events as UTC midnights, so they are turned into local days first.
+    const allDay = Boolean(event.allDay);
+    const start = allDay ? utcDayToLocal(event.startDate) : new Date(event.startDate);
     if (Number.isNaN(start.getTime())) return [];
-    const end = new Date(event.endDate);
+    const parsedEnd = allDay ? utcDayToLocal(event.endDate) : new Date(event.endDate);
+    const end = !Number.isNaN(parsedEnd.getTime()) && parsedEnd > start ? parsedEnd : null;
+
+    // Single all-day events (holidays, birthdays) are skipped; all-day ranges over several days are kept.
+    if (allDay && !isMultiDay({ endAt: end?.toISOString() ?? null, startAt: start.toISOString() })) return [];
 
     return [
       {
+        allDay: allDay || undefined,
         area: "PERSONAL",
         calendarEnabled: false,
         category: null,
         completedAt: null,
         description: event.notes?.trim() || null,
-        endAt: !Number.isNaN(end.getTime()) && end > start ? end.toISOString() : null,
+        endAt: end ? end.toISOString() : null,
         // Recurring events share one id across all instances, so the start time makes the key unique.
         id: `${DEVICE_ID_PREFIX}${event.id}:${start.getTime()}`,
         priorityLane: "MAIN",

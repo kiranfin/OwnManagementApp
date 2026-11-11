@@ -7,6 +7,7 @@ import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { PriorityLane, Todo } from "../../types";
 import { parseQuickTodo } from "../../utils/parseQuickTodo";
 import { addDays, formatClock, isSameDay, toIsoDate } from "../../utils/todoDates";
+import { formatDayRange } from "../../utils/todoRange";
 import { laneName, todoColor, todoTextColor } from "./lanes";
 import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
@@ -31,6 +32,8 @@ type TodoDayModalProps = {
 
 function timeRange(todo: Todo) {
   if (!todo.startAt) return "";
+  const range = formatDayRange(todo);
+  if (range) return range;
   const start = formatClock(todo.startAt);
   return todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start;
 }

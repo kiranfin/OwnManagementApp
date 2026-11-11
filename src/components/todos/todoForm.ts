@@ -2,10 +2,13 @@ import { CreateTodoInput, UpdateTodoInput } from "../../api/todos.api";
 import { PriorityLane, Todo } from "../../types";
 import { ParsedQuickTodo } from "../../utils/parseQuickTodo";
 import { addDays, combineDateTime, localDateTimeWithOffset, toIsoDate, toTimeInput } from "../../utils/todoDates";
+import { isMultiDay } from "../../utils/todoRange";
 
 export type TodoDetailForm = {
   description: string;
-  /** "HH:MM" or "" for no end time. Ends on the start day (or the next day if earlier than the start). */
+  /** "YYYY-MM-DD" of the last day for a todo over several days, "" = ends on the start day. */
+  endDate: string;
+  /** "HH:MM" or "" for no end time. Without an end date it ends on the start day (or the next day if earlier than the start). */
   endTime: string;
   lane: PriorityLane;
   /** Minutes before start; null = notify at start. */
@@ -30,7 +33,7 @@ export function reminderLabel(offset: number | null) {
 }
 
 export function emptyTodoForm(lane: PriorityLane): TodoDetailForm {
-  return { description: "", endTime: "", lane, reminderOffset: null, startDate: "", startTime: "09:00", title: "" };
+  return { description: "", endDate: "", endTime: "", lane, reminderOffset: null, startDate: "", startTime: "09:00", title: "" };
 }
 
 export function todoToForm(todo: Todo): TodoDetailForm {
@@ -38,6 +41,7 @@ export function todoToForm(todo: Todo): TodoDetailForm {
   const reminder = todo.reminderAt ? new Date(todo.reminderAt) : null;
   return {
     description: todo.description ?? "",
+    endDate: todo.endAt && isMultiDay(todo) ? toIsoDate(new Date(todo.endAt)) : "",
     endTime: toTimeInput(todo.endAt),
     lane: todo.priorityLane,
     reminderOffset: start && reminder ? Math.round((start.getTime() - reminder.getTime()) / 60_000) : null,
@@ -62,7 +66,11 @@ export function applyParsedTitle(form: TodoDetailForm, parsed: ParsedQuickTodo):
 export function detailFormToUpdate(form: TodoDetailForm): UpdateTodoInput {
   const start = form.startDate ? combineDateTime(form.startDate, form.startTime || "09:00") : null;
   let end: Date | null = null;
-  if (start && form.endTime) {
+  // An end date counts only if it is really after the start day; otherwise the todo ends on the start day.
+  const endDay = form.endDate && form.endDate > form.startDate ? form.endDate : "";
+  if (start && endDay) {
+    end = combineDateTime(endDay, form.endTime || form.startTime || "09:00");
+  } else if (start && form.endTime) {
     end = combineDateTime(form.startDate, form.endTime);
     if (end && end <= start) end = addDays(end, 1);
   }

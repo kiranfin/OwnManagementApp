@@ -6,6 +6,7 @@ import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { Todo } from "../../types";
 import { formatClock, formatShortDate, formatWeekday, startOfDay } from "../../utils/todoDates";
+import { dayPosition, isMultiDay, isOverdue, lastDay, startForDay } from "../../utils/todoRange";
 import { laneColor, LaneFilter, laneName, matchesLane, todoColor, todoTextColor } from "./lanes";
 import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
@@ -79,15 +80,15 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
         untimed.push(todo);
         continue;
       }
-      const start = new Date(todo.startAt);
-      if (start < todayStart) overdue.push(todo);
-      else if (start < tomorrowStart) today.push(todo);
+      // A todo over several days stays in "Heute" on every day it covers, and is overdue only after its last day.
+      if (isOverdue(todo, now)) overdue.push(todo);
+      else if (startForDay(todo, todayStart) < tomorrowStart) today.push(todo);
     }
 
     return {
       doneToday,
       overdue: overdue.sort(byStart),
-      today: today.sort(byStart),
+      today: today.sort((a, b) => startForDay(a, todayStart).getTime() - startForDay(b, todayStart).getTime()),
       todayStart,
       untimed
     };
@@ -104,7 +105,7 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
   const total = openAll.length + buckets.doneToday.length;
   const doneCount = buckets.doneToday.length;
   const progress = total ? doneCount / total : 0;
-  const nowIndex = today.findIndex((todo) => new Date(todo.startAt ?? 0) > now);
+  const nowIndex = today.findIndex((todo) => startForDay(todo, buckets.todayStart) > now);
   const nowLineAt = nowIndex === -1 ? today.length : nowIndex;
   const isEmpty = overdue.length + today.length + untimed.length === 0;
 
@@ -112,6 +113,9 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
     const color = todoColor(todo, colors);
     const textColor = todoTextColor(todo, colors, mode);
     const startAt = todo.startAt ?? "";
+    // Todos over several days show "Tag 2/3" and the weekday of the last day instead of clock times.
+    const position = !overdueRow && isMultiDay(todo) ? dayPosition(todo, buckets.todayStart) : null;
+    const lastDayValue = lastDay(todo);
 
     return (
       <SwipeableTodoRow
@@ -128,10 +132,16 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
       >
         <View style={styles.timeColumn}>
           <Text numberOfLines={1} style={[styles.timeMain, { color: overdueRow ? colors.danger : colors.text }]}>
-            {overdueRow ? formatWeekday(startAt) : formatClock(startAt)}
+            {overdueRow ? formatWeekday(startAt) : position ? `${position.index}/${position.total}` : formatClock(startAt)}
           </Text>
           <Text numberOfLines={1} style={[styles.timeSub, { color: colors.muted }]}>
-            {overdueRow ? formatShortDate(startAt) : todo.endAt ? formatClock(todo.endAt) : ""}
+            {overdueRow
+              ? formatShortDate(startAt)
+              : position && lastDayValue
+                ? `bis ${formatWeekday(lastDayValue)}`
+                : todo.endAt
+                  ? formatClock(todo.endAt)
+                  : ""}
           </Text>
         </View>
         <TodoCheck checked={false} color={color} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} />
@@ -156,7 +166,7 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
               </View>
             ) : null}
             {overdueRow ? (
-              <Text style={[styles.metaText, { color: colors.danger }]}>· {overdueLabel(startAt, buckets.todayStart)}</Text>
+              <Text style={[styles.metaText, { color: colors.danger }]}>· {overdueLabel(lastDayValue ? lastDayValue.toISOString() : startAt, buckets.todayStart)}</Text>
             ) : null}
           </View>
         </View>

@@ -1,5 +1,6 @@
 import { Todo } from "../types";
-import { addDays, startOfDay, toIsoDate } from "./todoDates";
+import { addDays, DAY_MS, parseIsoDate, startOfDay, toIsoDate } from "./todoDates";
+import { firstDay, isMultiDay, lastDay, startForDay, todoDays } from "./todoRange";
 
 export type CalendarMode = "twoWeeks" | "month";
 
@@ -49,18 +50,79 @@ export function rangeTitle(mode: CalendarMode, weeks: Date[][], anchor: Date) {
   return `${from.replace(/\.$/, "")}. – ${to.replace(/\.$/, "")}`;
 }
 
-/** Groups todos with a start date by local day ("YYYY-MM-DD"), sorted by start time. */
+/** One continuous bar of a multi-day todo inside a single week row. Columns are 0 (Monday) to 6 (Sunday). */
+export type WeekBar = {
+  /** The todo started in an earlier week, so the bar runs into the left edge. */
+  contLeft: boolean;
+  /** The todo goes on in the next week, so the bar runs into the right edge. */
+  contRight: boolean;
+  endCol: number;
+  /** Row of the bar below the day numbers, 0 = topmost. */
+  lane: number;
+  startCol: number;
+  todo: Todo;
+};
+
+/**
+ * Lays out the multi-day todos of one week as bars: every todo gets one bar over the days it covers,
+ * and bars that overlap in time are stacked in separate lanes.
+ */
+export function layoutWeekBars(week: Date[], todos: Todo[]) {
+  const weekStart = startOfDay(week[0]).getTime();
+  const weekEnd = startOfDay(week[6]).getTime();
+  const spans: Omit<WeekBar, "lane">[] = [];
+
+  for (const todo of todos) {
+    if (!isMultiDay(todo)) continue;
+    const first = (firstDay(todo) as Date).getTime();
+    const last = (lastDay(todo) as Date).getTime();
+    if (last < weekStart || first > weekEnd) continue;
+
+    spans.push({
+      contLeft: first < weekStart,
+      contRight: last > weekEnd,
+      endCol: Math.round((Math.min(last, weekEnd) - weekStart) / DAY_MS),
+      startCol: Math.round((Math.max(first, weekStart) - weekStart) / DAY_MS),
+      todo
+    });
+  }
+
+  // Earlier and longer bars first, so they get the upper lanes.
+  spans.sort(
+    (a, b) =>
+      a.startCol - b.startCol ||
+      b.endCol - b.startCol - (a.endCol - a.startCol) ||
+      new Date(a.todo.startAt ?? 0).getTime() - new Date(b.todo.startAt ?? 0).getTime()
+  );
+
+  const laneEnds: number[] = [];
+  const bars: WeekBar[] = spans.map((span) => {
+    let lane = laneEnds.findIndex((end) => end < span.startCol);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = span.endCol;
+    return { ...span, lane };
+  });
+
+  return { bars, laneCount: laneEnds.length };
+}
+
+/**
+ * Groups todos with a start date by local day ("YYYY-MM-DD"), sorted by start time.
+ * A todo over several days shows up on every day it covers, and sorts first on the days after its start.
+ */
 export function groupTodosByDay(todos: Todo[]) {
   const byDay = new Map<string, Todo[]>();
   for (const todo of todos) {
-    if (!todo.startAt) continue;
-    const key = toIsoDate(new Date(todo.startAt));
-    const list = byDay.get(key);
-    if (list) list.push(todo);
-    else byDay.set(key, [todo]);
+    for (const day of todoDays(todo)) {
+      const key = toIsoDate(day);
+      const list = byDay.get(key);
+      if (list) list.push(todo);
+      else byDay.set(key, [todo]);
+    }
   }
-  for (const list of byDay.values()) {
-    list.sort((a, b) => new Date(a.startAt ?? 0).getTime() - new Date(b.startAt ?? 0).getTime());
+  for (const [key, list] of byDay) {
+    const day = parseIsoDate(key) as Date;
+    list.sort((a, b) => startForDay(a, day).getTime() - startForDay(b, day).getTime());
   }
   return byDay;
 }

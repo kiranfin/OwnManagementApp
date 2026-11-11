@@ -18,6 +18,7 @@ import { useTodos } from "../../hooks/useTodos";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { Todo } from "../../types";
 import { addDays, formatClock, formatDayLabel, formatShortDate, formatWeekday, startOfDay } from "../../utils/todoDates";
+import { coversDay, formatDayRange, isOverdue, startForDay } from "../../utils/todoRange";
 
 type GroupKey = "overdue" | "today" | "tomorrow" | "week" | "later" | "none";
 
@@ -49,6 +50,8 @@ function timeRange(todo: Todo) {
 
 function whenLabel(todo: Todo, group: GroupKey) {
   if (!todo.startAt) return "";
+  const range = formatDayRange(todo);
+  if (range) return range;
   if (group === "overdue") return formatDayLabel(todo.startAt);
   if (group === "today" || group === "tomorrow") return timeRange(todo);
   if (group === "week") return `${formatWeekday(todo.startAt)}, ${formatClock(todo.startAt)}`;
@@ -61,14 +64,17 @@ function groupTodos(todos: Todo[], now: Date): Group[] {
   const dayAfter = addDays(today, 2);
   const nextMonday = addDays(today, ((8 - today.getDay()) % 7) || 7);
 
+  // A todo over several days that already started counts as "today" until its last day has passed.
+  const byStartFromToday = (a: Todo, b: Todo) => startForDay(a, today).getTime() - startForDay(b, today).getTime();
+
   const groups: Record<GroupKey, Todo[]> = { later: [], none: [], overdue: [], today: [], tomorrow: [], week: [] };
   for (const todo of todos) {
     if (!todo.startAt) {
       groups.none.push(todo);
       continue;
     }
-    const start = new Date(todo.startAt);
-    if (start < today) groups.overdue.push(todo);
+    const start = startForDay(todo, today);
+    if (isOverdue(todo, now)) groups.overdue.push(todo);
     else if (start < tomorrow) groups.today.push(todo);
     else if (start < dayAfter) groups.tomorrow.push(todo);
     else if (start < nextMonday) groups.week.push(todo);
@@ -77,7 +83,7 @@ function groupTodos(todos: Todo[], now: Date): Group[] {
 
   const result: Group[] = [
     { key: "overdue", label: "Überfällig", todos: groups.overdue.sort(byStart) },
-    { key: "today", label: "Heute", sub: formatDayLabel(today), todos: groups.today.sort(byStart) },
+    { key: "today", label: "Heute", sub: formatDayLabel(today), todos: groups.today.sort(byStartFromToday) },
     { key: "tomorrow", label: "Morgen", sub: formatDayLabel(tomorrow), todos: groups.tomorrow.sort(byStart) },
     { key: "week", label: "Diese Woche", todos: groups.week.sort(byStart) },
     { key: "later", label: "Später", todos: groups.later.sort(byStart) },
@@ -125,8 +131,8 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
   if (todos.isLoading) return <StateView title="Todos werden geladen" type="loading" />;
   if (todos.isError) return <StateView message={todos.error.message} title="Todos konnten nicht geladen werden" type="error" />;
 
-  const overdueCount = open.filter((todo) => todo.startAt && new Date(todo.startAt) < startOfDay(now)).length;
-  const todayCount = open.filter((todo) => todo.startAt && startOfDay(todo.startAt).getTime() === startOfDay(now).getTime()).length;
+  const overdueCount = open.filter((todo) => isOverdue(todo, now)).length;
+  const todayCount = open.filter((todo) => coversDay(todo, now)).length;
   const summary = `${open.length} offen · ${todayCount} heute${overdueCount ? ` · ${overdueCount} überfällig` : ""}`;
 
   const renderRow = (todo: Todo, group: GroupKey, index: number) => {
@@ -328,7 +334,8 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
         </ScrollView>
         )}
 
-        <Fab label="Todo" onPress={() => setShowAdd(true)} />
+        {/* The calendar view needs the full height; todos are added there from the day popup. */}
+        {view === "list" ? <Fab label="Todo" onPress={() => setShowAdd(true)} /> : null}
 
         {showAdd ? (
           <CreateTodoSheet

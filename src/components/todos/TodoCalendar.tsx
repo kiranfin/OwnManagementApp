@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from "react";
-import { LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../ui/icons";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { CreateTodoInput } from "../../api/todos.api";
 import { PriorityLane, Todo } from "../../types";
-import { buildWeeks, CalendarMode, groupTodosByDay, rangeTitle, shiftAnchor, startOfMonth, startOfWeek, WEEKDAY_LABELS } from "../../utils/calendarGrid";
+import { buildWeeks, CalendarMode, groupTodosByDay, layoutWeekBars, rangeTitle, shiftAnchor, startOfMonth, startOfWeek, WEEKDAY_LABELS } from "../../utils/calendarGrid";
 import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
+import { isMultiDay } from "../../utils/todoRange";
 import { todoColor, todoTextColor } from "./lanes";
 import { TodoDayModal } from "./TodoDayModal";
 
@@ -38,6 +39,15 @@ const CELL_PADDING_BOTTOM = 4;
 const CELL_GAP = 3;
 const BADGE_SIZE = 22;
 
+/** Every day shows at least this many todos at the same time. */
+const MIN_SLOTS = 3;
+
+/** Row height that fits the given number of chip slots below the day number. */
+function minRowHeight(count: number, mode: CalendarMode) {
+  const { gap, height } = CHIP[mode];
+  return CELL_PADDING_TOP + CELL_PADDING_BOTTOM + BADGE_SIZE + CELL_GAP + count * height + (count - 1) * gap;
+}
+
 /** How many chip slots fit below the day number in a row of the given height (at least one). */
 function chipSlots(rowHeight: number, mode: CalendarMode) {
   const { gap, height } = CHIP[mode];
@@ -59,9 +69,12 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
 
   const weeks = useMemo(() => buildWeeks(mode, anchor), [anchor, mode]);
   const byDay = useMemo(() => groupTodosByDay(todos), [todos]);
+  const layouts = useMemo(() => weeks.map((week) => layoutWeekBars(week, todos)), [todos, weeks]);
   const month = anchor.getMonth();
   const chip = CHIP[mode];
-  const slots = gridHeight ? chipSlots(gridHeight / weeks.length, mode) : 1;
+  // Rows are never shorter than what three todos need. If the screen is too small for that, the grid scrolls.
+  const rowHeight = Math.max(gridHeight / weeks.length, minRowHeight(MIN_SLOTS, mode));
+  const slots = chipSlots(rowHeight, mode);
 
   const switchMode = (next: CalendarMode) => {
     if (next === mode) return;
@@ -150,17 +163,29 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
           ))}
         </View>
 
-        <View onLayout={onGridLayout} style={styles.grid}>
-          {weeks.map((week) => (
-            <View key={toIsoDate(week[0])} style={[styles.week, { borderTopColor: colors.border }]}>
-              {week.map((day) => {
+        <ScrollView onLayout={onGridLayout} showsVerticalScrollIndicator={false} style={styles.grid}>
+          {weeks.map((week, weekIndex) => {
+            const { bars, laneCount } = layouts[weekIndex];
+            const singlesPerDay = week.map((day) => (byDay.get(toIsoDate(day)) ?? []).filter((todo) => !isMultiDay(todo)));
+            const maxSingles = Math.max(0, ...singlesPerDay.map((list) => list.length));
+            // Bars reserve their lanes in every cell of the week. If bars and single todos do not both fit,
+            // one slot is kept free for the "+n" counter and the lowest bars are folded into it.
+            const lanesShown = laneCount + maxSingles <= slots ? laneCount : Math.min(laneCount, Math.max(slots - 1, 0));
+            const room = slots - lanesShown;
+            const barTop = CELL_PADDING_TOP + BADGE_SIZE + CELL_GAP;
+
+            return (
+            <View key={toIsoDate(week[0])} style={[styles.week, { borderTopColor: colors.border, height: rowHeight }]}>
+              {week.map((day, col) => {
                 const dayTodos = byDay.get(toIsoDate(day)) ?? [];
+                const singles = singlesPerDay[col];
                 const isToday = isSameDay(day, today);
                 const isSelected = sheetOpen && sheetDay !== null && isSameDay(day, sheetDay);
                 const outside = mode === "month" && day.getMonth() !== month;
-                // If not everything fits, the last slot becomes the "+n" counter.
-                const shown = dayTodos.length > slots ? dayTodos.slice(0, slots - 1) : dayTodos;
-                const hidden = dayTodos.length - shown.length;
+                const foldedBars = bars.filter((bar) => bar.lane >= lanesShown && bar.startCol <= col && col <= bar.endCol).length;
+                const needsCounter = foldedBars > 0 || singles.length > room;
+                const shown = needsCounter ? singles.slice(0, Math.max(room - 1, 0)) : singles;
+                const hidden = foldedBars + singles.length - shown.length;
 
                 return (
                   <Pressable
@@ -180,7 +205,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
                       </Text>
                     </View>
 
-                    <View style={[styles.chips, { gap: chip.gap }]}>
+                    <View style={[styles.chips, { gap: chip.gap, paddingTop: lanesShown * (chip.height + chip.gap) }]}>
                       {shown.map((todo) => {
                         const color = todoColor(todo, colors);
                         return (
@@ -215,9 +240,64 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
                   </Pressable>
                 );
               })}
+
+              {bars
+                .filter((bar) => bar.lane < lanesShown)
+                .map((bar) => {
+                  const color = todoColor(bar.todo, colors);
+                  const done = bar.todo.status === "DONE";
+                  const radius = 4;
+
+                  return (
+                    <View
+                      key={bar.todo.id}
+                      pointerEvents="none"
+                      style={[
+                        styles.barSlot,
+                        {
+                          height: chip.height,
+                          left: `${(bar.startCol / 7) * 100}%`,
+                          paddingLeft: bar.contLeft ? 0 : 2,
+                          paddingRight: bar.contRight ? 0 : 2,
+                          top: barTop + bar.lane * (chip.height + chip.gap),
+                          width: `${((bar.endCol - bar.startCol + 1) / 7) * 100}%`
+                        }
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.bar,
+                          {
+                            backgroundColor: `${color}26`,
+                            borderBottomLeftRadius: bar.contLeft ? 0 : radius,
+                            borderBottomRightRadius: bar.contRight ? 0 : radius,
+                            borderLeftColor: color,
+                            borderLeftWidth: bar.contLeft ? 0 : 2,
+                            borderTopLeftRadius: bar.contLeft ? 0 : radius,
+                            borderTopRightRadius: bar.contRight ? 0 : radius
+                          },
+                          done && styles.done
+                        ]}
+                      >
+                        <Text
+                          ellipsizeMode="tail"
+                          numberOfLines={1}
+                          style={[
+                            styles.chipText,
+                            { color: todoTextColor(bar.todo, colors, themeMode), fontSize: chip.font },
+                            done && styles.struck
+                          ]}
+                        >
+                          {bar.todo.title}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
             </View>
-          ))}
-        </View>
+            );
+          })}
+        </ScrollView>
       </View>
 
       <TodoDayModal
@@ -239,6 +319,14 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
 }
 
 const styles = StyleSheet.create({
+  bar: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 4
+  },
+  barSlot: {
+    position: "absolute"
+  },
   card: {
     borderRadius: 20,
     elevation: 1,
@@ -319,9 +407,7 @@ const styles = StyleSheet.create({
     opacity: 0.45
   },
   root: {
-    flex: 1,
-    // Keeps the last week row clear of the floating "Neues Todo" bar.
-    paddingBottom: 68
+    flex: 1
   },
   segment: {
     borderRadius: 10,
@@ -363,7 +449,6 @@ const styles = StyleSheet.create({
   },
   week: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    flex: 1,
     flexDirection: "row"
   },
   weekday: {

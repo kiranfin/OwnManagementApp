@@ -3,21 +3,14 @@ import { Clock, TextAlignStart, X } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { Todo } from "../../types";
-import { formatClock, formatDayLabel } from "../../utils/todoDates";
+import { formatRangeWithTimes } from "../../utils/todoRange";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { SourceBadge } from "./SourceBadge";
-
-function whenLabel(todo: Todo) {
-  if (!todo.startAt) return "";
-  const start = formatClock(todo.startAt);
-  const time = todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start;
-  return `${formatDayLabel(todo.startAt)}, ${time}`;
-}
 
 /** Read-only detail view for entries that come from the device calendar. */
 export function ExternalTodoSheet({ onClose, todo }: { onClose: () => void; todo: Todo }) {
   const colors = useThemeColors();
-  const when = whenLabel(todo);
+  const when = formatRangeWithTimes(todo);
 
   return (
     <BottomSheet onClose={onClose}>

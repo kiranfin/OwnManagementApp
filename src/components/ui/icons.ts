@@ -17,6 +17,7 @@ export { default as Cake } from "lucide-react-native/icons/cake";
 export { default as Calendar } from "lucide-react-native/icons/calendar";
 export { default as CalendarArrowDown } from "lucide-react-native/icons/calendar-arrow-down";
 export { default as CalendarDays } from "lucide-react-native/icons/calendar-days";
+export { default as CalendarRange } from "lucide-react-native/icons/calendar-range";
 export { default as CalendarSync } from "lucide-react-native/icons/calendar-sync";
 export { default as Check } from "lucide-react-native/icons/check";
 export { default as CheckCircle2 } from "lucide-react-native/icons/circle-check";

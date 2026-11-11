@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowRight, Bell, CalendarDays, ChevronRight } from "../ui/icons";
+import { ArrowRight, Bell, CalendarDays, CalendarRange, ChevronRight, X } from "../ui/icons";
 import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { PriorityLane } from "../../types";
-import { addDays, formatDayLabel, parseIsoDate, startOfDay, toIsoDate, upcomingWeekend } from "../../utils/todoDates";
+import { addDays, DAY_MS, formatDayLabel, parseIsoDate, startOfDay, toIsoDate, upcomingWeekend } from "../../utils/todoDates";
 import { CalendarModal } from "./CalendarModal";
 import { TimeWheelModal } from "./TimeWheelModal";
 import { laneColor, laneIcon, laneName, LANES, laneShortName, laneTextColor } from "./lanes";
@@ -29,6 +29,7 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
   const colors = useThemeColors();
   const mode = useThemeStore((state) => state.mode);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [endCalendarOpen, setEndCalendarOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [timePicker, setTimePicker] = useState<"start" | "end" | null>(null);
   const accent = laneColor(form.lane, colors);
@@ -41,13 +42,30 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
   ];
   const customDate = form.startDate && !quickDays.some((day) => day.iso === form.startDate) ? parseIsoDate(form.startDate) : null;
 
-  const pickDay = (iso: string) => {
-    if (form.startDate === iso) {
-      onChange({ startDate: "" });
+  // Moving the start day moves the end day with it, so a 3 day todo stays 3 days long.
+  const changeStartDate = (iso: string) => {
+    if (!iso) {
+      onChange({ endDate: "", startDate: "" });
       return;
     }
-    onChange({ startDate: iso, startTime: form.startTime || "09:00" });
+    const from = parseIsoDate(form.startDate);
+    const to = parseIsoDate(iso);
+    const end = parseIsoDate(form.endDate);
+    const shifted = from && to && end ? toIsoDate(addDays(end, Math.round((to.getTime() - from.getTime()) / DAY_MS))) : "";
+    onChange({ endDate: shifted, startDate: iso, startTime: form.startTime || "09:00" });
   };
+
+  const changeEndDate = (iso: string) => {
+    // Picking the start day (or earlier) means "ends on the same day".
+    if (!iso || iso <= form.startDate) {
+      onChange({ endDate: "" });
+      return;
+    }
+    onChange({ endDate: iso, endTime: form.endTime || form.startTime || "09:00" });
+  };
+
+  const pickDay = (iso: string) => changeStartDate(form.startDate === iso ? "" : iso);
+  const endDateDay = form.endDate ? parseIsoDate(form.endDate) : null;
 
   return (
     <>
@@ -108,6 +126,33 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
         ) : (
           <Text style={[styles.hint, { color: colors.muted }]}>Kein Datum – erscheint auf Home unter „Wann du Zeit hast“.</Text>
         )}
+
+        {form.startDate ? (
+          <Pressable
+            accessibilityLabel={endDateDay ? `Endet am ${formatDayLabel(endDateDay)}` : "Enddatum für mehrere Tage wählen"}
+            accessibilityRole="button"
+            onPress={() => {
+              Keyboard.dismiss();
+              setEndCalendarOpen(true);
+            }}
+            style={[styles.reminderRow, { backgroundColor: colors.input }]}
+          >
+            <View style={[styles.reminderIcon, { backgroundColor: colors.card }]}>
+              <CalendarRange color={colors.primary} size={16} />
+            </View>
+            <Text style={[styles.reminderTitle, { color: colors.text }]}>Endet am</Text>
+            <Text style={[styles.reminderValue, { color: endDateDay ? colors.text : colors.muted }]}>
+              {endDateDay ? formatDayLabel(endDateDay) : "Am selben Tag"}
+            </Text>
+            {endDateDay ? (
+              <Pressable accessibilityLabel="Enddatum entfernen" hitSlop={10} onPress={() => onChange({ endDate: "" })}>
+                <X color={colors.muted} size={16} />
+              </Pressable>
+            ) : (
+              <ChevronRight color={colors.muted} size={16} />
+            )}
+          </Pressable>
+        ) : null}
       </View>
 
       {form.startDate ? (
@@ -193,9 +238,17 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
       <CalendarModal
         accent={accent}
         onClose={() => setCalendarOpen(false)}
-        onSelect={(iso) => onChange({ startDate: iso, startTime: form.startTime || "09:00" })}
+        onSelect={changeStartDate}
         value={form.startDate}
         visible={calendarOpen}
+      />
+
+      <CalendarModal
+        accent={accent}
+        onClose={() => setEndCalendarOpen(false)}
+        onSelect={changeEndDate}
+        value={form.endDate || form.startDate}
+        visible={endCalendarOpen}
       />
 
       <TimeWheelModal
@@ -207,7 +260,7 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
       />
       <TimeWheelModal
         anchor={form.startTime || "09:00"}
-        onClear={() => onChange({ endTime: "" })}
+        onClear={() => onChange({ endDate: "", endTime: "" })}
         onClose={() => setTimePicker(null)}
         onConfirm={(endTime) => onChange({ endTime })}
         title="Endzeit"
