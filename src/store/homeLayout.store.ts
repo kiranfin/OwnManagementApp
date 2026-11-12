@@ -2,9 +2,19 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type HomeWidgetId = "weather" | "transit" | "todos" | "birthdays" | "canteen" | "news" | "household";
+export type HomeWidgetId = "weather" | "transit" | "todos" | "birthdays" | "canteen" | "news" | "watchlist" | "server" | "household";
 
-export const defaultHomeWidgetOrder: HomeWidgetId[] = ["weather", "transit", "todos", "birthdays", "canteen", "news", "household"];
+export const defaultHomeWidgetOrder: HomeWidgetId[] = [
+  "weather",
+  "transit",
+  "todos",
+  "birthdays",
+  "canteen",
+  "news",
+  "watchlist",
+  "server",
+  "household"
+];
 
 /** Drops unknown ids and duplicates, and appends widgets that are missing (e.g. added in a newer app version). */
 export function normalizeHomeWidgetOrder(order: unknown): HomeWidgetId[] {
@@ -26,7 +36,8 @@ export function normalizeHomeWidgetOrder(order: unknown): HomeWidgetId[] {
 
 type HomeLayoutState = {
   order: HomeWidgetId[];
-  move: (id: HomeWidgetId, direction: -1 | 1) => void;
+  /** Swaps with the next widget in that direction. Widgets not in `visible` (e.g. server without access) are skipped. */
+  move: (id: HomeWidgetId, direction: -1 | 1, visible?: HomeWidgetId[]) => void;
   reset: () => void;
 };
 
@@ -39,12 +50,14 @@ const storage = {
 export const useHomeLayoutStore = create<HomeLayoutState>()(
   persist(
     (set) => ({
-      move: (id, direction) =>
+      move: (id, direction, visible) =>
         set((state) => {
           const order = normalizeHomeWidgetOrder(state.order);
           const from = order.indexOf(id);
-          const to = from + direction;
-          if (from < 0 || to < 0 || to >= order.length) return { order };
+          if (from < 0) return { order };
+          let to = from + direction;
+          while (visible && to >= 0 && to < order.length && !visible.includes(order[to])) to += direction;
+          if (to < 0 || to >= order.length) return { order };
           [order[from], order[to]] = [order[to], order[from]];
           return { order };
         }),

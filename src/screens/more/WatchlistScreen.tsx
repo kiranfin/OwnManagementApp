@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clapperboard, LucideIcon, Pencil, Plus, Save, Search, Sparkles, SlidersHorizontal, Star, Trash2, Tv, TvMinimalPlay, Upload, X } from "../../components/ui/icons";
+import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Pencil, Plus, Save, Search, SlidersHorizontal, Star, Trash2, Tv, Upload, X } from "../../components/ui/icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Image, ImageStyle, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, WatchCoverUpload, WatchlistImportFile, watchlistApi } from "../../api/watchlist.api";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { Screen } from "../../components/layout/Screen";
@@ -19,7 +19,9 @@ import { StateView } from "../../components/ui/StateView";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
-import { coverSource, isUploadedCover } from "../../utils/watchCover";
+import { isUploadedCover } from "../../utils/watchCover";
+import { badgeTint, BadgeColors, getProgress, isUpcoming, mediaBadgeColors, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
+import { CoverImage, ItemTile } from "../../components/watchlist/WatchCover";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../../types";
 
@@ -104,33 +106,12 @@ const statusOptions: { label: string; value: WatchStatus }[] = [
   { label: "Abbruch", value: "DROPPED" }
 ];
 
-const mediaLabels: Record<MediaType, string> = {
-  ANIME: "Anime",
-  MOVIE: "Film",
-  SERIES: "Serie"
-};
-
 const statusLabels: Record<WatchStatus, string> = {
   COMPLETED: "Fertig",
   DROPPED: "Abbruch",
   PAUSED: "Pause",
   PLANNED: "Geplant",
   WATCHING: "Aktiv"
-};
-
-type BadgeColors = {
-  background: string;
-  text: string;
-};
-
-function badgeTint(color: string) {
-  return `${color}2E`;
-}
-
-const mediaBadgeColors: Record<MediaType, BadgeColors> = {
-  ANIME: { background: badgeTint("#E11D48"), text: "#E11D48" },
-  MOVIE: { background: badgeTint("#16A34A"), text: "#16A34A" },
-  SERIES: { background: badgeTint("#F97316"), text: "#F97316" }
 };
 
 const statusBadgeColors: Record<WatchStatus, BadgeColors> = {
@@ -203,17 +184,6 @@ function toNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function startOfDay(value: Date | string) {
-  const date = new Date(value);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function isUpcoming(item: WatchItem) {
-  if (!item.releaseDate) return false;
-  return startOfDay(item.releaseDate).getTime() > startOfDay(new Date()).getTime();
-}
-
 function formatDate(value: string | null) {
   if (!value) return "Ohne Release Date";
 
@@ -257,14 +227,6 @@ function buildCalendarDays(month: Date) {
       iso: toIsoDate(date)
     };
   });
-}
-
-function getProgress(item: WatchItem) {
-  const episodes = item.seasons.flatMap((season) => season.episodes);
-  return {
-    total: episodes.length,
-    watched: episodes.filter((episode) => episode.watched).length
-  };
 }
 
 function sortItems(items: WatchItem[]) {
@@ -740,82 +702,12 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
   );
 }
 
-function nextEpisode(item: WatchItem) {
-  const seasons = [...item.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
-
-  for (const season of seasons) {
-    const episodes = [...season.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber);
-    const episode = episodes.find((entry) => !entry.watched);
-    if (episode) return { episode, season, seasonTotal: episodes.length };
-  }
-
-  return null;
-}
-
-function daysUntilRelease(value: string | null) {
-  if (!value) return null;
-  return Math.round((startOfDay(value).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
-}
-
-function releaseCountdown(value: string | null) {
-  const days = daysUntilRelease(value);
-  if (days === null) return "";
-  if (days <= 0) return "Heute";
-  if (days === 1) return "Morgen";
-  return `in ${days} Tagen`;
-}
-
 function statusColor(status: WatchStatus, colors: AppColors) {
   if (status === "WATCHING") return colors.accentText;
   if (status === "COMPLETED") return colors.successText;
   if (status === "PAUSED") return colors.warningText;
   if (status === "DROPPED") return colors.dangerText;
   return colors.textSoft;
-}
-
-function progressInfo(item: WatchItem) {
-  const progress = getProgress(item);
-  if (progress.total) return { label: `${progress.watched} / ${progress.total} Folgen`, ratio: progress.watched / progress.total };
-  if (item.totalEpisodes) {
-    const watched = item.progress ?? 0;
-    return { label: `${watched} / ${item.totalEpisodes} Folgen`, ratio: watched / item.totalEpisodes };
-  }
-  return null;
-}
-
-const mediaIcons: Record<MediaType, LucideIcon> = {
-  ANIME: Sparkles,
-  MOVIE: Clapperboard,
-  SERIES: TvMinimalPlay
-};
-
-function CoverImage({ coverUrl, onError, style, uri }: { coverUrl: string; onError?: () => void; style: StyleProp<ImageStyle>; uri?: string }) {
-  const token = useAuthStore((state) => state.accessToken) ?? "";
-
-  return <Image onError={onError} resizeMode="cover" source={uri ? { uri } : coverSource(coverUrl, token)} style={style} />;
-}
-
-/** Cover thumbnail of an entry, or the type icon when there is no cover or it cannot be loaded. */
-function ItemTile({ item }: { item: WatchItem }) {
-  const colors = useThemeColors();
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => setFailed(false), [item.coverUrl]);
-
-  if (!item.coverUrl || failed) return <MediaTile mediaType={item.mediaType} />;
-
-  return <CoverImage coverUrl={item.coverUrl} onError={() => setFailed(true)} style={[ui.coverThumb, { backgroundColor: colors.input }]} />;
-}
-
-function MediaTile({ mediaType }: { mediaType: MediaType }) {
-  const mediaColors = mediaBadgeColors[mediaType];
-  const Icon = mediaIcons[mediaType];
-
-  return (
-    <View accessibilityLabel={mediaLabels[mediaType]} style={[ui.mediaTile, { backgroundColor: mediaColors.background }]}>
-      <Icon color={mediaColors.text} size={19} strokeWidth={2.1} />
-    </View>
-  );
 }
 
 function ContinueCard({
@@ -1001,18 +893,6 @@ const ui = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 14
-  },
-  coverThumb: {
-    borderRadius: 8,
-    height: 54,
-    width: 38
-  },
-  mediaTile: {
-    alignItems: "center",
-    borderRadius: 11,
-    height: 36,
-    justifyContent: "center",
-    width: 36
   },
   pressed: {
     opacity: 0.7

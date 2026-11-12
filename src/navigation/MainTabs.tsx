@@ -40,7 +40,9 @@ type TodayStackParamList = {
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
+  Server: undefined;
   Transit: undefined;
+  Watchlist: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
 };
@@ -91,6 +93,8 @@ function TodayNavigator() {
       <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
     </TodayStack.Navigator>

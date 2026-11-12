@@ -10,6 +10,8 @@ import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../
 import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
 import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
 import { TODAY_STORY_LIMIT, TodayNewsCard } from "../../components/news/TodayNewsCard";
+import { TodayServerCard } from "../../components/server/TodayServerCard";
+import { TodayWatchlistCard } from "../../components/watchlist/TodayWatchlistCard";
 import { Screen } from "../../components/layout/Screen";
 import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
@@ -19,6 +21,7 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { useBirthdays } from "../../hooks/useBirthdays";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
+import { useServerAccess } from "../../hooks/useServer";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
@@ -164,8 +167,10 @@ const widgetLabels: Record<HomeWidgetId, string> = {
   canteen: "Mensa",
   household: "Haushalt",
   news: "News",
+  server: "Server",
   todos: "Todos",
   transit: "Abfahrten",
+  watchlist: "Watchlist",
   weather: "Wetter"
 };
 
@@ -217,7 +222,13 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const storedOrder = useHomeLayoutStore((state) => state.order);
   const moveWidget = useHomeLayoutStore((state) => state.move);
   const resetWidgetOrder = useHomeLayoutStore((state) => state.reset);
-  const widgetOrder = useMemo(() => normalizeHomeWidgetOrder(storedOrder), [storedOrder]);
+  const serverAccess = useServerAccess();
+  const canSeeServer = serverAccess.data?.allowed === true;
+  // The server widget is owner only. For everyone else it is left out, also in edit mode.
+  const widgetOrder = useMemo(
+    () => normalizeHomeWidgetOrder(storedOrder).filter((id) => id !== "server" || canSeeServer),
+    [canSeeServer, storedOrder]
+  );
   const [editing, setEditing] = useState(false);
   const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
@@ -274,6 +285,8 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
       queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
       queryClient.invalidateQueries({ queryKey: ["canteen"] }),
       queryClient.invalidateQueries({ queryKey: ["news"] }),
+      queryClient.invalidateQueries({ queryKey: ["watchlist"] }),
+      queryClient.invalidateQueries({ queryKey: ["server"] }),
       queryClient.invalidateQueries({ queryKey: ["weather"] }),
       queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
     ]);
@@ -392,6 +405,8 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         onPress={() => navigation?.navigate("News")}
       />
     ),
+    watchlist: <TodayWatchlistCard onPress={() => navigation?.navigate("Watchlist")} />,
+    server: canSeeServer ? <TodayServerCard onPress={() => navigation?.navigate("Server")} /> : null,
     household: (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -459,7 +474,7 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         canMoveUp={index > 0}
         colors={colors}
         label={widgetLabels[first]}
-        onMove={(direction) => moveWidget(first, direction)}
+        onMove={(direction) => moveWidget(first, direction, widgetOrder)}
       >
         {content}
       </EditFrame>
