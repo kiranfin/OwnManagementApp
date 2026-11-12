@@ -12,8 +12,9 @@ import { Note } from "../../types";
 
 export function NotesScreen({ navigation }: { navigation: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
-  const notes = useQuery({ queryFn: () => notesApi.list(token), queryKey: ["notes"] });
+  const notes = useQuery({ enabled: Boolean(token && userId), queryFn: () => notesApi.list(token), queryKey: ["notes", userId] });
   const pinMutation = useMutation({
     mutationFn: (note: Note) => (note.pinned ? notesApi.unpin(token, note.id) : notesApi.pin(token, note.id)),
     onSuccess: () => {
@@ -28,23 +29,23 @@ export function NotesScreen({ navigation }: { navigation: any }) {
   return (
     <Screen>
       <View style={styles.header}>
-        <Title>Notes</Title>
-        <PrimaryButton onPress={() => navigation.navigate("CreateNote")}>Neue Note</PrimaryButton>
+        <Title>Notizen</Title>
+        <PrimaryButton onPress={() => navigation.navigate("CreateNote")}>Neue Notiz</PrimaryButton>
       </View>
       {notes.data?.length ? (
         notes.data.map((note) => (
           <Card key={note.id}>
             <Pressable onPress={() => navigation.navigate("NoteDetail", { note })} style={styles.notePressable}>
-              <Text style={styles.noteTitle}>{note.pinned ? "Pinned · " : ""}{note.title}</Text>
+              <Text style={styles.noteTitle}>{note.pinned ? "Angeheftet · " : ""}{note.title}</Text>
               <Muted>{note.tags.join(", ") || "Keine Tags"}</Muted>
             </Pressable>
             <PrimaryButton variant="secondary" loading={pinMutation.isPending} onPress={() => pinMutation.mutate(note)}>
-              {note.pinned ? "Unpin" : "Pin"}
+              {note.pinned ? "Lösen" : "Anheften"}
             </PrimaryButton>
           </Card>
         ))
       ) : (
-        <StateView title="Keine Notes" message="Markdown-Notes koennen Tabellen, Checklisten und Bild-URLs speichern." />
+        <StateView title="Keine Notizen" message="Markdown-Notizen können Tabellen, Checklisten und Bild-URLs speichern." />
       )}
     </Screen>
   );
@@ -60,6 +61,6 @@ const styles = StyleSheet.create({
   noteTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: "800"
+    fontWeight: "600"
   }
 });

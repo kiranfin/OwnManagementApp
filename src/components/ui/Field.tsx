@@ -1,19 +1,28 @@
-import { Text, TextInput, TextInputProps, StyleSheet, View } from "react-native";
-import { colors } from "../../theme/colors";
+import { StyleProp, Text, TextInput, TextInputProps, StyleSheet, View, ViewStyle } from "react-native";
+import { useThemeColors } from "../../store/theme.store";
+import { radius } from "../../theme/tokens";
 
 type FieldProps = TextInputProps & {
+  containerStyle?: StyleProp<ViewStyle>;
   label: string;
 };
 
-export function Field({ label, multiline, style, ...props }: FieldProps) {
+export function Field({ containerStyle, label, multiline, style, ...props }: FieldProps) {
+  const colors = useThemeColors();
+
   return (
-    <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[styles.wrapper, containerStyle]}>
+      <Text style={[styles.label, { color: colors.textSoft }]}>{label}</Text>
       <TextInput
         {...props}
         multiline={multiline}
-        placeholderTextColor="#98A2B3"
-        style={[styles.input, multiline && styles.multiline, style]}
+        placeholderTextColor={colors.muted}
+        style={[
+          styles.input,
+          { backgroundColor: colors.input, color: colors.text },
+          multiline && styles.multiline,
+          style
+        ]}
       />
     </View>
   );
@@ -21,20 +30,17 @@ export function Field({ label, multiline, style, ...props }: FieldProps) {
 
 const styles = StyleSheet.create({
   input: {
-    backgroundColor: "#FFFFFF",
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderColor: "transparent",
+    borderRadius: radius.sm,
     borderWidth: 1,
-    color: colors.text,
     fontSize: 16,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 10
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 12
   },
   label: {
-    color: colors.text,
     fontSize: 13,
-    fontWeight: "700"
+    fontWeight: "600"
   },
   multiline: {
     minHeight: 120,

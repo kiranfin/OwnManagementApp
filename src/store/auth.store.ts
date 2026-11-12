@@ -1,32 +1,123 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
+import { ApiError, setAuthRefreshHandler } from "../api/client";
 import { AuthResponse, User } from "../types";
+import { getActiveBackendTarget } from "./backend.store";
 
-const ACCESS_TOKEN_KEY = "own_management_access_token";
-const REFRESH_TOKEN_KEY = "own_management_refresh_token";
+// Tokens belong to one backend. The server keeps the original keys; the local PC backend gets its own
+// set, so switching backends in a dev build never mixes sessions.
+function scopedKey(key: string) {
+  return getActiveBackendTarget() === "local" ? `${key}_local` : key;
+}
+
+const ACCESS_TOKEN_KEY = () => scopedKey("own_management_access_token");
+const ACTIVE_USER_ID_KEY = () => scopedKey("own_management_active_user_id");
+const REFRESH_TOKEN_KEY = () => scopedKey("own_management_refresh_token");
+const SAVED_ACCOUNTS_KEY = () => scopedKey("own_management_saved_accounts");
+
+export type SavedAccount = {
+  accessToken: string;
+  lastUsedAt: string;
+  refreshToken: string;
+  user: User;
+};
 
 type AuthState = {
   accessToken: string | null;
   error: string | null;
   loading: boolean;
   refreshToken: string | null;
+  savedAccounts: SavedAccount[];
   user: User | null;
   bootstrap: () => Promise<void>;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  refreshSession: () => Promise<string | null>;
+  removeSavedAccount: (userId: string) => Promise<void>;
+  showLogin: () => Promise<void>;
+  switchAccount: (userId: string) => Promise<void>;
 };
 
-async function persistAuth(auth: AuthResponse) {
+let refreshPromise: Promise<string | null> | null = null;
+
+function isSavedAccount(value: unknown): value is SavedAccount {
+  if (!value || typeof value !== "object") return false;
+
+  const account = value as Partial<SavedAccount>;
+
+  return (
+    typeof account.accessToken === "string" &&
+    typeof account.refreshToken === "string" &&
+    typeof account.lastUsedAt === "string" &&
+    Boolean(account.user) &&
+    typeof account.user?.id === "string" &&
+    typeof account.user?.email === "string"
+  );
+}
+
+async function readSavedAccounts() {
+  const value = await SecureStore.getItemAsync(SAVED_ACCOUNTS_KEY());
+  if (!value) return [];
+
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? parsed.filter(isSavedAccount) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeSavedAccounts(accounts: SavedAccount[]) {
+  await SecureStore.setItemAsync(SAVED_ACCOUNTS_KEY(), JSON.stringify(accounts));
+}
+
+async function persistActiveAuth(auth: AuthResponse) {
   await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, auth.accessToken),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, auth.refreshToken)
+    SecureStore.setItemAsync(ACCESS_TOKEN_KEY(), auth.accessToken),
+    SecureStore.setItemAsync(ACTIVE_USER_ID_KEY(), auth.user.id),
+    SecureStore.setItemAsync(REFRESH_TOKEN_KEY(), auth.refreshToken)
   ]);
 }
 
-async function clearPersistedAuth() {
-  await Promise.all([SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY), SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)]);
+async function clearPersistedActiveAuth() {
+  await Promise.all([
+    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY()),
+    SecureStore.deleteItemAsync(ACTIVE_USER_ID_KEY()),
+    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY())
+  ]);
+}
+
+function upsertAccount(accounts: SavedAccount[], auth: AuthResponse) {
+  const nextAccount: SavedAccount = {
+    accessToken: auth.accessToken,
+    lastUsedAt: new Date().toISOString(),
+    refreshToken: auth.refreshToken,
+    user: auth.user
+  };
+
+  return [nextAccount, ...accounts.filter((account) => account.user.id !== auth.user.id)];
+}
+
+async function persistAuth(auth: AuthResponse, savedAccounts: SavedAccount[]) {
+  const nextAccounts = upsertAccount(savedAccounts, auth);
+
+  await Promise.all([persistActiveAuth(auth), writeSavedAccounts(nextAccounts)]);
+
+  return nextAccounts;
+}
+
+async function persistActiveSavedAccount(account: SavedAccount) {
+  await Promise.all([
+    SecureStore.setItemAsync(ACCESS_TOKEN_KEY(), account.accessToken),
+    SecureStore.setItemAsync(ACTIVE_USER_ID_KEY(), account.user.id),
+    SecureStore.setItemAsync(REFRESH_TOKEN_KEY(), account.refreshToken)
+  ]);
+}
+
+function isUnauthorized(error: unknown) {
+  return error instanceof ApiError && error.status === 401;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -34,31 +125,77 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   error: null,
   loading: false,
   refreshToken: null,
+  savedAccounts: [],
   user: null,
 
   bootstrap: async () => {
-    const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
-    const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+    const [savedAccounts, activeUserId, legacyAccessToken, legacyRefreshToken] = await Promise.all([
+      readSavedAccounts(),
+      SecureStore.getItemAsync(ACTIVE_USER_ID_KEY()),
+      SecureStore.getItemAsync(ACCESS_TOKEN_KEY()),
+      SecureStore.getItemAsync(REFRESH_TOKEN_KEY())
+    ]);
 
-    if (!accessToken) {
+    const activeAccount =
+      activeUserId ? savedAccounts.find((account) => account.user.id === activeUserId) ?? null : null;
+
+    const accessToken = activeAccount?.accessToken ?? legacyAccessToken;
+    const refreshToken = activeAccount?.refreshToken ?? legacyRefreshToken;
+    const user = activeAccount?.user ?? null;
+
+    set({ accessToken, refreshToken, savedAccounts, user });
+
+    if (!refreshToken) {
       return;
     }
 
-    try {
-      const user = await authApi.me(accessToken);
-      set({ accessToken, refreshToken, user });
-    } catch {
-      await clearPersistedAuth();
-      set({ accessToken: null, refreshToken: null, user: null });
+    const target = getActiveBackendTarget();
+    // A background check must not touch the session of another backend the user switched to meanwhile.
+    const isStale = () => getActiveBackendTarget() !== target;
+
+    const validateSession = async () => {
+      try {
+        if (accessToken) {
+          const freshUser = await authApi.me(accessToken);
+          if (isStale()) return;
+          const currentAccessToken = get().accessToken;
+          const currentRefreshToken = get().refreshToken;
+
+          if (currentAccessToken && currentRefreshToken) {
+            const auth = {
+              accessToken: currentAccessToken,
+              refreshToken: currentRefreshToken,
+              user: freshUser
+            };
+            const nextAccounts = await persistAuth(auth, get().savedAccounts);
+            set({ savedAccounts: nextAccounts, user: freshUser });
+          }
+        } else {
+          await get().refreshSession();
+        }
+      } catch (error) {
+        if (isUnauthorized(error) && !isStale()) {
+          await get().removeSavedAccount(user?.id ?? "");
+        }
+      }
+    };
+
+    // With a cached user the app can open right away and check the session in the background.
+    // If the check says the tokens are invalid, the store drops the account and the login screen shows.
+    if (user && accessToken) {
+      void validateSession();
+      return;
     }
+
+    await validateSession();
   },
 
   login: async (input) => {
     set({ error: null, loading: true });
     try {
       const auth = await authApi.login(input);
-      await persistAuth(auth);
-      set({ accessToken: auth.accessToken, refreshToken: auth.refreshToken, user: auth.user });
+      const savedAccounts = await persistAuth(auth, get().savedAccounts);
+      set({ accessToken: auth.accessToken, refreshToken: auth.refreshToken, savedAccounts, user: auth.user });
     } catch (error) {
       set({ error: error instanceof Error ? error.message : "Login failed" });
       throw error;
@@ -71,8 +208,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ error: null, loading: true });
     try {
       const auth = await authApi.register(input);
-      await persistAuth(auth);
-      set({ accessToken: auth.accessToken, refreshToken: auth.refreshToken, user: auth.user });
+      const savedAccounts = await persistAuth(auth, get().savedAccounts);
+      set({ accessToken: auth.accessToken, refreshToken: auth.refreshToken, savedAccounts, user: auth.user });
     } catch (error) {
       set({ error: error instanceof Error ? error.message : "Registration failed" });
       throw error;
@@ -82,11 +219,110 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    const currentUserId = get().user?.id;
     const token = get().accessToken;
+
     if (token) {
       await authApi.logout(token).catch(() => undefined);
     }
-    await clearPersistedAuth();
+
+    if (currentUserId) {
+      const remainingAccounts = get().savedAccounts.filter((account) => account.user.id !== currentUserId);
+      await Promise.all([writeSavedAccounts(remainingAccounts), clearPersistedActiveAuth()]);
+      set({ accessToken: null, refreshToken: null, savedAccounts: remainingAccounts, user: null });
+      return;
+    }
+
+    await clearPersistedActiveAuth();
     set({ accessToken: null, refreshToken: null, user: null });
+  },
+
+  refreshSession: async () => {
+    if (refreshPromise) {
+      return refreshPromise;
+    }
+
+    const refreshToken = get().refreshToken;
+    if (!refreshToken) return null;
+
+    refreshPromise = authApi
+      .refresh(refreshToken)
+      .then(async (auth) => {
+        const savedAccounts = await persistAuth(auth, get().savedAccounts);
+        set({ accessToken: auth.accessToken, refreshToken: auth.refreshToken, savedAccounts, user: auth.user });
+        return auth.accessToken;
+      })
+      .catch(async (error) => {
+        if (isUnauthorized(error)) {
+          const currentUserId = get().user?.id;
+
+          if (currentUserId) {
+            await get().removeSavedAccount(currentUserId);
+          } else {
+            await clearPersistedActiveAuth();
+            set({ accessToken: null, refreshToken: null, user: null });
+          }
+        }
+
+        return null;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+
+    return refreshPromise;
+  },
+
+  removeSavedAccount: async (userId) => {
+    const remainingAccounts = get().savedAccounts.filter((account) => account.user.id !== userId);
+    const nextAccount = remainingAccounts[0] ?? null;
+
+    await writeSavedAccounts(remainingAccounts);
+
+    if (nextAccount) {
+      await persistActiveSavedAccount(nextAccount);
+      set({
+        accessToken: nextAccount.accessToken,
+        refreshToken: nextAccount.refreshToken,
+        savedAccounts: remainingAccounts,
+        user: nextAccount.user
+      });
+      return;
+    }
+
+    await clearPersistedActiveAuth();
+    set({ accessToken: null, refreshToken: null, savedAccounts: remainingAccounts, user: null });
+  },
+
+  showLogin: async () => {
+    await clearPersistedActiveAuth();
+    set({ accessToken: null, error: null, refreshToken: null, user: null });
+  },
+
+  switchAccount: async (userId) => {
+    const account = get().savedAccounts.find((item) => item.user.id === userId);
+    if (!account) {
+      throw new Error("Account nicht gefunden");
+    }
+
+    set({ accessToken: account.accessToken, error: null, refreshToken: account.refreshToken, user: account.user });
+    await persistActiveSavedAccount(account);
+
+    try {
+      const user = await authApi.me(account.accessToken);
+      const currentAccessToken = get().accessToken ?? account.accessToken;
+      const currentRefreshToken = get().refreshToken ?? account.refreshToken;
+      const auth = { accessToken: currentAccessToken, refreshToken: currentRefreshToken, user };
+      const savedAccounts = await persistAuth(auth, get().savedAccounts);
+      set({ savedAccounts, user });
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        await get().removeSavedAccount(userId);
+      }
+
+      throw error;
+    }
   }
 }));
+
+setAuthRefreshHandler(() => useAuthStore.getState().refreshSession());

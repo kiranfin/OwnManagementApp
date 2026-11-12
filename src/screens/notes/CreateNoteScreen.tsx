@@ -8,7 +8,7 @@ import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { Muted } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 
-const markdownTemplate = "# Ueberschrift\n\n- [ ] Aufgabe\n\n| Thema | Status |\n| --- | --- |\n| Beispiel | offen |\n\n![Bild](https://example.com/bild.jpg)";
+const markdownTemplate = "# Überschrift\n\n- [ ] Aufgabe\n\n| Thema | Status |\n| --- | --- |\n| Beispiel | offen |\n\n![Bild](https://example.com/bild.jpg)";
 
 export function CreateNoteScreen({ navigation }: { navigation: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -36,7 +36,7 @@ export function CreateNoteScreen({ navigation }: { navigation: any }) {
       <Field label="Titel" onChangeText={setTitle} value={title} />
       <Field label="Tags mit Komma trennen" onChangeText={setTags} value={tags} />
       <Field label="Markdown" multiline onChangeText={setContent} value={content} />
-      <Muted>Markdown unterstuetzt Ueberschriften, Tabellen, Checklisten, Links und Bild-URLs.</Muted>
+      <Muted>Markdown unterstützt Überschriften, Tabellen, Checklisten, Links und Bild-URLs.</Muted>
       <PrimaryButton disabled={!title.trim()} loading={mutation.isPending} onPress={() => mutation.mutate()}>
         Speichern
       </PrimaryButton>

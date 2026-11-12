@@ -1,16 +1,20 @@
 import { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import { colors } from "../../theme/colors";
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
+import { useThemeColors } from "../../store/theme.store";
+import { spacing } from "../../theme/tokens";
 
 type PrimaryButtonProps = {
   children: ReactNode;
   disabled?: boolean;
   loading?: boolean;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
   variant?: "primary" | "secondary" | "danger";
 };
 
-export function PrimaryButton({ children, disabled, loading, onPress, variant = "primary" }: PrimaryButtonProps) {
+export function PrimaryButton({ children, disabled, loading, onPress, style, variant = "primary" }: PrimaryButtonProps) {
+  const colors = useThemeColors();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,11 +22,26 @@ export function PrimaryButton({ children, disabled, loading, onPress, variant = 
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        styles[variant],
-        (pressed || disabled || loading) && styles.pressed
+        variant === "primary" && { backgroundColor: colors.primary },
+        variant === "secondary" && { backgroundColor: colors.accentSoft },
+        variant === "danger" && { backgroundColor: colors.dangerSoft },
+        (pressed || disabled || loading) && styles.pressed,
+        style
       ]}
     >
-      {loading ? <ActivityIndicator color={variant === "secondary" ? colors.primary : "#FFFFFF"} /> : <Text style={[styles.text, variant === "secondary" && styles.secondaryText]}>{children}</Text>}
+      {loading ? (
+        <ActivityIndicator color={variant === "secondary" ? colors.accentText : variant === "danger" ? colors.dangerText : "#FFFFFF"} />
+      ) : (
+        <Text
+          style={[
+            styles.text,
+            variant === "secondary" && { color: colors.accentText },
+            variant === "danger" && { color: colors.dangerText }
+          ]}
+        >
+          {children}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -30,32 +49,18 @@ export function PrimaryButton({ children, disabled, loading, onPress, variant = 
 const styles = StyleSheet.create({
   button: {
     alignItems: "center",
-    borderRadius: 8,
-    minHeight: 44,
+    borderRadius: 14,
+    minHeight: 48,
     justifyContent: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10
-  },
-  danger: {
-    backgroundColor: colors.danger
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 12
   },
   pressed: {
     opacity: 0.75
   },
-  primary: {
-    backgroundColor: colors.primary
-  },
-  secondary: {
-    backgroundColor: "#EEF4FF",
-    borderColor: colors.border,
-    borderWidth: 1
-  },
-  secondaryText: {
-    color: colors.primary
-  },
   text: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "700"
+    fontWeight: "600"
   }
 });

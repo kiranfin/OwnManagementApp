@@ -2,16 +2,21 @@
 
 React Native app for the OwnManagement MVP.
 
-This app is intentionally isolated under `apps/OwnManagementApp` so it can later become its own `OwnManagementApp` repository.
+This app is intentionally isolated in its own folder `OwnManagementApp` so it can later become its own `OwnManagementApp` repository.
 
 ## Local Development
 
 ```bash
 copy .env.example .env
-pnpm --filter @own-management/mobile start
+npm install
+npm start
 ```
 
 Set `EXPO_PUBLIC_API_URL` in `.env` when the backend is not reachable at `http://localhost:3000/api`.
+
+### Backend switch (dev builds only)
+
+In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur Dev)" switch between the hosted server and the backend on your local PC. The URL of the selected backend is editable and stored on the device. Defaults come from `EXPO_PUBLIC_SERVER_API_URL` (falls back to `EXPO_PUBLIC_API_URL`) and `EXPO_PUBLIC_LOCAL_API_URL`. The local PC address is detected automatically from the Metro bundle URL (port 3000); it is not available in tunnel mode, then enter your LAN IP manually, e.g. `http://192.168.0.10:3000/api`. Clearing the URL field restores the default. Each backend keeps its own login session. Preview/production builds always use the server.
 
 ## MVP Screens
 

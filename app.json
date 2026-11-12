@@ -4,13 +4,52 @@
     "slug": "own-management-app",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
     "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.ownmanagement.app",
+      "icon": "./assets/icon.png"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "icon": "./assets/icon.png",
+      "package": "com.ownmanagement.app"
+    },
     "assetBundlePatterns": [
       "**/*"
     ],
     "plugins": [
-      "expo-secure-store"
-    ]
+      "expo-notifications",
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "OwnManagement trägt deine Todos in den Kalender ein."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "OwnManagement nutzt deinen Standort, um lokales Wetter anzuzeigen."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OwnManagement braucht Zugriff auf deine Fotos, damit du Cover für die Watchlist auswählen kannst."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c0c88d34-80f8-425a-b17b-87f1484a40ab"
+      }
+    }
   }
 }

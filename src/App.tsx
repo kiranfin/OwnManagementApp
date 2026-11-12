@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { StatusBar } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { CalendarSync } from "./calendar/CalendarSync";
+import { StateView } from "./components/ui/StateView";
+import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
-import { colors } from "./theme/colors";
+import { hydrateBackendStore } from "./store/backend.store";
+import { useThemeColors, useThemeStore } from "./store/theme.store";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,23 +21,33 @@ const queryClient = new QueryClient({
 
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const mode = useThemeStore((state) => state.mode);
+  const colors = useThemeColors();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    bootstrap().finally(() => setReady(true));
+    hydrateBackendStore()
+      .then(bootstrap)
+      .finally(() => setReady(true));
   }, [bootstrap]);
 
   if (!ready) {
     return (
-      <View style={{ alignItems: "center", backgroundColor: colors.background, flex: 1, justifyContent: "center" }}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
+      <>
+        <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
+        <StateView type="loading" />
+      </>
     );
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <RootNavigator />
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar backgroundColor={colors.background} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
+        <NotificationScheduler />
+        <CalendarSync />
+        <RootNavigator />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
