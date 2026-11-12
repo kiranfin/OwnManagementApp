@@ -1,5 +1,21 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Activity, Bus, Cake, Cloud, Dices, Home, ListTodo, LucideIcon, Newspaper, Server, Sword, Trophy, Tv, Utensils } from "../../components/ui/icons";
+import {
+  Activity,
+  Bus,
+  Cake,
+  Cloud,
+  Dices,
+  Home,
+  ListTodo,
+  LucideIcon,
+  Newspaper,
+  Server,
+  ShoppingBasket,
+  Sword,
+  Trophy,
+  Tv,
+  Utensils
+} from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StatusPill } from "../../components/ui/StatusPill";
@@ -23,6 +39,7 @@ type Module = {
 const modules: Module[] = [
   { id: "todos", label: "Todos", icon: ListTodo, color: "#6366F1", desc: "Lanes und Aufgaben", route: "TodosList" },
   { id: "household", label: "Haushalt", icon: Home, color: "#10B981", desc: "Routinen und Aufgaben", route: "Household" },
+  { id: "shopping", label: "Einkauf", icon: ShoppingBasket, color: "#14B8A6", desc: "Listen nach Markt", route: "Shopping" },
   { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0EA5E9", desc: "Anime, Filme, Serien", route: "Watchlist" },
   { id: "weather", label: "Wetter", icon: Cloud, color: "#06B6D4", desc: "Stündlich und UV", route: "Weather" },
   { id: "bus", label: "Bus und Bahn", icon: Bus, color: "#6366F1", desc: "VVS Live", route: "Transit" },

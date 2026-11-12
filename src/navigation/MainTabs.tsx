@@ -11,6 +11,7 @@ import { NewsScreen } from "../screens/news/NewsScreen";
 import { NewsStoriesScreen } from "../screens/news/NewsStoriesScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { ServerScreen } from "../screens/server/ServerScreen";
+import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
@@ -41,6 +42,7 @@ type TodayStackParamList = {
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
   Server: undefined;
+  Shopping: undefined;
   Transit: undefined;
   Watchlist: undefined;
   Weather: undefined;
@@ -61,6 +63,7 @@ type MoreStackParamList = {
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
+  Shopping: undefined;
   Watchlist: undefined;
   Transit: undefined;
   Weather: undefined;
@@ -94,6 +97,7 @@ function TodayNavigator() {
       <TodayStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
@@ -111,6 +115,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notizen" }} />
       <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Notiz erstellen" }} />
       <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Notiz" }} />

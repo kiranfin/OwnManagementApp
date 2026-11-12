@@ -80,4 +80,5 @@ These were decided on purpose, do not change them without asking:
 - The content of the Todos screen (lane filters, search, groups, rows, calendar view, everything in `components/todos`) keeps its current look. Only the header (`ScreenHeader`) and the create button (`Fab`) follow the design system there.
 - Module: modules that are not available yet stay in the same grid as the active ones, under "Bald verfügbar", greyed out (opacity 0.5) with a "Bald" pill. Not a list.
 - Watchlist: no tab switcher at the top. "Weiter schauen", "Demnächst" and the library are sections on one page, filtered by media chips.
+- Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited right in the row (Notion style). Checkboxes there are rounded squares, not circles.
 - Before larger UI changes, make a mockup first and get it approved.

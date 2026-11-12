@@ -8,7 +8,7 @@ type RequestOptions = {
   formData?: FormData;
   /** Overrides the default timeout, e.g. for file uploads. */
   timeoutMs?: number;
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   skipAuthRefresh?: boolean;
   token?: string | null;
 };

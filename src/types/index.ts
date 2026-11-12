@@ -268,13 +268,23 @@ export type Birthday = {
 export type ShoppingItem = {
   id: string;
   name: string;
+  /** Free text like "2 Stück" or "500 g". */
   quantity: string | null;
+  note: string | null;
   checked: boolean;
+  /** Marked items stand at the top of their market and are highlighted. */
+  marked: boolean;
+  shoppingListId: string;
+  createdAt: string;
 };
 
+/** A market in the Einkauf module. Each one is its own section with its own items. */
 export type ShoppingList = {
   id: string;
   name: string;
+  /** #RRGGBB, null for markets created before colors existed. */
+  color: string | null;
+  position: number;
   items: ShoppingItem[];
 };
 

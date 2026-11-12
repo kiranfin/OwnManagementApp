@@ -1,0 +1,159 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import { Alert } from "react-native";
+import { ShoppingItemInput, ShoppingItemPatch, ShoppingListPatch, shoppingApi } from "../api/shopping.api";
+import { useAuthStore } from "../store/auth.store";
+import { ShoppingItem, ShoppingList } from "../types";
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Fehler";
+}
+
+export function useShoppingLists() {
+  const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+
+  return useQuery({
+    enabled: Boolean(token && userId),
+    queryFn: () => shoppingApi.lists(token ?? ""),
+    queryKey: ["shopping-lists", userId]
+  });
+}
+
+function toInput(item: ShoppingItem): ShoppingItemInput {
+  return {
+    checked: item.checked,
+    marked: item.marked,
+    name: item.name,
+    note: item.note ?? undefined,
+    quantity: item.quantity ?? undefined
+  };
+}
+
+function mapItems(lists: ShoppingList[], fn: (items: ShoppingItem[], list: ShoppingList) => ShoppingItem[]) {
+  return lists.map((list) => ({ ...list, items: fn(list.items, list) }));
+}
+
+/**
+ * Every change is written into the cache right away, so ticking off and typing feel instant.
+ * The list is fetched again once no change is running anymore, a failed change rolls back.
+ */
+export function useShoppingActions() {
+  const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
+  const pending = useRef(0);
+  const key = ["shopping-lists", userId];
+
+  const read = () => queryClient.getQueryData<ShoppingList[]>(key) ?? [];
+  const write = (lists: ShoppingList[]) => queryClient.setQueryData<ShoppingList[]>(key, lists);
+
+  async function run<T>(errorTitle: string, change: (lists: ShoppingList[]) => ShoppingList[], request: () => Promise<T>) {
+    pending.current += 1;
+    await queryClient.cancelQueries({ queryKey: ["shopping-lists"] });
+    const previous = read();
+    write(change(previous));
+
+    try {
+      return await request();
+    } catch (error) {
+      write(previous);
+      Alert.alert(errorTitle, errorMessage(error));
+      return null;
+    } finally {
+      pending.current -= 1;
+      if (pending.current === 0) queryClient.invalidateQueries({ queryKey: ["shopping-lists"] });
+    }
+  }
+
+  const addItem = async (listId: string, input: ShoppingItemInput) => {
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const temp: ShoppingItem = {
+      checked: false,
+      createdAt: new Date().toISOString(),
+      id: tempId,
+      marked: false,
+      name: input.name,
+      note: input.note ?? null,
+      quantity: input.quantity ?? null,
+      shoppingListId: listId
+    };
+    const created = await run(
+      "Eintrag konnte nicht gespeichert werden",
+      (lists) => mapItems(lists, (items, list) => (list.id === listId ? [...items, temp] : items)),
+      () => shoppingApi.createItem(token, listId, input)
+    );
+    // Swap the temporary id for the real one, so edits right after adding already reach the backend.
+    if (created) write(mapItems(read(), (items) => items.map((item) => (item.id === tempId ? created : item))));
+  };
+
+  const updateItem = (item: ShoppingItem, patch: ShoppingItemPatch) =>
+    run(
+      "Eintrag konnte nicht gespeichert werden",
+      (lists) => {
+        const updated: ShoppingItem = { ...item, ...patch } as ShoppingItem;
+        const target = patch.shoppingListId ?? item.shoppingListId;
+        return mapItems(lists, (items, list) => {
+          const without = items.filter((entry) => entry.id !== item.id);
+          if (list.id !== target) return without;
+          if (target === item.shoppingListId) return items.map((entry) => (entry.id === item.id ? updated : entry));
+          return [...without, updated];
+        });
+      },
+      () => shoppingApi.updateItem(token, item.id, patch)
+    );
+
+  const removeItem = (item: ShoppingItem) =>
+    run(
+      "Eintrag konnte nicht gelöscht werden",
+      (lists) => mapItems(lists, (items) => items.filter((entry) => entry.id !== item.id)),
+      () => shoppingApi.removeItem(token, item.id)
+    );
+
+  /** Deletes all items of a market or only the checked ones. Returns what was removed, for "Rückgängig". */
+  const clearList = async (list: ShoppingList, onlyChecked: boolean) => {
+    const removed = list.items.filter((item) => !onlyChecked || item.checked);
+    const result = await run(
+      "Markt konnte nicht geleert werden",
+      (lists) => mapItems(lists, (items, entry) => (entry.id === list.id ? items.filter((item) => onlyChecked && !item.checked) : items)),
+      () => shoppingApi.clearList(token, list.id, onlyChecked)
+    );
+    return result ? removed : [];
+  };
+
+  const restoreItems = (listId: string, items: ShoppingItem[]) =>
+    run(
+      "Einträge konnten nicht wiederhergestellt werden",
+      (lists) => mapItems(lists, (current, list) => (list.id === listId ? [...current, ...items] : current)),
+      () => shoppingApi.restoreItems(token, listId, items.map(toInput))
+    );
+
+  const createList = async (name: string, color: string) => {
+    const created = await run("Markt konnte nicht angelegt werden", (lists) => lists, () => shoppingApi.createList(token, { color, name }));
+    if (created && !read().some((list) => list.id === created.id)) write([...read(), created]);
+    return created;
+  };
+
+  const updateList = (id: string, patch: ShoppingListPatch) =>
+    run(
+      "Markt konnte nicht gespeichert werden",
+      (lists) => lists.map((list) => (list.id === id ? { ...list, ...patch } : list)),
+      () => shoppingApi.updateList(token, id, patch)
+    );
+
+  const removeList = (id: string) =>
+    run(
+      "Markt konnte nicht gelöscht werden",
+      (lists) => lists.filter((list) => list.id !== id),
+      () => shoppingApi.removeList(token, id)
+    );
+
+  const reorderLists = (ids: string[]) =>
+    run(
+      "Reihenfolge konnte nicht gespeichert werden",
+      (lists) => ids.map((id) => lists.find((list) => list.id === id)).filter((list): list is ShoppingList => Boolean(list)),
+      () => shoppingApi.reorderLists(token, ids)
+    );
+
+  return { addItem, clearList, createList, removeItem, removeList, reorderLists, restoreItems, updateItem, updateList };
+}
