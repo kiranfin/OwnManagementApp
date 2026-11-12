@@ -2,13 +2,14 @@ import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowDown, ArrowUp, Bus, CheckCircle2, Check, ChevronRight, MapPin, Pencil, RefreshCw, RotateCcw } from "../../components/ui/icons";
+import { ArrowDown, ArrowUp, Bus, CheckCircle2, Check, ChevronRight, Pencil, RefreshCw, RotateCcw } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { HouseholdTaskTile, householdDueState, sortHouseholdTasks } from "../../components/household/HouseholdTaskTile";
 import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
 import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
+import { TodayWeatherCard } from "../../components/weather/TodayWeatherCard";
 import { TODAY_STORY_LIMIT, TodayNewsCard } from "../../components/news/TodayNewsCard";
 import { TodayServerCard } from "../../components/server/TodayServerCard";
 import { TodayWatchlistCard } from "../../components/watchlist/TodayWatchlistCard";
@@ -28,13 +29,11 @@ import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { useAuthStore } from "../../store/auth.store";
 import { HomeWidgetId, normalizeHomeWidgetOrder, useHomeLayoutStore } from "../../store/homeLayout.store";
 import { useThemeColors } from "../../store/theme.store";
-import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { AppColors } from "../../theme/colors";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { HouseholdTask, TransitActiveConnection } from "../../types";
 import { openNewsItem } from "../../utils/news";
 import { getTransitLineColor } from "../../utils/transit";
-import { formatPercent, formatTemperature, weatherIconForCode } from "../../utils/weather";
 
 type Coordinates = {
   latitude: number;
@@ -217,7 +216,6 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const birthdays = useBirthdays();
   const todoActions = useTodoActions();
   const weatherForecast = useWeatherForecast(24);
-  const savedWeatherLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
   const queryClient = useQueryClient();
   const storedOrder = useHomeLayoutStore((state) => state.order);
   const moveWidget = useHomeLayoutStore((state) => state.move);
@@ -326,39 +324,13 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
   const householdItems = sortHouseholdTasks(householdTasks.data?.length ? householdTasks.data : fallbackHousehold);
   const householdPreviewItems = householdItems.slice(0, 3);
   const okHousehold = householdItems.filter((task) => householdDueState(task, colors).done).length;
-  const currentWeather = weatherForecast.data?.current ?? null;
-  const todayWeather = weatherForecast.data?.daily[0] ?? null;
-  const WeatherIcon = weatherIconForCode(currentWeather?.weatherCode);
   const activeTransitPlace = transitOverview.data?.places.find((place) => place.id === transitOverview.data?.activePlaceId) ?? null;
   const transitPlaceLabel = activeTransitPlace ? activeTransitPlace.name : "Nächste Abfahrten";
   const transitDepartures = [...(activeTransitPlace?.connections ?? [])].sort((left, right) => departureTimestamp(left) - departureTimestamp(right)).slice(0, 2);
   const refreshing = dashboard.isFetching || weatherForecast.isFetching || householdTasks.isFetching || transitOverview.isFetching;
 
   const widgets: Record<HomeWidgetId, ReactNode> = {
-    weather: (
-      <Card onPress={() => navigation?.navigate("Weather")} style={styles.infoCard}>
-        <View style={styles.infoLabelRow}>
-          <MapPin color={colors.muted} size={13} />
-          <Text numberOfLines={1} style={[styles.infoLabel, { color: colors.muted }]}>
-            {savedWeatherLocation.name}
-          </Text>
-        </View>
-        <View style={styles.weatherMain}>
-          <Text style={[styles.weatherTemp, { color: colors.text }]}>{weatherForecast.isLoading ? "--°" : formatTemperature(currentWeather?.temperatureC)}</Text>
-          <View style={[styles.weatherIcon, { backgroundColor: colors.accentSoft }]}>
-            <WeatherIcon color={colors.accentText} size={24} />
-          </View>
-        </View>
-        <Text numberOfLines={1} style={[styles.weatherLabel, { color: colors.textSoft }]}>
-          {currentWeather?.weatherLabel ?? (weatherForecast.isError ? "Nicht verfügbar" : "Wird geladen")}
-        </Text>
-        <View style={styles.weatherRange}>
-          <Text style={[styles.rangeText, { color: colors.warningText }]}>↑ {formatTemperature(todayWeather?.temperatureMaxC)}</Text>
-          <Text style={[styles.rangeText, { color: colors.muted }]}>↓ {formatTemperature(todayWeather?.temperatureMinC)}</Text>
-          <Text style={[styles.rangeText, { color: colors.muted }]}>{formatPercent(todayWeather?.precipitationProbabilityMaxPercent)}</Text>
-        </View>
-      </Card>
-    ),
+    weather: <TodayWeatherCard onPress={() => navigation?.navigate("Weather")} />,
     transit: (
       <Card onPress={() => navigation?.navigate("Transit")} style={styles.infoCard}>
         <View style={styles.infoLabelRow}>
@@ -667,10 +639,6 @@ const styles = StyleSheet.create({
   okText: {
     ...typography.meta
   },
-  rangeText: {
-    fontSize: 12,
-    fontWeight: "600"
-  },
   section: {
     gap: spacing.md
   },
@@ -711,32 +679,5 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 11,
     fontWeight: "700"
-  },
-  weatherIcon: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  weatherLabel: {
-    ...typography.meta
-  },
-  weatherMain: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    justifyContent: "space-between"
-  },
-  weatherRange: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10
-  },
-  weatherTemp: {
-    fontSize: 36,
-    fontWeight: "700",
-    letterSpacing: -1,
-    lineHeight: 40
   }
 });

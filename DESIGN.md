@@ -55,6 +55,14 @@ Small labels like chips, pills and buttons use 600.
 - `Fab`: create button bottom right with plus icon and a short label ("Todo", "Aufgabe", "Ort", "Eintrag"). Every list module uses it.
 - `StateView`: the one loading, error and empty state. Loading and error fill the whole screen inside the safe area (nothing under the camera or status bar) with a soft round badge (spinner or alert icon), title and optional message. Empty is inline inside a `Screen`. Always use it for `isLoading` early returns, never a bare `ActivityIndicator`. Buttons that save show a white spinner and "Wird gespeichert" (`PrimaryButton` does this with `loading`).
 - `Card`, `PrimaryButton` (primary, secondary = soft accent, danger = soft red), `Field`, `BottomSheet`, `StateView`, `SectionTitle`.
+- `Chip` takes an optional `icon`, e.g. the GPS icon for the own location in Wetter.
+
+## Animation
+
+- Keep it subtle: things fade or grow in when they appear (300 to 900 ms, ease out), loops are slow and small.
+- Use the native driver wherever possible (opacity, transform). Only SVG props like a stroke offset run on JS, and only once, never in a loop.
+- Every animation checks `useReducedMotion()` and stays still when the user turned on reduced motion in the system settings.
+- Weather: `components/weather/AnimatedWeatherIcon` for the big icons (Wetter hero, Heute card). Icons in lists (hours, days) stay static (`weatherIconForCode` with `isDay`, so nights get moon icons).
 
 ## Tab bar
 

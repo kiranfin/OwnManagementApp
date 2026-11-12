@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { weatherApi } from "../api/weather.api";
 import { useAuthStore } from "../store/auth.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
@@ -9,6 +9,8 @@ export function useWeatherForecast(forecastHours = 48) {
   const location = useWeatherSettingsStore(selectActiveWeatherLocation);
 
   return useQuery({
+    // Switching the location keeps the old forecast on screen until the new one is there.
+    placeholderData: keepPreviousData,
     enabled: Boolean(token && userId && location),
     queryFn: () =>
       weatherApi.forecast(token ?? "", {

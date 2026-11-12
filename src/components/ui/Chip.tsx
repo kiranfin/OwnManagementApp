@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
+import { LucideIcon } from "./icons";
 import { radius, spacing } from "../../theme/tokens";
 
 type ChipProps = {
@@ -8,12 +9,14 @@ type ChipProps = {
   count?: number;
   /** Small colored dot in front of the label, e.g. the lane color. */
   dotColor?: string;
+  /** Small icon in front of the label, e.g. the GPS icon for the own location. */
+  icon?: LucideIcon;
   label: string;
   onPress?: () => void;
 };
 
 /** Filter chip. Same look as the lane chips in the todo widget on Heute. */
-export function Chip({ active, count, dotColor, label, onPress }: ChipProps) {
+export function Chip({ active, count, dotColor, icon: Icon, label, onPress }: ChipProps) {
   const colors = useThemeColors();
   const textColor = active ? colors.card : colors.textSoft;
 
@@ -29,6 +32,7 @@ export function Chip({ active, count, dotColor, label, onPress }: ChipProps) {
       ]}
     >
       {dotColor ? <View style={[styles.dot, { backgroundColor: dotColor }]} /> : null}
+      {Icon ? <Icon color={textColor} size={14} /> : null}
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
       {count !== undefined ? <Text style={[styles.count, { color: active ? colors.card : colors.muted }]}>{count}</Text> : null}
     </Pressable>
