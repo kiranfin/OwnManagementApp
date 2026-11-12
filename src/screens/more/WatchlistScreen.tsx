@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clapperboard, LucideIcon, Pencil, Plus, Save, Search, Sparkles, Star, Trash2, Tv, TvMinimalPlay, X } from "../../components/ui/icons";
+import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clapperboard, LucideIcon, Pencil, Plus, Save, Search, Sparkles, SlidersHorizontal, Star, Trash2, Tv, TvMinimalPlay, Upload, X } from "../../components/ui/icons";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImageManipulator from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
-import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, watchlistApi } from "../../api/watchlist.api";
+import { ActivityIndicator, Alert, Image, ImageStyle, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, WatchCoverUpload, WatchlistImportFile, watchlistApi } from "../../api/watchlist.api";
+import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Chip, ChipRow } from "../../components/ui/Chip";
@@ -15,12 +19,18 @@ import { StateView } from "../../components/ui/StateView";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
+import { coverSource, isUploadedCover } from "../../utils/watchCover";
 import { radius, spacing, typography } from "../../theme/tokens";
-import { MediaType, WatchEpisode, WatchItem, WatchSeason, WatchStatus } from "../../types";
+import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../../types";
 
 type MediaSubFilter = "ALL" | MediaType;
 
 type WatchItemForm = {
+  /** Link or backend path of the current cover, empty when there is none. */
+  coverUrl: string;
+  /** Image chosen in this form, uploaded after the entry is saved. */
+  coverUpload: WatchCoverUpload | null;
+  genres: string[];
   mediaType: MediaType;
   notes: string;
   platform: string;
@@ -45,6 +55,9 @@ type EpisodeForm = {
 type DetailTab = "GENERAL" | "SEASONS";
 
 const emptyItemForm: WatchItemForm = {
+  coverUpload: null,
+  coverUrl: "",
+  genres: [],
   mediaType: "ANIME",
   notes: "",
   platform: "",
@@ -142,6 +155,9 @@ function ratingBadgeColors(rating: number | null): BadgeColors {
 
 function formFromItem(item: WatchItem): WatchItemForm {
   return {
+    coverUpload: null,
+    coverUrl: item.coverUrl ?? "",
+    genres: item.genres ?? [],
     mediaType: item.mediaType,
     notes: item.notes ?? "",
     platform: item.platform ?? "",
@@ -153,7 +169,12 @@ function formFromItem(item: WatchItem): WatchItemForm {
 }
 
 function toItemInput(form: WatchItemForm): CreateWatchItemInput {
+  const cover = form.coverUrl.trim();
+
   return {
+    // An uploaded image is sent separately. An unchanged uploaded cover is not sent at all, an empty field removes the cover.
+    coverUrl: form.coverUpload || isUploadedCover(cover) ? undefined : cover || null,
+    genres: form.genres,
     mediaType: form.mediaType,
     notes: form.notes.trim() || undefined,
     platform: form.platform.trim() || undefined,
@@ -264,7 +285,11 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
   const [query, setQuery] = useState("");
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [activeMediaFilter, setActiveMediaFilter] = useState<MediaSubFilter>("ALL");
+  const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [genresOpen, setGenresOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [createForm, setCreateForm] = useState<WatchItemForm>(emptyItemForm);
   const [selectedItem, setSelectedItem] = useState<WatchItem | null>(null);
   const [editingItem, setEditingItem] = useState<WatchItem | null>(null);
@@ -278,6 +303,12 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
     queryKey: ["watchlist", userId]
   });
 
+  const customGenres = useQuery({
+    enabled: Boolean(token && userId),
+    queryFn: () => watchlistApi.listGenres(token),
+    queryKey: ["watchlist", "genres", userId]
+  });
+
   useEffect(() => {
     if (!selectedItem || !items.data) return;
     setSelectedItem(items.data.find((item) => item.id === selectedItem.id) ?? null);
@@ -286,7 +317,10 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["watchlist"] });
 
   const createMutation = useMutation({
-    mutationFn: () => watchlistApi.create(token, toItemInput(createForm)),
+    mutationFn: async () => {
+      const created = await watchlistApi.create(token, toItemInput(createForm));
+      return createForm.coverUpload ? watchlistApi.uploadCover(token, created.id, createForm.coverUpload) : created;
+    },
     onError: (error) => Alert.alert("Eintrag konnte nicht erstellt werden", error instanceof Error ? error.message : "Fehler"),
     onSuccess: () => {
       setCreateForm(emptyItemForm);
@@ -295,8 +329,36 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
     }
   });
 
+  const importMutation = useMutation({
+    mutationFn: ({ file, mediaType }: { file: WatchlistImportFile; mediaType: MediaType }) => watchlistApi.importFile(token, file, mediaType),
+    onError: (error) => Alert.alert("Import fehlgeschlagen", error instanceof Error ? error.message : "Fehler"),
+    onSuccess: (result) => {
+      setImportOpen(false);
+      invalidate();
+      Alert.alert(
+        "Import fertig",
+        `${result.created} von ${result.total} Einträgen neu importiert${result.skipped ? `, ${result.skipped} waren schon vorhanden` : ""}${result.updated ? `, bei ${result.updated} wurden Genres oder Cover ergänzt` : ""}.`
+      );
+    }
+  });
+
+  const addGenreMutation = useMutation({
+    mutationFn: (input: { mediaType: MediaType; name: string }) => watchlistApi.createGenre(token, input),
+    onError: (error) => Alert.alert("Genre konnte nicht angelegt werden", error instanceof Error ? error.message : "Fehler"),
+    onSuccess: invalidate
+  });
+
+  const removeGenreMutation = useMutation({
+    mutationFn: (input: { mediaType: MediaType; name: string }) => watchlistApi.removeGenre(token, input),
+    onError: (error) => Alert.alert("Genre konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
+    onSuccess: invalidate
+  });
+
   const updateMutation = useMutation({
-    mutationFn: ({ form, item }: { form: WatchItemForm; item: WatchItem }) => watchlistApi.update(token, item.id, toItemInput(form)),
+    mutationFn: async ({ form, item }: { form: WatchItemForm; item: WatchItem }) => {
+      const updated = await watchlistApi.update(token, item.id, toItemInput(form));
+      return form.coverUpload ? watchlistApi.uploadCover(token, item.id, form.coverUpload) : updated;
+    },
     onError: (error) => Alert.alert("Eintrag konnte nicht gespeichert werden", error instanceof Error ? error.message : "Fehler"),
     onSuccess: (updatedItem) => {
       setEditingItem(null);
@@ -353,15 +415,56 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
 
   const allItems = useMemo(() => items.data ?? [], [items.data]);
 
+  // Genres of the selected type with the number of entries, most used first. Genres the user created
+  // themselves are listed as well when no entry uses them yet.
+  const genreOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    const matchesFilter = (mediaType: MediaType) => activeMediaFilter === "ALL" || mediaType === activeMediaFilter;
+
+    for (const genre of customGenres.data ?? []) {
+      if (matchesFilter(genre.mediaType) && !counts.has(genre.name)) counts.set(genre.name, 0);
+    }
+    for (const item of allItems) {
+      if (!matchesFilter(item.mediaType)) continue;
+      for (const genre of item.genres ?? []) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [activeMediaFilter, allItems, customGenres.data]);
+
+  // A genre that does not exist for the newly selected type must not keep filtering.
+  const selectedGenre = activeGenre && genreOptions.some(([genre]) => genre === activeGenre) ? activeGenre : null;
+
+  // All genres per type (created ones plus the ones on entries) and how many entries use each.
+  const { genresByType, genreUsage } = useMemo(() => {
+    const sets: Record<MediaType, Set<string>> = { ANIME: new Set(), MOVIE: new Set(), SERIES: new Set() };
+    const usage = new Map<string, number>();
+
+    for (const genre of customGenres.data ?? []) sets[genre.mediaType].add(genre.name);
+    for (const item of allItems) {
+      for (const genre of item.genres ?? []) {
+        sets[item.mediaType].add(genre);
+        usage.set(`${item.mediaType}:${genre}`, (usage.get(`${item.mediaType}:${genre}`) ?? 0) + 1);
+      }
+    }
+
+    const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b));
+    return {
+      genreUsage: usage,
+      genresByType: { ANIME: sorted(sets.ANIME), MOVIE: sorted(sets.MOVIE), SERIES: sorted(sets.SERIES) } as Record<MediaType, string[]>
+    };
+  }, [allItems, customGenres.data]);
+
   const visibleItems = useMemo(() => {
     const search = query.trim().toLowerCase();
     return sortItems(
       allItems.filter(
         (item) =>
-          (activeMediaFilter === "ALL" || item.mediaType === activeMediaFilter) && (!search || item.title.toLowerCase().includes(search))
+          (activeMediaFilter === "ALL" || item.mediaType === activeMediaFilter) &&
+          (!selectedGenre || (item.genres ?? []).includes(selectedGenre)) &&
+          (!search || item.title.toLowerCase().includes(search))
       )
     );
-  }, [activeMediaFilter, allItems, query]);
+  }, [activeMediaFilter, allItems, query, selectedGenre]);
 
   const continueItems = useMemo(() => visibleItems.filter((item) => item.status === "WATCHING"), [visibleItems]);
   const upcomingItems = useMemo(() => visibleItems.filter(isUpcoming), [visibleItems]);
@@ -426,18 +529,31 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
         <View style={styles.root}>
           <ScreenHeader
             actions={
-              <IconButton
-                accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
-                active={searchOpen}
-                icon={searchOpen ? X : Search}
-                onPress={() => {
-                  setSearchOpen((value) => !value);
-                  setQuery("");
-                }}
-              />
+              <>
+                <IconButton
+                  accessibilityLabel="Genre filtern"
+                  active={Boolean(selectedGenre)}
+                  icon={SlidersHorizontal}
+                  onPress={() => setFilterOpen(true)}
+                />
+                <IconButton accessibilityLabel="Importieren" icon={Upload} onPress={() => setImportOpen(true)} />
+                <IconButton
+                  accessibilityLabel={searchOpen ? "Suche schließen" : "Suchen"}
+                  active={searchOpen}
+                  icon={searchOpen ? X : Search}
+                  onPress={() => {
+                    setSearchOpen((value) => !value);
+                    setQuery("");
+                  }}
+                />
+              </>
             }
             onBack={() => navigation?.goBack()}
-            subtitle={`${allItems.length} Einträge${watchingCount ? ` · ${watchingCount} am Schauen` : ""}`}
+            subtitle={
+              selectedGenre
+                ? `${visibleItems.length} von ${allItems.length} · ${selectedGenre}`
+                : `${allItems.length} Einträge${watchingCount ? ` · ${watchingCount} am Schauen` : ""}`
+            }
             title="Watchlist"
           />
 
@@ -540,8 +656,40 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
         </View>
       </Screen>
 
+      <FilterSheet
+        activeGenre={selectedGenre}
+        genreOptions={genreOptions}
+        mediaLabel={activeMediaFilter === "ALL" ? "Alle Typen" : mediaLabels[activeMediaFilter]}
+        onClose={() => setFilterOpen(false)}
+        onGenreChange={setActiveGenre}
+        onManageGenres={() => {
+          setFilterOpen(false);
+          setGenresOpen(true);
+        }}
+        visible={filterOpen}
+      />
+
+      <GenreManageSheet
+        genresByType={genresByType}
+        initialType={activeMediaFilter === "ALL" ? "ANIME" : activeMediaFilter}
+        loading={addGenreMutation.isPending || removeGenreMutation.isPending}
+        onAdd={(name, mediaType) => addGenreMutation.mutate({ mediaType, name })}
+        onClose={() => setGenresOpen(false)}
+        onRemove={(name, mediaType) => removeGenreMutation.mutate({ mediaType, name })}
+        usage={genreUsage}
+        visible={genresOpen}
+      />
+
+      <ImportSheet
+        loading={importMutation.isPending}
+        onClose={() => setImportOpen(false)}
+        onImport={(file, mediaType) => importMutation.mutate({ file, mediaType })}
+        visible={importOpen}
+      />
+
       <WatchItemFormSheet
         form={createForm}
+        genreSuggestions={genresByType}
         loading={createMutation.isPending}
         onChange={setCreateForm}
         onClose={() => setCreateOpen(false)}
@@ -553,6 +701,7 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
 
       <WatchItemFormSheet
         form={editForm}
+        genreSuggestions={genresByType}
         loading={updateMutation.isPending}
         onChange={setEditForm}
         onClose={() => setEditingItem(null)}
@@ -640,6 +789,24 @@ const mediaIcons: Record<MediaType, LucideIcon> = {
   SERIES: TvMinimalPlay
 };
 
+function CoverImage({ coverUrl, onError, style, uri }: { coverUrl: string; onError?: () => void; style: StyleProp<ImageStyle>; uri?: string }) {
+  const token = useAuthStore((state) => state.accessToken) ?? "";
+
+  return <Image onError={onError} resizeMode="cover" source={uri ? { uri } : coverSource(coverUrl, token)} style={style} />;
+}
+
+/** Cover thumbnail of an entry, or the type icon when there is no cover or it cannot be loaded. */
+function ItemTile({ item }: { item: WatchItem }) {
+  const colors = useThemeColors();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setFailed(false), [item.coverUrl]);
+
+  if (!item.coverUrl || failed) return <MediaTile mediaType={item.mediaType} />;
+
+  return <CoverImage coverUrl={item.coverUrl} onError={() => setFailed(true)} style={[ui.coverThumb, { backgroundColor: colors.input }]} />;
+}
+
 function MediaTile({ mediaType }: { mediaType: MediaType }) {
   const mediaColors = mediaBadgeColors[mediaType];
   const Icon = mediaIcons[mediaType];
@@ -676,7 +843,7 @@ function ContinueCard({
       style={({ pressed }) => [ui.continueCard, { backgroundColor: colors.card, borderColor: colors.border }, pressed && ui.pressed]}
     >
       <View style={ui.continueHeader}>
-        <MediaTile mediaType={item.mediaType} />
+        <ItemTile item={item} />
         <View style={ui.rowText}>
           <Text numberOfLines={1} style={[ui.cardTitle, { color: colors.text }]}>
             {item.title}
@@ -756,7 +923,7 @@ function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchIte
       onPress={onPress}
       style={({ pressed }) => [ui.row, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && ui.pressed]}
     >
-      <MediaTile mediaType={item.mediaType} />
+      <ItemTile item={item} />
       <View style={ui.rowText}>
         <Text numberOfLines={1} style={[ui.rowTitle, { color: colors.text }]}>
           {item.title}
@@ -834,6 +1001,11 @@ const ui = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 14
+  },
+  coverThumb: {
+    borderRadius: 8,
+    height: 54,
+    width: 38
   },
   mediaTile: {
     alignItems: "center",
@@ -938,8 +1110,325 @@ const ui = StyleSheet.create({
   }
 });
 
+function ImportSheet({
+  loading,
+  onClose,
+  onImport,
+  visible
+}: {
+  loading: boolean;
+  onClose: () => void;
+  onImport: (file: WatchlistImportFile, mediaType: MediaType) => void;
+  visible: boolean;
+}) {
+  const colors = useThemeColors();
+  const [mediaType, setMediaType] = useState<MediaType>("ANIME");
+
+  const pickFile = async () => {
+    const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false, type: "*/*" });
+    if (result.canceled || !result.assets[0]) return;
+
+    const asset = result.assets[0];
+    onImport({ file: asset.file, mimeType: asset.mimeType, name: asset.name, uri: asset.uri }, mediaType);
+  };
+
+  return (
+    <BottomSheet onClose={onClose} visible={visible}>
+      <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+        <SheetHeader kicker="Watchlist" title="Importieren" onClose={onClose} />
+
+        <Text style={[styles.importHint, { color: colors.muted }]}>
+          Wähle den Notion Export (ZIP oder CSV) oder eine JSON Datei. Titel, Status, Rating, Genres und Cover-Links werden übernommen, das Abschlussdatum landet in den Notizen.
+          Was schon in der Liste ist, wird nicht doppelt angelegt, bekommt aber fehlende Genres und Cover.
+        </Text>
+
+        <InputGroup label="Typ für alle importierten Einträge">
+          <OptionRow getColors={(value) => mediaBadgeColors[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
+        </InputGroup>
+
+        <PrimaryButton loading={loading} onPress={pickFile}>
+          Datei auswählen
+        </PrimaryButton>
+      </BottomSheetScrollView>
+    </BottomSheet>
+  );
+}
+
+function FilterSheet({
+  activeGenre,
+  genreOptions,
+  mediaLabel,
+  onClose,
+  onGenreChange,
+  onManageGenres,
+  visible
+}: {
+  activeGenre: string | null;
+  genreOptions: [string, number][];
+  mediaLabel: string;
+  onClose: () => void;
+  onGenreChange: (genre: string | null) => void;
+  onManageGenres: () => void;
+  visible: boolean;
+}) {
+  return (
+    <BottomSheet onClose={onClose} visible={visible}>
+      <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+        <SheetHeader kicker="Watchlist" title="Genre filtern" onClose={onClose} />
+
+        <InputGroup label={`Genres · ${mediaLabel}`}>
+          <ChipRow>
+            <Chip active={!activeGenre} label="Alle Genres" onPress={() => onGenreChange(null)} />
+            {genreOptions.map(([genre, count]) => (
+              <Chip
+                active={activeGenre === genre}
+                count={count}
+                key={genre}
+                label={genre}
+                onPress={() => onGenreChange(activeGenre === genre ? null : genre)}
+              />
+            ))}
+            <Chip label="+ Genre" onPress={onManageGenres} />
+          </ChipRow>
+        </InputGroup>
+
+        <PrimaryButton onPress={onClose}>Fertig</PrimaryButton>
+      </BottomSheetScrollView>
+    </BottomSheet>
+  );
+}
+
+function CoverField({ form, onChange }: { form: WatchItemForm; onChange: (form: WatchItemForm) => void }) {
+  const colors = useThemeColors();
+  const [busy, setBusy] = useState(false);
+  const uploaded = isUploadedCover(form.coverUrl);
+  const hasCover = Boolean(form.coverUpload || form.coverUrl.trim());
+
+  const pickImage = async () => {
+    setBusy(true);
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ allowsEditing: true, aspect: [2, 3], mediaTypes: ["images"], quality: 1 });
+      if (result.canceled || !result.assets[0]) return;
+
+      // Phone photos are several MB. A cover only needs a small version, which keeps the lists fast.
+      const small = await ImageManipulator.manipulateAsync(result.assets[0].uri, [{ resize: { width: 600 } }], {
+        compress: 0.8,
+        format: ImageManipulator.SaveFormat.JPEG
+      });
+      onChange({ ...form, coverUpload: { mimeType: "image/jpeg", name: "cover.jpg", uri: small.uri }, coverUrl: "" });
+    } catch (error) {
+      Alert.alert("Bild konnte nicht geladen werden", error instanceof Error ? error.message : "Fehler");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const previewUri = form.coverUpload?.uri;
+  const previewUrl = form.coverUrl.trim();
+
+  return (
+    <View style={styles.coverField}>
+      {previewUri || /^https?:\/\//i.test(previewUrl) || uploaded ? (
+        <CoverImage coverUrl={previewUrl} style={[styles.coverPreview, { backgroundColor: colors.input }]} uri={previewUri} />
+      ) : null}
+
+      <TextInput
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        onChangeText={(value) => onChange({ ...form, coverUpload: null, coverUrl: value })}
+        placeholder={uploaded || form.coverUpload ? "Eigenes Bild gewählt, oder Link einfügen" : "Link zu einem Bild einfügen"}
+        placeholderTextColor={colors.muted}
+        style={[styles.textInput, { backgroundColor: colors.input, color: colors.text }]}
+        value={uploaded ? "" : form.coverUrl}
+      />
+
+      <View style={styles.optionRow}>
+        <Pressable
+          disabled={busy}
+          onPress={pickImage}
+          style={[styles.optionButton, { backgroundColor: colors.accentSoft, borderColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
+        >
+          {busy ? <ActivityIndicator color={colors.accentText} size="small" /> : <Upload color={colors.accentText} size={14} />}
+          <Text style={[styles.optionText, { color: colors.accentText }]}>Bild hochladen</Text>
+        </Pressable>
+        {hasCover ? (
+          <Pressable
+            onPress={() => onChange({ ...form, coverUpload: null, coverUrl: "" })}
+            style={[styles.optionButton, { backgroundColor: colors.input, borderColor: colors.border }]}
+          >
+            <Trash2 color={colors.dangerText} size={14} />
+            <Text style={[styles.optionText, { color: colors.dangerText }]}>Entfernen</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function GenreManageSheet({
+  genresByType,
+  initialType,
+  loading,
+  onAdd,
+  onClose,
+  onRemove,
+  usage,
+  visible
+}: {
+  genresByType: Record<MediaType, string[]>;
+  initialType: MediaType;
+  loading: boolean;
+  onAdd: (name: string, mediaType: MediaType) => void;
+  onClose: () => void;
+  onRemove: (name: string, mediaType: MediaType) => void;
+  usage: Map<string, number>;
+  visible: boolean;
+}) {
+  const colors = useThemeColors();
+  const [mediaType, setMediaType] = useState<MediaType>(initialType);
+  const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    if (visible) setMediaType(initialType);
+  }, [initialType, visible]);
+
+  const genres = genresByType[mediaType];
+  const name = draft.trim();
+  const exists = genres.some((genre) => genre.toLowerCase() === name.toLowerCase());
+
+  const submit = () => {
+    if (!name || exists) return;
+    onAdd(name, mediaType);
+    setDraft("");
+  };
+
+  const confirmRemove = (genre: string) => {
+    const count = usage.get(`${mediaType}:${genre}`) ?? 0;
+    Alert.alert(
+      `${genre} löschen?`,
+      count ? `Das Genre wird auch bei ${count} ${count === 1 ? "Eintrag" : "Einträgen"} entfernt.` : "Das Genre wird aus der Liste entfernt.",
+      [
+        { style: "cancel", text: "Abbrechen" },
+        { onPress: () => onRemove(genre, mediaType), style: "destructive", text: "Löschen" }
+      ]
+    );
+  };
+
+  return (
+    <BottomSheet onClose={onClose} visible={visible}>
+      <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+        <SheetHeader kicker="Watchlist" title="Genres" onClose={onClose} />
+
+        <InputGroup label="Typ">
+          <OptionRow getColors={(value) => mediaBadgeColors[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
+        </InputGroup>
+
+        <InputGroup label="Neues Genre">
+          <View style={styles.genreAddRow}>
+            <TextInput
+              autoCapitalize="words"
+              onChangeText={setDraft}
+              onSubmitEditing={submit}
+              placeholder="z.B. Isekai"
+              placeholderTextColor={colors.muted}
+              returnKeyType="done"
+              style={[styles.textInput, styles.genreAddInput, { backgroundColor: colors.input, color: colors.text }]}
+              value={draft}
+            />
+            <IconButton accessibilityLabel="Genre hinzufügen" icon={Plus} onPress={submit} />
+          </View>
+          {exists ? <Text style={[styles.importHint, { color: colors.muted }]}>Dieses Genre gibt es schon.</Text> : null}
+        </InputGroup>
+
+        <InputGroup label={`${mediaLabels[mediaType]} Genres · ${genres.length}`}>
+          {genres.length ? (
+            <View style={styles.genreList}>
+              {genres.map((genre) => (
+                <View key={genre} style={[styles.genreListRow, { backgroundColor: colors.input }]}>
+                  <Text numberOfLines={1} style={[styles.genreListName, { color: colors.text }]}>
+                    {genre}
+                  </Text>
+                  <Text style={[styles.genreListCount, { color: colors.muted }]}>{usage.get(`${mediaType}:${genre}`) ?? 0}</Text>
+                  <Pressable accessibilityLabel={`${genre} löschen`} disabled={loading} hitSlop={10} onPress={() => confirmRemove(genre)}>
+                    <Trash2 color={colors.dangerText} size={17} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.importHint, { color: colors.muted }]}>Noch keine Genres. Lege oben das erste an.</Text>
+          )}
+        </InputGroup>
+      </BottomSheetScrollView>
+    </BottomSheet>
+  );
+}
+
+function GenreField({ genres, onChange, suggestions }: { genres: string[]; onChange: (genres: string[]) => void; suggestions: string[] }) {
+  const colors = useThemeColors();
+  const [draft, setDraft] = useState("");
+
+  const has = (genre: string) => genres.some((entry) => entry.toLowerCase() === genre.toLowerCase());
+  const add = (value: string) => {
+    const genre = value.trim();
+    if (genre && !has(genre)) onChange([...genres, genre]);
+    setDraft("");
+  };
+  const remove = (genre: string) => onChange(genres.filter((entry) => entry !== genre));
+
+  const open = suggestions.filter((genre) => !has(genre) && genre.toLowerCase().includes(draft.trim().toLowerCase()));
+
+  return (
+    <View style={styles.genreField}>
+      {genres.length ? (
+        <View style={styles.optionRow}>
+          {genres.map((genre) => (
+            <Pressable
+              accessibilityLabel={`${genre} entfernen`}
+              key={genre}
+              onPress={() => remove(genre)}
+              style={[styles.optionButton, { backgroundColor: colors.accentSoft, borderColor: colors.primary }]}
+            >
+              <Text style={[styles.optionText, { color: colors.accentText }]}>{genre}</Text>
+              <X color={colors.accentText} size={13} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <TextInput
+        autoCapitalize="words"
+        onChangeText={setDraft}
+        onSubmitEditing={() => add(draft)}
+        placeholder="Genre suchen oder neu anlegen..."
+        placeholderTextColor={colors.muted}
+        returnKeyType="done"
+        style={[styles.textInput, { backgroundColor: colors.input, color: colors.text }]}
+        value={draft}
+      />
+
+      <View style={styles.optionRow}>
+        {draft.trim() && !has(draft) && !suggestions.some((genre) => genre.toLowerCase() === draft.trim().toLowerCase()) ? (
+          <Pressable onPress={() => add(draft)} style={[styles.optionButton, { backgroundColor: colors.input, borderColor: colors.primary }]}>
+            <Plus color={colors.primary} size={13} />
+            <Text style={[styles.optionText, { color: colors.primary }]}>{`"${draft.trim()}" anlegen`}</Text>
+          </Pressable>
+        ) : null}
+        {open.slice(0, 12).map((genre) => (
+          <Pressable key={genre} onPress={() => add(genre)} style={[styles.optionButton, { backgroundColor: colors.input, borderColor: colors.border }]}>
+            <Text style={[styles.optionText, { color: colors.textSoft }]}>{genre}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function WatchItemFormSheet({
   form,
+  genreSuggestions,
   loading,
   onChange,
   onClose,
@@ -949,6 +1438,7 @@ function WatchItemFormSheet({
   visible
 }: {
   form: WatchItemForm;
+  genreSuggestions: Record<MediaType, string[]>;
   loading: boolean;
   onChange: (form: WatchItemForm) => void;
   onClose: () => void;
@@ -1010,6 +1500,14 @@ function WatchItemFormSheet({
             />
           </InputGroup>
         </View>
+
+        <InputGroup label="Genres">
+          <GenreField genres={form.genres} onChange={(genres) => onChange({ ...form, genres })} suggestions={genreSuggestions[form.mediaType]} />
+        </InputGroup>
+
+        <InputGroup label="Cover">
+          <CoverField form={form} onChange={onChange} />
+        </InputGroup>
 
         <InputGroup label="Plattform">
           <TextInput
@@ -1086,21 +1584,33 @@ function WatchDetailSheet({
   const colors = useThemeColors();
   const [seasonFormOpen, setSeasonFormOpen] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>("GENERAL");
+  const [coverFailed, setCoverFailed] = useState(false);
 
   useEffect(() => {
     setActiveDetailTab("GENERAL");
     setSeasonFormOpen(false);
   }, [item?.id, item?.mediaType]);
 
+  useEffect(() => setCoverFailed(false), [item?.id, item?.coverUrl]);
+
   if (!item) return null;
+
+  const showCover = Boolean(item.coverUrl) && !coverFailed;
 
   const progress = getProgress(item);
   const seasonForm = seasonForms[item.id] ?? emptySeasonForm;
   const showEpisodes = item.mediaType !== "MOVIE";
 
   return (
-    <BottomSheet onClose={onClose} visible={Boolean(item)}>
+    <BottomSheet onClose={onClose} showHandle={!showCover} visible={Boolean(item)}>
       <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+        {showCover && item.coverUrl ? (
+          <CoverImage
+            coverUrl={item.coverUrl}
+            onError={() => setCoverFailed(true)}
+            style={[styles.detailCover, { backgroundColor: colors.input }]}
+          />
+        ) : null}
         <View style={styles.detailHeader}>
           <View style={styles.detailTitleBlock}>
             <Text style={[styles.detailKicker, { color: colors.muted }]}>{mediaLabels[item.mediaType]}</Text>
@@ -1149,6 +1659,7 @@ function WatchDetailSheet({
               <DetailListRow label="Typ" value={mediaLabels[item.mediaType]} />
               <DetailListRow label="Release Date" value={formatDate(item.releaseDate)} />
               <DetailListRow label="Rating" value={item.rating ? `${item.rating}/10` : "-"} />
+              <DetailListRow label="Genres" value={item.genres?.length ? item.genres.join(", ") : "-"} />
               <DetailListRow label="Plattform" value={item.platform || "-"} />
               {showEpisodes ? <DetailListRow label="Folgen" value={`${progress.watched}/${progress.total}`} /> : null}
             </View>
@@ -1677,6 +2188,10 @@ const styles = StyleSheet.create({
   detailCopy: {
     gap: 6
   },
+  detailCover: {
+    height: 200,
+    marginHorizontal: -20
+  },
   detailHeader: {
     alignItems: "flex-start",
     flexDirection: "row",
@@ -1796,6 +2311,51 @@ const styles = StyleSheet.create({
   },
   inputGroup: {
     gap: 8
+  },
+  coverField: {
+    gap: 10
+  },
+  coverPreview: {
+    alignSelf: "flex-start",
+    borderRadius: 12,
+    height: 138,
+    width: 92
+  },
+  genreAddInput: {
+    flex: 1
+  },
+  genreAddRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8
+  },
+  genreList: {
+    gap: 8
+  },
+  genreListCount: {
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  genreListName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  genreListRow: {
+    alignItems: "center",
+    borderRadius: 14,
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 48,
+    paddingHorizontal: 14
+  },
+  genreField: {
+    gap: 10
+  },
+  importHint: {
+    fontSize: 14,
+    fontWeight: "500",
+    lineHeight: 20
   },
   inputLabel: {
     fontSize: 13,

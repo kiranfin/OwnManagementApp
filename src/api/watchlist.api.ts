@@ -1,5 +1,6 @@
+import { Platform } from "react-native";
 import { apiRequest } from "./client";
-import { MediaType, WatchEpisode, WatchItem, WatchSeason, WatchStatus } from "../types";
+import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../types";
 
 export type CreateWatchItemInput = {
   title: string;
@@ -11,6 +12,9 @@ export type CreateWatchItemInput = {
   totalEpisodes?: number;
   rating?: number;
   notes?: string;
+  genres?: string[];
+  /** null removes the cover. */
+  coverUrl?: string | null;
 };
 
 export type UpdateWatchItemInput = Partial<CreateWatchItemInput>;
@@ -32,7 +36,61 @@ export type CreateWatchEpisodeInput = {
 
 export type UpdateWatchEpisodeInput = Partial<CreateWatchEpisodeInput>;
 
+export type WatchlistImportFile = {
+  /** Set on web, where the picker hands over a real File object. */
+  file?: Blob;
+  mimeType?: string;
+  name: string;
+  uri: string;
+};
+
+export type WatchCoverUpload = {
+  mimeType?: string;
+  name: string;
+  uri: string;
+};
+
+export type WatchlistImportResult = {
+  created: number;
+  skipped: number;
+  total: number;
+  /** Existing entries that received genres from the file. */
+  updated: number;
+};
+
 export const watchlistApi = {
+  uploadCover: async (token: string, itemId: string, file: WatchCoverUpload) => {
+    const formData = new FormData();
+
+    if (Platform.OS === "web") {
+      formData.append("file", await (await fetch(file.uri)).blob(), file.name);
+    } else {
+      formData.append("file", { name: file.name, type: file.mimeType ?? "image/jpeg", uri: file.uri } as unknown as Blob);
+    }
+
+    return apiRequest<WatchItem>(`/watchlist/${itemId}/cover`, { formData, method: "POST", timeoutMs: 60_000, token });
+  },
+  createGenre: (token: string, input: { mediaType: MediaType; name: string }) =>
+    apiRequest<WatchGenre>("/watchlist/genres", { body: input, method: "POST", token }),
+  listGenres: (token: string) => apiRequest<WatchGenre[]>("/watchlist/genres", { token }),
+  removeGenre: (token: string, input: { mediaType: MediaType; name: string }) =>
+    apiRequest<{ success: true }>(
+      `/watchlist/genres?mediaType=${input.mediaType}&name=${encodeURIComponent(input.name)}`,
+      { method: "DELETE", token }
+    ),
+  importFile: (token: string, file: WatchlistImportFile, mediaType: MediaType) => {
+    const formData = new FormData();
+    formData.append("mediaType", mediaType);
+
+    if (file.file) {
+      formData.append("file", file.file, file.name);
+    } else {
+      // React Native reads the file from the uri when the request is sent.
+      formData.append("file", { name: file.name, type: file.mimeType ?? "application/octet-stream", uri: file.uri } as unknown as Blob);
+    }
+
+    return apiRequest<WatchlistImportResult>("/watchlist/import", { formData, method: "POST", timeoutMs: 120_000, token });
+  },
   createEpisode: (token: string, seasonId: string, input: CreateWatchEpisodeInput) =>
     apiRequest<WatchEpisode>(`/watchlist/seasons/${seasonId}/episodes`, { body: input, method: "POST", token }),
   createSeason: (token: string, itemId: string, input: CreateWatchSeasonInput) =>

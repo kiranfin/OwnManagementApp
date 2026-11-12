@@ -4,6 +4,10 @@ export { getApiUrl };
 
 type RequestOptions = {
   body?: unknown;
+  /** Multipart upload. Replaces `body`, the content type is set by fetch. */
+  formData?: FormData;
+  /** Overrides the default timeout, e.g. for file uploads. */
+  timeoutMs?: number;
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   skipAuthRefresh?: boolean;
   token?: string | null;
@@ -46,14 +50,15 @@ const REQUEST_TIMEOUT_MS = 10_000;
 async function sendRequest(path: string, options: RequestOptions, token: string | null | undefined) {
   const url = `${getApiUrl()}${path}`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(url, {
-      body: options.body ? JSON.stringify(options.body) : undefined,
+      body: options.formData ?? (options.body ? JSON.stringify(options.body) : undefined),
       headers: {
         Accept: "application/json",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.body && !options.formData ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
       method: options.method ?? "GET",
@@ -62,7 +67,7 @@ async function sendRequest(path: string, options: RequestOptions, token: string 
   } catch (error) {
     // Include the URL so "Network request failed" tells which backend could not be reached.
     const reason = controller.signal.aborted
-      ? `Timeout after ${REQUEST_TIMEOUT_MS / 1000}s`
+      ? `Timeout after ${timeoutMs / 1000}s`
       : error instanceof Error
         ? error.message
         : String(error);

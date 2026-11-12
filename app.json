@@ -38,6 +38,12 @@
         {
           "locationWhenInUsePermission": "OwnManagement nutzt deinen Standort, um lokales Wetter anzuzeigen."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OwnManagement braucht Zugriff auf deine Fotos, damit du Cover für die Watchlist auswählen kannst."
+        }
       ]
     ],
     "extra": {

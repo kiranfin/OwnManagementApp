@@ -289,7 +289,16 @@ export type WatchItem = {
   totalEpisodes: number | null;
   rating: number | null;
   notes: string | null;
+  genres: string[];
+  /** Link to a cover, or a relative backend path for an uploaded one. */
+  coverUrl: string | null;
   seasons: WatchSeason[];
+};
+
+export type WatchGenre = {
+  id: string;
+  mediaType: MediaType;
+  name: string;
 };
 
 export type WatchSeason = {
