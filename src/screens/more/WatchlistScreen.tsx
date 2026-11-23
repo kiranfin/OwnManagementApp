@@ -3,9 +3,17 @@ import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Layou
 import * as DocumentPicker from "expo-document-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { memo, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Dispatch, memo, ReactNode, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
-import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, WatchCoverUpload, WatchlistImportFile, watchlistApi } from "../../api/watchlist.api";
+import {
+  CreateWatchEpisodeInput,
+  CreateWatchItemInput,
+  CreateWatchSeasonInput,
+  WatchCoverUpload,
+  WatchlistImportFile,
+  WatchLookupResult,
+  watchlistApi
+} from "../../api/watchlist.api";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
@@ -22,6 +30,7 @@ import { AppColors } from "../../theme/colors";
 import { isUploadedCover } from "../../utils/watchCover";
 import { badgeTint, BadgeColors, getProgress, isUpcoming, mediaBadgeColors, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
 import { CoverImage, ItemCover, ItemTile } from "../../components/watchlist/WatchCover";
+import { WatchLookupList } from "../../components/watchlist/WatchLookupList";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../../types";
 
@@ -175,6 +184,20 @@ function toItemInput(form: WatchItemForm): CreateWatchItemInput {
     releaseDate: toApiDate(form.releaseDate),
     status: form.status,
     title: form.title.trim()
+  };
+}
+
+/** Fills the form with a movie, series or anime picked from the online search. */
+function formFromLookup(form: WatchItemForm, result: WatchLookupResult): WatchItemForm {
+  return {
+    ...form,
+    coverUpload: result.coverUrl ? null : form.coverUpload,
+    coverUrl: result.coverUrl ?? (form.coverUpload ? "" : form.coverUrl),
+    genres: result.genres,
+    mediaType: result.mediaType,
+    platform: result.platform ?? form.platform,
+    releaseDate: toDateInput(result.releaseDate),
+    title: result.title
   };
 }
 
@@ -750,6 +773,7 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
         form={createForm}
         genreSuggestions={genresByType}
         loading={createMutation.isPending}
+        lookup
         onChange={setCreateForm}
         onClose={() => setCreateOpen(false)}
         onSubmit={() => createMutation.mutate()}
@@ -1507,6 +1531,7 @@ function WatchItemFormSheet({
   form,
   genreSuggestions,
   loading,
+  lookup = false,
   onChange,
   onClose,
   onSubmit,
@@ -1517,7 +1542,9 @@ function WatchItemFormSheet({
   form: WatchItemForm;
   genreSuggestions: Record<MediaType, string[]>;
   loading: boolean;
-  onChange: (form: WatchItemForm) => void;
+  /** Shows the online search for movies, series and anime under the title. */
+  lookup?: boolean;
+  onChange: Dispatch<SetStateAction<WatchItemForm>>;
   onClose: () => void;
   onSubmit: () => void;
   submitLabel: string;
@@ -1525,7 +1552,42 @@ function WatchItemFormSheet({
   visible: boolean;
 }) {
   const colors = useThemeColors();
+  const token = useAuthStore((state) => state.accessToken) ?? "";
   const canSubmit = form.title.trim().length > 0;
+  /** Title of the picked search result. The results stay hidden until the title is changed again. */
+  const [pickedTitle, setPickedTitle] = useState<string | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+
+  useEffect(() => {
+    if (visible) setPickedTitle(null);
+  }, [visible]);
+
+  const pickResult = async (result: WatchLookupResult) => {
+    setPickedTitle(result.title);
+    onChange((current) => formFromLookup(current, result));
+    if (!result.needsDetails) return;
+
+    setDetailsLoading(true);
+    try {
+      const details = await watchlistApi.lookupDetails(token, result.id);
+      // Only fill in what is still empty, the user may have typed something in the meantime.
+      onChange((current) =>
+        current.title !== result.title
+          ? current
+          : {
+              ...current,
+              genres: current.genres.length ? current.genres : details.genres,
+              releaseDate: current.releaseDate || toDateInput(details.releaseDate)
+            }
+      );
+    } catch {
+      // Genres and date are optional, the entry can be saved without them.
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
+  const showLookup = lookup && form.title.trim() !== pickedTitle;
 
   return (
     <BottomSheet onClose={onClose} visible={visible}>
@@ -1541,6 +1603,13 @@ function WatchItemFormSheet({
             style={[styles.textInput, { backgroundColor: colors.input, color: colors.text }]}
             value={form.title}
           />
+          {showLookup ? <WatchLookupList onPick={pickResult} query={form.title} /> : null}
+          {detailsLoading ? (
+            <View style={styles.lookupHint}>
+              <ActivityIndicator color={colors.muted} size="small" />
+              <Text style={[styles.lookupHintText, { color: colors.muted }]}>Genres und Release Date werden geladen</Text>
+            </View>
+          ) : null}
         </InputGroup>
 
         <InputGroup label="Typ">
@@ -2437,6 +2506,14 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 13,
     fontWeight: "700"
+  },
+  lookupHint: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8
+  },
+  lookupHintText: {
+    ...typography.meta
   },
   list: {
     flex: 1
