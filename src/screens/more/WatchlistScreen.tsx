@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Pencil, Plus, Save, Search, SlidersHorizontal, Star, Trash2, Tv, Upload, X } from "../../components/ui/icons";
+import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, LayoutGrid, List, Pencil, Plus, Save, Search, SlidersHorizontal, Star, Trash2, Tv, Upload, X } from "../../components/ui/icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { memo, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { CreateWatchEpisodeInput, CreateWatchItemInput, CreateWatchSeasonInput, WatchCoverUpload, WatchlistImportFile, watchlistApi } from "../../api/watchlist.api";
 import { PrimaryButton } from "../../components/ui/PrimaryButton";
 import { Screen } from "../../components/layout/Screen";
@@ -21,7 +21,7 @@ import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { isUploadedCover } from "../../utils/watchCover";
 import { badgeTint, BadgeColors, getProgress, isUpcoming, mediaBadgeColors, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
-import { CoverImage, ItemTile } from "../../components/watchlist/WatchCover";
+import { CoverImage, ItemCover, ItemTile } from "../../components/watchlist/WatchCover";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../../types";
 
@@ -55,6 +55,18 @@ type EpisodeForm = {
 };
 
 type DetailTab = "GENERAL" | "SEASONS";
+
+type ViewMode = "LIST" | "GRID";
+
+/** How many library entries are shown at first and added each time the end of the list is reached. */
+const PAGE_SIZE = 24;
+const GRID_COLUMNS = 3;
+
+type ListEntry =
+  | { key: string; kind: "title"; title: string; upcomingToggle?: boolean }
+  | { key: string; kind: "continue" }
+  | { items: WatchItem[]; key: string; kind: "grid" }
+  | { first: boolean; item: WatchItem; key: string; kind: "upcoming" | "item"; last: boolean };
 
 const emptyItemForm: WatchItemForm = {
   coverUpload: null,
@@ -248,6 +260,8 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [activeMediaFilter, setActiveMediaFilter] = useState<MediaSubFilter>("ALL");
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("LIST");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [genresOpen, setGenresOpen] = useState(false);
@@ -452,6 +466,113 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
 
   const watchingCount = allItems.filter((item) => item.status === "WATCHING").length;
 
+  // The list is flattened into one array so a FlatList only mounts the rows (and their cover images) that are on screen.
+  const listEntries = useMemo(() => {
+    const entries: ListEntry[] = [];
+
+    if (continueItems.length) {
+      entries.push({ key: "continue-title", kind: "title", title: `Weiter schauen · ${continueItems.length}` });
+      entries.push({ key: "continue", kind: "continue" });
+    }
+
+    if (upcomingItems.length) {
+      const shown = showAllUpcoming ? upcomingItems : upcomingItems.slice(0, 3);
+      entries.push({ key: "upcoming-title", kind: "title", title: `Demnächst · ${upcomingItems.length}`, upcomingToggle: upcomingItems.length > 3 });
+      shown.forEach((item, index) =>
+        entries.push({ first: index === 0, item, key: `upcoming-${item.id}`, kind: "upcoming", last: index === shown.length - 1 })
+      );
+    }
+
+    // Pagination: only the first `visibleCount` library entries (over all sections) are built, more are added at the end of the list.
+    let remaining = visibleCount;
+
+    for (const section of sectionedItems) {
+      const shown = section.items.slice(0, remaining);
+      if (!shown.length) continue;
+      remaining -= shown.length;
+
+      entries.push({ key: `title-${section.value}`, kind: "title", title: `${section.label} · ${section.items.length}` });
+
+      if (viewMode === "GRID") {
+        for (let start = 0; start < shown.length; start += GRID_COLUMNS) {
+          const items = shown.slice(start, start + GRID_COLUMNS);
+          entries.push({ items, key: `grid-${items[0].id}`, kind: "grid" });
+        }
+      } else {
+        shown.forEach((item, index) =>
+          entries.push({ first: index === 0, item, key: `item-${item.id}`, kind: "item", last: index === shown.length - 1 })
+        );
+      }
+    }
+
+    return entries;
+  }, [continueItems.length, sectionedItems, showAllUpcoming, upcomingItems, viewMode, visibleCount]);
+
+  const hasMore = visibleItems.length > visibleCount;
+  const remainingCount = visibleItems.length - visibleCount;
+
+  const loadMore = useCallback(() => {
+    if (hasMore) setVisibleCount((count) => count + PAGE_SIZE);
+  }, [hasMore]);
+
+  // A new filter, search or view starts again at the first page.
+  useEffect(() => setVisibleCount(PAGE_SIZE), [activeMediaFilter, query, selectedGenre, viewMode]);
+
+  const selectItem = useCallback((item: WatchItem) => setSelectedItem(item), []);
+
+  const renderEntry = ({ index, item: entry }: { index: number; item: ListEntry }) => {
+    if (entry.kind === "title") {
+      return (
+        <View style={[ui.sectionHeader, { paddingBottom: spacing.sm, paddingTop: index === 0 ? 0 : 20 }]}>
+          <SectionTitle>{entry.title}</SectionTitle>
+          {entry.upcomingToggle ? (
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setShowAllUpcoming((value) => !value)} style={ui.sectionAction}>
+              <Text style={[ui.sectionActionText, { color: colors.accentText }]}>{showAllUpcoming ? "Weniger" : `Alle ${upcomingItems.length}`}</Text>
+              <ChevronRight color={colors.accentText} size={15} />
+            </Pressable>
+          ) : null}
+        </View>
+      );
+    }
+
+    if (entry.kind === "continue") {
+      return (
+        <ScrollView contentContainerStyle={ui.continueRow} horizontal showsHorizontalScrollIndicator={false} style={ui.continueScroller}>
+          {continueItems.map((item) => (
+            <ContinueCard
+              item={item}
+              key={item.id}
+              loading={updateEpisodeMutation.isPending}
+              onMarkWatched={(episode) => updateEpisodeMutation.mutate({ episode, watched: true })}
+              onPress={() => setSelectedItem(item)}
+            />
+          ))}
+        </ScrollView>
+      );
+    }
+
+    if (entry.kind === "grid") {
+      return (
+        <View style={ui.gridRow}>
+          {Array.from({ length: GRID_COLUMNS }, (_, column) => {
+            const item = entry.items[column];
+            return item ? <GridTile item={item} key={item.id} onPress={selectItem} /> : <View key={`empty-${column}`} style={ui.gridCell} />;
+          })}
+        </View>
+      );
+    }
+
+    return (
+      <GroupSegment first={entry.first} last={entry.last}>
+        {entry.kind === "upcoming" ? (
+          <UpcomingRow first={entry.first} item={entry.item} onPress={selectItem} />
+        ) : (
+          <WatchListRow first={entry.first} item={entry.item} onPress={selectItem} />
+        )}
+      </GroupSegment>
+    );
+  };
+
   const addSeason = (item: WatchItem) => {
     const form = seasonForms[item.id] ?? emptySeasonForm;
     const seasonNumber = toNumber(form.seasonNumber);
@@ -497,6 +618,11 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
                   active={Boolean(selectedGenre)}
                   icon={SlidersHorizontal}
                   onPress={() => setFilterOpen(true)}
+                />
+                <IconButton
+                  accessibilityLabel={viewMode === "LIST" ? "Rasteransicht" : "Listenansicht"}
+                  icon={viewMode === "LIST" ? LayoutGrid : List}
+                  onPress={() => setViewMode((mode) => (mode === "LIST" ? "GRID" : "LIST"))}
                 />
                 <IconButton accessibilityLabel="Importieren" icon={Upload} onPress={() => setImportOpen(true)} />
                 <IconButton
@@ -548,59 +674,14 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
             ))}
           </ChipRow>
 
-          <ScrollView contentContainerStyle={ui.content} showsVerticalScrollIndicator={false} style={styles.list}>
-            {visibleItems.length ? (
-              <>
-                {continueItems.length ? (
-                  <View style={ui.section}>
-                    <SectionTitle>{`Weiter schauen · ${continueItems.length}`}</SectionTitle>
-                    <ScrollView contentContainerStyle={ui.continueRow} horizontal showsHorizontalScrollIndicator={false} style={ui.continueScroller}>
-                      {continueItems.map((item) => (
-                        <ContinueCard
-                          item={item}
-                          key={item.id}
-                          loading={updateEpisodeMutation.isPending}
-                          onMarkWatched={(episode) => updateEpisodeMutation.mutate({ episode, watched: true })}
-                          onPress={() => setSelectedItem(item)}
-                        />
-                      ))}
-                    </ScrollView>
-                  </View>
-                ) : null}
-
-                {upcomingItems.length ? (
-                  <View style={ui.section}>
-                    <View style={ui.sectionHeader}>
-                      <SectionTitle>{`Demnächst · ${upcomingItems.length}`}</SectionTitle>
-                      {upcomingItems.length > 3 ? (
-                        <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setShowAllUpcoming((value) => !value)} style={ui.sectionAction}>
-                          <Text style={[ui.sectionActionText, { color: colors.accentText }]}>{showAllUpcoming ? "Weniger" : `Alle ${upcomingItems.length}`}</Text>
-                          <ChevronRight color={colors.accentText} size={15} />
-                        </Pressable>
-                      ) : null}
-                    </View>
-                    <View style={[ui.group, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      {(showAllUpcoming ? upcomingItems : upcomingItems.slice(0, 3)).map((item, index) => (
-                        <UpcomingRow first={index === 0} item={item} key={item.id} onPress={() => setSelectedItem(item)} />
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-
-                {sectionedItems.map((section) =>
-                  section.items.length ? (
-                    <View key={section.value} style={ui.section}>
-                      <SectionTitle>{`${section.label} · ${section.items.length}`}</SectionTitle>
-                      <View style={[ui.group, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        {section.items.map((item, index) => (
-                          <WatchListRow first={index === 0} item={item} key={item.id} onPress={() => setSelectedItem(item)} />
-                        ))}
-                      </View>
-                    </View>
-                  ) : null
-                )}
-              </>
-            ) : (
+          <FlatList
+            contentContainerStyle={ui.content}
+            data={listEntries}
+            extraData={[colors, updateEpisodeMutation.isPending, showAllUpcoming]}
+            initialNumToRender={12}
+            keyExtractor={(entry) => entry.key}
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
               <View style={styles.emptyState}>
                 <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
                   <Tv color={colors.accentText} size={30} />
@@ -610,9 +691,25 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
                   {query.trim() ? "Kein Titel passt zu deiner Suche." : "Tippe auf Eintrag und füge einen Titel hinzu."}
                 </Text>
               </View>
-            )}
-            <View style={styles.bottomSpacer} />
-          </ScrollView>
+            }
+            ListFooterComponent={
+              <View style={styles.bottomSpacer}>
+                {hasMore ? (
+                  <Pressable accessibilityRole="button" onPress={loadMore} style={({ pressed }) => [ui.loadMore, { backgroundColor: colors.accentSoft }, pressed && ui.pressed]}>
+                    <Text style={[ui.loadMoreText, { color: colors.accentText }]}>{`Mehr anzeigen · ${remainingCount} weitere`}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            }
+            maxToRenderPerBatch={8}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.6}
+            removeClippedSubviews
+            renderItem={renderEntry}
+            showsVerticalScrollIndicator={false}
+            style={styles.list}
+            windowSize={7}
+          />
 
           <Fab label="Eintrag" onPress={() => setCreateOpen(true)} />
         </View>
@@ -768,7 +865,51 @@ function ContinueCard({
   );
 }
 
-function UpcomingRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: () => void }) {
+/** Cover card of the grid view: poster, title and status below it, rating on top of the poster. */
+const GridTile = memo(function GridTile({ item, onPress }: { item: WatchItem; onPress: (item: WatchItem) => void }) {
+  const colors = useThemeColors();
+  const rating = ratingBadgeColors(item.rating);
+
+  return (
+    <Pressable accessibilityRole="button" onPress={() => onPress(item)} style={({ pressed }) => [ui.gridCell, pressed && ui.pressed]}>
+      <View>
+        <ItemCover item={item} />
+        {item.rating ? (
+          <View style={ui.gridRating}>
+            <Star color={rating.text} fill={rating.text} size={10} />
+            <Text style={ui.gridRatingText}>{item.rating}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text numberOfLines={2} style={[ui.gridTitle, { color: colors.text }]}>
+        {item.title}
+      </Text>
+      <Text numberOfLines={1} style={[ui.gridMeta, { color: statusColor(item.status, colors) }]}>
+        {statusLabels[item.status]}
+      </Text>
+    </Pressable>
+  );
+});
+
+/** One row of a rounded card group. The card is drawn per row so the rows can be virtualized. */
+function GroupSegment({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
+  const colors = useThemeColors();
+
+  return (
+    <View
+      style={[
+        ui.groupSegment,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        first && ui.groupFirst,
+        last && ui.groupLast
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+const UpcomingRow = memo(function UpcomingRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: (item: WatchItem) => void }) {
   const colors = useThemeColors();
   const date = item.releaseDate ? new Date(item.releaseDate) : null;
   const weekday = date ? date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "").toUpperCase() : "";
@@ -779,7 +920,7 @@ function UpcomingRow({ first, item, onPress }: { first: boolean; item: WatchItem
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => onPress(item)}
       style={({ pressed }) => [ui.row, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && ui.pressed]}
     >
       <View style={[ui.dateTile, { backgroundColor: tileBackground }]}>
@@ -800,9 +941,9 @@ function UpcomingRow({ first, item, onPress }: { first: boolean; item: WatchItem
       <StatusPill label={releaseCountdown(item.releaseDate)} tone={first ? "accent" : "neutral"} />
     </Pressable>
   );
-}
+});
 
-function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: () => void }) {
+const WatchListRow = memo(function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: (item: WatchItem) => void }) {
   const colors = useThemeColors();
   const progress = progressInfo(item);
   const upcoming = isUpcoming(item);
@@ -812,7 +953,7 @@ function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchIte
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => onPress(item)}
       style={({ pressed }) => [ui.row, !first && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && ui.pressed]}
     >
       <ItemTile item={item} />
@@ -837,7 +978,7 @@ function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchIte
       )}
     </Pressable>
   );
-}
+});
 
 const ui = StyleSheet.create({
   cardTitle: {
@@ -845,7 +986,6 @@ const ui = StyleSheet.create({
     fontWeight: "600"
   },
   content: {
-    gap: 20,
     paddingTop: 4
   },
   continueCard: {
@@ -889,10 +1029,67 @@ const ui = StyleSheet.create({
     height: 7,
     width: 7
   },
-  group: {
-    borderRadius: radius.md,
-    borderWidth: 1,
+  gridCell: {
+    flex: 1,
+    gap: 4
+  },
+  gridMeta: {
+    fontSize: 11,
+    fontWeight: "600"
+  },
+  gridRating: {
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.68)",
+    borderRadius: radius.full,
+    flexDirection: "row",
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    position: "absolute",
+    right: 6,
+    top: 6
+  },
+  gridRatingText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  gridRow: {
+    flexDirection: "row",
+    gap: spacing.md,
+    marginBottom: 14
+  },
+  gridTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 17,
+    marginTop: 2
+  },
+  groupFirst: {
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+    borderTopWidth: 1
+  },
+  groupLast: {
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: radius.md,
+    borderBottomWidth: 1
+  },
+  groupSegment: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     paddingHorizontal: 14
+  },
+  loadMore: {
+    alignItems: "center",
+    borderRadius: radius.sm,
+    height: 44,
+    justifyContent: "center",
+    marginTop: spacing.sm
+  },
+  loadMoreText: {
+    fontSize: 14,
+    fontWeight: "600"
   },
   pressed: {
     opacity: 0.7
