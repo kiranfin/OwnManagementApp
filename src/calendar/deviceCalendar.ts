@@ -189,7 +189,8 @@ function utcDayToLocal(value: string | Date) {
 /**
  * Reverse direction: device calendar (Samsung Calendar) -> read-only todo entries.
  *
- * - Nothing is stored in the backend, the entries only live in memory next to the real todos.
+ * - Nothing is stored in the backend, the entries only live in memory next to the real todos. An entry can be
+ *   taken over as a real todo; useTodos then hides it through the todo's externalKey.
  * - OwnManagement's own lane calendars are skipped, so synced todos never come back as duplicates.
  * - Hidden calendars and cancelled events are skipped. All-day events only count when they span several days,
  *   so holidays and birthdays stay out.
@@ -223,6 +224,10 @@ export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
     // Single all-day events (holidays, birthdays) are skipped; all-day ranges over several days are kept.
     if (allDay && !isMultiDay({ endAt: end?.toISOString() ?? null, startAt: start.toISOString() })) return [];
 
+    // Recurring events share one id across all instances, so their key also carries the start of the instance.
+    // Single events keep just the id, so moving them in Samsung Calendar does not bring a taken over event back.
+    const externalKey = event.recurrenceRule ? `${event.id}:${start.getTime()}` : event.id;
+
     return [
       {
         allDay: allDay || undefined,
@@ -232,7 +237,7 @@ export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
         completedAt: null,
         description: event.notes?.trim() || null,
         endAt: end ? end.toISOString() : null,
-        // Recurring events share one id across all instances, so the start time makes the key unique.
+        externalKey,
         id: `${DEVICE_ID_PREFIX}${event.id}:${start.getTime()}`,
         priorityLane: "MAIN",
         reminderAt: null,

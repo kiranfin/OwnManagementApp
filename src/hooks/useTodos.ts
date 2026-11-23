@@ -8,7 +8,8 @@ import { useCalendarSettingsStore } from "../store/calendar.store";
 /**
  * The user's todos. While "Kalender in Todos" is on, read-only entries from the device calendar
  * (Todo.source === "samsung") are mixed in. They live in their own query, so the backend cache that
- * the optimistic todo updates patch is never touched by them.
+ * the optimistic todo updates patch is never touched by them. Entries that were taken over as real todos
+ * (matching externalKey) are left out.
  */
 export function useTodos() {
   const token = useAuthStore((state) => state.accessToken);
@@ -31,7 +32,10 @@ export function useTodos() {
   const data = useMemo(() => {
     if (!todos.data) return todos.data;
     if (!importEnabled || !deviceTodos.data?.length) return todos.data;
-    return [...todos.data, ...deviceTodos.data];
+    // Calendar entries that were already taken over as real todos are not shown a second time.
+    const takenOver = new Set(todos.data.flatMap((todo) => (todo.externalKey ? [todo.externalKey] : [])));
+    const remaining = deviceTodos.data.filter((todo) => !todo.externalKey || !takenOver.has(todo.externalKey));
+    return [...todos.data, ...remaining];
   }, [deviceTodos.data, importEnabled, todos.data]);
 
   return { ...todos, data };

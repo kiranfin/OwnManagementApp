@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import { CreateTodoInput, todosApi, UpdateTodoInput } from "../api/todos.api";
 import { useAuthStore } from "../store/auth.store";
 import { Todo } from "../types";
-import { shiftTodoToTomorrow } from "../utils/todoDates";
+import { localDateTimeWithOffset, shiftTodoToTomorrow } from "../utils/todoDates";
 
 type Snapshot = { previousTodos?: Todo[] };
 
@@ -92,6 +92,26 @@ export function useTodoActions() {
     onSettled: refresh
   });
 
+  // Turns a device calendar entry into a real todo. The new todo goes into the cache right away,
+  // so the calendar entry disappears and the detail sheet can switch to the todo in the same moment.
+  const takeOver = useMutation<Todo, Error, Todo>({
+    mutationFn: (todo) =>
+      todosApi.create(token, {
+        description: todo.description?.trim() || undefined,
+        endAt: todo.endAt ? localDateTimeWithOffset(new Date(todo.endAt)) : undefined,
+        externalKey: todo.externalKey ?? undefined,
+        priorityLane: todo.priorityLane,
+        startAt: todo.startAt ? localDateTimeWithOffset(new Date(todo.startAt)) : undefined,
+        title: todo.title
+      }),
+    onError: (error) => Alert.alert("Termin konnte nicht übernommen werden", errorMessage(error)),
+    onSettled: refresh,
+    onSuccess: (created) =>
+      queryClient.setQueryData<Todo[]>(queryKey, (current) =>
+        current ? [...current.filter((item) => item.id !== created.id), created] : current
+      )
+  });
+
   // Entries from the device calendar are read-only and have no backend id, so no mutation may touch them.
   const editable = (todo: Todo) => !todo.source;
 
@@ -112,6 +132,10 @@ export function useTodoActions() {
           text: "Löschen"
         }
       ]),
+    /** Device calendar entries only. `onCreated` gets the new todo, e.g. to open it for editing. */
+    takeOver: (todo: Todo, onCreated?: (created: Todo) => void) =>
+      Boolean(todo.source) && takeOver.mutate(todo, { onSuccess: (created) => onCreated?.(created) }),
+    takingOver: takeOver.isPending,
     moveToTomorrow: (todo: Todo) => editable(todo) && update.mutate({ input: shiftTodoToTomorrow(todo), todo }),
     toggle: (todo: Todo) => editable(todo) && toggle.mutate(todo),
     update: (todo: Todo, input: UpdateTodoInput) => editable(todo) && update.mutate({ input, todo })

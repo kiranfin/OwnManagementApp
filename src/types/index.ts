@@ -235,6 +235,11 @@ export type Todo = {
   calendarEnabled: boolean;
   completedAt: string | null;
   category: Category | null;
+  /**
+   * Key of the device calendar event. On imported entries it identifies the event, on real todos it marks
+   * the event the todo was taken over from (that event is then no longer shown).
+   */
+  externalKey?: string | null;
 };
 
 export type HouseholdTask = {

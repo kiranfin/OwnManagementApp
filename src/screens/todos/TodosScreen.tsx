@@ -350,7 +350,9 @@ export function TodosScreen({ navigation }: { navigation?: any }) {
           onClose={() => setSelectedId(null)}
           onDelete={(todo) => actions.confirmRemove(todo, () => setSelectedId(null))}
           onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
+          onTakeOver={(todo) => actions.takeOver(todo, (created) => setSelectedId(created.id))}
           onToggle={actions.toggle}
+          takingOver={actions.takingOver}
           todo={selectedTodo}
         />
       </View>

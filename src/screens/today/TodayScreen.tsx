@@ -497,7 +497,9 @@ export function TodayScreen({ navigation }: { navigation?: any }) {
         onClose={() => setSelectedTodoId(null)}
         onDelete={(todo) => todoActions.confirmRemove(todo, () => setSelectedTodoId(null))}
         onSave={(todo, form) => todoActions.update(todo, detailFormToUpdate(form))}
+        onTakeOver={(todo) => todoActions.takeOver(todo, (created) => setSelectedTodoId(created.id))}
         onToggle={todoActions.toggle}
+        takingOver={todoActions.takingOver}
         todo={selectedTodo}
       />
 
