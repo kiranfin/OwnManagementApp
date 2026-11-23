@@ -71,7 +71,8 @@ export function useTodoActions() {
         ...(input.priorityLane !== undefined ? { priorityLane: input.priorityLane } : {}),
         ...(input.startAt !== undefined ? { startAt: input.startAt } : {}),
         ...(input.endAt !== undefined ? { endAt: input.endAt } : {}),
-        ...(input.reminderAt !== undefined ? { reminderAt: input.reminderAt } : {})
+        ...(input.reminderAt !== undefined ? { reminderAt: input.reminderAt } : {}),
+        ...(input.reminderEnabled !== undefined ? { reminderEnabled: input.reminderEnabled } : {})
       })),
     onSettled: refresh
   });

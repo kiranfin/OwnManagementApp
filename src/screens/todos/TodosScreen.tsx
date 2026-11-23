@@ -44,6 +44,7 @@ function byStart(a: Todo, b: Todo) {
 
 function timeRange(todo: Todo) {
   if (!todo.startAt) return "";
+  if (todo.allDay) return "Ganztägig";
   const start = formatClock(todo.startAt);
   return todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start;
 }
@@ -54,8 +55,8 @@ function whenLabel(todo: Todo, group: GroupKey) {
   if (range) return range;
   if (group === "overdue") return formatDayLabel(todo.startAt);
   if (group === "today" || group === "tomorrow") return timeRange(todo);
-  if (group === "week") return `${formatWeekday(todo.startAt)}, ${formatClock(todo.startAt)}`;
-  return `${formatShortDate(todo.startAt)}, ${formatClock(todo.startAt)}`;
+  if (group === "week") return `${formatWeekday(todo.startAt)}, ${todo.allDay ? "ganztägig" : formatClock(todo.startAt)}`;
+  return `${formatShortDate(todo.startAt)}, ${todo.allDay ? "ganztägig" : formatClock(todo.startAt)}`;
 }
 
 function groupTodos(todos: Todo[], now: Date): Group[] {

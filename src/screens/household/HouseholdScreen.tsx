@@ -10,7 +10,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import { Clock3, Plus, X } from "../../components/ui/icons";
+import { CalendarDays, Clock3, Plus, X } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import {
   HouseholdIcon,
@@ -34,11 +34,15 @@ import { StateView } from "../../components/ui/StateView";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { HouseholdTask, RecurrenceType } from "../../types";
+import { CalendarModal } from "../../components/todos/CalendarModal";
+import { addDays, combineDateTime, formatDayLabel, parseIsoDate, startOfDay, toIsoDate } from "../../utils/todoDates";
 
 type CreateForm = {
   icon: string;
   interval: string;
   recurrenceType: RecurrenceType;
+  /** "YYYY-MM-DD" of the first reminder, "" = next time the chosen clock time comes around. */
+  startDate: string;
   time: string;
   title: string;
 };
@@ -47,6 +51,7 @@ const initialForm: CreateForm = {
   icon: defaultHouseholdIcon,
   interval: "14",
   recurrenceType: "WEEKLY",
+  startDate: "",
   time: "08:00",
   title: ""
 };
@@ -98,6 +103,16 @@ function nextAtTimeIso(time: string) {
   return localDateTimeWithOffset(next);
 }
 
+/** First due moment: the chosen day at the chosen time, or the next time that clock time comes around. */
+function firstDueIso(form: CreateForm) {
+  const chosen = form.startDate ? combineDateTime(form.startDate, normalizeTime(form.time)) : null;
+  return chosen ? localDateTimeWithOffset(chosen) : nextAtTimeIso(form.time);
+}
+
+function startOfNextMonth(now = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth() + 1, 1);
+}
+
 function timeFromDate(value: string | null) {
   if (!value) return initialForm.time;
   const date = new Date(value);
@@ -106,10 +121,13 @@ function timeFromDate(value: string | null) {
 }
 
 function formFromTask(task: HouseholdTask): CreateForm {
+  const due = task.nextDueAt ? new Date(task.nextDueAt) : null;
   return {
     icon: task.icon?.trim() || defaultHouseholdIcon,
     interval: `${task.interval ?? 14}`,
     recurrenceType: task.recurrenceType,
+    // Keeps the current due day, so editing a task does not pull its next date forward.
+    startDate: due && !Number.isNaN(due.getTime()) ? toIsoDate(due) : "",
     time: timeFromDate(task.nextDueAt),
     title: task.title
   };
@@ -148,6 +166,14 @@ function CreateTaskSheet({
 }) {
   const colors = useThemeColors();
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const today = startOfDay(new Date());
+  const startChips = [
+    { iso: "", label: "Automatisch" },
+    { iso: toIsoDate(addDays(today, 1)), label: "Morgen" },
+    { iso: toIsoDate(startOfNextMonth()), label: "Nächster Monat" }
+  ];
+  const customStart = form.startDate && !startChips.some((chip) => chip.iso === form.startDate) ? parseIsoDate(form.startDate) : null;
   const customInterval = form.recurrenceType === "CUSTOM_INTERVAL";
   const canSubmit = form.title.trim().length > 0 && (!customInterval || Number(form.interval) > 0);
   const selectedIcon = normalizeHouseholdIcon(form.icon);
@@ -308,6 +334,58 @@ function CreateTaskSheet({
         ) : null}
 
         <View style={styles.inputGroup}>
+          <Text style={[styles.inputLabel, { color: colors.textSoft }]}>Erste Erinnerung</Text>
+          <View style={styles.timeGrid}>
+            {startChips.map((chip) => {
+              const active = form.startDate === chip.iso;
+              return (
+                <Pressable
+                  key={chip.label}
+                  onPress={() => onChange({ ...form, startDate: chip.iso })}
+                  style={[
+                    styles.timeOption,
+                    {
+                      backgroundColor: active ? colors.accentSoft : colors.input,
+                      borderColor: active ? colors.primary : colors.border
+                    }
+                  ]}
+                >
+                  <Text style={[styles.timeOptionText, { color: active ? colors.primary : colors.text }]}>{chip.label}</Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              accessibilityLabel="Startdatum wählen"
+              onPress={() => setCalendarOpen(true)}
+              style={[
+                styles.timeOption,
+                styles.dateChip,
+                {
+                  backgroundColor: customStart ? colors.accentSoft : colors.input,
+                  borderColor: customStart ? colors.primary : colors.border
+                }
+              ]}
+            >
+              <CalendarDays color={customStart ? colors.primary : colors.muted} size={16} />
+              {customStart ? <Text style={[styles.timeOptionText, { color: colors.primary }]}>{formatDayLabel(customStart)}</Text> : null}
+            </Pressable>
+          </View>
+          <Text style={[styles.startHint, { color: colors.muted }]}>
+            {form.startDate && parseIsoDate(form.startDate)
+              ? `Die Aufgabe wird erst am ${formatDayLabel(parseIsoDate(form.startDate) as Date)} fällig.`
+              : "Ohne Datum wird sie beim nächsten Erreichen der Uhrzeit fällig."}
+          </Text>
+        </View>
+
+        <CalendarModal
+          accent={colors.primary}
+          onClose={() => setCalendarOpen(false)}
+          onSelect={(startDate) => onChange({ ...form, startDate })}
+          value={form.startDate}
+          visible={calendarOpen}
+        />
+
+        <View style={styles.inputGroup}>
           <Text style={[styles.inputLabel, { color: colors.textSoft }]}>Uhrzeit</Text>
           <View style={styles.timeGrid}>
             {timePresets.map((time) => {
@@ -406,7 +484,7 @@ export function HouseholdScreen({ navigation, route }: { navigation?: any; route
       householdApi.create(token, {
         icon: normalizeHouseholdIcon(form.icon),
         interval: form.recurrenceType === "CUSTOM_INTERVAL" ? Number(form.interval) : undefined,
-        nextDueAt: nextAtTimeIso(form.time),
+        nextDueAt: firstDueIso(form),
         recurrenceType: form.recurrenceType,
         title: form.title.trim()
       }),
@@ -423,7 +501,7 @@ export function HouseholdScreen({ navigation, route }: { navigation?: any; route
       householdApi.update(token, task.id, {
         icon: normalizeHouseholdIcon(editForm.icon),
         interval: editForm.recurrenceType === "CUSTOM_INTERVAL" ? Number(editForm.interval) : null,
-        nextDueAt: nextAtTimeIso(editForm.time),
+        nextDueAt: firstDueIso(editForm),
         recurrenceType: editForm.recurrenceType,
         title: editForm.title.trim()
       }),
@@ -570,6 +648,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: "700"
+  },
+  dateChip: {
+    flexDirection: "row",
+    gap: 6
+  },
+  startHint: {
+    fontSize: 12,
+    fontWeight: "500"
   },
   emojiGrid: {
     flexDirection: "row",

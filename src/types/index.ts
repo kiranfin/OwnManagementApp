@@ -232,6 +232,8 @@ export type Todo = {
   startAt: string | null;
   endAt: string | null;
   reminderAt: string | null;
+  /** false = no notification for this todo. Missing counts as true. */
+  reminderEnabled?: boolean;
   calendarEnabled: boolean;
   completedAt: string | null;
   category: Category | null;

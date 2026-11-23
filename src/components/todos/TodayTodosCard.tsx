@@ -132,16 +132,24 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
       >
         <View style={styles.timeColumn}>
           <Text numberOfLines={1} style={[styles.timeMain, { color: overdueRow ? colors.danger : colors.text }]}>
-            {overdueRow ? formatWeekday(startAt) : position ? `${position.index}/${position.total}` : formatClock(startAt)}
+            {overdueRow
+              ? formatWeekday(startAt)
+              : position
+                ? `${position.index}/${position.total}`
+                : todo.allDay
+                  ? "Ganz-"
+                  : formatClock(startAt)}
           </Text>
           <Text numberOfLines={1} style={[styles.timeSub, { color: colors.muted }]}>
             {overdueRow
               ? formatShortDate(startAt)
               : position && lastDayValue
                 ? `bis ${formatWeekday(lastDayValue)}`
-                : todo.endAt
-                  ? formatClock(todo.endAt)
-                  : ""}
+                : todo.allDay
+                  ? "tägig"
+                  : todo.endAt
+                    ? formatClock(todo.endAt)
+                    : ""}
           </Text>
         </View>
         <TodoCheck checked={false} color={color} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} />

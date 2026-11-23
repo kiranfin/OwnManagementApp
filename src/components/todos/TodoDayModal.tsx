@@ -34,6 +34,7 @@ function timeRange(todo: Todo) {
   if (!todo.startAt) return "";
   const range = formatDayRange(todo);
   if (range) return range;
+  if (todo.allDay) return "Ganztägig";
   const start = formatClock(todo.startAt);
   return todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start;
 }
