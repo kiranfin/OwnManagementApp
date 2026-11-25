@@ -24,7 +24,13 @@
       "**/*"
     ],
     "plugins": [
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#EC5B7E"
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser",
       [
