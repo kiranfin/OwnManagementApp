@@ -7,7 +7,7 @@ import { formatBirthdayDate, turningAge } from "../../utils/birthdays";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Field } from "../ui/Field";
 import { Calendar } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Button } from "../ui/Button";
 import { BirthdayDateValue, BirthdayWheelModal } from "./BirthdayWheelModal";
 
 export type BirthdaySaveInput = {
@@ -112,13 +112,13 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
           />
 
           <View style={styles.actions}>
-            <PrimaryButton loading={saving} onPress={save}>
+            <Button loading={saving} onPress={save}>
               Speichern
-            </PrimaryButton>
+            </Button>
             {editing ? (
-              <PrimaryButton disabled={saving} onPress={confirmDelete} variant="danger">
+              <Button disabled={saving} onPress={confirmDelete} variant="danger-soft">
                 Löschen
-              </PrimaryButton>
+              </Button>
             ) : null}
           </View>
         </BottomSheetScrollView>

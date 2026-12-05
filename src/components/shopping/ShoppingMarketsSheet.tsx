@@ -7,7 +7,7 @@ import { marketColor, marketColors, nextMarketColor, sectionCountLabel } from ".
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Field } from "../ui/Field";
 import { ArrowDown, ArrowUp, Pencil } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Button } from "../ui/Button";
 
 type ShoppingMarketsSheetProps = {
   lists: ShoppingList[];
@@ -129,12 +129,12 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
                       <Field label="Name" maxLength={120} onChangeText={setEditName} returnKeyType="done" value={editName} />
                       <Swatches onPick={setEditColor} value={editColor} />
                       <View style={styles.editorActions}>
-                        <PrimaryButton onPress={() => confirmRemove(list)} style={styles.flexOne} variant="danger">
+                        <Button onPress={() => confirmRemove(list)} style={styles.flexOne} variant="danger">
                           Löschen
-                        </PrimaryButton>
-                        <PrimaryButton onPress={() => saveEdit(list)} style={styles.flexTwo}>
+                        </Button>
+                        <Button onPress={() => saveEdit(list)} style={styles.flexTwo}>
                           Speichern
-                        </PrimaryButton>
+                        </Button>
                       </View>
                     </View>
                   ) : null}
@@ -155,9 +155,9 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
             value={newName}
           />
           <Swatches onPick={setNewColor} value={newColor} />
-          <PrimaryButton disabled={!newName.trim()} onPress={create} variant="secondary">
+          <Button disabled={!newName.trim()} onPress={create} variant="secondary">
             Markt hinzufügen
-          </PrimaryButton>
+          </Button>
         </View>
 
         <Text style={[styles.meta, { color: colors.muted }]}>Beim Löschen eines Marktes gehen seine Einträge mit.</Text>

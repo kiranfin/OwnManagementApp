@@ -9,7 +9,7 @@ import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { IconButton } from "../../components/ui/IconButton";
 import { MapPin, Utensils } from "../../components/ui/icons";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { SectionTitle } from "../../components/ui/Typography";
@@ -308,9 +308,9 @@ export function CanteenScreen({ navigation }: { navigation?: any }) {
                 {`Die ${locationName} hat ${relativeCanteenDay(date)} geschlossen oder der Plan ist noch nicht online.`}
               </Text>
               {nextDay ? (
-                <PrimaryButton onPress={() => selectDate(nextDay.date)} style={styles.closedButton} variant="secondary">
+                <Button onPress={() => selectDate(nextDay.date)} style={styles.closedButton} variant="secondary">
                   {`Zu ${formatCanteenDate(nextDay.date).split(",")[0]} springen`}
-                </PrimaryButton>
+                </Button>
               ) : null}
             </Card>
           ) : day && sections && counts ? (

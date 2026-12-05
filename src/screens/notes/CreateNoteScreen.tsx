@@ -4,7 +4,7 @@ import { Alert } from "react-native";
 import { notesApi } from "../../api/notes.api";
 import { Screen } from "../../components/layout/Screen";
 import { Field } from "../../components/ui/Field";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { Muted } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 
@@ -37,9 +37,9 @@ export function CreateNoteScreen({ navigation }: { navigation: any }) {
       <Field label="Tags mit Komma trennen" onChangeText={setTags} value={tags} />
       <Field label="Markdown" multiline onChangeText={setContent} value={content} />
       <Muted>Markdown unterstützt Überschriften, Tabellen, Checklisten, Links und Bild-URLs.</Muted>
-      <PrimaryButton disabled={!title.trim()} loading={mutation.isPending} onPress={() => mutation.mutate()}>
+      <Button disabled={!title.trim()} loading={mutation.isPending} onPress={() => mutation.mutate()}>
         Speichern
-      </PrimaryButton>
+      </Button>
     </Screen>
   );
 }

@@ -4,7 +4,7 @@ import { Alert } from "react-native";
 import { todosApi } from "../../api/todos.api";
 import { Screen } from "../../components/layout/Screen";
 import { Field } from "../../components/ui/Field";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { useAuthStore } from "../../store/auth.store";
 
 function normalizeTime(value: string, fallback: string) {
@@ -72,9 +72,9 @@ export function CreateTodoScreen({ navigation }: { navigation: any }) {
       <Field label="Startzeit (HH:MM)" onBlur={() => setStartTime(normalizeTime(startTime, "09:00"))} onChangeText={setStartTime} value={startTime} />
       <Field label="Enddatum (YYYY-MM-DD)" onChangeText={setEndDate} value={endDate} />
       <Field label="Endzeit (HH:MM)" onBlur={() => setEndTime(normalizeTime(endTime, "10:00"))} onChangeText={setEndTime} value={endTime} />
-      <PrimaryButton loading={mutation.isPending} onPress={() => mutation.mutate()}>
+      <Button loading={mutation.isPending} onPress={() => mutation.mutate()}>
         Speichern
-      </PrimaryButton>
+      </Button>
     </Screen>
   );
 }

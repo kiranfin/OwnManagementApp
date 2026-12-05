@@ -1,52 +1,44 @@
-import { Pressable, StyleProp, StyleSheet, ViewStyle } from "react-native";
+import { Pressable } from "react-native";
+import { tv } from "tailwind-variants";
+import { useTokens } from "../../theme/useTokens";
 import { LucideIcon } from "./icons";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, touchTarget } from "../../theme/tokens";
+
+const iconButton = tv({
+  base: "size-11 items-center justify-center rounded-full",
+  variants: {
+    tone: { surface: "border border-line bg-surface", sunken: "size-9 bg-surface-sunken", plain: "" },
+    active: { true: "border-0 bg-accent-soft" },
+    pressed: { true: "opacity-70" },
+    disabled: { true: "opacity-40" }
+  }
+});
 
 type IconButtonProps = {
   accessibilityLabel: string;
-  /** Highlights the icon in the accent color, e.g. while refreshing. */
+  /** Highlights the button in the accent color, e.g. while refreshing or while search is open. */
   active?: boolean;
   disabled?: boolean;
   icon: LucideIcon;
   onPress?: () => void;
   size?: number;
-  style?: StyleProp<ViewStyle>;
+  tone?: "surface" | "sunken" | "plain";
 };
 
 /** Round 44px button with an icon. Used in every screen header. */
-export function IconButton({ accessibilityLabel, active, disabled, icon: Icon, onPress, size = 18, style }: IconButtonProps) {
-  const colors = useThemeColors();
+export function IconButton({ accessibilityLabel, active, disabled, icon: Icon, onPress, size = 20, tone = "surface" }: IconButtonProps) {
+  const tokens = useTokens();
 
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled), selected: Boolean(active) }}
+      className={iconButton({ active, disabled, tone })}
       disabled={disabled}
       hitSlop={4}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: colors.card, borderColor: colors.border },
-        (pressed || disabled) && styles.pressed,
-        style
-      ]}
     >
-      <Icon color={active ? colors.accentText : colors.textSoft} size={size} />
+      <Icon color={active ? tokens.accentText : tokens.ink} size={size} />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    borderWidth: 1,
-    height: touchTarget,
-    justifyContent: "center",
-    width: touchTarget
-  },
-  pressed: {
-    opacity: 0.6
-  }
-});

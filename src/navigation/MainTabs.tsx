@@ -1,7 +1,6 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { StyleSheet, View } from "react-native";
-import { Home, LayoutGrid, LucideIcon, Settings } from "../components/ui/icons";
+import { TabBar } from "../components/ui/TabBar";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
 import { CanteenScreen } from "../screens/canteen/CanteenScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
@@ -9,6 +8,7 @@ import { NotificationSettingsScreen } from "../screens/more/NotificationSettings
 import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
 import { NewsScreen } from "../screens/news/NewsScreen";
 import { NewsStoriesScreen } from "../screens/news/NewsStoriesScreen";
+import { UiKitScreen } from "../screens/dev/UiKitScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { ServerScreen } from "../screens/server/ServerScreen";
 import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
@@ -27,7 +27,7 @@ import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScree
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { Note, Todo } from "../types";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
-import { useThemeColors } from "../store/theme.store";
+import { useTokens } from "../theme/useTokens";
 
 const Tabs = createBottomTabNavigator();
 type TodayStackParamList = {
@@ -72,6 +72,7 @@ type MoreStackParamList = {
 
 type SettingsStackParamList = {
   NotificationSettings: undefined;
+  UiKit: undefined;
   SettingsHome: undefined;
 };
 
@@ -135,84 +136,19 @@ function SettingsNavigator() {
     <SettingsStack.Navigator>
       <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
+      {__DEV__ ? <SettingsStack.Screen name="UiKit" component={UiKitScreen} options={{ headerShown: false }} /> : null}
     </SettingsStack.Navigator>
   );
 }
 
-function TabIcon({ color, focused, icon: Icon }: { color: string; focused: boolean; icon: LucideIcon }) {
-  const colors = useThemeColors();
-
-  return (
-    <View style={[styles.tabIcon, focused && { backgroundColor: colors.accentSoft }]}>
-      <Icon color={focused ? colors.accentText : color} size={21} strokeWidth={focused ? 2.3 : 2} />
-    </View>
-  );
-}
-
 export function MainTabs() {
-  const colors = useThemeColors();
+  const tokens = useTokens();
 
   return (
-    <Tabs.Navigator
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
-        tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600",
-          marginTop: 2
-        },
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderTopWidth: 1,
-          elevation: 0,
-          height: 80,
-          paddingBottom: 16,
-          paddingTop: 8,
-          shadowOpacity: 0
-        }
-      }}
-    >
-      <Tabs.Screen
-        name="Heute"
-        component={TodayNavigator}
-        options={{
-          popToTopOnBlur: true,
-          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} icon={Home} />,
-          tabBarLabel: "Heute"
-        }}
-      />
-      <Tabs.Screen
-        name="Mehr"
-        component={MoreNavigator}
-        options={{
-          popToTopOnBlur: true,
-          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} icon={LayoutGrid} />,
-          tabBarLabel: "Module"
-        }}
-      />
-      <Tabs.Screen
-        name="Settings"
-        component={SettingsNavigator}
-        options={{
-          popToTopOnBlur: true,
-          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} icon={Settings} />,
-          tabBarLabel: "Einstellungen"
-        }}
-      />
+    <Tabs.Navigator screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: tokens.paper } }} tabBar={(props) => <TabBar {...props} />}>
+      <Tabs.Screen name="Heute" component={TodayNavigator} options={{ popToTopOnBlur: true, tabBarLabel: "Heute" }} />
+      <Tabs.Screen name="Mehr" component={MoreNavigator} options={{ popToTopOnBlur: true, tabBarLabel: "Module" }} />
+      <Tabs.Screen name="Settings" component={SettingsNavigator} options={{ popToTopOnBlur: true, tabBarLabel: "Einstellungen" }} />
     </Tabs.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  tabIcon: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 30,
-    justifyContent: "center",
-    width: 56
-  }
-});

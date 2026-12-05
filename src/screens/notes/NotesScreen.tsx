@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { notesApi } from "../../api/notes.api";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { StateView } from "../../components/ui/StateView";
 import { Muted, Title } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
@@ -30,7 +30,7 @@ export function NotesScreen({ navigation }: { navigation: any }) {
     <Screen>
       <View style={styles.header}>
         <Title>Notizen</Title>
-        <PrimaryButton onPress={() => navigation.navigate("CreateNote")}>Neue Notiz</PrimaryButton>
+        <Button onPress={() => navigation.navigate("CreateNote")}>Neue Notiz</Button>
       </View>
       {notes.data?.length ? (
         notes.data.map((note) => (
@@ -39,9 +39,9 @@ export function NotesScreen({ navigation }: { navigation: any }) {
               <Text style={styles.noteTitle}>{note.pinned ? "Angeheftet · " : ""}{note.title}</Text>
               <Muted>{note.tags.join(", ") || "Keine Tags"}</Muted>
             </Pressable>
-            <PrimaryButton variant="secondary" loading={pinMutation.isPending} onPress={() => pinMutation.mutate(note)}>
+            <Button variant="secondary" loading={pinMutation.isPending} onPress={() => pinMutation.mutate(note)}>
               {note.pinned ? "Lösen" : "Anheften"}
-            </PrimaryButton>
+            </Button>
           </Card>
         ))
       ) : (

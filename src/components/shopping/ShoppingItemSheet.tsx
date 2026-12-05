@@ -17,7 +17,7 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Chip } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { Minus, Plus, Star } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Button } from "../ui/Button";
 
 type ShoppingItemSheetProps = {
   item: ShoppingItem | null;
@@ -166,12 +166,12 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
         </View>
 
         <View style={styles.actions}>
-          <PrimaryButton onPress={() => item && onDelete(item)} style={styles.deleteButton} variant="danger">
+          <Button onPress={() => item && onDelete(item)} style={styles.deleteButton} variant="danger">
             Löschen
-          </PrimaryButton>
-          <PrimaryButton onPress={save} style={styles.saveButton}>
+          </Button>
+          <Button onPress={save} style={styles.saveButton}>
             Speichern
-          </PrimaryButton>
+          </Button>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

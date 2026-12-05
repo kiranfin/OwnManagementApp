@@ -5,7 +5,7 @@ import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { Muted } from "../../components/ui/Typography";
 import { useThemeColors } from "../../store/theme.store";
 
@@ -142,9 +142,9 @@ export function RandomizerScreen({ navigation }: { navigation?: any }) {
       {!canRoll && <Muted>Mindestens zwei Optionen eintragen.</Muted>}
 
       <View style={styles.actionRow}>
-        <PrimaryButton disabled={!canRoll} loading={isRolling} onPress={roll} style={styles.rollButton}>
+        <Button disabled={!canRoll} loading={isRolling} onPress={roll} style={styles.rollButton}>
           {mode === "coin" ? "Münze werfen" : "Auslosen"}
-        </PrimaryButton>
+        </Button>
         <Pressable accessibilityRole="button" disabled={!result || isRolling} onPress={reset} style={({ pressed }) => [styles.resetButton, { backgroundColor: colors.input }, (pressed || !result || isRolling) && styles.resetButtonMuted]}>
           <RotateCcw color={colors.primary} size={20} />
         </Pressable>

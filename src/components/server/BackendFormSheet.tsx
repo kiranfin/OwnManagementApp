@@ -8,7 +8,7 @@ import { formatMs } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Field } from "../ui/Field";
 import { AlertCircle, Check } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Button } from "../ui/Button";
 import { SectionTitle } from "../ui/Typography";
 import { discoveredMeta } from "./BackendList";
 
@@ -195,17 +195,17 @@ export function BackendFormSheet({
         ) : null}
 
         <View style={styles.actions}>
-          <PrimaryButton disabled={!urlValid} loading={testing} onPress={test} style={styles.flex} variant="secondary">
+          <Button disabled={!urlValid} loading={testing} onPress={test} style={styles.flex} variant="secondary">
             Testen
-          </PrimaryButton>
-          <PrimaryButton
+          </Button>
+          <Button
             disabled={!canSave}
             loading={saving}
             onPress={() => onSave({ expect, healthUrl: healthUrl.trim(), name: name.trim(), source, timeoutMs })}
             style={styles.flex}
           >
             Speichern
-          </PrimaryButton>
+          </Button>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

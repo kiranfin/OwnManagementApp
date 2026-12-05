@@ -5,7 +5,7 @@ import { radius, spacing, typography } from "../../theme/tokens";
 import { ShoppingList } from "../../types";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Trash2 } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Button } from "../ui/Button";
 
 type ShoppingClearSheetProps = {
   /** The market to clear, null closes the sheet. */
@@ -42,13 +42,13 @@ export function ShoppingClearSheet({ list, onClear, onClose }: ShoppingClearShee
           </View>
 
           <View style={styles.actions}>
-            <PrimaryButton onPress={() => onClear(shown, false)} variant="danger">
+            <Button onPress={() => onClear(shown, false)} variant="danger">
               {`Alles löschen (${total})`}
-            </PrimaryButton>
+            </Button>
             {done > 0 ? (
-              <PrimaryButton onPress={() => onClear(shown, true)} variant="secondary">
+              <Button onPress={() => onClear(shown, true)} variant="secondary">
                 {`Nur erledigte löschen (${done})`}
-              </PrimaryButton>
+              </Button>
             ) : null}
             <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
               <Text style={[styles.cancelText, { color: colors.textSoft }]}>Abbrechen</Text>

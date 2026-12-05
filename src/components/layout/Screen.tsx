@@ -1,7 +1,6 @@
 import { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useThemeColors } from "../../store/theme.store";
 
 type ScreenProps = {
   children: ReactNode;
@@ -9,40 +8,21 @@ type ScreenProps = {
   inset?: boolean;
 };
 
+/** Page on paper inside the safe area. Scrolls by default; side padding 16, gap 16. */
 export function Screen({ children, inset = true, scroll = true }: ScreenProps) {
-  const colors = useThemeColors();
-
   if (!scroll) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
-        <View style={[styles.content, !inset && styles.noInset]}>{children}</View>
+      <SafeAreaView className="flex-1 bg-paper">
+        <View className={`flex-1 ${inset ? "p-4" : ""}`}>{children}</View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, !inset && styles.noInset]} showsVerticalScrollIndicator={false}>
+    <SafeAreaView className="flex-1 bg-paper">
+      <ScrollView contentContainerClassName={inset ? "gap-4 p-4 pb-[108px]" : ""} showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    padding: 16
-  },
-  noInset: {
-    padding: 0
-  },
-  safeArea: {
-    flex: 1
-  },
-  scrollContent: {
-    gap: 16,
-    padding: 16,
-    paddingBottom: 108
-  }
-});

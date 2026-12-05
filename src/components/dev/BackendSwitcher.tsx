@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { Laptop, Server } from "../ui/icons";
 import { useAuthStore } from "../../store/auth.store";
 import { autoLocalUrl, BackendTarget, backendSwitchEnabled, resolveBackendUrl, useBackendStore } from "../../store/backend.store";
-import { useThemeColors, useThemeStore } from "../../store/theme.store";
 import { Card } from "../ui/Card";
-import { SectionTitle } from "../ui/Typography";
+import { Segmented } from "../ui/Segmented";
+import { Text } from "../ui/Text";
+import { useTokens } from "../../theme/useTokens";
 
 const options: { icon: typeof Server; label: string; value: BackendTarget }[] = [
   { icon: Server, label: "Server", value: "server" },
@@ -15,8 +16,7 @@ const options: { icon: typeof Server; label: string; value: BackendTarget }[] = 
 
 /** Dev-build only: choose between the hosted server and the backend running on the local PC. */
 export function BackendSwitcher() {
-  const accent = useThemeStore((state) => state.accent);
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const queryClient = useQueryClient();
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const state = useBackendStore();
@@ -46,34 +46,25 @@ export function BackendSwitcher() {
   }
 
   return (
-    <View style={styles.block}>
-      <SectionTitle>Backend (nur Dev)</SectionTitle>
-      <Card style={styles.card}>
-        <View style={styles.options}>
-          {options.map(({ icon: Icon, label, value }) => {
-            const selected = state.target === value;
-
-            return (
-              <Pressable key={value} onPress={() => selectTarget(value)} style={[styles.option, selected && { backgroundColor: `${accent}16` }]}>
-                <Icon color={selected ? accent : colors.muted} size={20} />
-                <Text style={[styles.optionText, { color: selected ? accent : colors.muted }]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+    <View className="gap-2">
+      <Text className="px-1" variant="h5">
+        Backend (nur Dev)
+      </Text>
+      <Card>
+        <Segmented onChange={selectTarget} options={options} value={state.target} />
         <TextInput
           autoCapitalize="none"
           autoCorrect={false}
+          className="h-12 rounded-sm bg-surface-sunken px-4 text-sm text-ink"
           keyboardType="url"
           onBlur={commitUrl}
           onChangeText={setDraft}
           onSubmitEditing={commitUrl}
           placeholder="http://192.168.x.x:3000/api"
-          placeholderTextColor="#98A2B3"
-          style={[styles.input, { backgroundColor: colors.input, color: colors.text }]}
+          placeholderTextColor={tokens.inkMuted}
           value={draft}
         />
-        <Text style={[styles.hint, { color: colors.muted }]}>
+        <Text tone="muted" variant="bodyS">
           {autoLocalUrl
             ? `Die PC-Adresse wird bei jedem App-Start automatisch aus der Metro-Verbindung erkannt (${autoLocalUrl}). Für "Lokaler PC" wird dieses Feld dann ignoriert.`
             : "PC-Adresse konnte nicht erkannt werden (Tunnel/localhost). Trage die LAN-IP deines PCs ein, z. B. http://192.168.0.10:3000/api."}
@@ -82,41 +73,3 @@ export function BackendSwitcher() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  block: {
-    gap: 12
-  },
-  card: {
-    gap: 12
-  },
-  hint: {
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17
-  },
-  input: {
-    borderRadius: 14,
-    fontSize: 14,
-    minHeight: 46,
-    paddingHorizontal: 14,
-    paddingVertical: 10
-  },
-  option: {
-    alignItems: "center",
-    borderRadius: 14,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    paddingVertical: 14
-  },
-  optionText: {
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  options: {
-    flexDirection: "row",
-    gap: 8
-  }
-});

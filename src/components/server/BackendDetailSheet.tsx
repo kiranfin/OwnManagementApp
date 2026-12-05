@@ -5,7 +5,7 @@ import { MonitoredService } from "../../types";
 import { formatClock, formatMs, formatPercent, reasonText, serviceStatus, SOURCE_LABEL } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { AlertCircle } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Button } from "../ui/Button";
 import { StatusPill } from "../ui/StatusPill";
 import { checkColor } from "./BackendList";
 
@@ -149,21 +149,21 @@ export function BackendDetailSheet({
         </View>
 
         <View style={styles.actions}>
-          <PrimaryButton loading={checking} onPress={onCheck}>
+          <Button loading={checking} onPress={onCheck}>
             Jetzt prüfen
-          </PrimaryButton>
+          </Button>
           <View style={styles.actionRow}>
-            <PrimaryButton onPress={onEdit} style={styles.flex} variant="secondary">
+            <Button onPress={onEdit} style={styles.flex} variant="secondary">
               Bearbeiten
-            </PrimaryButton>
-            <PrimaryButton disabled={saving} onPress={onTogglePause} style={styles.flex} variant="secondary">
+            </Button>
+            <Button disabled={saving} onPress={onTogglePause} style={styles.flex} variant="secondary">
               {service.enabled ? "Pausieren" : "Fortsetzen"}
-            </PrimaryButton>
+            </Button>
           </View>
           {service.source !== "self" ? (
-            <PrimaryButton disabled={saving} onPress={onRemove} variant="danger">
+            <Button disabled={saving} onPress={onRemove} variant="danger-soft">
               Entfernen
-            </PrimaryButton>
+            </Button>
           ) : null}
         </View>
       </BottomSheetScrollView>

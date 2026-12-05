@@ -14,7 +14,7 @@ import {
   WatchLookupResult,
   watchlistApi
 } from "../../api/watchlist.api";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Chip, ChipRow } from "../../components/ui/Chip";
@@ -1247,9 +1247,9 @@ function ImportSheet({
           <OptionRow getColors={(value) => mediaBadgeColors[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
         </InputGroup>
 
-        <PrimaryButton loading={loading} onPress={pickFile}>
+        <Button loading={loading} onPress={pickFile}>
           Datei auswählen
-        </PrimaryButton>
+        </Button>
       </BottomSheetScrollView>
     </BottomSheet>
   );
@@ -1293,7 +1293,7 @@ function FilterSheet({
           </ChipRow>
         </InputGroup>
 
-        <PrimaryButton onPress={onClose}>Fertig</PrimaryButton>
+        <Button onPress={onClose}>Fertig</Button>
       </BottomSheetScrollView>
     </BottomSheet>
   );

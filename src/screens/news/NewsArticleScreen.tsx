@@ -5,7 +5,7 @@ import { NewsRow } from "../../components/news/NewsItems";
 import { Card } from "../../components/ui/Card";
 import { IconButton } from "../../components/ui/IconButton";
 import { AlertCircle, ExternalLink, Info, Quote, Share } from "../../components/ui/icons";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useNewsArticle } from "../../hooks/useNews";
@@ -215,9 +215,9 @@ export function NewsArticleScreen({ navigation, route }: { navigation?: any; rou
               {article.error?.message ?? "Die tagesschau hat gerade nicht geantwortet."}
             </Text>
             {browserUrl ? (
-              <PrimaryButton onPress={() => void openNewsArticle(browserUrl)} style={styles.errorButton} variant="secondary">
+              <Button onPress={() => void openNewsArticle(browserUrl)} style={styles.errorButton} variant="secondary">
                 Auf tagesschau.de lesen
-              </PrimaryButton>
+              </Button>
             ) : null}
           </Card>
         ) : (
@@ -245,9 +245,9 @@ export function NewsArticleScreen({ navigation, route }: { navigation?: any; rou
               </View>
             ) : null}
 
-            <PrimaryButton onPress={() => void openNewsArticle(data.webUrl)} variant="secondary">
+            <Button onPress={() => void openNewsArticle(data.webUrl)} variant="secondary">
               Auf tagesschau.de lesen
-            </PrimaryButton>
+            </Button>
 
             <Text style={[styles.footer, { color: colors.muted }]}>
               {data.hasMedia ? "Quelle: tagesschau.de · Videos und Audios gibt es auf der Webseite" : "Quelle: tagesschau.de"}

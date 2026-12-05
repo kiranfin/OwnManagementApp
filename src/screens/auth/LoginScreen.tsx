@@ -5,7 +5,7 @@ import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { Button } from "../../components/ui/Button";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 
@@ -92,9 +92,9 @@ export function LoginScreen({ navigation }: { navigation: any }) {
         <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
         <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
         {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-        <PrimaryButton loading={loading} onPress={handleLogin}>
+        <Button loading={loading} onPress={handleLogin}>
           Einloggen
-        </PrimaryButton>
+        </Button>
       </Card>
 
       <Pressable onPress={() => navigation.navigate("Register")} style={styles.linkButton}>
