@@ -1,3 +1,5 @@
+import { TransitActiveConnection } from "../types";
+
 export const sBahnLineColors: Record<string, string> = {
   S1: "#009A44",
   S2: "#E30613",
@@ -76,4 +78,90 @@ export function formatStopName(value: string | null | undefined) {
     .replace(/^[^,]+,\s*/, "")
     .replace(/\s+\([^)]*\)$/, "")
     .trim();
+}
+
+/** Clock time ("18:54") of an ISO timestamp, "--:--" when missing. */
+export function formatTime(value: string | null | undefined) {
+  if (!value) return "--:--";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--:--";
+  return date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** "heute", "morgen" or the short date of an ISO timestamp. */
+export function formatDay(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  if (date.toDateString() === new Date().toDateString()) return "heute";
+  if (date.toDateString() === tomorrow.toDateString()) return "morgen";
+  return date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+}
+
+/** Countdown up to days ("in 6 Min", "in 2 Std. 5 Min", "in 1 Tag"). */
+export function formatCountdown(value: string | null | undefined) {
+  const minutes = minutesUntil(value);
+  if (minutes === null) return "--";
+  if (minutes < 1) return "jetzt";
+  if (minutes < 60) return `in ${minutes} Min`;
+
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours < 24) return rest ? `in ${hours} Std. ${rest} Min` : `in ${hours} Std.`;
+
+  const days = Math.floor(hours / 24);
+  const dayHours = hours % 24;
+  return dayHours ? `in ${days} T. ${dayHours} Std.` : `in ${days} T.`;
+}
+
+/** Short countdown for a list ("jetzt", "6 Min"), the clock time from an hour on. */
+export function shortCountdown(value: string | null | undefined) {
+  const minutes = minutesUntil(value);
+  if (minutes === null) return "--";
+  if (minutes < 1) return "jetzt";
+  if (minutes < 60) return `${minutes} Min`;
+  return formatTime(value);
+}
+
+/** Delay in words ("pünktlich", "+2 Min"). */
+export function formatDelay(delay: number | null) {
+  if (delay === null) return "Live unbekannt";
+  if (delay === 0) return "pünktlich";
+  return delay > 0 ? `+${delay} Min` : `${delay} Min`;
+}
+
+/** Distance in meters below one kilometer, otherwise in kilometers. Null when unknown. */
+export function formatDistance(distanceKm: number | null | undefined) {
+  if (typeof distanceKm !== "number") return null;
+  if (distanceKm < 1) return `${Math.round(distanceKm * 1000)} m`;
+  return `${distanceKm.toFixed(1).replace(".", ",")} km`;
+}
+
+/** Line label without the "S-Bahn" prefix, product name when the line is unknown. */
+export function lineLabel(lineName: string | null | undefined, productName?: string | null) {
+  return lineName?.replace(/^S-Bahn\s+/i, "").trim() || productName || "?";
+}
+
+export function connectionLabel(count: number) {
+  return count === 1 ? "1 Verbindung" : `${count} Verbindungen`;
+}
+
+/** Realtime departure of a connection, the planned one without live data. */
+export function departureOf(connection: TransitActiveConnection) {
+  return connection.live?.realtimeDeparture ?? connection.live?.plannedDeparture ?? null;
+}
+
+function departureTimestamp(connection: TransitActiveConnection) {
+  const value = departureOf(connection);
+  const timestamp = value ? new Date(value).getTime() : Number.POSITIVE_INFINITY;
+  return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
+}
+
+/** Connections of a place by their next departure, connections without live data last. */
+export function sortByDeparture(connections: TransitActiveConnection[]) {
+  return [...connections].sort((left, right) => departureTimestamp(left) - departureTimestamp(right));
 }
