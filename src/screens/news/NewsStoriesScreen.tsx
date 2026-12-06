@@ -5,7 +5,7 @@ import { NewsImage } from "../../components/news/NewsImage";
 import { X } from "../../components/ui/icons";
 import { useNewsFeed } from "../../hooks/useNews";
 import { useNewsViewedStore } from "../../store/news.store";
-import { useThemeColors } from "../../store/theme.store";
+import { useTokens } from "../../theme/useTokens";
 import { overlay, radius, spacing, touchTarget } from "../../theme/tokens";
 import { formatNewsAge, NewsStoriesParams, openNewsItem, ressortLabel, storyImage, storyItems } from "../../utils/news";
 import { fonts } from "../../theme/fonts";
@@ -24,7 +24,7 @@ const CLOSE_VELOCITY = 0.9;
 const BACK_SHARE = 0.3;
 
 export function NewsStoriesScreen({ navigation, route }: { navigation?: { goBack(): void; navigate(route: string, params?: object): void }; route: { params: NewsStoriesParams } }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const insets = useSafeAreaInsets();
   const { feed, limit, startId } = route.params;
   const news = useNewsFeed(feed);
@@ -88,7 +88,7 @@ export function NewsStoriesScreen({ navigation, route }: { navigation?: { goBack
   return (
     <Animated.View {...pan.panHandlers} style={[styles.screen, { transform: [{ translateY: drag }] }]}>
       <StatusBar barStyle="light-content" />
-      <NewsImage iconSize={48} style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary }]} uri={storyImage(item)} />
+      <NewsImage iconSize={48} style={[StyleSheet.absoluteFill, { backgroundColor: tokens.accent }]} uri={storyImage(item)} />
 
       {/* Tap zones cover the whole photo. The text above them ignores touches, only the button and close take them. */}
       <View style={styles.zones}>
@@ -104,7 +104,7 @@ export function NewsStoriesScreen({ navigation, route }: { navigation?: { goBack
         </View>
         <View style={styles.topRow}>
           <Text numberOfLines={1} style={styles.source}>
-            {age ? `tagesschau · ${age}` : "tagesschau"}
+            {age ? `tagesschau, ${age}` : "tagesschau"}
           </Text>
           <Pressable accessibilityLabel="Schließen" hitSlop={8} onPress={close} style={styles.closeButton}>
             <X color={WHITE} size={20} />

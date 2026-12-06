@@ -1,18 +1,19 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { Check, ChevronDown, Clock, SquareCheck, TextAlignStart } from "../ui/icons";
-import { useThemeColors } from "../../store/theme.store";
-import { AppColors } from "../../theme/colors";
+import { useTokens } from "../../theme/useTokens";
 import { Todo } from "../../types";
 import { formatClock, formatShortDate, formatWeekday, startOfDay } from "../../utils/todoDates";
 import { dayPosition, isMultiDay, isOverdue, lastDay, startForDay } from "../../utils/todoRange";
-import { laneColor, LaneFilter, laneName, matchesLane, todoColor, todoTextColor } from "./lanes";
+import { Card } from "../ui/Card";
+import { TodoCheck } from "../ui/Checkbox";
+import { Chip, ChipRow } from "../ui/Chip";
+import { CalendarDays, Check, ChevronDown, Clock, SquareCheck, TextAlignStart } from "../ui/icons";
+import { Tag } from "../ui/Tag";
+import { Text } from "../ui/Text";
+import { laneColor, LaneFilter, laneName, laneTone, matchesLane } from "./lanes";
 import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
-import { TodoCheck } from "./TodoCheck";
-import { fonts } from "../../theme/fonts";
-import { overlay } from "../../theme/tokens";
 
 type TodayTodosCardProps = {
   onDelete: (todo: Todo) => void;
@@ -37,7 +38,7 @@ const LANE_FILTERS: { key: LaneFilter; label: string }[] = [
 
 function overdueLabel(value: string, todayStart: Date) {
   const days = Math.round((todayStart.getTime() - startOfDay(value).getTime()) / 86_400_000);
-  return days === 1 ? "1 Tag" : `${days} Tage`;
+  return days === 1 ? "1 Tag drüber" : `${days} Tage drüber`;
 }
 
 function byStart(a: Todo, b: Todo) {
@@ -55,8 +56,9 @@ function useNow() {
   return now;
 }
 
+/** Heute widget: progress ring, lane filter, overdue and today rows, todos without a time and the done list. */
 export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorrow, todos }: TodayTodosCardProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const now = useNow();
   const [lane, setLane] = useState<LaneFilter>("ALL");
   const [showDone, setShowDone] = useState(false);
@@ -111,8 +113,6 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
   const isEmpty = overdue.length + today.length + untimed.length === 0;
 
   const renderRow = (todo: Todo, overdueRow: boolean) => {
-    const color = todoColor(todo, colors);
-    const textColor = todoTextColor(todo, colors);
     const startAt = todo.startAt ?? "";
     // Todos over several days show "Tag 2/3" and the weekday of the last day instead of clock times.
     const position = !overdueRow && isMultiDay(todo) ? dayPosition(todo, buckets.todayStart) : null;
@@ -120,76 +120,69 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
 
     return (
       <SwipeableTodoRow
-        containerStyle={styles.swipeContainer}
+        containerStyle={{ borderRadius: 12, overflow: "hidden" }}
         disabled={Boolean(todo.source)}
         key={todo.id}
         onComplete={() => onToggle(todo)}
         onDelete={() => onDelete(todo)}
         onTomorrow={() => onTomorrow(todo)}
       >
-      <Pressable
-        onPress={() => onOpen(todo)}
-        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.input : colors.card }]}
-      >
-        <View style={styles.timeColumn}>
-          <Text numberOfLines={1} style={[styles.timeMain, { color: overdueRow ? colors.danger : colors.text }]}>
-            {overdueRow
-              ? formatWeekday(startAt)
-              : position
-                ? `${position.index}/${position.total}`
-                : todo.allDay
-                  ? "Ganz-"
-                  : formatClock(startAt)}
-          </Text>
-          <Text numberOfLines={1} style={[styles.timeSub, { color: colors.muted }]}>
-            {overdueRow
-              ? formatShortDate(startAt)
-              : position && lastDayValue
-                ? `bis ${formatWeekday(lastDayValue)}`
-                : todo.allDay
-                  ? "tägig"
-                  : todo.endAt
-                    ? formatClock(todo.endAt)
-                    : ""}
-          </Text>
-        </View>
-        <TodoCheck checked={false} color={color} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} />
-        <View style={styles.rowBody}>
-          <Text numberOfLines={1} style={[styles.rowTitle, { color: colors.text }]}>
-            {todo.title}
-          </Text>
-          <View style={styles.metaRow}>
-            {todo.source ? (
-              <SourceBadge source={todo.source} />
-            ) : (
-              <>
-                <View style={[styles.metaDot, { backgroundColor: color }]} />
-                <Text style={[styles.metaText, { color: textColor }]}>{laneName(todo.priorityLane)}</Text>
-              </>
-            )}
-            {todo.description ? (
-              <View style={styles.metaInline}>
-                <Text style={[styles.metaText, styles.metaMuted, { color: colors.muted }]}>·</Text>
-                <TextAlignStart color={colors.muted} size={12} strokeWidth={2.2} />
-                <Text style={[styles.metaText, styles.metaMuted, { color: colors.muted }]}>Notiz</Text>
-              </View>
-            ) : null}
-            {overdueRow ? (
-              <Text style={[styles.metaText, { color: colors.danger }]}>· {overdueLabel(lastDayValue ? lastDayValue.toISOString() : startAt, buckets.todayStart)}</Text>
-            ) : null}
+        <Pressable accessibilityRole="button" className="min-h-14 flex-row items-center gap-1 bg-surface active:bg-surface-sunken" onPress={() => onOpen(todo)}>
+          <View className="w-11 pl-1">
+            <Text numberOfLines={1} tabular tone={overdueRow ? "danger" : "ink"} variant="labelS">
+              {overdueRow ? formatWeekday(startAt) : position ? `${position.index}/${position.total}` : todo.allDay ? "Ganz-" : formatClock(startAt)}
+            </Text>
+            <Text numberOfLines={1} tabular tone="muted" variant="caption">
+              {overdueRow
+                ? formatShortDate(startAt)
+                : position && lastDayValue
+                  ? `bis ${formatWeekday(lastDayValue)}`
+                  : todo.allDay
+                    ? "tägig"
+                    : todo.endAt
+                      ? formatClock(todo.endAt)
+                      : ""}
+            </Text>
           </View>
-        </View>
-      </Pressable>
+          {todo.source ? (
+            <View className="size-11 items-center justify-center">
+              <CalendarDays color={tokens.inkMuted} size={20} />
+            </View>
+          ) : (
+            <TodoCheck accessibilityLabel="Als erledigt markieren" done={false} onPress={() => onToggle(todo)} overdue={overdueRow} />
+          )}
+          <View className="min-w-0 flex-1 gap-1 py-2">
+            <Text numberOfLines={1} variant="body">
+              {todo.title}
+            </Text>
+            <View className="flex-row flex-wrap items-center gap-1.5">
+              {todo.source ? <SourceBadge source={todo.source} /> : <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />}
+              {todo.description ? (
+                <View className="flex-row items-center gap-1">
+                  <TextAlignStart color={tokens.inkMuted} size={12} />
+                  <Text tone="muted" variant="caption">
+                    Notiz
+                  </Text>
+                </View>
+              ) : null}
+              {overdueRow ? (
+                <Text tone="danger" variant="caption">
+                  {overdueLabel(lastDayValue ? lastDayValue.toISOString() : startAt, buckets.todayStart)}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </Pressable>
       </SwipeableTodoRow>
     );
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card }]}>
-      <View style={styles.header}>
-        <View style={styles.ring}>
+    <Card>
+      <View className="flex-row items-center gap-3.5">
+        <View style={{ height: RING_SIZE, width: RING_SIZE }}>
           <Svg height={RING_SIZE} width={RING_SIZE}>
-            <Circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} fill="none" r={RING_RADIUS} stroke={colors.accentSoft} strokeWidth={RING_STROKE} />
+            <Circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} fill="none" r={RING_RADIUS} stroke={tokens.accentSoft} strokeWidth={RING_STROKE} />
             <Circle
               cx={RING_SIZE / 2}
               cy={RING_SIZE / 2}
@@ -197,108 +190,115 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
               origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
               r={RING_RADIUS}
               rotation={-90}
-              stroke={colors.primary}
+              stroke={tokens.accent}
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress)}
               strokeLinecap="round"
               strokeWidth={RING_STROKE}
             />
           </Svg>
-          <View style={styles.ringLabelWrap}>
-            <Text style={[styles.ringLabel, { color: colors.primary }]}>
+          <View className="absolute inset-0 items-center justify-center">
+            <Text tabular tone="accent" variant="caption">
               {doneCount}/{total}
             </Text>
           </View>
         </View>
-        <View style={styles.headerText}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Deine Todos heute</Text>
-          <Text style={[styles.headerSub, { color: colors.muted }]}>
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="h5">Deine Todos heute</Text>
+          <Text tone="muted" variant="bodyS">
             {openAll.length} offen
-            {buckets.overdue.length ? <Text style={{ color: colors.danger, fontFamily: fonts.bold }}> · {buckets.overdue.length} überfällig</Text> : null}
+            {buckets.overdue.length ? <Text tone="danger" variant="bodyS">{`, ${buckets.overdue.length} überfällig`}</Text> : null}
           </Text>
         </View>
-        <Pressable accessibilityRole="link" hitSlop={10} onPress={onShowAll} style={styles.allButton}>
-          <Text style={[styles.allButtonText, { color: colors.primary }]}>Alle</Text>
+        <Pressable accessibilityRole="link" className="min-h-11 justify-center px-1" hitSlop={6} onPress={onShowAll}>
+          <Text tone="accent" variant="labelS">
+            Alle
+          </Text>
         </Pressable>
       </View>
 
-      <View style={styles.chips}>
-        {LANE_FILTERS.map((item) => {
-          const active = lane === item.key;
-          const count = openAll.filter((todo) => item.key === "ALL" || todo.priorityLane === item.key).length;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              key={item.key}
-              onPress={() => setLane(item.key)}
-              style={[styles.chip, { backgroundColor: active ? colors.text : colors.input }]}
-            >
-              {item.key !== "ALL" ? <View style={[styles.chipDot, { backgroundColor: laneColor(item.key, colors) }]} /> : null}
-              <Text style={[styles.chipText, { color: active ? colors.card : colors.textSoft }]}>{item.label}</Text>
-              <Text style={[styles.chipCount, { color: active ? colors.card : colors.textSoft }]}>{count}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChipRow>
+        {LANE_FILTERS.map((item) => (
+          <Chip
+            active={lane === item.key}
+            count={openAll.filter((todo) => item.key === "ALL" || todo.priorityLane === item.key).length}
+            dotColor={item.key === "ALL" ? undefined : laneColor(item.key, tokens)}
+            key={item.key}
+            label={item.label}
+            onPress={() => setLane(item.key)}
+          />
+        ))}
+      </ChipRow>
 
       {overdue.length || today.length ? (
-        <View style={styles.groups}>
+        <View className="gap-0.5">
           {overdue.length ? (
             <View>
-              <Text style={[styles.groupLabel, { color: colors.danger }]}>ÜBERFÄLLIG</Text>
+              <Text className="px-1 pb-1 pt-2" tone="danger" variant="labelS">
+                Überfällig
+              </Text>
               {overdue.map((todo) => renderRow(todo, true))}
             </View>
           ) : null}
           {today.length ? (
             <View>
-              <Text style={[styles.groupLabel, { color: colors.muted }]}>HEUTE</Text>
+              <Text className="px-1 pb-1 pt-2" tone="muted" variant="labelS">
+                Heute
+              </Text>
               {today.map((todo, index) => (
                 <Fragment key={todo.id}>
-                  {index === nowLineAt ? <NowLine colors={colors} now={now} /> : null}
+                  {index === nowLineAt ? <NowLine now={now} /> : null}
                   {renderRow(todo, false)}
                 </Fragment>
               ))}
-              {nowLineAt === today.length ? <NowLine colors={colors} now={now} /> : null}
+              {nowLineAt === today.length ? <NowLine now={now} /> : null}
             </View>
           ) : null}
         </View>
       ) : null}
 
       {untimed.length ? (
-        <View style={[styles.untimedBox, { backgroundColor: colors.background }]}>
-          <View style={styles.untimedHeader}>
-            <Clock color={colors.muted} size={14} strokeWidth={2.2} />
-            <Text style={[styles.untimedTitle, { color: colors.muted }]}>Wann du Zeit hast</Text>
-            <Text style={[styles.untimedCount, { color: colors.muted }]}>{untimed.length}</Text>
+        <View className="gap-2 rounded-md bg-paper p-3">
+          <View className="flex-row items-center gap-1.5 px-0.5">
+            <Clock color={tokens.inkMuted} size={14} />
+            <Text tone="muted" variant="labelS">
+              Wann du Zeit hast
+            </Text>
+            <Text className="ml-auto" tabular tone="muted" variant="caption">
+              {untimed.length}
+            </Text>
           </View>
-          <View style={styles.untimedChips}>
+          <ChipRow>
             {untimed.map((todo) => (
               <Pressable
+                accessibilityRole="button"
+                className="min-h-11 max-w-full flex-row items-center rounded-sm border border-line bg-surface pr-3 active:bg-surface-sunken"
                 key={todo.id}
                 onPress={() => onOpen(todo)}
-                style={({ pressed }) => [
-                  styles.untimedChip,
-                  { backgroundColor: pressed ? colors.input : colors.card, borderColor: colors.border }
-                ]}
               >
-                <TodoCheck checked={false} color={todoColor(todo, colors)} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} size={20} />
-                <Text numberOfLines={1} style={[styles.untimedChipText, { color: colors.text }]}>
+                {todo.source ? (
+                  <View className="size-11 items-center justify-center">
+                    <CalendarDays color={tokens.inkMuted} size={18} />
+                  </View>
+                ) : (
+                  <TodoCheck accessibilityLabel="Als erledigt markieren" done={false} onPress={() => onToggle(todo)} />
+                )}
+                <Text className="shrink" numberOfLines={1} variant="labelS">
                   {todo.title}
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </ChipRow>
         </View>
       ) : null}
 
       {isEmpty ? (
-        <View style={styles.empty}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.successSoft }]}>
-            <Check color={colors.success} size={22} strokeWidth={2.5} />
+        <View className="items-center gap-1.5 pb-2 pt-4">
+          <View className="size-11 items-center justify-center rounded-sm bg-success-soft">
+            <Check color={tokens.successText} size={22} strokeWidth={2.5} />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>{doneItems.length ? "Alles erledigt" : "Nichts geplant"}</Text>
-          <Text style={[styles.emptySub, { color: colors.muted }]}>
+          <Text variant="h6">{doneItems.length ? "Alles erledigt" : "Nichts geplant"}</Text>
+          <Text tone="muted" variant="bodyS">
             {doneItems.length ? "Genieß den Feierabend." : "Neue Todos legst du unter „Alle“ an."}
           </Text>
         </View>
@@ -306,20 +306,20 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
 
       {doneItems.length ? (
         <View>
-          <Pressable accessibilityRole="button" onPress={() => setShowDone((value) => !value)} style={styles.doneToggle}>
-            <SquareCheck color={colors.muted} size={15} strokeWidth={2.2} />
-            <Text style={[styles.doneToggleText, { color: colors.muted }]}>
+          <Pressable accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 self-start px-1.5" onPress={() => setShowDone((value) => !value)}>
+            <SquareCheck color={tokens.inkMuted} size={15} />
+            <Text tone="muted" variant="labelS">
               {showDone ? "Erledigte ausblenden" : `${doneItems.length} erledigt`}
             </Text>
             <View style={{ transform: [{ rotate: showDone ? "180deg" : "0deg" }] }}>
-              <ChevronDown color={colors.muted} size={14} />
+              <ChevronDown color={tokens.inkMuted} size={14} />
             </View>
           </Pressable>
           {showDone
             ? doneItems.map((todo) => (
-                <Pressable key={todo.id} onPress={() => onOpen(todo)} style={styles.doneRow}>
-                  <TodoCheck checked color={laneColor(todo.priorityLane, colors)} onToggle={() => onToggle(todo)} />
-                  <Text numberOfLines={1} style={[styles.doneTitle, { color: colors.muted }]}>
+                <Pressable accessibilityRole="button" className="min-h-11 flex-row items-center gap-1 pl-1" key={todo.id} onPress={() => onOpen(todo)}>
+                  <TodoCheck accessibilityLabel="Wieder öffnen" done onPress={() => onToggle(todo)} />
+                  <Text className="flex-1 line-through" numberOfLines={1} tone="muted" variant="body">
                     {todo.title}
                   </Text>
                 </Pressable>
@@ -327,278 +327,18 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
             : null}
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
-function NowLine({ colors, now }: { colors: AppColors; now: Date }) {
+function NowLine({ now }: { now: Date }) {
   return (
-    <View style={styles.nowLine}>
-      <Text style={[styles.nowTime, { color: colors.primary }]}>{formatClock(now)}</Text>
-      <View style={[styles.nowDot, { backgroundColor: colors.primary }]} />
-      <View style={[styles.nowBar, { backgroundColor: colors.primary }]} />
+    <View className="h-[22px] flex-row items-center gap-2 px-1">
+      <Text className="w-11" tabular tone="accent" variant="caption">
+        {formatClock(now)}
+      </Text>
+      <View className="size-[7px] rounded-full bg-accent" />
+      <View className="h-0.5 flex-1 rounded-full bg-accent opacity-35" />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  allButton: {
-    paddingHorizontal: 4,
-    paddingVertical: 12
-  },
-  allButtonText: {
-    fontSize: 14,
-    fontFamily: fonts.bold
-  },
-  card: {
-    borderRadius: 24,
-    elevation: 2,
-    gap: 14,
-    paddingBottom: 14,
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    shadowColor: overlay.shadow,
-    shadowOffset: { height: 8, width: 0 },
-    shadowOpacity: 0.05,
-    shadowRadius: 24
-  },
-  chip: {
-    alignItems: "center",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 12
-  },
-  chipCount: {
-    fontSize: 12,
-    fontFamily: fonts.bold,
-    opacity: 0.7
-  },
-  chipDot: {
-    borderRadius: 4,
-    height: 8,
-    width: 8
-  },
-  chipText: {
-    fontSize: 13,
-    fontFamily: fonts.bold
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    paddingHorizontal: 2
-  },
-  doneRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 44,
-    paddingLeft: 12,
-    paddingRight: 4
-  },
-  doneTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: fonts.medium,
-    textDecorationLine: "line-through"
-  },
-  doneToggle: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 6
-  },
-  doneToggleText: {
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  },
-  empty: {
-    alignItems: "center",
-    gap: 6,
-    paddingBottom: 8,
-    paddingTop: 18
-  },
-  emptyIcon: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  emptySub: {
-    fontSize: 13
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontFamily: fonts.bold
-  },
-  groupLabel: {
-    fontSize: 12,
-    fontFamily: fonts.bold,
-    letterSpacing: 0.3,
-    paddingBottom: 4,
-    paddingHorizontal: 4,
-    paddingTop: 8
-  },
-  groups: {
-    gap: 2
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14,
-    paddingHorizontal: 2
-  },
-  headerSub: {
-    fontSize: 13,
-    fontFamily: fonts.medium
-  },
-  headerText: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: fonts.bold
-  },
-  metaDot: {
-    borderRadius: 3,
-    height: 6,
-    width: 6
-  },
-  metaInline: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 3
-  },
-  metaMuted: {
-    fontFamily: fonts.medium
-  },
-  metaRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6
-  },
-  metaText: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  nowBar: {
-    borderRadius: 1,
-    flex: 1,
-    height: 2,
-    opacity: 0.35
-  },
-  nowDot: {
-    borderRadius: 4,
-    height: 7,
-    width: 7
-  },
-  nowLine: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    height: 22,
-    paddingHorizontal: 4
-  },
-  nowTime: {
-    fontSize: 11,
-    fontVariant: ["tabular-nums"],
-    fontFamily: fonts.bold,
-    width: 42
-  },
-  ring: {
-    height: RING_SIZE,
-    width: RING_SIZE
-  },
-  ringLabel: {
-    fontSize: 12,
-    fontFamily: fonts.bold
-  },
-  ringLabelWrap: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  row: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 56,
-    paddingHorizontal: 4
-  },
-  rowBody: {
-    flex: 1,
-    gap: 3,
-    minWidth: 0,
-    paddingVertical: 8
-  },
-  rowTitle: {
-    fontSize: 15,
-    fontFamily: fonts.semibold
-  },
-  timeColumn: {
-    width: 42
-  },
-  timeMain: {
-    fontSize: 13,
-    fontVariant: ["tabular-nums"],
-    fontFamily: fonts.bold
-  },
-  timeSub: {
-    fontSize: 11,
-    fontVariant: ["tabular-nums"],
-    fontFamily: fonts.medium
-  },
-  swipeContainer: {
-    borderRadius: 14,
-    overflow: "hidden"
-  },
-  untimedBox: {
-    borderRadius: 18,
-    gap: 10,
-    padding: 12
-  },
-  untimedChip: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    height: 40,
-    maxWidth: "100%",
-    paddingLeft: 10,
-    paddingRight: 12
-  },
-  untimedChipText: {
-    flexShrink: 1,
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  },
-  untimedChips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  untimedCount: {
-    fontSize: 12,
-    fontFamily: fonts.semibold,
-    marginLeft: "auto"
-  },
-  untimedHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 2
-  },
-  untimedTitle: {
-    fontSize: 12,
-    fontFamily: fonts.bold
-  }
-});

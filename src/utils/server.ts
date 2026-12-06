@@ -117,14 +117,14 @@ export function serviceStatus(service: MonitoredService): { label: string; tone:
   }
 }
 
-/** Second line of a backend row, e.g. "Port 3000 · 38 ms" or "Port 3002 · Prozess läuft nicht". */
+/** Second line of a backend row, e.g. "Port 3000, 38 ms" or "Port 3002, Prozess läuft nicht". */
 export function serviceMeta(service: MonitoredService) {
   const target = serviceTarget(service.healthUrl);
-  if (!service.enabled) return `${target} · Pausiert`;
+  if (!service.enabled) return `${target}, Pausiert`;
 
   const reason = reasonText(service);
-  if (reason) return `${target} · ${reason}`;
-  if (service.lastCheck?.latencyMs != null) return `${target} · ${formatMs(service.lastCheck.latencyMs)}`;
+  if (reason) return `${target}, ${reason}`;
+  if (service.lastCheck?.latencyMs != null) return `${target}, ${formatMs(service.lastCheck.latencyMs)}`;
   return target;
 }
 

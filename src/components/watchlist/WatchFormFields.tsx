@@ -37,7 +37,7 @@ export function DateField({ label, onChange, placeholder = "Datum wählen", valu
           </Pressable>
         ) : null}
       </Pressable>
-      <CalendarModal accent={tokens.accent} onClose={() => setOpen(false)} onSelect={onChange} value={value} visible={open} />
+      <CalendarModal onClose={() => setOpen(false)} onSelect={onChange} value={value} visible={open} />
     </View>
   );
 }

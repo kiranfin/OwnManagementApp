@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { CheckCircle2, Clock, Plus, X } from "../ui/icons";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
-import { useThemeColors } from "../../store/theme.store";
+import { useTokens } from "../../theme/useTokens";
 import { PriorityLane, Todo } from "../../types";
 import { parseQuickTodo } from "../../utils/parseQuickTodo";
 import { addDays, formatClock, isSameDay, toIsoDate } from "../../utils/todoDates";
 import { formatDayRange } from "../../utils/todoRange";
-import { laneName, todoColor, todoTextColor } from "./lanes";
+import { TodoCheck } from "../ui/Checkbox";
+import { Dialog } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
+import { CalendarDays, CheckCircle2, Clock, Plus, X } from "../ui/icons";
+import { Tag } from "../ui/Tag";
+import { Text } from "../ui/Text";
+import { laneName, laneTone } from "./lanes";
 import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
-import { TodoCheck } from "./TodoCheck";
 import { detailFormToCreate, emptyTodoForm } from "./todoForm";
-import { fonts } from "../../theme/fonts";
-import { overlay } from "../../theme/tokens";
 
 type TodoDayModalProps = {
   creating: boolean;
@@ -79,7 +80,7 @@ export function TodoDayModal({
   todos,
   visible
 }: TodoDayModalProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [draft, setDraft] = useState("");
 
   // A fresh day starts with an empty quick-add line.
@@ -93,7 +94,7 @@ export function TodoDayModal({
   const relative = relativeLabel(day);
   const title = day.toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
   const countLabel = todos.length === 1 ? "1 Todo" : `${todos.length} Todos`;
-  const sub = [relative, countLabel, doneCount ? `${doneCount} erledigt` : null].filter(Boolean).join(" · ");
+  const sub = [relative, countLabel, doneCount ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
   const canAdd = Boolean(draft.trim()) && !creating;
 
   const add = () => {
@@ -102,256 +103,94 @@ export function TodoDayModal({
   };
 
   return (
-    <Modal animationType="fade" onDismiss={onDismiss} onRequestClose={onClose} transparent visible={visible}>
-      {/* Modals render outside the app's root gesture view, so swipes need their own root on Android. */}
-      <GestureHandlerRootView style={styles.flex}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.root}>
-          <Pressable accessibilityLabel="Schließen" onPress={onClose} style={styles.backdrop} />
-          <View style={[styles.card, { backgroundColor: colors.card }]}>
-            <View style={styles.header}>
-              <View style={styles.headerText}>
-                <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-                <Text style={[styles.sub, { color: colors.muted }]}>{sub}</Text>
-              </View>
-              <Pressable
-                accessibilityLabel="Schließen"
-                accessibilityRole="button"
-                onPress={onClose}
-                style={[styles.closeButton, { backgroundColor: colors.input }]}
-              >
-                <X color={colors.textSoft} size={17} />
-              </Pressable>
-            </View>
+    <Dialog className="max-h-[80%] w-[90%]" onClose={onClose} onDismiss={onDismiss} visible={visible}>
+      <View className="flex-row items-start gap-3 pl-1">
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="h4">{title}</Text>
+          <Text tone="muted" variant="bodyS">
+            {sub}
+          </Text>
+        </View>
+        <IconButton accessibilityLabel="Schließen" icon={X} onPress={onClose} tone="sunken" />
+      </View>
 
-            <ScrollView
-              contentContainerStyle={styles.listContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              style={styles.list}
-            >
-              {todos.length === 0 ? (
-                <View style={styles.empty}>
-                  <CheckCircle2 color={colors.muted} size={30} />
-                  <Text style={[styles.emptyText, { color: colors.muted }]}>Keine Todos an diesem Tag.</Text>
-                </View>
-              ) : (
-                <View style={[styles.rows, { borderColor: colors.border }]}>
-                  {todos.map((todo, index) => {
-                    const done = todo.status === "DONE";
-                    const color = todoColor(todo, colors);
-
-                    return (
-                      <View key={todo.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: colors.border }] : null}>
-                        <SwipeableTodoRow
-                          disabled={Boolean(todo.source)}
-                          onComplete={() => onToggle(todo)}
-                          onDelete={() => onDelete(todo)}
-                          onTomorrow={done ? undefined : () => onMoveToTomorrow(todo)}
-                          reopen={done}
-                        >
-                          <Pressable
-                            onPress={() => onOpen(todo)}
-                            style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.input : colors.card }]}
-                          >
-                            <TodoCheck checked={done} color={color} onToggle={() => onToggle(todo)} readOnly={Boolean(todo.source)} />
-                            <View style={styles.rowBody}>
-                              <Text
-                                numberOfLines={2}
-                                style={[styles.rowTitle, { color: done ? colors.muted : colors.text }, done && styles.struck]}
-                              >
-                                {todo.title}
-                              </Text>
-                              <View style={styles.meta}>
-                                <View style={styles.metaItem}>
-                                  <Clock color={colors.muted} size={12} strokeWidth={2.2} />
-                                  <Text style={[styles.metaText, { color: colors.muted }]}>{timeRange(todo)}</Text>
-                                </View>
-                                {todo.source ? (
-                                  <SourceBadge source={todo.source} />
-                                ) : (
-                                  <View style={styles.metaItem}>
-                                    <View style={[styles.metaDot, { backgroundColor: color }]} />
-                                    <Text style={[styles.metaText, { color: todoTextColor(todo, colors) }]}>
-                                      {laneName(todo.priorityLane)}
-                                    </Text>
-                                  </View>
-                                )}
-                              </View>
-                            </View>
-                          </Pressable>
-                        </SwipeableTodoRow>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </ScrollView>
-
-            <View style={[styles.quickAdd, { backgroundColor: colors.input }]}>
-              <TextInput
-                accessibilityLabel="Schnell hinzufügen"
-                blurOnSubmit={false}
-                editable={!creating}
-                onChangeText={setDraft}
-                onSubmitEditing={add}
-                placeholder="Todo hinzufügen, z.B. Arzt 14 Uhr"
-                placeholderTextColor={colors.muted}
-                returnKeyType="done"
-                style={[styles.quickInput, { color: colors.text }]}
-                value={draft}
-              />
-              <Pressable
-                accessibilityLabel="Todo an diesem Tag hinzufügen"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !canAdd }}
-                disabled={!canAdd}
-                onPress={add}
-                style={[styles.quickButton, { backgroundColor: canAdd ? colors.primary : colors.border }]}
-              >
-                <Plus color={canAdd ? colors.onAccent : colors.muted} size={20} strokeWidth={2.6} />
-              </Pressable>
-            </View>
+      <ScrollView className="grow-0 shrink" contentContainerStyle={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {todos.length === 0 ? (
+          <View className="items-center gap-2 py-6">
+            <CheckCircle2 color={tokens.inkFaint} size={30} />
+            <Text tone="muted" variant="body">
+              Keine Todos an diesem Tag.
+            </Text>
           </View>
-        </KeyboardAvoidingView>
-      </GestureHandlerRootView>
-    </Modal>
+        ) : (
+          <View className="overflow-hidden rounded-md border border-line">
+            {todos.map((todo, index) => {
+              const done = todo.status === "DONE";
+
+              return (
+                <View className={index > 0 ? "border-t border-line" : ""} key={todo.id}>
+                  <SwipeableTodoRow
+                    disabled={Boolean(todo.source)}
+                    onComplete={() => onToggle(todo)}
+                    onDelete={() => onDelete(todo)}
+                    onTomorrow={done ? undefined : () => onMoveToTomorrow(todo)}
+                    reopen={done}
+                  >
+                    <Pressable accessibilityRole="button" className="min-h-14 flex-row items-center gap-1 bg-surface pl-1 pr-3 active:bg-surface-sunken" onPress={() => onOpen(todo)}>
+                      {todo.source ? (
+                        <View className="size-11 items-center justify-center">
+                          <CalendarDays color={tokens.inkMuted} size={20} />
+                        </View>
+                      ) : (
+                        <TodoCheck accessibilityLabel={done ? "Wieder öffnen" : "Als erledigt markieren"} done={done} onPress={() => onToggle(todo)} />
+                      )}
+                      <View className="min-w-0 flex-1 gap-1 py-2.5">
+                        <Text className={done ? "line-through" : ""} numberOfLines={2} tone={done ? "muted" : "ink"} variant="body">
+                          {todo.title}
+                        </Text>
+                        <View className="flex-row items-center gap-2.5">
+                          <View className="flex-row items-center gap-1">
+                            <Clock color={tokens.inkMuted} size={12} />
+                            <Text tabular tone="muted" variant="caption">
+                              {timeRange(todo)}
+                            </Text>
+                          </View>
+                          {todo.source ? <SourceBadge source={todo.source} /> : <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />}
+                        </View>
+                      </View>
+                    </Pressable>
+                  </SwipeableTodoRow>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
+
+      <View className="flex-row items-center gap-2 rounded-md bg-surface-sunken py-1.5 pl-3.5 pr-1.5">
+        <TextInput
+          accessibilityLabel="Schnell hinzufügen"
+          blurOnSubmit={false}
+          className="flex-1 py-2 text-base text-ink"
+          editable={!creating}
+          onChangeText={setDraft}
+          onSubmitEditing={add}
+          placeholder="Todo hinzufügen, z. B. Arzt 14 Uhr"
+          placeholderTextColor={tokens.inkMuted}
+          returnKeyType="done"
+          value={draft}
+        />
+        <Pressable
+          accessibilityLabel="Todo an diesem Tag hinzufügen"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canAdd }}
+          className={`size-11 items-center justify-center rounded-sm ${canAdd ? "bg-accent active:opacity-80" : "bg-line"}`}
+          disabled={!canAdd}
+          onPress={add}
+        >
+          <Plus color={canAdd ? tokens.onAccent : tokens.inkMuted} size={20} />
+        </Pressable>
+      </View>
+    </Dialog>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: overlay.scrim
-  },
-  card: {
-    borderRadius: 24,
-    elevation: 10,
-    gap: 12,
-    maxHeight: "80%",
-    padding: 16,
-    shadowColor: overlay.shadow,
-    shadowOffset: { height: 12, width: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    width: "90%"
-  },
-  closeButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  empty: {
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 24
-  },
-  emptyText: {
-    fontSize: 14,
-    fontFamily: fonts.medium
-  },
-  flex: {
-    flex: 1
-  },
-  header: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 12,
-    paddingLeft: 4
-  },
-  headerText: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0
-  },
-  list: {
-    flexGrow: 0,
-    flexShrink: 1
-  },
-  listContent: {
-    flexGrow: 0
-  },
-  meta: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
-  },
-  metaDot: {
-    borderRadius: 3,
-    height: 6,
-    width: 6
-  },
-  metaItem: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 4
-  },
-  metaText: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  quickAdd: {
-    alignItems: "center",
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 8,
-    paddingLeft: 14,
-    paddingRight: 5,
-    paddingVertical: 5
-  },
-  quickButton: {
-    alignItems: "center",
-    borderRadius: 12,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  quickInput: {
-    flex: 1,
-    fontSize: 15,
-    fontFamily: fonts.medium,
-    paddingVertical: 8
-  },
-  root: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center"
-  },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14,
-    minHeight: 58,
-    paddingHorizontal: 14
-  },
-  rowBody: {
-    flex: 1,
-    gap: 4,
-    minWidth: 0,
-    paddingVertical: 10
-  },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth
-  },
-  rowTitle: {
-    fontSize: 15,
-    fontFamily: fonts.semibold
-  },
-  rows: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden"
-  },
-  struck: {
-    textDecorationLine: "line-through"
-  },
-  sub: {
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  },
-  title: {
-    fontSize: 20,
-    fontFamily: fonts.bold
-  }
-});

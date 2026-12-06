@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { ShoppingItemPatch } from "../../api/shopping.api";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import {
   formatAmount,
@@ -14,11 +13,13 @@ import {
   quantityUnits
 } from "../../utils/shopping";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
-import { Chip } from "../ui/Chip";
+import { Button } from "../ui/Button";
+import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { Minus, Plus, Star } from "../ui/icons";
-import { Button } from "../ui/Button";
-import { fonts } from "../../theme/fonts";
+import { IconTile } from "../ui/ListGroup";
+import { Switch } from "../ui/Switch";
+import { Text } from "../ui/Text";
 
 type ShoppingItemSheetProps = {
   item: ShoppingItem | null;
@@ -35,7 +36,7 @@ function defaultAmount(unit: QuantityUnit) {
 
 /** Details of one item: name, quantity, note, market and the mark switch. */
 export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visible }: ShoppingItemSheetProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [marked, setMarked] = useState(false);
@@ -92,85 +93,73 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
 
   return (
     <BottomSheet onClose={onClose} title="Eintrag bearbeiten" visible={visible}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
+      <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 28, paddingHorizontal: 20 }}>
         <Field label="Name" maxLength={160} onChangeText={setName} placeholder="Name" returnKeyType="done" value={name} />
 
-        <View style={styles.group}>
-          <Text style={[styles.label, { color: colors.textSoft }]}>Menge</Text>
-          <View style={styles.quantityRow}>
-            <View style={[styles.stepper, { backgroundColor: colors.input }]}>
+        <View className="gap-1.5">
+          <Text tone="soft" variant="labelS">
+            Menge
+          </Text>
+          <View className="flex-row items-center gap-2.5">
+            <View className="h-11 flex-row items-center rounded-sm bg-surface-sunken">
               <Pressable
                 accessibilityLabel="Weniger"
                 accessibilityRole="button"
+                className={`size-11 items-center justify-center active:opacity-50 ${amount === null ? "opacity-50" : ""}`}
                 disabled={amount === null}
                 onPress={less}
-                style={({ pressed }) => [styles.stepButton, (pressed || amount === null) && styles.pressed]}
               >
-                <Minus color={colors.textSoft} size={18} />
+                <Minus color={tokens.inkSoft} size={18} />
               </Pressable>
-              <Text style={[styles.amount, { color: colors.text }]}>{amount === null ? "–" : formatAmount(amount)}</Text>
-              <Pressable
-                accessibilityLabel="Mehr"
-                accessibilityRole="button"
-                onPress={more}
-                style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
-              >
-                <Plus color={colors.textSoft} size={18} />
+              <Text className="min-w-14 text-center" tabular variant="label">
+                {amount === null ? "Offen" : formatAmount(amount)}
+              </Text>
+              <Pressable accessibilityLabel="Mehr" accessibilityRole="button" className="size-11 items-center justify-center active:opacity-50" onPress={more}>
+                <Plus color={tokens.inkSoft} size={18} />
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={styles.units} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={{ gap: 6 }} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
               {quantityUnits.map((option) => (
                 <Chip active={amount !== null && option === unit} key={option} label={option} onPress={() => pickUnit(option)} />
               ))}
             </ScrollView>
           </View>
           {freeQuantity ? (
-            <Text style={[styles.hint, { color: colors.muted }]}>{`Bisher: ${freeQuantity}. Plus oder eine Einheit ersetzt das.`}</Text>
+            <Text tone="muted" variant="bodyS">{`Bisher: ${freeQuantity}. Plus oder eine Einheit ersetzt das.`}</Text>
           ) : null}
         </View>
 
         <Field label="Notiz" maxLength={300} onChangeText={setNote} placeholder="z. B. Marke, Sorte" returnKeyType="done" value={note} />
 
         {lists.length > 1 ? (
-          <View style={styles.group}>
-            <Text style={[styles.label, { color: colors.textSoft }]}>Markt</Text>
-            <View style={styles.markets}>
+          <View className="gap-1.5">
+            <Text tone="soft" variant="labelS">
+              Markt
+            </Text>
+            <ChipRow>
               {lists.map((list, index) => (
-                <Chip
-                  active={list.id === listId}
-                  dotColor={marketColor(list, index)}
-                  key={list.id}
-                  label={list.name}
-                  onPress={() => setListId(list.id)}
-                />
+                <Chip active={list.id === listId} dotColor={marketColor(list, index)} key={list.id} label={list.name} onPress={() => setListId(list.id)} />
               ))}
-            </View>
+            </ChipRow>
           </View>
         ) : null}
 
-        <View style={[styles.markRow, { backgroundColor: colors.input }]}>
-          <View style={[styles.markIcon, { backgroundColor: colors.warningSoft }]}>
-            <Star color={colors.warning} fill={marked ? colors.warning : "transparent"} size={20} />
+        <View className="flex-row items-center gap-3 rounded-md bg-surface-sunken p-3">
+          <IconTile icon={Star} size={40} tone="amber" />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text variant="h6">Markieren</Text>
+            <Text tone="muted" variant="bodyS">
+              Steht ganz oben und ist hervorgehoben
+            </Text>
           </View>
-          <View style={styles.markText}>
-            <Text style={[styles.markTitle, { color: colors.text }]}>Markieren</Text>
-            <Text style={[styles.hint, { color: colors.muted }]}>Steht ganz oben und ist hervorgehoben</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Markieren"
-            ios_backgroundColor={colors.border}
-            onValueChange={setMarked}
-            thumbColor={colors.onAccent}
-            trackColor={{ false: colors.border, true: colors.accent }}
-            value={marked}
-          />
+          <Switch accessibilityLabel="Markieren" onChange={setMarked} value={marked} />
         </View>
 
-        <View style={styles.actions}>
-          <Button onPress={() => item && onDelete(item)} style={styles.deleteButton} variant="danger">
+        <View className="flex-row gap-2 pt-1">
+          <Button onPress={() => item && onDelete(item)} style={{ flex: 1 }} variant="danger-soft">
             Löschen
           </Button>
-          <Button onPress={save} style={styles.saveButton}>
+          <Button onPress={save} style={{ flex: 2 }}>
             Speichern
           </Button>
         </View>
@@ -178,89 +167,3 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  actions: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingTop: spacing.xs
-  },
-  amount: {
-    fontSize: 15,
-    fontFamily: fonts.semibold,
-    minWidth: 36,
-    textAlign: "center"
-  },
-  content: {
-    gap: 18,
-    paddingBottom: 28,
-    paddingHorizontal: spacing.xl
-  },
-  deleteButton: {
-    flex: 1
-  },
-  group: {
-    gap: 6
-  },
-  hint: {
-    ...typography.meta
-  },
-  label: {
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  },
-  markets: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6
-  },
-  markIcon: {
-    alignItems: "center",
-    borderRadius: radius.sm,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  markRow: {
-    alignItems: "center",
-    borderRadius: radius.md,
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.md
-  },
-  markText: {
-    flex: 1,
-    gap: 1,
-    minWidth: 0
-  },
-  markTitle: {
-    ...typography.body,
-    fontFamily: fonts.semibold
-  },
-  pressed: {
-    opacity: 0.5
-  },
-  quantityRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
-  },
-  saveButton: {
-    flex: 2
-  },
-  stepButton: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  stepper: {
-    alignItems: "center",
-    borderRadius: radius.sm,
-    flexDirection: "row",
-    height: 44
-  },
-  units: {
-    gap: 6
-  }
-});

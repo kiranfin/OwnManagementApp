@@ -1,20 +1,20 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { useCanteenLocations } from "../../hooks/useCanteen";
 import { useCanteenSettingsStore } from "../../store/canteen.store";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography, overlay } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { CanteenPriceGroup } from "../../types";
 import { PRICE_GROUP_LABELS } from "../../utils/canteen";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Check } from "../ui/icons";
+import { Segmented } from "../ui/Segmented";
+import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
-import { fonts } from "../../theme/fonts";
 
 const PRICE_GROUPS: CanteenPriceGroup[] = ["students", "employees", "guests"];
 
 /** Pick the Mensa and the price group. Both are remembered and also used by the card on Heute. */
 export function CanteenLocationSheet({ onClose, visible }: { onClose: () => void; visible: boolean }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const locations = useCanteenLocations();
   const locationId = useCanteenSettingsStore((state) => state.locationId);
   const priceGroup = useCanteenSettingsStore((state) => state.priceGroup);
@@ -23,64 +23,48 @@ export function CanteenLocationSheet({ onClose, visible }: { onClose: () => void
 
   return (
     <BottomSheet onClose={onClose} title="Mensa und Preise" visible={visible}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.meta, { color: colors.muted }]}>Wird gemerkt, auch für die Karte auf Heute.</Text>
+      <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 32, paddingHorizontal: 20 }}>
+        <Text tone="muted" variant="bodyS">
+          Wird gemerkt, auch für die Karte auf Heute.
+        </Text>
 
-        <View style={styles.block}>
+        <View className="gap-2">
           <SectionTitle>Preisgruppe</SectionTitle>
-          <View accessibilityRole="radiogroup" style={[styles.segment, { backgroundColor: colors.input }]}>
-            {PRICE_GROUPS.map((group) => {
-              const active = group === priceGroup;
-              return (
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  key={group}
-                  onPress={() => setPriceGroup(group)}
-                  style={[styles.segmentItem, active && [styles.segmentActive, { backgroundColor: colors.card }]]}
-                >
-                  <Text numberOfLines={1} style={[styles.segmentText, { color: active ? colors.text : colors.muted }]}>
-                    {PRICE_GROUP_LABELS[group]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Segmented
+            onChange={setPriceGroup}
+            options={PRICE_GROUPS.map((group) => ({ label: PRICE_GROUP_LABELS[group], value: group }))}
+            value={priceGroup}
+          />
         </View>
 
-        <View style={styles.block}>
+        <View className="gap-2">
           <SectionTitle>Mensa</SectionTitle>
           {locations.isLoading ? (
-            <ActivityIndicator color={colors.accentText} style={styles.loader} />
+            <ActivityIndicator color={tokens.accentText} style={{ paddingVertical: 20 }} />
           ) : locations.isError ? (
-            <Text style={[styles.meta, { color: colors.dangerText }]}>{locations.error.message}</Text>
+            <Text tone="danger" variant="bodyS">
+              {locations.error.message}
+            </Text>
           ) : (
-            <View accessibilityRole="radiogroup" style={[styles.list, { backgroundColor: colors.input }]}>
+            <View accessibilityRole="radiogroup" className="overflow-hidden rounded-md border border-line bg-surface px-3.5">
               {(locations.data ?? []).map((location, index) => {
                 const active = location.id === locationId;
                 return (
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active }}
+                    className={`min-h-12 flex-row items-center gap-3 active:opacity-60 ${index > 0 ? "border-t border-line" : ""}`}
                     key={location.id}
                     onPress={() => {
                       setLocationId(location.id);
                       onClose();
                     }}
-                    style={({ pressed }) => [
-                      styles.row,
-                      index > 0 && { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-                      pressed && styles.pressed
-                    ]}
                   >
-                    <Text style={[styles.rowText, { color: colors.text, fontFamily: active ? fonts.semibold : fonts.medium }]}>{location.name}</Text>
-                    <View
-                      style={[
-                        styles.radio,
-                        active ? { backgroundColor: colors.primary, borderWidth: 0 } : { borderColor: colors.muted }
-                      ]}
-                    >
-                      {active ? <Check color={colors.onAccent} size={13} strokeWidth={3} /> : null}
+                    <Text className="flex-1" variant={active ? "h6" : "body"}>
+                      {location.name}
+                    </Text>
+                    <View className={`size-[22px] items-center justify-center rounded-full ${active ? "bg-accent" : "border-2 border-line-strong"}`}>
+                      {active ? <Check color={tokens.onAccent} size={13} strokeWidth={3} /> : null}
                     </View>
                   </Pressable>
                 );
@@ -92,69 +76,3 @@ export function CanteenLocationSheet({ onClose, visible }: { onClose: () => void
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  block: {
-    gap: spacing.sm
-  },
-  content: {
-    gap: 18,
-    paddingBottom: 32,
-    paddingHorizontal: spacing.xl
-  },
-  list: {
-    borderRadius: radius.md,
-    paddingHorizontal: 14
-  },
-  loader: {
-    paddingVertical: spacing.xl
-  },
-  meta: {
-    ...typography.meta,
-    marginTop: -spacing.sm
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  radio: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    borderWidth: 2,
-    height: 22,
-    justifyContent: "center",
-    width: 22
-  },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 48
-  },
-  rowText: {
-    flex: 1,
-    fontSize: 15
-  },
-  segment: {
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 4,
-    padding: 4
-  },
-  segmentActive: {
-    shadowColor: overlay.shadow,
-    shadowOffset: { height: 1, width: 0 },
-    shadowOpacity: 0.12,
-    shadowRadius: 3
-  },
-  segmentItem: {
-    alignItems: "center",
-    borderRadius: 11,
-    flex: 1,
-    height: 40,
-    justifyContent: "center"
-  },
-  segmentText: {
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  }
-});

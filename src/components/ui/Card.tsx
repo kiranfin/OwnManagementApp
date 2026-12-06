@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { Pressable, StyleProp, View, ViewStyle } from "react-native";
+import { twMerge } from "tailwind-merge";
 
 type CardProps = {
   children: ReactNode;
@@ -11,7 +12,7 @@ type CardProps = {
 
 /** Surface with a hairline border. Radius 16, padding 16, no shadow. */
 export function Card({ children, className, onPress, style }: CardProps) {
-  const classes = `gap-3 rounded-md border border-line bg-surface p-4 ${className ?? ""}`;
+  const classes = twMerge("gap-3 rounded-md border border-line bg-surface p-4", className);
 
   if (onPress) {
     return (

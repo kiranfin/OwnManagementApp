@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 import { useServerMetrics } from "../../hooks/useServer";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography, overlay } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { ServerMetricRange, ServerMetrics, ServerMetricType } from "../../types";
 import { Card } from "../ui/Card";
-import { fonts } from "../../theme/fonts";
+import { Chip, ChipRow } from "../ui/Chip";
+import { Segmented } from "../ui/Segmented";
+import { Text } from "../ui/Text";
 
 const CHART_HEIGHT = 132;
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-const RANGES: { id: ServerMetricRange; label: string }[] = [
-  { id: "1h", label: "1 h" },
-  { id: "24h", label: "24 h" },
-  { id: "7d", label: "7 T" }
+const RANGES: { label: string; value: ServerMetricRange }[] = [
+  { label: "1 h", value: "1h" },
+  { label: "24 h", value: "24h" },
+  { label: "7 Tage", value: "7d" }
 ];
 
 const TYPES: { id: ServerMetricType; label: string }[] = [
@@ -65,7 +66,7 @@ function formatTick(time: number, range: ServerMetricRange) {
 }
 
 export function MetricsChart({ hetznerConfigured }: { hetznerConfigured: boolean }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [type, setType] = useState<ServerMetricType>("cpu");
   const [range, setRange] = useState<ServerMetricRange>("24h");
   const [width, setWidth] = useState(0);
@@ -99,100 +100,85 @@ export function MetricsChart({ hetznerConfigured }: { hetznerConfigured: boolean
   const peak = primaryValues.length ? Math.max(...primaryValues) : 0;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Verlauf</Text>
-        <View style={styles.ranges}>
-          {RANGES.map((option) => {
-            const active = option.id === range;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                key={option.id}
-                onPress={() => setRange(option.id)}
-                style={[styles.rangeChip, { backgroundColor: active ? colors.text : colors.input }]}
-              >
-                <Text style={[styles.rangeLabel, { color: active ? colors.card : colors.textSoft }]}>{option.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+    <Card>
+      <Text variant="h5">Verlauf</Text>
 
-      <View style={[styles.segmented, { backgroundColor: colors.input }]}>
-        {TYPES.map((option) => {
-          const active = option.id === type;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              key={option.id}
-              onPress={() => setType(option.id)}
-              style={[styles.segment, active && [styles.segmentActive, { backgroundColor: colors.card }]]}
-            >
-              <Text style={[styles.segmentLabel, { color: active ? colors.text : colors.muted }]}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented onChange={setRange} options={RANGES} value={range} />
+
+      <ChipRow>
+        {TYPES.map((option) => (
+          <Chip active={option.id === type} key={option.id} label={option.label} onPress={() => setType(option.id)} />
+        ))}
+      </ChipRow>
 
       {!hetznerConfigured ? (
-        <Text style={[styles.message, { color: colors.muted }]}>
+        <Text className="text-center" tone="muted" variant="bodyS">
           Für den Verlauf braucht das Backend einen HETZNER_API_TOKEN.
         </Text>
       ) : metrics.isError && !data ? (
-        <Text style={[styles.message, { color: colors.dangerText }]}>{metrics.error.message}</Text>
+        <Text className="text-center" tone="danger" variant="bodyS">
+          {metrics.error.message}
+        </Text>
       ) : (
         <>
-          <View style={styles.legend}>
+          <View className="flex-row flex-wrap items-center gap-3.5">
             {(data ?? []).map((series, index) => (
-              <View key={series.key} style={styles.legendItem}>
-                <View style={[styles.legendLine, { backgroundColor: index === 0 ? colors.accentText : colors.warning }]} />
-                <Text style={[styles.legendLabel, { color: colors.textSoft }]}>{SERIES_LABEL[series.key]}</Text>
+              <View className="flex-row items-center gap-1.5" key={series.key}>
+                <View className={`h-[3px] w-2.5 rounded-full ${index === 0 ? "bg-accent" : "bg-warning"}`} />
+                <Text tone="soft" variant="caption">
+                  {SERIES_LABEL[series.key]}
+                </Text>
               </View>
             ))}
             {primaryValues.length ? (
-              <Text style={[styles.summary, { color: colors.muted }]}>
-                {`Ø ${formatNumber(average)} ${unit} · Spitze ${formatNumber(peak)} ${unit}`}
+              <Text className="ml-auto" tabular tone="muted" variant="caption">
+                {`Ø ${formatNumber(average)} ${unit}, Spitze ${formatNumber(peak)} ${unit}`}
               </Text>
             ) : null}
           </View>
 
-          <View onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))} style={styles.chart}>
+          <View onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))} style={{ height: CHART_HEIGHT }}>
             {width ? (
               <Svg height={CHART_HEIGHT} width={width}>
-                <Line stroke={colors.border} strokeWidth={1} x1={0} x2={width} y1={0.5} y2={0.5} />
-                <Line stroke={colors.border} strokeDasharray="3 4" strokeWidth={1} x1={0} x2={width} y1={CHART_HEIGHT / 2} y2={CHART_HEIGHT / 2} />
-                <Line stroke={colors.border} strokeWidth={1} x1={0} x2={width} y1={CHART_HEIGHT - 0.5} y2={CHART_HEIGHT - 0.5} />
-                {areaPrimary ? <Path d={areaPrimary} fill={colors.primary} fillOpacity={0.16} /> : null}
-                {lineSecondary ? <Path d={lineSecondary} fill="none" stroke={colors.warning} strokeLinejoin="round" strokeWidth={2} /> : null}
-                {linePrimary ? <Path d={linePrimary} fill="none" stroke={colors.accentText} strokeLinejoin="round" strokeWidth={2} /> : null}
+                <Line stroke={tokens.line} strokeWidth={1} x1={0} x2={width} y1={0.5} y2={0.5} />
+                <Line stroke={tokens.line} strokeDasharray="3 4" strokeWidth={1} x1={0} x2={width} y1={CHART_HEIGHT / 2} y2={CHART_HEIGHT / 2} />
+                <Line stroke={tokens.line} strokeWidth={1} x1={0} x2={width} y1={CHART_HEIGHT - 0.5} y2={CHART_HEIGHT - 0.5} />
+                {areaPrimary ? <Path d={areaPrimary} fill={tokens.accent} fillOpacity={0.16} /> : null}
+                {lineSecondary ? <Path d={lineSecondary} fill="none" stroke={tokens.warning} strokeLinejoin="round" strokeWidth={2} /> : null}
+                {linePrimary ? <Path d={linePrimary} fill="none" stroke={tokens.accent} strokeLinejoin="round" strokeWidth={2} /> : null}
               </Svg>
             ) : null}
-            <Text style={[styles.axisLabel, styles.axisTop, { backgroundColor: colors.card, color: colors.muted }]}>
+            <Text className="absolute right-0 top-1 rounded-xs bg-surface px-1" tabular tone="muted" variant="caption">
               {`${formatNumber(max)} ${unit}`}
             </Text>
-            <Text style={[styles.axisLabel, styles.axisMid, { backgroundColor: colors.card, color: colors.muted }]}>
+            <Text className="absolute right-0 rounded-xs bg-surface px-1" style={{ top: CHART_HEIGHT / 2 - 10 }} tabular tone="muted" variant="caption">
               {`${formatNumber(max / 2)} ${unit}`}
             </Text>
             {metrics.isLoading || (metrics.isFetching && !data) ? (
-              <View style={styles.loading}>
-                <ActivityIndicator color={colors.accentText} />
+              <View className="absolute inset-0 items-center justify-center">
+                <ActivityIndicator color={tokens.accentText} />
               </View>
             ) : null}
             {!metrics.isLoading && data && !primary.length ? (
-              <View style={styles.loading}>
-                <Text style={[styles.message, { color: colors.muted }]}>Noch keine Daten für diesen Zeitraum</Text>
+              <View className="absolute inset-0 items-center justify-center">
+                <Text className="text-center" tone="muted" variant="bodyS">
+                  Noch keine Daten für diesen Zeitraum
+                </Text>
               </View>
             ) : null}
           </View>
 
           {primary.length ? (
-            <View style={styles.ticks}>
-              <Text style={[styles.tick, { color: colors.muted }]}>{formatTick(first, range)}</Text>
-              <Text style={[styles.tick, { color: colors.muted }]}>{formatTick((first + last) / 2, range)}</Text>
-              <Text style={[styles.tick, { color: colors.muted }]}>jetzt</Text>
+            <View className="-mt-1 flex-row justify-between">
+              <Text tabular tone="muted" variant="caption">
+                {formatTick(first, range)}
+              </Text>
+              <Text tabular tone="muted" variant="caption">
+                {formatTick((first + last) / 2, range)}
+              </Text>
+              <Text tone="muted" variant="caption">
+                jetzt
+              </Text>
             </View>
           ) : null}
         </>
@@ -200,117 +186,3 @@ export function MetricsChart({ hetznerConfigured }: { hetznerConfigured: boolean
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  axisLabel: {
-    borderRadius: 6,
-    fontSize: 12,
-    fontFamily: fonts.medium,
-    overflow: "hidden",
-    paddingHorizontal: 4,
-    position: "absolute",
-    right: 0
-  },
-  axisMid: {
-    top: CHART_HEIGHT / 2 - 10
-  },
-  axisTop: {
-    top: 4
-  },
-  card: {
-    gap: spacing.md
-  },
-  chart: {
-    height: CHART_HEIGHT
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    justifyContent: "space-between"
-  },
-  legend: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 14
-  },
-  legendItem: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6
-  },
-  legendLabel: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  legendLine: {
-    borderRadius: 2,
-    height: 3,
-    width: 10
-  },
-  loading: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  message: {
-    ...typography.meta,
-    textAlign: "center"
-  },
-  rangeChip: {
-    borderRadius: radius.full,
-    height: 32,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md
-  },
-  rangeLabel: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  ranges: {
-    flexDirection: "row",
-    gap: 6
-  },
-  segment: {
-    alignItems: "center",
-    borderRadius: 9,
-    flex: 1,
-    height: 36,
-    justifyContent: "center"
-  },
-  segmentActive: {
-    elevation: 1,
-    shadowColor: overlay.shadow,
-    shadowOffset: { height: 1, width: 0 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2
-  },
-  segmentLabel: {
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  },
-  segmented: {
-    borderRadius: radius.sm,
-    flexDirection: "row",
-    gap: spacing.xs,
-    padding: spacing.xs
-  },
-  summary: {
-    fontSize: 12,
-    fontFamily: fonts.medium,
-    marginLeft: "auto"
-  },
-  tick: {
-    fontSize: 12,
-    fontFamily: fonts.medium
-  },
-  ticks: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: -4
-  },
-  title: {
-    ...typography.section
-  }
-});

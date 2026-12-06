@@ -1,8 +1,7 @@
-import { accentColors } from "../theme/colors";
 import { ShoppingItem, ShoppingList } from "../types";
 
-/** Colors a market can have. Same set as the accent colors in Einstellungen. */
-export const marketColors = accentColors;
+/** Colors a market can have. The user picks one, so these stay fixed hex values in both modes (documented exception in DESIGN.md). */
+export const marketColors = ["#6366F1", "#8B5CF6", "#F43F5E", "#F97316", "#F59E0B", "#10B981", "#06B6D4", "#0EA5E9"];
 
 export const quantityUnits = ["Stück", "g", "kg", "ml", "l", "Pack", "Dosen"] as const;
 export type QuantityUnit = (typeof quantityUnits)[number];
@@ -85,12 +84,12 @@ export function sortItems(items: ShoppingItem[]) {
 }
 
 export function itemMeta(item: Pick<ShoppingItem, "note" | "quantity">) {
-  return [item.quantity, item.note].filter(Boolean).join(" · ");
+  return [item.quantity, item.note].filter(Boolean).join(", ");
 }
 
 export function sectionCountLabel(list: ShoppingList) {
   if (!list.items.length) return "leer";
   const open = list.items.filter((item) => !item.checked).length;
   const done = list.items.length - open;
-  return done ? `${open} offen · ${done} erledigt` : `${open} offen`;
+  return done ? `${open} offen, ${done} erledigt` : `${open} offen`;
 }

@@ -1,16 +1,16 @@
 import { View } from "react-native";
-import { AppColors } from "../../theme/colors";
+import type { Tokens } from "../../theme/palette";
 import { Text } from "./Text";
 
 export type StatusTone = "danger" | "warning" | "success" | "accent" | "neutral";
 
 /** Fill, soft background and text color of a status tone, for places that need plain values. */
-export function statusToneColors(tone: StatusTone, colors: AppColors) {
-  if (tone === "danger") return { background: colors.dangerSoft, fill: colors.danger, text: colors.dangerText };
-  if (tone === "warning") return { background: colors.warningSoft, fill: colors.warning, text: colors.warningText };
-  if (tone === "success") return { background: colors.successSoft, fill: colors.success, text: colors.successText };
-  if (tone === "accent") return { background: colors.accentSoft, fill: colors.primary, text: colors.accentText };
-  return { background: colors.input, fill: colors.muted, text: colors.muted };
+export function statusToneColors(tone: StatusTone, tokens: Tokens) {
+  if (tone === "danger") return { background: tokens.dangerSoft, fill: tokens.danger, text: tokens.dangerText };
+  if (tone === "warning") return { background: tokens.warningSoft, fill: tokens.warning, text: tokens.warningText };
+  if (tone === "success") return { background: tokens.successSoft, fill: tokens.success, text: tokens.successText };
+  if (tone === "accent") return { background: tokens.accentSoft, fill: tokens.accent, text: tokens.accentText };
+  return { background: tokens.surfaceSunken, fill: tokens.inkMuted, text: tokens.inkMuted };
 }
 
 const pillClasses: Record<StatusTone, string> = {

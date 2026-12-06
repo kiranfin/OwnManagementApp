@@ -1,6 +1,6 @@
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useNewsViewedStore } from "../../store/news.store";
-import { useThemeColors } from "../../store/theme.store";
+import { useTokens } from "../../theme/useTokens";
 import { overlay, radius, spacing } from "../../theme/tokens";
 import { NewsItem } from "../../types";
 import { formatNewsAge, ressortLabel, storyImage } from "../../utils/news";
@@ -39,7 +39,7 @@ function NewsStoryCard({
   viewed: boolean;
   width: number;
 }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const large = size === "large";
   const age = formatNewsAge(item.publishedAt, now);
   const label = item.topline ?? ressortLabel(item.ressort);
@@ -52,13 +52,13 @@ function NewsStoryCard({
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
-        { borderColor: viewed ? colors.border : colors.primary, height, width },
+        { borderColor: viewed ? tokens.line : tokens.accent, height, width },
         pressed && styles.pressed
       ]}
     >
       <View style={[styles.cardInner, viewed && styles.viewed]}>
         {/* Accent fill behind the photo, so the white text stays readable when a story has no image. */}
-        <NewsImage iconSize={large ? 32 : 24} style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary }]} uri={storyImage(item)} />
+        <NewsImage iconSize={large ? 32 : 24} style={[StyleSheet.absoluteFill, { backgroundColor: tokens.accent }]} uri={storyImage(item)} />
         {age ? (
           <View style={[styles.agePill, { backgroundColor: PILL }]}>
             <Text style={styles.ageText}>{age}</Text>

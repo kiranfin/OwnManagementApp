@@ -1,18 +1,17 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
-import { useThemeColors } from "../../store/theme.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
-import { typography } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { formatTemperature, weatherKindForCode, weatherOutlook } from "../../utils/weather";
 import { Card } from "../ui/Card";
 import { MapPin, Moon, Sun, Umbrella } from "../ui/icons";
+import { Text } from "../ui/Text";
 import { AnimatedWeatherIcon } from "./AnimatedWeatherIcon";
-import { fonts } from "../../theme/fonts";
 
-/** Half width weather card on Heute. Shares a row with the transit card. */
+/** Weather card on Heute: place, temperature, condition with high and low, and the rain outlook. */
 export function TodayWeatherCard({ onPress }: { onPress: () => void }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const forecast = useWeatherForecast(24);
   const location = useWeatherSettingsStore(selectActiveWeatherLocation);
   const current = forecast.data?.current ?? null;
@@ -21,34 +20,35 @@ export function TodayWeatherCard({ onPress }: { onPress: () => void }) {
   const OutlookIcon = outlook?.wet ? Umbrella : current?.isDay === false ? Moon : Sun;
 
   return (
-    <Card onPress={onPress} style={styles.card}>
-      <View style={styles.labelRow}>
-        <MapPin color={colors.muted} size={13} />
-        <Text numberOfLines={1} style={[styles.label, { color: colors.muted }]}>
+    <Card className="gap-2" onPress={onPress}>
+      <View className="min-h-4 flex-row items-center gap-1.5">
+        <MapPin color={tokens.inkMuted} size={13} />
+        <Text className="shrink" numberOfLines={1} tone="muted" variant="caption">
           {location.name}
         </Text>
       </View>
 
-      <View style={styles.main}>
-        <Text style={[styles.temp, { color: colors.text }]}>{forecast.isLoading ? "--°" : formatTemperature(current?.temperatureC)}</Text>
-        {current ? <AnimatedWeatherIcon kind={weatherKindForCode(current.weatherCode, current.isDay)} size={36} strokeWidth={1.6} /> : null}
-      </View>
-
-      <View style={styles.conditionRow}>
-        <Text numberOfLines={1} style={[styles.condition, { color: colors.textSoft }]}>
-          {current?.weatherLabel ?? (forecast.isError ? "Nicht verfügbar" : "Wird geladen")}
-        </Text>
-        {today ? (
-          <Text style={[styles.range, { color: colors.muted }]}>
-            <Text style={{ color: colors.warningText }}>↑ {formatTemperature(today.temperatureMaxC)}</Text> ↓ {formatTemperature(today.temperatureMinC)}
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text tabular variant="h1">
+            {forecast.isLoading ? "--°" : formatTemperature(current?.temperatureC)}
           </Text>
-        ) : null}
+          <Text numberOfLines={1} tone="soft" variant="body">
+            {current?.weatherLabel ?? (forecast.isError ? "Nicht verfügbar" : "Wird geladen")}
+          </Text>
+          {today ? (
+            <Text tabular tone="muted" variant="bodyS">
+              Hoch {formatTemperature(today.temperatureMaxC)}, tief {formatTemperature(today.temperatureMinC)}
+            </Text>
+          ) : null}
+        </View>
+        {current ? <AnimatedWeatherIcon kind={weatherKindForCode(current.weatherCode, current.isDay)} size={56} strokeWidth={1.5} /> : null}
       </View>
 
       {outlook ? (
-        <View style={[styles.outlook, { backgroundColor: colors.accentSoft }]}>
-          <OutlookIcon color={colors.accentText} size={14} />
-          <Text numberOfLines={1} style={[styles.outlookText, { color: colors.accentText }]}>
+        <View className="flex-row items-center gap-2 rounded-sm bg-accent-soft px-3 py-2">
+          <OutlookIcon color={tokens.accentText} size={16} />
+          <Text className="shrink" numberOfLines={1} tone="accent" variant="labelS">
             {outlook.short}
           </Text>
         </View>
@@ -56,63 +56,3 @@ export function TodayWeatherCard({ onPress }: { onPress: () => void }) {
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    gap: 6,
-    minHeight: 148,
-    padding: 14
-  },
-  condition: {
-    ...typography.meta,
-    flexShrink: 1
-  },
-  conditionRow: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "space-between"
-  },
-  label: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  labelRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 5,
-    minHeight: 16
-  },
-  main: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between"
-  },
-  outlook: {
-    alignItems: "center",
-    borderRadius: 10,
-    flexDirection: "row",
-    gap: 6,
-    marginTop: 2,
-    paddingHorizontal: 8,
-    paddingVertical: 6
-  },
-  outlookText: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  range: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  temp: {
-    fontSize: 36,
-    fontFamily: fonts.bold,
-    letterSpacing: -1,
-    lineHeight: 40
-  }
-});

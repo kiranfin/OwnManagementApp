@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius } from "../../theme/tokens";
+import { Alert, View } from "react-native";
 import { Birthday } from "../../types";
 import { formatBirthdayDate, turningAge } from "../../utils/birthdays";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { Calendar } from "../ui/icons";
-import { Button } from "../ui/Button";
+import { ListGroup, ListRow } from "../ui/ListGroup";
+import { Text } from "../ui/Text";
 import { BirthdayDateValue, BirthdayWheelModal } from "./BirthdayWheelModal";
-import { fonts } from "../../theme/fonts";
 
 export type BirthdaySaveInput = {
   day: number;
@@ -37,7 +36,6 @@ function defaultDate(): BirthdayDateValue {
 
 /** Bottom sheet to add or edit a birthday. */
 export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, visible }: BirthdaySheetProps) {
-  const colors = useThemeColors();
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState<BirthdayDateValue>(defaultDate);
@@ -74,45 +72,22 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
   return (
     <>
       <BottomSheet onClose={onClose} title={editing ? "Geburtstag bearbeiten" : "Geburtstag hinzufügen"} visible={visible}>
-        <BottomSheetScrollView contentContainerStyle={styles.content}>
+        <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 28, paddingHorizontal: 20 }}>
           {editing && age !== null ? (
-            <Text style={[styles.meta, { color: colors.muted }]}>Wird {age}</Text>
+            <Text className="-mt-2.5" tone="muted" variant="bodyS">
+              Wird {age}
+            </Text>
           ) : null}
 
-          <Field
-            autoCapitalize="words"
-            label="Name"
-            maxLength={80}
-            onChangeText={setName}
-            placeholder="Name"
-            returnKeyType="done"
-            value={name}
-          />
+          <Field autoCapitalize="words" label="Name" maxLength={80} onChangeText={setName} placeholder="Name" returnKeyType="done" value={name} />
 
-          <View style={[styles.group, { backgroundColor: colors.input }]}>
-            <Pressable
-              accessibilityLabel="Datum wählen"
-              accessibilityRole="button"
-              onPress={() => setWheelOpen(true)}
-              style={({ pressed }) => [styles.dateRow, pressed && styles.pressed]}
-            >
-              <Calendar color={colors.muted} size={18} />
-              <Text style={[styles.dateLabel, { color: colors.text }]}>Geburtstag</Text>
-              <Text style={[styles.dateValue, { color: colors.accentText }]}>{formatBirthdayDate(date)}</Text>
-            </Pressable>
-          </View>
+          <ListGroup>
+            <ListRow icon={Calendar} iconTone="red" onPress={() => setWheelOpen(true)} title="Geburtstag" value={formatBirthdayDate(date)} />
+          </ListGroup>
 
-          <Field
-            label="Notiz"
-            maxLength={500}
-            multiline
-            onChangeText={setNote}
-            placeholder="Geschenkidee, Hinweis ..."
-            style={styles.noteInput}
-            value={note}
-          />
+          <Field label="Notiz" maxLength={500} multiline onChangeText={setNote} placeholder="Geschenkidee, Hinweis" value={note} />
 
-          <View style={styles.actions}>
+          <View className="gap-2.5">
             <Button loading={saving} onPress={save}>
               Speichern
             </Button>
@@ -129,44 +104,3 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  actions: {
-    gap: 10
-  },
-  content: {
-    gap: 18,
-    paddingBottom: 28,
-    paddingHorizontal: 20
-  },
-  dateLabel: {
-    flex: 1,
-    fontSize: 15,
-    fontFamily: fonts.medium
-  },
-  dateRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 52
-  },
-  dateValue: {
-    fontSize: 14,
-    fontFamily: fonts.semibold
-  },
-  group: {
-    borderRadius: radius.md,
-    paddingHorizontal: 14
-  },
-  meta: {
-    fontSize: 13,
-    fontFamily: fonts.medium,
-    marginTop: -10
-  },
-  noteInput: {
-    minHeight: 72
-  },
-  pressed: {
-    opacity: 0.6
-  }
-});

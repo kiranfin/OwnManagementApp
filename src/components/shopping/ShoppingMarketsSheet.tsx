@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { Alert, Pressable, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { ShoppingList } from "../../types";
 import { marketColor, marketColors, nextMarketColor, sectionCountLabel } from "../../utils/shopping";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { ArrowDown, ArrowUp, Pencil } from "../ui/icons";
-import { Button } from "../ui/Button";
-import { fonts } from "../../theme/fonts";
+import { Text } from "../ui/Text";
 
 type ShoppingMarketsSheetProps = {
   lists: ShoppingList[];
@@ -22,7 +21,6 @@ type ShoppingMarketsSheetProps = {
 
 /** Order, rename, recolor, delete and add markets. The order is the order of the sections. */
 export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReorder, onUpdate, visible }: ShoppingMarketsSheetProps) {
-  const colors = useThemeColors();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editColor, setEditColor] = useState<string>(marketColors[0]);
@@ -89,51 +87,44 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
 
   return (
     <BottomSheet onClose={onClose} title="Märkte" visible={visible}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.meta, { color: colors.muted }]}>Sortiere die Märkte so, wie du durch die Läden gehst.</Text>
+      <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 28, paddingHorizontal: 20 }}>
+        <Text tone="muted" variant="bodyS">
+          Sortiere die Märkte so, wie du durch die Läden gehst.
+        </Text>
 
         {lists.length ? (
-          <View style={[styles.list, { borderColor: colors.border }]}>
+          <View className="overflow-hidden rounded-md border border-line">
             {lists.map((list, index) => {
               const color = marketColor(list, index);
               const editing = editingId === list.id;
+              const toggleEdit = () => (editing ? setEditingId(null) : startEdit(list, index));
 
               return (
-                <View key={list.id} style={index > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }}>
-                  <View style={styles.row}>
-                    <View style={[styles.square, { backgroundColor: editing ? editColor : color }]} />
-                    <Pressable
-                      accessibilityLabel={`${list.name} bearbeiten`}
-                      accessibilityRole="button"
-                      onPress={() => (editing ? setEditingId(null) : startEdit(list, index))}
-                      style={({ pressed }) => [styles.rowText, pressed && styles.pressed]}
-                    >
-                      <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
+                <View className={index > 0 ? "border-t border-line" : ""} key={list.id}>
+                  <View className="min-h-[60px] flex-row items-center gap-1.5 pl-3.5 pr-1">
+                    <View className="size-3 rounded-xs" style={{ backgroundColor: editing ? editColor : color }} />
+                    <Pressable accessibilityLabel={`${list.name} bearbeiten`} accessibilityRole="button" className="ml-1.5 min-w-0 flex-1 gap-0.5 py-2 active:opacity-60" onPress={toggleEdit}>
+                      <Text numberOfLines={1} variant="h6">
                         {list.name}
                       </Text>
-                      <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
+                      <Text numberOfLines={1} tone="muted" variant="bodyS">
                         {sectionCountLabel(list)}
                       </Text>
                     </Pressable>
                     <SmallButton disabled={index === 0} icon="up" label={`${list.name} nach oben`} onPress={() => move(index, -1)} />
-                    <SmallButton
-                      disabled={index === lists.length - 1}
-                      icon="down"
-                      label={`${list.name} nach unten`}
-                      onPress={() => move(index, 1)}
-                    />
-                    <SmallButton icon="edit" label={`${list.name} bearbeiten`} onPress={() => (editing ? setEditingId(null) : startEdit(list, index))} />
+                    <SmallButton disabled={index === lists.length - 1} icon="down" label={`${list.name} nach unten`} onPress={() => move(index, 1)} />
+                    <SmallButton icon="edit" label={`${list.name} bearbeiten`} onPress={toggleEdit} />
                   </View>
 
                   {editing ? (
-                    <View style={styles.editor}>
+                    <View className="gap-3.5 px-3 pb-3.5">
                       <Field label="Name" maxLength={120} onChangeText={setEditName} returnKeyType="done" value={editName} />
                       <Swatches onPick={setEditColor} value={editColor} />
-                      <View style={styles.editorActions}>
-                        <Button onPress={() => confirmRemove(list)} style={styles.flexOne} variant="danger">
+                      <View className="flex-row gap-2">
+                        <Button onPress={() => confirmRemove(list)} style={{ flex: 1 }} variant="danger-soft">
                           Löschen
                         </Button>
-                        <Button onPress={() => saveEdit(list)} style={styles.flexTwo}>
+                        <Button onPress={() => saveEdit(list)} style={{ flex: 2 }}>
                           Speichern
                         </Button>
                       </View>
@@ -145,7 +136,7 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
           </View>
         ) : null}
 
-        <View style={styles.newMarket}>
+        <View className="gap-3">
           <Field
             label="Neuer Markt"
             maxLength={120}
@@ -161,33 +152,35 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
           </Button>
         </View>
 
-        <Text style={[styles.meta, { color: colors.muted }]}>Beim Löschen eines Marktes gehen seine Einträge mit.</Text>
+        <Text tone="muted" variant="bodyS">
+          Beim Löschen eines Marktes gehen seine Einträge mit.
+        </Text>
       </BottomSheetScrollView>
     </BottomSheet>
   );
 }
 
 function SmallButton({ disabled, icon, label, onPress }: { disabled?: boolean; icon: "down" | "edit" | "up"; label: string; onPress: () => void }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const Icon = icon === "up" ? ArrowUp : icon === "down" ? ArrowDown : Pencil;
 
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      className={`h-11 w-9 items-center justify-center active:opacity-60 ${disabled ? "opacity-30" : ""}`}
       disabled={disabled}
       hitSlop={2}
       onPress={onPress}
-      style={({ pressed }) => [styles.smallButton, (pressed || disabled) && styles.pressed, disabled && styles.disabled]}
     >
-      <Icon color={colors.textSoft} size={17} />
+      <Icon color={tokens.inkSoft} size={17} />
     </Pressable>
   );
 }
 
 function Swatches({ onPick, value }: { onPick: (color: string) => void; value: string }) {
   return (
-    <View accessibilityRole="radiogroup" style={styles.swatches}>
+    <View accessibilityRole="radiogroup" className="flex-row justify-between">
       {marketColors.map((color) => {
         const selected = color === value;
         return (
@@ -195,99 +188,15 @@ function Swatches({ onPick, value }: { onPick: (color: string) => void; value: s
             accessibilityLabel={`Farbe ${color}`}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
+            className="size-[38px] rounded-full border-2 p-[3px]"
             key={color}
             onPress={() => onPick(color)}
-            style={[styles.swatchRing, { borderColor: selected ? color : "transparent" }]}
+            style={{ borderColor: selected ? color : "transparent" }}
           >
-            <View style={[styles.swatch, { backgroundColor: color }]} />
+            <View className="flex-1 rounded-full" style={{ backgroundColor: color }} />
           </Pressable>
         );
       })}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    gap: 18,
-    paddingBottom: 28,
-    paddingHorizontal: spacing.xl
-  },
-  disabled: {
-    opacity: 0.3
-  },
-  editor: {
-    gap: 14,
-    paddingBottom: 14,
-    paddingHorizontal: spacing.md
-  },
-  editorActions: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  flexOne: {
-    flex: 1
-  },
-  flexTwo: {
-    flex: 2
-  },
-  list: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    overflow: "hidden"
-  },
-  meta: {
-    ...typography.meta
-  },
-  name: {
-    ...typography.body,
-    fontFamily: fonts.semibold
-  },
-  newMarket: {
-    gap: 12
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 60,
-    paddingLeft: 14,
-    paddingRight: 4
-  },
-  rowText: {
-    flex: 1,
-    gap: 1,
-    marginLeft: 6,
-    minWidth: 0,
-    paddingVertical: 8
-  },
-  smallButton: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 36
-  },
-  square: {
-    borderRadius: 4,
-    height: 12,
-    width: 12
-  },
-  swatch: {
-    borderRadius: radius.full,
-    flex: 1
-  },
-  swatchRing: {
-    borderRadius: radius.full,
-    borderWidth: 2,
-    height: 38,
-    padding: 3,
-    width: 38
-  },
-  swatches: {
-    flexDirection: "row",
-    justifyContent: "space-between"
-  }
-});

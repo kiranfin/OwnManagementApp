@@ -1,14 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { MonitoredService } from "../../types";
 import { formatClock, formatMs, formatPercent, reasonText, serviceStatus, SOURCE_LABEL } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
-import { AlertCircle } from "../ui/icons";
 import { Button } from "../ui/Button";
+import { AlertCircle } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
+import { Text } from "../ui/Text";
 import { checkColor } from "./BackendList";
-import { fonts } from "../../theme/fonts";
 
 type BackendDetailSheetProps = {
   checking: boolean;
@@ -53,7 +52,7 @@ export function BackendDetailSheet({
   service,
   visible
 }: BackendDetailSheetProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   if (!service) return null;
 
   const status = serviceStatus(service);
@@ -77,11 +76,11 @@ export function BackendDetailSheet({
 
   return (
     <BottomSheet onClose={onClose} visible={visible}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={[styles.overline, { color: colors.muted }]}>{`Backend · ${SOURCE_LABEL[service.source]}`}</Text>
-          <View style={styles.titleRow}>
-            <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+      <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 }}>
+        <View className="gap-1">
+          <Text tone="muted" variant="caption">{`Backend, ${SOURCE_LABEL[service.source]}`}</Text>
+          <View className="flex-row items-center gap-2.5">
+            <Text className="shrink" numberOfLines={1} variant="h3">
               {service.name}
             </Text>
             <StatusPill label={status.label} tone={status.tone} />
@@ -89,75 +88,83 @@ export function BackendDetailSheet({
         </View>
 
         {outage ? (
-          <View style={[styles.alert, { backgroundColor: colors.dangerSoft }]}>
-            <AlertCircle color={colors.dangerText} size={20} />
-            <View style={styles.alertText}>
-              <Text style={[styles.alertTitle, { color: colors.dangerText }]}>{outage.title}</Text>
-              <Text style={[styles.alertBody, { color: colors.text }]}>{outage.body}</Text>
+          <View className="flex-row gap-3 rounded-md bg-danger-soft px-3.5 py-3">
+            <AlertCircle color={tokens.dangerText} size={20} />
+            <View className="flex-1 gap-0.5">
+              <Text tone="danger" variant="h6">
+                {outage.title}
+              </Text>
+              <Text tone="soft" variant="bodyS">
+                {outage.body}
+              </Text>
             </View>
           </View>
         ) : null}
 
-        <View style={styles.stats}>
+        <View className="flex-row gap-2">
           {stats.map((stat) => (
-            <View key={stat.label} style={[styles.stat, { backgroundColor: colors.input }]}>
-              <Text style={[styles.statLabel, { color: colors.muted }]}>{stat.label}</Text>
-              <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
+            <View className="flex-1 gap-0.5 rounded-sm bg-surface-sunken px-3 py-2.5" key={stat.label}>
+              <Text tone="muted" variant="caption">
+                {stat.label}
+              </Text>
+              <Text tabular variant="h5">
+                {stat.value}
+              </Text>
             </View>
           ))}
         </View>
 
-        <View style={styles.block}>
-          <View style={styles.blockHeader}>
-            <Text style={[styles.overline, { color: colors.muted }]}>{`Antwortzeit · ${bars.length} Checks`}</Text>
-            <View style={styles.legend}>
-              <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.legendLabel, { color: colors.textSoft }]}>OK</Text>
-              <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
-              <Text style={[styles.legendLabel, { color: colors.textSoft }]}>Ausfall</Text>
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between">
+            <Text tone="muted" variant="caption">{`Antwortzeit, ${bars.length} Checks`}</Text>
+            <View className="flex-row items-center gap-1.5">
+              <View className="size-2 rounded-[2px] bg-accent" />
+              <Text tone="soft" variant="caption">
+                OK
+              </Text>
+              <View className="ml-1.5 size-2 rounded-[2px] bg-danger" />
+              <Text tone="soft" variant="caption">
+                Ausfall
+              </Text>
             </View>
           </View>
-          <View
-            accessibilityLabel={`Antwortzeiten der letzten ${bars.length} Checks`}
-            accessible
-            style={[styles.bars, { backgroundColor: colors.background }]}
-          >
+          <View accessibilityLabel={`Antwortzeiten der letzten ${bars.length} Checks`} accessible className="h-[84px] flex-row items-end gap-[3px] rounded-sm bg-paper p-2.5">
             {bars.map((check) => (
               <View
+                className="flex-1 rounded-[2px]"
                 key={check.checkedAt}
-                style={[
-                  styles.bar,
-                  {
-                    backgroundColor: check.state === "fail" ? colors.danger : check.state === "slow" ? checkColor("slow", colors) : colors.primary,
-                    height: check.state === "fail" ? "100%" : `${Math.max(12, ((check.latencyMs ?? 0) / maxLatency) * 100)}%`,
-                    opacity: check.state === "fail" ? 1 : 0.8
-                  }
-                ]}
+                style={{
+                  backgroundColor: check.state === "fail" ? tokens.danger : check.state === "slow" ? checkColor("slow", tokens) : tokens.accent,
+                  height: check.state === "fail" ? "100%" : `${Math.max(12, ((check.latencyMs ?? 0) / maxLatency) * 100)}%`,
+                  opacity: check.state === "fail" ? 1 : 0.8
+                }}
               />
             ))}
           </View>
         </View>
 
-        <View style={[styles.info, { backgroundColor: colors.background }]}>
+        <View className="rounded-md bg-paper px-3.5">
           {info.map((row, index) => (
-            <View key={row.label} style={[styles.infoRow, index > 0 && { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-              <Text style={[styles.infoLabel, { color: colors.muted }]}>{row.label}</Text>
-              <Text numberOfLines={1} style={[styles.infoValue, { color: colors.text }]}>
+            <View className={`min-h-[46px] flex-row items-center justify-between gap-3 ${index > 0 ? "border-t border-line" : ""}`} key={row.label}>
+              <Text tone="muted" variant="bodyS">
+                {row.label}
+              </Text>
+              <Text className="shrink text-right" numberOfLines={1} variant="labelS">
                 {row.value}
               </Text>
             </View>
           ))}
         </View>
 
-        <View style={styles.actions}>
+        <View className="gap-2">
           <Button loading={checking} onPress={onCheck}>
             Jetzt prüfen
           </Button>
-          <View style={styles.actionRow}>
-            <Button onPress={onEdit} style={styles.flex} variant="secondary">
+          <View className="flex-row gap-2">
+            <Button onPress={onEdit} style={{ flex: 1 }} variant="secondary">
               Bearbeiten
             </Button>
-            <Button disabled={saving} onPress={onTogglePause} style={styles.flex} variant="secondary">
+            <Button disabled={saving} onPress={onTogglePause} style={{ flex: 1 }} variant="secondary">
               {service.enabled ? "Pausieren" : "Fortsetzen"}
             </Button>
           </View>
@@ -171,128 +178,3 @@ export function BackendDetailSheet({
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  actionRow: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  actions: {
-    gap: spacing.sm
-  },
-  alert: {
-    borderRadius: radius.md,
-    flexDirection: "row",
-    gap: spacing.md,
-    paddingHorizontal: 14,
-    paddingVertical: spacing.md
-  },
-  alertBody: {
-    ...typography.meta
-  },
-  alertText: {
-    flex: 1,
-    gap: 2
-  },
-  alertTitle: {
-    fontSize: 15,
-    fontFamily: fonts.semibold
-  },
-  bar: {
-    borderRadius: 2,
-    flex: 1
-  },
-  bars: {
-    alignItems: "flex-end",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 3,
-    height: 84,
-    padding: 10
-  },
-  block: {
-    gap: spacing.sm
-  },
-  blockHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  content: {
-    gap: spacing.lg,
-    paddingBottom: 32,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm
-  },
-  flex: {
-    flex: 1
-  },
-  header: {
-    gap: spacing.xs
-  },
-  info: {
-    borderRadius: radius.md,
-    paddingHorizontal: 14
-  },
-  infoLabel: {
-    ...typography.meta
-  },
-  infoRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    justifyContent: "space-between",
-    minHeight: 46
-  },
-  infoValue: {
-    flexShrink: 1,
-    fontSize: 13,
-    fontFamily: fonts.semibold,
-    textAlign: "right"
-  },
-  legend: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 5
-  },
-  legendDot: {
-    borderRadius: 2,
-    height: 8,
-    marginLeft: 7,
-    width: 8
-  },
-  legendLabel: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  overline: {
-    ...typography.overline
-  },
-  stat: {
-    borderRadius: 14,
-    flex: 1,
-    gap: 2,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10
-  },
-  statLabel: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  statValue: {
-    ...typography.section
-  },
-  stats: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  title: {
-    ...typography.title,
-    flexShrink: 1
-  },
-  titleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
-  }
-});

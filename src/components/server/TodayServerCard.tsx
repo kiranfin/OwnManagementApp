@@ -1,14 +1,14 @@
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { useMonitoredServices, useServerOverview } from "../../hooks/useServer";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { MonitoredService, ServerOverview } from "../../types";
 import { formatPercent, HETZNER_STATUS, serviceMeta, serviceStatus } from "../../utils/server";
 import { Card } from "../ui/Card";
 import { ChevronRight } from "../ui/icons";
 import { StatusPill, statusToneColors } from "../ui/StatusPill";
+import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
-import { fonts } from "../../theme/fonts";
+import { usageFill } from "./ServerOverviewCards";
 
 const BACKEND_LIMIT = 4;
 
@@ -45,7 +45,7 @@ function backendSummary(services: MonitoredService[]) {
  * Only for owners, the caller checks access first. Renders nothing while loading or when the overview fails.
  */
 export function TodayServerCard({ onPress }: { onPress: () => void }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const overview = useServerOverview();
   const services = useMonitoredServices();
 
@@ -53,67 +53,64 @@ export function TodayServerCard({ onPress }: { onPress: () => void }) {
 
   const { server, system } = overview.data;
   const status = server ? (HETZNER_STATUS[server.status] ?? HETZNER_STATUS.unknown) : null;
-  const subtitle = server ? `${server.type.name} · ${server.location.city}` : system.hostname;
+  const subtitle = server ? `${server.type.name}, ${server.location.city}` : system.hostname;
   const list = [...(services.data ?? [])].sort((a, b) => rank(a) - rank(b));
   const shown = list.slice(0, BACKEND_LIMIT);
   const rest = list.length - shown.length;
 
   return (
-    <Card onPress={onPress} style={styles.card}>
-      <View style={styles.header}>
-        <View style={styles.titleBlock}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+    <Card onPress={onPress}>
+      <View className="flex-row items-center gap-2">
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text numberOfLines={1} variant="h5">
             {server?.name ?? "Server"}
           </Text>
-          <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
+          <Text numberOfLines={1} tone="muted" variant="bodyS">
             {subtitle}
           </Text>
         </View>
         {status ? <StatusPill label={status.label} tone={status.tone} /> : null}
-        <ChevronRight color={colors.muted} size={18} />
+        <ChevronRight color={tokens.inkFaint} size={18} />
       </View>
 
-      <View style={styles.usage}>
-        {usage(overview.data).map((item) => {
-          const fill =
-            item.percent == null ? colors.border : item.percent >= 85 ? colors.danger : item.percent >= 65 ? colors.warning : colors.primary;
-
-          return (
-            <View key={item.label} style={[styles.usageTile, { backgroundColor: colors.input }]}>
-              <View style={styles.usageTop}>
-                <Text style={[styles.usageLabel, { color: colors.muted }]}>{item.label}</Text>
-                <Text numberOfLines={1} style={[styles.usageValue, { color: colors.text }]}>
-                  {item.percent != null ? formatPercent(item.percent) : "k. A."}
-                </Text>
-              </View>
-              <View style={[styles.track, { backgroundColor: colors.card }]}>
-                <View style={[styles.bar, { backgroundColor: fill, width: `${Math.max(item.percent ?? 0, 3)}%` }]} />
-              </View>
+      <View className="flex-row gap-2">
+        {usage(overview.data).map((item) => (
+          <View className="flex-1 gap-1.5 rounded-sm bg-surface-sunken px-2.5 py-2" key={item.label}>
+            <View className="gap-px">
+              <Text tone="muted" variant="caption">
+                {item.label}
+              </Text>
+              <Text numberOfLines={1} tabular variant="h6">
+                {item.percent != null ? formatPercent(item.percent) : "k. A."}
+              </Text>
             </View>
-          );
-        })}
+            <View className="h-1 overflow-hidden rounded-full bg-surface">
+              <View className="h-1 rounded-full" style={{ backgroundColor: usageFill(item.percent, tokens), width: `${Math.max(item.percent ?? 0, 3)}%` }} />
+            </View>
+          </View>
+        ))}
       </View>
 
-      <View style={[styles.backends, { borderColor: colors.border }]}>
-        <View style={styles.backendHeader}>
+      <View className="gap-2 border-t border-line pt-3">
+        <View className="flex-row items-center justify-between">
           <SectionTitle>Backends</SectionTitle>
-          <Text style={[styles.meta, { color: colors.muted }]}>
+          <Text tone="muted" variant="bodyS">
             {services.isError ? "Nicht verfügbar" : backendSummary(list)}
           </Text>
         </View>
 
         {shown.map((service) => {
           const state = serviceStatus(service);
-          const tone = statusToneColors(state.tone, colors);
+          const tone = statusToneColors(state.tone, tokens);
 
           return (
-            <View key={service.id} style={styles.backendRow}>
-              <View style={[styles.dot, { backgroundColor: tone.fill }]} />
-              <View style={styles.backendText}>
-                <Text numberOfLines={1} style={[styles.backendName, { color: colors.text }]}>
+            <View className="min-h-10 flex-row items-center gap-3" key={service.id}>
+              <View className="ml-1 size-2.5 rounded-full" style={{ backgroundColor: tone.fill }} />
+              <View className="min-w-0 flex-1 gap-px">
+                <Text numberOfLines={1} variant="body">
                   {service.name}
                 </Text>
-                <Text numberOfLines={1} style={[styles.meta, { color: service.status === "offline" ? colors.dangerText : colors.muted }]}>
+                <Text numberOfLines={1} tone={service.status === "offline" ? "danger" : "muted"} variant="bodyS">
                   {serviceMeta(service)}
                 </Text>
               </View>
@@ -123,94 +120,9 @@ export function TodayServerCard({ onPress }: { onPress: () => void }) {
         })}
 
         {rest > 0 ? (
-          <Text style={[styles.meta, { color: colors.muted }]}>{`+ ${rest} ${rest === 1 ? "weiteres Backend" : "weitere Backends"}`}</Text>
+          <Text tone="muted" variant="bodyS">{`und ${rest} ${rest === 1 ? "weiteres Backend" : "weitere Backends"}`}</Text>
         ) : null}
       </View>
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  backendHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  backendName: {
-    ...typography.body,
-    fontFamily: fonts.semibold
-  },
-  backendRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 40
-  },
-  backendText: {
-    flex: 1,
-    gap: 1,
-    minWidth: 0
-  },
-  backends: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: spacing.sm,
-    paddingTop: spacing.md
-  },
-  bar: {
-    borderRadius: radius.full,
-    height: 4
-  },
-  card: {
-    gap: spacing.md,
-    padding: 14
-  },
-  dot: {
-    borderRadius: 5,
-    height: 10,
-    marginLeft: 4,
-    width: 10
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  meta: {
-    ...typography.meta
-  },
-  title: {
-    ...typography.section
-  },
-  titleBlock: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0
-  },
-  track: {
-    borderRadius: radius.full,
-    height: 4,
-    overflow: "hidden"
-  },
-  usage: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  usageLabel: {
-    fontSize: 12,
-    fontFamily: fonts.semibold
-  },
-  usageTile: {
-    borderRadius: radius.sm,
-    flex: 1,
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: spacing.sm
-  },
-  usageTop: {
-    gap: 1
-  },
-  usageValue: {
-    fontSize: 15,
-    fontFamily: fonts.bold
-  }
-});

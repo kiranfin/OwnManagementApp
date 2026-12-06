@@ -1,15 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { notesApi } from "../../api/notes.api";
 import { Screen } from "../../components/layout/Screen";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { StateView } from "../../components/ui/StateView";
+import { Text } from "../../components/ui/Text";
 import { Muted, Title } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
-import { colors } from "../../theme/colors";
 import { Note } from "../../types";
-import { fonts } from "../../theme/fonts";
 
 export function NotesScreen({ navigation }: { navigation: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -37,7 +36,7 @@ export function NotesScreen({ navigation }: { navigation: any }) {
         notes.data.map((note) => (
           <Card key={note.id}>
             <Pressable onPress={() => navigation.navigate("NoteDetail", { note })} style={styles.notePressable}>
-              <Text style={styles.noteTitle}>{note.pinned ? "Angeheftet · " : ""}{note.title}</Text>
+              <Text variant="h6">{note.pinned ? "Angeheftet, " : ""}{note.title}</Text>
               <Muted>{note.tags.join(", ") || "Keine Tags"}</Muted>
             </Pressable>
             <Button variant="secondary" loading={pinMutation.isPending} onPress={() => pinMutation.mutate(note)}>
@@ -58,10 +57,5 @@ const styles = StyleSheet.create({
   },
   notePressable: {
     gap: 4
-  },
-  noteTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontFamily: fonts.semibold
   }
 });

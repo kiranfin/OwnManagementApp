@@ -122,7 +122,6 @@ export function CreateTaskSheet({
   submitLabel = "Routine anlegen",
   visible
 }: CreateTaskSheetProps) {
-  const tokens = useTokens();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const today = startOfDay(new Date());
   const startChips = [
@@ -175,7 +174,7 @@ export function CreateTaskSheet({
           </Text>
         </View>
 
-        <CalendarModal accent={tokens.accent} onClose={() => setCalendarOpen(false)} onSelect={(iso) => onChange({ ...form, startDate: iso })} value={form.startDate} visible={calendarOpen} />
+        <CalendarModal onClose={() => setCalendarOpen(false)} onSelect={(iso) => onChange({ ...form, startDate: iso })} value={form.startDate} visible={calendarOpen} />
 
         <View className="gap-2">
           <Text tone="soft" variant="labelS">

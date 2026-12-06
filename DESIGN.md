@@ -37,9 +37,8 @@ paper, sunken surfaces, lines and all ink colors take the hue of the accent
   `text-ink-muted`, `bg-accent`, `bg-accent-soft`, `text-accent-text`, `text-on-accent`, `bg-danger-soft`,
   `text-danger-text`, `bg-tag-blue` and the other tag pairs. Prefer this.
 - In plain values (icon colors, SVG, animated colors): `useTokens()`.
-- Old screens may still use `useThemeColors()`. It is a shim on top of the same tokens. New code does not use it.
 - No hex or rgba values in screens. Exceptions are listed in `src/theme/tokens.ts` (`overlay`: shadows, modal scrim,
-  white text on photos) and transit line colors in `src/utils/transit.ts`. Market colors in Einkauf are chosen by the user.
+  white text on photos) and transit line colors in `src/utils/transit.ts`. Market colors in Einkauf are chosen by the user and live in `src/utils/shopping.ts`.
 
 ### Typography
 

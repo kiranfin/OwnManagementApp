@@ -1,22 +1,20 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
+import { Pressable, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { Birthday } from "../../types";
 import { buildWeeks, rangeTitle, shiftAnchor, startOfMonth, WEEKDAY_LABELS } from "../../utils/calendarGrid";
 import { groupByDayForMonth, MONTH_NAMES, namesWithAge } from "../../utils/birthdays";
 import { isSameDay, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { Card } from "../ui/Card";
 import { ChevronLeft, ChevronRight } from "../ui/icons";
-import { useTokens } from "../../theme/useTokens";
-import { fonts } from "../../theme/fonts";
+import { Text } from "../ui/Text";
 
 type BirthdayCalendarProps = {
   birthdays: Birthday[];
 };
 
-/** Compact month grid with a dot on days that have birthdays. Tapping a day lists the names below. */
+/** Month grid: birthday days are soft red discs, today is the accent disc. Tapping a day lists the names below. */
 export function BirthdayCalendar({ birthdays }: BirthdayCalendarProps) {
-  const colors = useThemeColors();
   const tokens = useTokens();
   const today = startOfDay(new Date());
   const [anchor, setAnchor] = useState(() => startOfMonth(today));
@@ -36,160 +34,70 @@ export function BirthdayCalendar({ birthdays }: BirthdayCalendarProps) {
   const selectedLabel = `${selected.getDate()}. ${MONTH_NAMES[selected.getMonth()]}`;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.nav}>
-        <Pressable accessibilityLabel="Vorheriger Monat" hitSlop={4} onPress={() => shiftMonth(-1)} style={styles.navButton}>
-          <ChevronLeft color={colors.textSoft} size={20} />
+    <Card className="gap-2 px-3 pb-3.5 pt-3">
+      <View className="flex-row items-center justify-between">
+        <Pressable accessibilityLabel="Vorheriger Monat" accessibilityRole="button" className="size-11 items-center justify-center" hitSlop={4} onPress={() => shiftMonth(-1)}>
+          <ChevronLeft color={tokens.inkSoft} size={20} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.text }]}>{rangeTitle("month", weeks, anchor)}</Text>
-        <Pressable accessibilityLabel="Nächster Monat" hitSlop={4} onPress={() => shiftMonth(1)} style={styles.navButton}>
-          <ChevronRight color={colors.textSoft} size={20} />
+        <Text variant="h5">{rangeTitle("month", weeks, anchor)}</Text>
+        <Pressable accessibilityLabel="Nächster Monat" accessibilityRole="button" className="size-11 items-center justify-center" hitSlop={4} onPress={() => shiftMonth(1)}>
+          <ChevronRight color={tokens.inkSoft} size={20} />
         </Pressable>
       </View>
 
-      <View style={styles.weekRow}>
-        {WEEKDAY_LABELS.map((label) => (
-          <Text key={label} style={[styles.weekday, { color: colors.muted }]}>
+      <View className="flex-row">
+        {WEEKDAY_LABELS.map((label, index) => (
+          <Text className={`flex-1 pb-1 text-center ${index === 5 ? "text-saturday" : index === 6 ? "text-sunday" : ""}`} key={label} tone="muted" variant="caption">
             {label}
           </Text>
         ))}
       </View>
 
       {weeks.map((week) => (
-        <View key={toIsoDate(week[0])} style={styles.weekRow}>
+        <View className="flex-row" key={toIsoDate(week[0])}>
           {week.map((day) => {
             const outside = day.getMonth() !== month;
             const isToday = isSameDay(day, today);
             const isSelected = !outside && isSameDay(day, selected);
             const hasBirthday = !outside && byDay.has(toIsoDate(day));
+            const disc = isToday ? "bg-accent" : hasBirthday ? "bg-tag-red" : "";
+            const textClass = isToday ? "text-on-accent" : hasBirthday ? "text-tag-red-text" : outside ? "text-ink-muted opacity-45" : "text-ink";
 
             return (
               <Pressable
-                accessibilityLabel={outside ? undefined : `${day.getDate()}. ${MONTH_NAMES[month]}`}
+                accessibilityLabel={outside ? undefined : `${day.getDate()}. ${MONTH_NAMES[month]}${hasBirthday ? ", Geburtstag" : ""}`}
+                accessibilityRole="button"
+                className="h-11 flex-1 items-center justify-center"
                 disabled={outside}
                 key={toIsoDate(day)}
                 onPress={() => setSelected(day)}
-                style={styles.cell}
               >
-                <View
-                  style={[
-                    styles.dayCircle,
-                    isToday && { backgroundColor: colors.primary },
-                    !isToday && isSelected && { backgroundColor: colors.accentSoft }
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.dayText,
-                      { color: outside ? colors.muted : colors.text, opacity: outside ? 0.45 : 1 },
-                      isToday && styles.todayText,
-                      isToday && { color: colors.onAccent },
-                      !isToday && isSelected && { color: colors.accentText, fontFamily: fonts.bold }
-                    ]}
-                  >
+                <View className={`size-9 items-center justify-center rounded-full ${disc} ${isSelected ? "border-2 border-accent" : ""}`}>
+                  <Text className={textClass} tabular variant={isToday || hasBirthday ? "labelS" : "body"}>
                     {day.getDate()}
                   </Text>
                 </View>
-                <View style={[styles.dot, { backgroundColor: hasBirthday ? tokens.tagRedText : "transparent" }]} />
               </Pressable>
             );
           })}
         </View>
       ))}
 
-      <View style={[styles.detail, { borderColor: colors.border }]}>
+      <View className="flex-row items-center gap-2 border-t border-line pt-2.5">
         {selectedBirthdays.length ? (
           <>
-            <View style={[styles.detailDot, { backgroundColor: tokens.tagRedText }]} />
-            <Text style={[styles.detailText, { color: colors.textSoft }]}>
-              <Text style={[styles.detailDate, { color: colors.text }]}>{selectedLabel}: </Text>
+            <View className="size-1.5 rounded-full bg-tag-red-text" />
+            <Text className="flex-1" tone="soft" variant="bodyS">
+              <Text variant="labelS">{selectedLabel}: </Text>
               {namesWithAge(selectedBirthdays, selected)}
             </Text>
           </>
         ) : (
-          <Text style={[styles.detailText, { color: colors.muted }]}>Keine Geburtstage am {selectedLabel}</Text>
+          <Text tone="muted" variant="bodyS">
+            Keine Geburtstage am {selectedLabel}
+          </Text>
         )}
       </View>
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    gap: 8,
-    paddingBottom: 14,
-    paddingHorizontal: 12,
-    paddingTop: 12
-  },
-  cell: {
-    alignItems: "center",
-    flex: 1,
-    gap: 2,
-    height: 42,
-    justifyContent: "center"
-  },
-  dayCircle: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 32,
-    justifyContent: "center",
-    width: 32
-  },
-  dayText: {
-    fontSize: 14,
-    fontFamily: fonts.medium
-  },
-  detail: {
-    alignItems: "center",
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    paddingTop: 10
-  },
-  detailDate: {
-    fontFamily: fonts.semibold
-  },
-  detailDot: {
-    borderRadius: 999,
-    height: 6,
-    width: 6
-  },
-  detailText: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: fonts.medium
-  },
-  dot: {
-    borderRadius: 999,
-    height: 5,
-    width: 5
-  },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  navButton: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  title: {
-    fontSize: 17,
-    fontFamily: fonts.bold
-  },
-  todayText: {
-    fontFamily: fonts.bold
-  },
-  weekRow: {
-    flexDirection: "row"
-  },
-  weekday: {
-    flex: 1,
-    fontSize: 12,
-    fontFamily: fonts.semibold,
-    paddingBottom: 4,
-    textAlign: "center"
-  }
-});

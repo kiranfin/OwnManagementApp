@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography, overlay } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { WeatherHour } from "../../types";
 import { formatMillimeters, formatWeekdayShort, weatherIconForCode } from "../../utils/weather";
 import { Card } from "../ui/Card";
 import { Navigation2 } from "../ui/icons";
-import { fonts } from "../../theme/fonts";
+import { Segmented } from "../ui/Segmented";
+import { Text } from "../ui/Text";
 
 type Mode = "temp" | "rain" | "wind";
 
-const modes: { id: Mode; label: string }[] = [
-  { id: "temp", label: "Temperatur" },
-  { id: "rain", label: "Regen" },
-  { id: "wind", label: "Wind" }
+const modes: { label: string; value: Mode }[] = [
+  { label: "Temperatur", value: "temp" },
+  { label: "Regen", value: "rain" },
+  { label: "Wind", value: "wind" }
 ];
 
 const COLUMN = 48;
@@ -66,7 +66,7 @@ function summaryFor(mode: Mode, hours: WeatherHour[]) {
 
 /** Next 24 hours in one card: a temperature curve, rain bars or wind arrows, switchable with a segmented control. */
 export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<Mode>("temp");
   const enter = useRef(new Animated.Value(1)).current;
@@ -119,56 +119,45 @@ export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
   const width = hours.length * COLUMN;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <Text style={[typography.section, { color: colors.text }]}>Stündlich</Text>
-        <Text style={[styles.headerMeta, { color: colors.muted }]}>nächste 24 Stunden</Text>
+    <Card>
+      <View className="flex-row items-baseline justify-between">
+        <Text variant="h5">Stündlich</Text>
+        <Text tone="muted" variant="caption">
+          nächste 24 Stunden
+        </Text>
       </View>
 
-      <View style={[styles.segment, { backgroundColor: colors.input }]}>
-        {modes.map((item) => {
-          const active = item.id === mode;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              key={item.id}
-              onPress={() => setMode(item.id)}
-              style={[styles.segmentButton, active && [styles.segmentActive, { backgroundColor: colors.card }]]}
-            >
-              <Text style={[styles.segmentText, { color: active ? colors.text : colors.muted }]}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented onChange={setMode} options={modes} value={mode} />
 
-      <Text style={[typography.meta, { color: colors.textSoft }]}>{summaryFor(mode, hours)}</Text>
+      <Text tone="soft" variant="bodyS">
+        {summaryFor(mode, hours)}
+      </Text>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} horizontal showsHorizontalScrollIndicator={false} style={styles.scroll}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16 }} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}>
         <View style={{ width }}>
           {mode === "temp" ? (
             <View pointerEvents="none" style={[styles.chartLayer, { width }]}>
               <Animated.View style={[StyleSheet.absoluteFill, { opacity: enter }]}>
                 <Svg height={CHART} width={width}>
-                  <Path d={chart.area} fill={colors.primary} fillOpacity={0.12} />
+                  <Path d={chart.area} fill={tokens.accent} fillOpacity={0.12} />
                 </Svg>
               </Animated.View>
               <Svg height={CHART} width={width}>
                 <AnimatedPath
                   d={chart.line}
                   fill="none"
-                  stroke={colors.accentText}
+                  stroke={tokens.accent}
                   strokeDasharray={[chart.length, chart.length]}
                   strokeDashoffset={dashOffset}
                   strokeLinecap="round"
                   strokeWidth={2.5}
                 />
-                <Circle cx={COLUMN / 2} cy={chart.firstY} fill={colors.card} r={4.5} stroke={colors.accentText} strokeWidth={2.5} />
+                <Circle cx={COLUMN / 2} cy={chart.firstY} fill={tokens.surface} r={4.5} stroke={tokens.accent} strokeWidth={2.5} />
               </Svg>
             </View>
           ) : null}
 
-          <View style={styles.columns}>
+          <View className="flex-row">
             {hours.map((hour, index) => {
               const Icon = weatherIconForCode(hour.weatherCode, hour.isDay);
               const strong = index === 0 || new Date(hour.time).getHours() === 0;
@@ -182,53 +171,49 @@ export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
 
               return (
                 <View
+                  className={`items-center border-l ${index > 0 && new Date(hour.time).getHours() === 0 ? "border-line" : "border-transparent"}`}
                   key={hour.time}
-                  style={[styles.column, index > 0 && new Date(hour.time).getHours() === 0 && [styles.daySeparator, { borderLeftColor: colors.border }]]}
+                  style={{ width: COLUMN }}
                 >
-                  <Text numberOfLines={1} style={[styles.hourLabel, { color: strong ? colors.text : colors.muted, fontFamily: strong ? fonts.semibold : fonts.medium }]}>
+                  <Text className="h-[18px]" numberOfLines={1} tabular tone={strong ? "ink" : "muted"} variant="caption">
                     {hourLabel(hour, index)}
                   </Text>
-                  <View style={styles.hourIcon}>
-                    <Icon color={colors.accentText} size={22} />
+                  <View className="h-[34px] items-center justify-center">
+                    <Icon color={tokens.accentText} size={22} />
                   </View>
-                  <View style={styles.chartCell}>
+                  <View style={{ height: CHART, width: COLUMN }}>
                     {mode === "temp" ? (
-                      <Animated.Text style={[styles.value, { color: colors.text, opacity: labelOpacity, top: chart.yOf(hour.temperatureC) - 24 }]}>
-                        {typeof hour.temperatureC === "number" ? `${Math.round(hour.temperatureC)}°` : "--"}
-                      </Animated.Text>
+                      <Animated.View className="absolute inset-x-0" style={{ opacity: labelOpacity, top: chart.yOf(hour.temperatureC) - 24 }}>
+                        <Text className="text-center" tabular variant="labelS">
+                          {typeof hour.temperatureC === "number" ? `${Math.round(hour.temperatureC)}°` : "--"}
+                        </Text>
+                      </Animated.View>
                     ) : null}
 
                     {mode === "rain" ? (
                       <>
-                        <Animated.Text
-                          style={[
-                            styles.smallValue,
-                            { color: chance >= 30 ? colors.accentText : colors.muted, opacity: labelOpacity, top: CHART - BAR_BOTTOM - barHeight - 20 }
-                          ]}
-                        >
-                          {chance} %
-                        </Animated.Text>
+                        <Animated.View className="absolute inset-x-0" style={{ opacity: labelOpacity, top: CHART - BAR_BOTTOM - barHeight - 20 }}>
+                          <Text className="text-center" tabular tone={chance >= 30 ? "accent" : "muted"} variant="caption">
+                            {chance} %
+                          </Text>
+                        </Animated.View>
                         <Animated.View
                           style={[
                             styles.bar,
-                            {
-                              backgroundColor: chance >= 30 ? colors.primary : colors.border,
-                              height: barHeight,
-                              transform: [{ scaleY: grow }]
-                            }
+                            { backgroundColor: chance >= 30 ? tokens.accent : tokens.line, height: barHeight, transform: [{ scaleY: grow }] }
                           ]}
                         />
                       </>
                     ) : null}
 
                     {mode === "wind" ? (
-                      <Animated.View style={[styles.windCell, { opacity: labelOpacity }]}>
-                        <Text style={[styles.value, styles.windValue, { color: colors.text }]}>
+                      <Animated.View className="absolute inset-0" style={{ opacity: labelOpacity }}>
+                        <Text className="absolute inset-x-0 top-3.5 text-center" tabular variant="labelS">
                           {typeof hour.windSpeedKmh === "number" ? Math.round(hour.windSpeedKmh) : "--"}
                         </Text>
-                        <View style={[styles.windArrow, { backgroundColor: colors.input }]}>
+                        <View className="absolute top-[42px] size-[22px] items-center justify-center rounded-full bg-surface-sunken" style={{ left: (COLUMN - 22) / 2 }}>
                           <View style={{ transform: [{ rotate: `${(hour.windDirectionDegrees ?? 0) + 180}deg` }] }}>
-                            <Navigation2 color={colors.textSoft} size={12} />
+                            <Navigation2 color={tokens.inkSoft} size={12} />
                           </View>
                         </View>
                       </Animated.View>
@@ -256,108 +241,10 @@ const styles = StyleSheet.create({
     transformOrigin: "bottom",
     width: 20
   },
-  card: {
-    gap: spacing.md
-  },
-  chartCell: {
-    height: CHART,
-    width: COLUMN
-  },
   chartLayer: {
     height: CHART,
     left: 0,
     position: "absolute",
     top: 52
-  },
-  column: {
-    alignItems: "center",
-    borderLeftColor: "transparent",
-    borderLeftWidth: 1,
-    width: COLUMN
-  },
-  columns: {
-    flexDirection: "row"
-  },
-  daySeparator: {
-    borderLeftWidth: 1
-  },
-  header: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  headerMeta: {
-    fontSize: 12,
-    fontFamily: fonts.medium
-  },
-  hourIcon: {
-    alignItems: "center",
-    height: 34,
-    justifyContent: "center"
-  },
-  hourLabel: {
-    fontSize: 12,
-    height: 18
-  },
-  scroll: {
-    marginHorizontal: -spacing.lg
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg
-  },
-  segment: {
-    borderRadius: radius.sm,
-    flexDirection: "row",
-    gap: 4,
-    padding: 4
-  },
-  segmentActive: {
-    shadowColor: overlay.shadow,
-    shadowOffset: { height: 1, width: 0 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2
-  },
-  segmentButton: {
-    alignItems: "center",
-    borderRadius: 9,
-    flex: 1,
-    height: 36,
-    justifyContent: "center"
-  },
-  segmentText: {
-    fontSize: 13,
-    fontFamily: fonts.semibold
-  },
-  smallValue: {
-    fontSize: 12,
-    fontFamily: fonts.semibold,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    textAlign: "center"
-  },
-  value: {
-    fontSize: 13,
-    fontFamily: fonts.semibold,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    textAlign: "center"
-  },
-  windArrow: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    height: 22,
-    justifyContent: "center",
-    left: (COLUMN - 22) / 2,
-    position: "absolute",
-    top: 42,
-    width: 22
-  },
-  windCell: {
-    ...StyleSheet.absoluteFillObject
-  },
-  windValue: {
-    top: 14
   }
 });
