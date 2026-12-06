@@ -14,7 +14,8 @@
     "eas:build:ios": "npx eas-cli@latest build --platform ios --profile development",
     "eas:build:ios-simulator": "npx eas-cli@latest build --platform ios --profile development-simulator",
     "typecheck": "tsc --noEmit",
-    "theme:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-theme-css.mts"
+    "theme:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-theme-css.mts",
+    "test": "jest"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
@@ -53,8 +54,14 @@
     "zustand": "^5.0.6"
   },
   "devDependencies": {
+    "@types/jest": "29.5.14",
     "@types/react": "~19.1.10",
     "eslint": "^9.30.0",
+    "jest": "~29.7.0",
+    "jest-expo": "~54.0.18",
     "typescript": "^5.9.3"
+  },
+  "jest": {
+    "preset": "jest-expo"
   }
 }

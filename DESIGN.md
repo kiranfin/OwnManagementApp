@@ -84,6 +84,8 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - Detail and editor preview share `NoteBody`: markdown through `NoteMarkdown` (body-l 17/24, headings 18 to 22 semibold or bold,
   tables on surface with line borders, inline code on sunken, links in accent text, rounded images) and real `Checkbox` rows for `- [ ]` items.
   Ticking an item rewrites that one line and saves at once.
+- Heute widget `TodayNotesCard`: up to three pinned notes (title and one line of preview) under a pin icon and "Alle". It is hidden
+  while no note is pinned and sits last in the default widget order.
 - Delete hides the note and shows a `Toast` with "Rückgängig" for five seconds. The backend can not restore, so the delete
   request is sent only after that time (`noteDeletion.store`).
 

@@ -2,7 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type HomeWidgetId = "weather" | "transit" | "todos" | "birthdays" | "canteen" | "news" | "watchlist" | "server" | "household";
+export type HomeWidgetId = "weather" | "transit" | "todos" | "birthdays" | "canteen" | "news" | "watchlist" | "server" | "household" | "notes";
 
 export const defaultHomeWidgetOrder: HomeWidgetId[] = [
   "weather",
@@ -13,7 +13,8 @@ export const defaultHomeWidgetOrder: HomeWidgetId[] = [
   "news",
   "watchlist",
   "server",
-  "household"
+  "household",
+  "notes"
 ];
 
 /** Drops unknown ids and duplicates, and appends widgets that are missing (e.g. added in a newer app version). */

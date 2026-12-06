@@ -8,6 +8,7 @@ import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { sortHouseholdTasks } from "../../components/household/householdTask";
 import { TodayHouseholdCard } from "../../components/household/TodayHouseholdCard";
+import { TodayNotesCard } from "../../components/notes/TodayNotesCard";
 import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
 import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
 import { TodayWeatherCard } from "../../components/weather/TodayWeatherCard";
@@ -73,6 +74,7 @@ const widgetLabels: Record<HomeWidgetId, string> = {
   canteen: "Mensa",
   household: "Haushalt",
   news: "News",
+  notes: "Notizen",
   server: "Server",
   todos: "Todos",
   transit: "Abfahrten",
@@ -223,6 +225,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     ),
     watchlist: <TodayWatchlistCard onPress={() => navigation.navigate("Watchlist")} />,
     server: canSeeServer ? <TodayServerCard onPress={() => navigation.navigate("Server")} /> : null,
+    notes: <TodayNotesCard notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />,
     household: (
       <TodayHouseholdCard
         loading={householdMutation.isPending}
