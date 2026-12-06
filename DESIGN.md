@@ -5,7 +5,7 @@ Rules for how the app looks. New screens and changes follow these rules so the a
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
 
-The look is a notebook: paper background, white surfaces with hairline borders, no shadows on cards,
+The look is a notebook: paper background, soft off-white surfaces with hairline borders, no shadows on cards,
 one accent color. The base library is HeroUI Native with Uniwind (Tailwind 4 for React Native).
 
 ## Stack
@@ -29,7 +29,7 @@ Never edit the generated file by hand.
 
 The accent (Tinte, Salbei, Mohn, Senf, Pflaume, Petrol) changes more than the buttons:
 paper, sunken surfaces, lines and all ink colors take the hue of the accent
-(`resolveTokens` re-hues them, lightness stays as designed). White surfaces stay white in light mode.
+(`resolveTokens` re-hues them, lightness stays as designed). Surfaces in light mode are a soft off-white (close to paper) so cards do not contrast too hard.
 
 ### Using colors
 
@@ -74,7 +74,6 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look),
   `SkeletonRows` for list screens while data loads.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
-- `UiKitScreen` (Einstellungen, only in dev builds) shows every component in all states.
 
 ## Notes patterns (`src/components/notes`)
 

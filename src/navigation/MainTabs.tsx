@@ -8,7 +8,6 @@ import { NotificationSettingsScreen } from "../screens/more/NotificationSettings
 import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
 import { NewsScreen } from "../screens/news/NewsScreen";
 import { NewsStoriesScreen } from "../screens/news/NewsStoriesScreen";
-import { UiKitScreen } from "../screens/dev/UiKitScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
 import { ServerScreen } from "../screens/server/ServerScreen";
 import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
@@ -65,7 +64,6 @@ type MoreStackParamList = NoteRoutes & {
 
 type SettingsStackParamList = {
   NotificationSettings: undefined;
-  UiKit: undefined;
   SettingsHome: undefined;
 };
 
@@ -130,7 +128,6 @@ function SettingsNavigator() {
     <SettingsStack.Navigator>
       <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
-      {__DEV__ ? <SettingsStack.Screen name="UiKit" component={UiKitScreen} options={{ headerShown: false }} /> : null}
     </SettingsStack.Navigator>
   );
 }

@@ -6,12 +6,10 @@ type DayHeaderProps = {
   /** Button on the right, e.g. the reorder toggle. */
   action?: ReactNode;
   date: Date;
-  /** One short line under the month, e.g. the greeting or how many todos are due. */
-  summary?: string;
 };
 
 /** The signature of Heute: a big date numeral in accent color next to weekday and month. */
-export function DayHeader({ action, date, summary }: DayHeaderProps) {
+export function DayHeader({ action, date }: DayHeaderProps) {
   const weekday = date.toLocaleDateString("de-DE", { weekday: "long" });
   const month = date.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
 
@@ -27,11 +25,6 @@ export function DayHeader({ action, date, summary }: DayHeaderProps) {
         <Text numberOfLines={1} tone="soft" variant="body">
           {month}
         </Text>
-        {summary ? (
-          <Text className="mt-0.5" numberOfLines={2} tone="muted" variant="bodyS">
-            {summary}
-          </Text>
-        ) : null}
       </View>
       {action}
     </View>

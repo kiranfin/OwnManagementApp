@@ -64,7 +64,7 @@ export type BaseTokens = {
 export const baseTokens: Record<ThemeMode, BaseTokens> = {
   light: {
     paper: "#F6F4F0",
-    surface: "#FFFFFF",
+    surface: "#FAF8F4",
     surfaceSunken: "#EEEBE5",
     line: "#E3DED6",
     lineStrong: "#8E867A",

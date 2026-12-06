@@ -131,7 +131,7 @@ export function WatchlistList(props: WatchlistListProps) {
 
   return (
     <FlatList
-      contentContainerClassName="p-4 pb-[108px]"
+      contentContainerClassName="p-4 pb-20"
       data={entries}
       initialNumToRender={12}
       keyboardShouldPersistTaps="handled"

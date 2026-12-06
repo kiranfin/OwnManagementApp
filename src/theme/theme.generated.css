@@ -4,13 +4,13 @@
     @variant light {
       --background: #F1F2F5;
       --foreground: #1E2023;
-      --surface: #FFFFFF;
+      --surface: #F5F6F9;
       --surface-foreground: #1E2023;
       --surface-secondary: #E6E8ED;
       --surface-secondary-foreground: #1E2023;
       --surface-tertiary: #E6E8ED;
       --surface-tertiary-foreground: #1E2023;
-      --overlay: #FFFFFF;
+      --overlay: #F5F6F9;
       --overlay-foreground: #1E2023;
       --backdrop: rgba(22, 20, 18, 0.44);
       --muted: #5D6169;
@@ -22,7 +22,7 @@
       --field-foreground: #1E2023;
       --field-placeholder: #5D6169;
       --field-border: transparent;
-      --segment: #FFFFFF;
+      --segment: #F5F6F9;
       --segment-foreground: #1E2023;
       --success: #2F7A4B;
       --success-foreground: #FFFFFF;

@@ -3,7 +3,7 @@ import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/dev
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { AccentPicker } from "../../components/settings/AccentPicker";
-import { Bell, CalendarArrowDown, CalendarSync, Database, Layers, LogOut, Moon, Shield, Sun, UserRound } from "../../components/ui/icons";
+import { Bell, CalendarArrowDown, CalendarSync, Database, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
@@ -125,9 +125,7 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
               title="Kalender in Todos"
             />
           ) : null}
-          <ListRow icon={Shield} title="Session" value="Refresh aktiv" />
           <ListRow icon={Database} title="API" value={getApiUrl()} />
-          {__DEV__ ? <ListRow chevron icon={Layers} onPress={() => navigation.navigate("UiKit")} title="UI Kit" /> : null}
         </ListGroup>
       </View>
 

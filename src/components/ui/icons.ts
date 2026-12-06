@@ -49,7 +49,6 @@ export { default as GraduationCap } from "lucide-react-native/icons/graduation-c
 export { default as Home } from "lucide-react-native/icons/house";
 export { default as Info } from "lucide-react-native/icons/info";
 export { default as Laptop } from "lucide-react-native/icons/laptop";
-export { default as Layers } from "lucide-react-native/icons/layers";
 export { default as LayoutGrid } from "lucide-react-native/icons/layout-grid";
 export { default as List } from "lucide-react-native/icons/list";
 export { default as ListTodo } from "lucide-react-native/icons/list-todo";
@@ -81,7 +80,6 @@ export { default as Search } from "lucide-react-native/icons/search";
 export { default as Server } from "lucide-react-native/icons/server";
 export { default as Settings } from "lucide-react-native/icons/settings";
 export { default as Share } from "lucide-react-native/icons/share";
-export { default as Shield } from "lucide-react-native/icons/shield";
 export { default as ShoppingBasket } from "lucide-react-native/icons/shopping-basket";
 export { default as ShowerHead } from "lucide-react-native/icons/shower-head";
 export { default as SlidersHorizontal } from "lucide-react-native/icons/sliders-horizontal";

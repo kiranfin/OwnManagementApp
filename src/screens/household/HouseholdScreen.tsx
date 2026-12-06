@@ -144,7 +144,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
 
   return (
     <View className="flex-1">
-      <Screen>
+      <Screen fab>
         <ScreenHeader
           onBack={() => navigation?.goBack()}
           subtitle={`${sortedTasks.length} ${sortedTasks.length === 1 ? "Routine" : "Routinen"}, ${dueCount} fällig`}

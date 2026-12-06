@@ -58,7 +58,7 @@ export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void 
 
   return (
     <View className="flex-1">
-      <Screen>
+      <Screen fab>
         <ScreenHeader onBack={() => navigation?.goBack()} subtitle={summary(sorted[0], now)} title="Geburtstage" />
 
         {sorted.length ? (

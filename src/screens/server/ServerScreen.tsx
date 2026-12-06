@@ -73,7 +73,7 @@ export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }
   return (
     <>
       <View className="flex-1">
-        <Screen>
+        <Screen fab>
             <ScreenHeader
               actions={
                 <IconButton

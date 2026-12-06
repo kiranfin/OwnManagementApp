@@ -155,7 +155,7 @@ export function TodosScreen({ navigation }: { navigation?: { goBack(): void } })
 
   return (
     <View className="flex-1">
-      <Screen>
+      <Screen fab>
         {header}
         {controls}
 

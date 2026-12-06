@@ -2,7 +2,7 @@ import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Alert, Pressable, View } from "react-native";
-import { ArrowUpDown, Check, RefreshCw, RotateCcw } from "../../components/ui/icons";
+import { ArrowUpDown, Check, RotateCcw } from "../../components/ui/icons";
 import { householdApi } from "../../api/household.api";
 import { transitApi } from "../../api/transit.api";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
@@ -29,7 +29,6 @@ import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useServerAccess } from "../../hooks/useServer";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
-import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { useAuthStore } from "../../store/auth.store";
 import { HomeWidgetId, normalizeHomeWidgetOrder, useHomeLayoutStore } from "../../store/homeLayout.store";
 import { useTokens } from "../../theme/useTokens";
@@ -57,14 +56,6 @@ function departureTimestamp(connection: TransitActiveConnection) {
   return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
 }
 
-function greeting(date: Date) {
-  const hour = date.getHours();
-  if (hour < 5) return "Gute Nacht";
-  if (hour < 11) return "Guten Morgen";
-  if (hour < 18) return "Guten Tag";
-  return "Guten Abend";
-}
-
 function uniqueTasks(tasks: HouseholdTask[]) {
   return tasks.filter((task, index, all) => all.findIndex((item) => item.id === task.id) === index);
 }
@@ -86,12 +77,10 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const tokens = useTokens();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
-  const userName = useAuthStore((state) => state.user?.displayName);
   const dashboard = useDashboardToday();
   const todos = useTodos();
   const birthdays = useBirthdays();
   const todoActions = useTodoActions();
-  const weatherForecast = useWeatherForecast(24);
   const queryClient = useQueryClient();
   const storedOrder = useHomeLayoutStore((state) => state.order);
   const moveWidget = useHomeLayoutStore((state) => state.move);
@@ -116,12 +105,18 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   }, []);
 
   const readTransitLocation = useCallback(async () => {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (permission.status !== "granted") return null;
-    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const nextCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-    setTransitCoords(nextCoords);
-    return nextCoords;
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") return null;
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const nextCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      setTransitCoords(nextCoords);
+      return nextCoords;
+    } catch (error) {
+      // No location (GPS off, timeout) only costs the departures, it must never stop the rest of Heute.
+      console.warn("Standort konnte nicht gelesen werden", error);
+      return null;
+    }
   }, []);
 
   useEffect(() => {
@@ -149,13 +144,14 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   });
 
   const refresh = useCallback(async () => {
-    await readTransitLocation();
-    await Promise.all(
-      ["dashboard", "todos", "household", "birthdays", "canteen", "news", "watchlist", "server", "weather"].map((key) =>
+    // The location is read in the background. Waiting for a GPS fix would keep the pull spinner open for long.
+    void readTransitLocation();
+    await Promise.all([
+      ...["dashboard", "todos", "household", "birthdays", "canteen", "news", "watchlist", "server", "weather"].map((key) =>
         queryClient.invalidateQueries({ queryKey: key === "dashboard" ? ["dashboard", "today"] : [key] })
-      )
-    );
-    await queryClient.invalidateQueries({ queryKey: ["transit", "overview"] });
+      ),
+      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
+    ]);
   }, [queryClient, readTransitLocation]);
 
   const householdMutation = useMutation({
@@ -192,7 +188,6 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const transitDepartures = [...(activeTransitPlace?.connections ?? [])]
     .sort((left, right) => departureTimestamp(left) - departureTimestamp(right))
     .slice(0, TRANSIT_PREVIEW_COUNT);
-  const refreshing = dashboard.isFetching || weatherForecast.isFetching || householdTasks.isFetching || transitOverview.isFetching;
 
   const widgets: Record<HomeWidgetId, ReactNode> = {
     weather: <TodayWeatherCard onPress={() => navigation.navigate("Weather")} />,
@@ -245,25 +240,18 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     return <StateView actionLabel="Erneut versuchen" message={dashboard.error.message} onAction={() => void dashboard.refetch()} title="Dashboard konnte nicht geladen werden" type="error" />;
   }
 
-  const openTodoCount = todoList.filter((todo) => !todo.completedAt).length;
-  const summary = `${greeting(now)}${userName ? `, ${userName}` : ""}`;
-
   return (
-    <Screen>
+    <Screen onRefresh={refresh}>
       <DayHeader
         action={
-          <View className="flex-row items-center gap-1">
-            <IconButton
-              accessibilityLabel={editing ? "Bearbeiten beenden" : "Widgets anordnen"}
-              active={editing}
-              icon={editing ? Check : ArrowUpDown}
-              onPress={() => setEditing((value) => !value)}
-            />
-            <IconButton accessibilityLabel="Aktualisieren" active={refreshing} icon={RefreshCw} onPress={() => void refresh()} />
-          </View>
+          <IconButton
+            accessibilityLabel={editing ? "Bearbeiten beenden" : "Widgets anordnen"}
+            active={editing}
+            icon={editing ? Check : ArrowUpDown}
+            onPress={() => setEditing((value) => !value)}
+          />
         }
         date={now}
-        summary={openTodoCount > 0 ? `${summary}. ${openTodoCount} Todos offen.` : summary}
       />
 
       {editing ? (

@@ -70,7 +70,7 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
   return (
     <>
       <View className="flex-1">
-        <Screen>
+        <Screen fab>
           <ScreenHeader
             actions={<IconButton accessibilityLabel="Notizen durchsuchen" active={searchOpen} icon={Search} onPress={searchOpen ? closeSearch : () => setSearchOpen(true)} />}
             onBack={() => navigation.goBack()}
