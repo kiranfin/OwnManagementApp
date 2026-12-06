@@ -15,6 +15,8 @@ export type AppColors = {
   dangerText: string;
   input: string;
   muted: string;
+  /** Content color on accent and success fills (buttons, checks). */
+  onAccent: string;
   primary: string;
   primaryDark: string;
   success: string;
@@ -42,6 +44,7 @@ export const colors: AppColors = {
   dangerText: light.dangerText,
   input: light.surfaceSunken,
   muted: light.inkMuted,
+  onAccent: light.onSuccess,
   primary: "#2E55A3",
   primaryDark: "#2E55A3",
   success: light.success,

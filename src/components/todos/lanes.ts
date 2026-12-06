@@ -1,6 +1,7 @@
 import { Flame, GraduationCap, ListTodo, Zap } from "../ui/icons";
-import { AppColors, ThemeMode } from "../../theme/colors";
+import { AppColors } from "../../theme/colors";
 import { PriorityLane, Todo } from "../../types";
+import { TagTone } from "../ui/Tag";
 
 export type LaneFilter = "ALL" | PriorityLane;
 
@@ -10,6 +11,13 @@ export function laneName(lane: PriorityLane) {
   if (lane === "MAIN") return "Haupt";
   if (lane === "SIDE") return "Side";
   return "Uni / Work";
+}
+
+/** Tag tone of a lane: Haupt is the accent, Side amber, Uni / Work green. */
+export function laneTone(lane: PriorityLane): TagTone {
+  if (lane === "MAIN") return "accent";
+  if (lane === "SIDE") return "amber";
+  return "green";
 }
 
 export function laneShortName(lane: LaneFilter) {
@@ -24,11 +32,11 @@ export function laneColor(lane: PriorityLane, colors: AppColors) {
   return colors.success;
 }
 
-/** Darker lane shade for small text so it stays readable on light cards. */
-export function laneTextColor(lane: PriorityLane, colors: AppColors, mode: ThemeMode) {
-  if (mode === "dark" || lane === "MAIN") return laneColor(lane, colors);
-  if (lane === "SIDE") return "#C2410C";
-  return "#047857";
+/** Readable lane color for small text (the accent, warning and success text tones). */
+export function laneTextColor(lane: PriorityLane, colors: AppColors) {
+  if (lane === "MAIN") return colors.accentText;
+  if (lane === "SIDE") return colors.warningText;
+  return colors.successText;
 }
 
 /** Lane color for normal todos, a neutral grey for read-only entries from the device calendar. */
@@ -36,8 +44,8 @@ export function todoColor(todo: Todo, colors: AppColors) {
   return todo.source ? colors.muted : laneColor(todo.priorityLane, colors);
 }
 
-export function todoTextColor(todo: Todo, colors: AppColors, mode: ThemeMode) {
-  return todo.source ? colors.textSoft : laneTextColor(todo.priorityLane, colors, mode);
+export function todoTextColor(todo: Todo, colors: AppColors) {
+  return todo.source ? colors.textSoft : laneTextColor(todo.priorityLane, colors);
 }
 
 /** Entries from the device calendar are not part of any lane, so lane filters hide them. */

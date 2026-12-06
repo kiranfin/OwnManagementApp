@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { ShoppingList } from "../../types";
 import { BottomSheet } from "../ui/BottomSheet";
-import { Trash2 } from "../ui/icons";
 import { Button } from "../ui/Button";
+import { Trash2 } from "../ui/icons";
+import { Text } from "../ui/Text";
 
 type ShoppingClearSheetProps = {
   /** The market to clear, null closes the sheet. */
@@ -16,7 +16,7 @@ type ShoppingClearSheetProps = {
 
 /** Asks before a market is emptied. Offers to delete only the checked items as well. */
 export function ShoppingClearSheet({ list, onClear, onClose }: ShoppingClearSheetProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   // Keeps the last market while the sheet slides out.
   const [shown, setShown] = useState<ShoppingList | null>(list);
 
@@ -30,78 +30,32 @@ export function ShoppingClearSheet({ list, onClear, onClose }: ShoppingClearShee
   return (
     <BottomSheet onClose={onClose} visible={Boolean(list)}>
       {shown ? (
-        <View style={styles.content}>
-          <View style={styles.head}>
-            <View style={[styles.badge, { backgroundColor: colors.dangerSoft }]}>
-              <Trash2 color={colors.dangerText} size={24} />
+        <View className="gap-5 px-5 pb-7 pt-2">
+          <View className="items-center gap-2">
+            <View className="mb-1 size-14 items-center justify-center rounded-full bg-danger-soft">
+              <Trash2 color={tokens.dangerText} size={24} />
             </View>
-            <Text style={[styles.title, { color: colors.text }]}>{`${shown.name} leeren?`}</Text>
-            <Text style={[styles.text, { color: colors.textSoft }]}>
+            <Text className="text-center" variant="h4">{`${shown.name} leeren?`}</Text>
+            <Text className="max-w-[300px] text-center" tone="soft" variant="body">
               {`Alle ${total} Einträge bei ${shown.name} werden gelöscht, auch die erledigten.`}
             </Text>
           </View>
 
-          <View style={styles.actions}>
-            <Button onPress={() => onClear(shown, false)} variant="danger">
+          <View className="gap-2">
+            <Button block onPress={() => onClear(shown, false)} variant="danger">
               {`Alles löschen (${total})`}
             </Button>
             {done > 0 ? (
-              <Button onPress={() => onClear(shown, true)} variant="secondary">
+              <Button block onPress={() => onClear(shown, true)} variant="secondary">
                 {`Nur erledigte löschen (${done})`}
               </Button>
             ) : null}
-            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
-              <Text style={[styles.cancelText, { color: colors.textSoft }]}>Abbrechen</Text>
-            </Pressable>
+            <Button block onPress={onClose} variant="ghost">
+              Abbrechen
+            </Button>
           </View>
         </View>
       ) : null}
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  actions: {
-    gap: spacing.sm
-  },
-  badge: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    height: 56,
-    justifyContent: "center",
-    marginBottom: spacing.xs,
-    width: 56
-  },
-  cancel: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48
-  },
-  cancelText: {
-    fontSize: 15,
-    fontWeight: "600"
-  },
-  content: {
-    gap: spacing.xl,
-    paddingBottom: 28,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm
-  },
-  head: {
-    alignItems: "center",
-    gap: spacing.sm
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  text: {
-    ...typography.body,
-    lineHeight: 21,
-    maxWidth: 300,
-    textAlign: "center"
-  },
-  title: {
-    ...typography.title,
-    textAlign: "center"
-  }
-});

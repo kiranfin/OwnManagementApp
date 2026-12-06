@@ -71,6 +71,7 @@ export function useThemeColors(): AppColors {
     dangerText: t.dangerText,
     input: t.surfaceSunken,
     muted: t.inkMuted,
+    onAccent: t.onAccent,
     primary: t.accent,
     primaryDark: t.accent,
     success: t.success,

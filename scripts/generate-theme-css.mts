@@ -4,72 +4,14 @@
  */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { baseTokens, DEFAULT_ACCENT, resolveTokens, type ThemeMode, type Tokens } from "../src/theme/palette.ts";
+import { themeVariables } from "../src/theme/cssVariables.ts";
+import { DEFAULT_ACCENT, resolveTokens, type ThemeMode } from "../src/theme/palette.ts";
 
 const OUTPUT = fileURLToPath(new URL("../src/theme/theme.generated.css", import.meta.url));
 
-/** HeroUI variables, mapped per heroui-native.md of the Design System. */
-function heroVariables(t: Tokens): Record<string, string> {
-  return {
-    background: t.paper,
-    foreground: t.ink,
-    surface: t.surface,
-    "surface-foreground": t.ink,
-    "surface-secondary": t.surfaceSunken,
-    "surface-secondary-foreground": t.ink,
-    "surface-tertiary": t.surfaceSunken,
-    "surface-tertiary-foreground": t.ink,
-    overlay: t.surface,
-    "overlay-foreground": t.ink,
-    backdrop: t.scrim,
-    muted: t.inkMuted,
-    default: t.surfaceSunken,
-    "default-foreground": t.inkSoft,
-    accent: t.accent,
-    "accent-foreground": t.onAccent,
-    "field-background": t.surfaceSunken,
-    "field-foreground": t.ink,
-    "field-placeholder": t.inkMuted,
-    "field-border": "transparent",
-    segment: t.surface,
-    "segment-foreground": t.ink,
-    success: t.success,
-    "success-foreground": t.onSuccess,
-    warning: t.warning,
-    "warning-foreground": t.onWarning,
-    danger: t.danger,
-    "danger-foreground": t.onDanger,
-    border: t.line,
-    separator: t.line,
-    focus: t.focus,
-    link: t.accentText,
-    "surface-shadow": "0 0 0 0 transparent",
-    "field-shadow": "0 0 0 0 transparent"
-  };
-}
-
-/** Extra semantic variables that HeroUI has no equivalent for. */
-function extraVariables(t: Tokens): Record<string, string> {
-  const extra: Record<string, string> = {};
-  for (const key of Object.keys(baseTokens.light) as (keyof Tokens)[]) {
-    if (["paper", "surface", "surfaceSunken", "line", "ink", "scrim", "success", "warning", "danger", "onSuccess", "onWarning", "onDanger"].includes(key)) {
-      continue;
-    }
-    extra[kebab(key)] = t[key];
-  }
-  extra["accent-soft"] = t.accentSoft;
-  extra["accent-text"] = t.accentText;
-  return extra;
-}
-
-function kebab(name: string): string {
-  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-}
-
 function block(mode: ThemeMode): string {
   const tokens = resolveTokens(mode, DEFAULT_ACCENT);
-  const variables = { ...heroVariables(tokens), ...extraVariables(tokens) };
-  const lines = Object.entries(variables).map(([name, value]) => `      --${name}: ${value};`);
+  const lines = Object.entries(themeVariables(tokens)).map(([name, value]) => `      ${name}: ${value};`);
   return `    @variant ${mode} {\n${lines.join("\n")}\n    }`;
 }
 

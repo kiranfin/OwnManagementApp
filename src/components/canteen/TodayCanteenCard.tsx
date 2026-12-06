@@ -2,11 +2,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { useCanteenUpcoming } from "../../hooks/useCanteen";
 import { useCanteenSettingsStore } from "../../store/canteen.store";
 import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { spacing, typography } from "../../theme/tokens";
 import { defaultCanteenDate, dietLabel, highlightMeals, mealPrice, relativeCanteenDay } from "../../utils/canteen";
 import { Card } from "../ui/Card";
 import { ChevronRight } from "../ui/icons";
 import { MealPhoto } from "./MealPhoto";
+import { fonts } from "../../theme/fonts";
 
 /**
  * Mensa preview on Heute: the two main dishes of the next day with a menu.
@@ -39,13 +40,13 @@ export function TodayCanteenCard({ onPress }: { onPress: () => void }) {
           const tag = diet ?? meal.labels.find((label) => label !== "Veganer Renner") ?? null;
           return (
             <View key={meal.id} style={styles.meal}>
-              <MealPhoto style={styles.photo} uri={meal.imageUrl} />
+              <MealPhoto className="size-12 rounded-sm" uri={meal.imageUrl} />
               <Text numberOfLines={2} style={[styles.name, { color: colors.text }]}>
                 {meal.name}
               </Text>
               <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
                 {mealPrice(meal, priceGroup)}
-                {tag ? <Text style={diet ? { color: colors.successText, fontWeight: "600" } : undefined}>{` · ${tag}`}</Text> : null}
+                {tag ? <Text style={diet ? { color: colors.successText, fontFamily: fonts.semibold } : undefined}>{` · ${tag}`}</Text> : null}
               </Text>
             </View>
           );
@@ -94,13 +95,8 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     lineHeight: 18
-  },
-  photo: {
-    borderRadius: 14,
-    height: 92,
-    width: "100%"
   },
   title: {
     ...typography.section,

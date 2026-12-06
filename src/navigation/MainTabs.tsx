@@ -20,12 +20,10 @@ import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
-import { CreateTodoScreen } from "../screens/todos/CreateTodoScreen";
-import { EditTodoScreen } from "../screens/todos/EditTodoScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
-import { Note, Todo } from "../types";
+import { Note } from "../types";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
 import { useTokens } from "../theme/useTokens";
 
@@ -35,8 +33,6 @@ type TodayStackParamList = {
   TodosList: undefined;
   Birthdays: undefined;
   Canteen: undefined;
-  CreateTodo: undefined;
-  EditTodo: { todo: Todo };
   Household: { editTaskId?: string } | undefined;
   News: undefined;
   NewsArticle: NewsArticleParams;
@@ -90,8 +86,6 @@ function TodayNavigator() {
       <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
-      <TodayStack.Screen name="CreateTodo" component={CreateTodoScreen} options={{ title: "Todo erstellen" }} />
-      <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />

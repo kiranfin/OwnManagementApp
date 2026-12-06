@@ -8,6 +8,7 @@ import { AlertCircle } from "../ui/icons";
 import { Button } from "../ui/Button";
 import { StatusPill } from "../ui/StatusPill";
 import { checkColor } from "./BackendList";
+import { fonts } from "../../theme/fonts";
 
 type BackendDetailSheetProps = {
   checking: boolean;
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   },
   alertTitle: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   bar: {
     borderRadius: 2,
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
   infoValue: {
     flexShrink: 1,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     textAlign: "right"
   },
   legend: {
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   overline: {
     ...typography.overline
@@ -276,7 +277,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   statValue: {
     ...typography.section

@@ -61,7 +61,7 @@ function ModuleTile({ module, onPress }: { module: Module; onPress?: () => void 
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !available }}
-      className={`min-h-28 w-[48.5%] gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "active:opacity-80" : "opacity-50"}`}
+      className={`min-h-28 flex-1 gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "active:opacity-80" : "opacity-50"}`}
       disabled={!available}
       onPress={onPress}
     >
@@ -81,6 +81,36 @@ function ModuleTile({ module, onPress }: { module: Module; onPress?: () => void 
   );
 }
 
+const COLUMNS = 2;
+
+/** Splits the modules into rows of two. Percent widths in a wrapping row collapsed to one column, so rows are explicit. */
+function toRows(items: Module[]): Module[][] {
+  const rows: Module[][] = [];
+  for (let index = 0; index < items.length; index += COLUMNS) {
+    rows.push(items.slice(index, index + COLUMNS));
+  }
+  return rows;
+}
+
+function ModuleGrid({ items, onOpen }: { items: Module[]; onOpen?: (route: string) => void }) {
+  return (
+    <View className="gap-3">
+      {toRows(items).map((row) => (
+        <View className="flex-row gap-3" key={row[0].id}>
+          {row.map((module) => (
+            <ModuleTile
+              key={module.id}
+              module={module}
+              onPress={onOpen && module.route ? () => onOpen(module.route ?? "") : undefined}
+            />
+          ))}
+          {row.length < COLUMNS ? <View className="flex-1" /> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 type MoreNavigation = { navigate(route: string): void };
 
 export function MoreScreen({ navigation }: { navigation: MoreNavigation }) {
@@ -93,21 +123,13 @@ export function MoreScreen({ navigation }: { navigation: MoreNavigation }) {
     <Screen>
       <ScreenHeader title="Module" />
 
-      <View className="flex-row flex-wrap justify-between gap-3">
-        {available.map((module) => (
-          <ModuleTile key={module.id} module={module} onPress={() => navigation.navigate(module.route ?? "")} />
-        ))}
-      </View>
+      <ModuleGrid items={available} onOpen={(route) => navigation.navigate(route)} />
 
       <View className="gap-2">
         <Text className="px-1" variant="h5">
           Bald verfügbar
         </Text>
-        <View className="flex-row flex-wrap justify-between gap-3">
-          {upcoming.map((module) => (
-            <ModuleTile key={module.id} module={module} />
-          ))}
-        </View>
+        <ModuleGrid items={upcoming} />
       </View>
     </Screen>
   );

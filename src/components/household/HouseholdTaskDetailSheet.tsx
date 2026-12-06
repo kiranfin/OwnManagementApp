@@ -1,200 +1,72 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Pencil, Trash2, X } from "../ui/icons";
-import { BottomSheet } from "../ui/BottomSheet";
-import { useThemeColors } from "../../store/theme.store";
+import { View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask } from "../../types";
+import { BottomSheet } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { Check, Pencil, Trash2 } from "../ui/icons";
+import { Text } from "../ui/Text";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
-import { householdDueState, householdRecurrenceLabel } from "./HouseholdTaskTile";
+import { householdDueState, householdNextDueLabel, householdRecurrenceText, householdTimeLabel } from "./householdTask";
 
-function nextDueLabel(task: HouseholdTask) {
-  if (!task.nextDueAt) return "Noch nicht geplant";
-  const date = new Date(task.nextDueAt);
-  const day = date.toLocaleDateString("de-DE", { day: "2-digit", month: "short" });
-  const time = `${`${date.getHours()}`.padStart(2, "0")}:${`${date.getMinutes()}`.padStart(2, "0")}`;
-  return `${day}, ${time}`;
-}
-
-export function HouseholdTaskDetailSheet({
-  loading,
-  onClose,
-  onComplete,
-  onDelete,
-  onEdit,
-  task
-}: {
+type HouseholdTaskDetailSheetProps = {
   loading: boolean;
   onClose: () => void;
   onComplete: (task: HouseholdTask) => void;
   onDelete?: (task: HouseholdTask) => void;
   onEdit?: (task: HouseholdTask) => void;
   task: HouseholdTask | null;
-}) {
-  const colors = useThemeColors();
+};
 
+/** Sheet for one routine: recurrence, next due date and the actions complete, edit and delete. */
+export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelete, onEdit, task }: HouseholdTaskDetailSheetProps) {
+  const tokens = useTokens();
   if (!task) return null;
 
-  const state = householdDueState(task, colors);
-  const completeDisabled = loading || state.done;
+  const state = householdDueState(task);
+  const done = state.kind === "doneToday";
+  const time = householdTimeLabel(task.nextDueAt);
+  const recurrence = time ? `${householdRecurrenceText(task)}, ${time}` : householdRecurrenceText(task);
 
   return (
-    <BottomSheet onClose={onClose} visible={Boolean(task)}>
-      <View style={styles.sheetContent}>
-        <View style={styles.sheetHeader}>
-          <View style={styles.detailHeaderText}>
-            <Text style={[styles.sheetKicker, { color: colors.muted }]}>Haushalt</Text>
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>{task.title}</Text>
+    <BottomSheet onClose={onClose} title={task.title} visible>
+      <View className="gap-4 px-5 pb-6">
+        <View className="flex-row items-center gap-3 rounded-md bg-surface-sunken p-3.5">
+          <View className="size-12 items-center justify-center rounded-sm bg-tag-blue">
+            <HouseholdIcon color={tokens.tagBlueText} icon={householdIconValue(task)} size={24} textStyle={{ fontSize: 24, lineHeight: 28 }} />
           </View>
-          <Pressable onPress={onClose} style={[styles.closeButton, { backgroundColor: colors.input }]}>
-            <X color={colors.muted} size={15} />
-          </Pressable>
-        </View>
-
-        <View style={[styles.detailPanel, { backgroundColor: colors.input }]}>
-          <View style={[styles.detailIcon, { backgroundColor: state.tone }]}>
-            <HouseholdIcon color={state.color} icon={householdIconValue(task)} size={24} textStyle={styles.detailIconText} />
-          </View>
-          <View style={styles.detailCopy}>
-            <Text style={[styles.detailTitle, { color: colors.text }]}>{householdRecurrenceLabel(task)}</Text>
-            <Text style={[styles.detailMeta, { color: colors.muted }]}>Nächste Fälligkeit: {nextDueLabel(task)}</Text>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text variant="h6">{recurrence}</Text>
+            <Text tone="muted" variant="bodyS">
+              Nächste Fälligkeit: {householdNextDueLabel(task)}
+            </Text>
+            <Text tone={state.tone} variant="labelS">
+              {state.label}
+            </Text>
           </View>
         </View>
 
-        {task.description ? <Text style={[styles.description, { color: colors.muted }]}>{task.description}</Text> : null}
+        {task.description ? (
+          <Text tone="soft" variant="body">
+            {task.description}
+          </Text>
+        ) : null}
 
-        <View style={styles.detailActions}>
+        <View className="flex-row gap-2">
           {onEdit ? (
-            <Pressable
-              disabled={loading}
-              onPress={() => onEdit(task)}
-              style={({ pressed }) => [
-                styles.detailActionSecondary,
-                { backgroundColor: colors.input, opacity: pressed ? 0.75 : 1 }
-              ]}
-            >
-              <Pencil color={colors.text} size={17} />
-            </Pressable>
+            <Button disabled={loading} icon={Pencil} onPress={() => onEdit(task)} variant="outline">
+              Bearbeiten
+            </Button>
           ) : null}
-
-          <Pressable
-            disabled={completeDisabled}
-            onPress={() => onComplete(task)}
-            style={({ pressed }) => [
-              styles.detailActionPrimary,
-              { backgroundColor: colors.primary, opacity: completeDisabled ? 0.45 : pressed ? 0.78 : 1 }
-            ]}
-          >
-            <Check color="#FFFFFF" size={17} />
-            <Text style={styles.detailActionPrimaryText}>{state.done ? "Noch nicht fällig" : "Erledigt"}</Text>
-          </Pressable>
-
-          {onDelete ? (
-            <Pressable
-              disabled={loading}
-              onPress={() => onDelete(task)}
-              style={({ pressed }) => [
-                styles.detailActionSecondary,
-                { backgroundColor: `${colors.danger}14`, opacity: pressed ? 0.75 : 1 }
-              ]}
-            >
-              <Trash2 color={colors.danger} size={17} />
-            </Pressable>
-          ) : null}
+          <Button disabled={done} icon={Check} loading={loading} onPress={() => onComplete(task)} style={{ flex: 1 }}>
+            {done ? "Erledigt" : "Erledigt markieren"}
+          </Button>
         </View>
+        {onDelete ? (
+          <Button disabled={loading} icon={Trash2} onPress={() => onDelete(task)} variant="danger-text">
+            Löschen
+          </Button>
+        ) : null}
       </View>
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  closeButton: {
-    alignItems: "center",
-    borderRadius: 15,
-    height: 30,
-    justifyContent: "center",
-    width: 30
-  },
-  description: {
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 21
-  },
-  detailActionPrimary: {
-    alignItems: "center",
-    borderRadius: 16,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    minHeight: 50
-  },
-  detailActionPrimaryText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  detailActionSecondary: {
-    alignItems: "center",
-    borderRadius: 16,
-    height: 50,
-    justifyContent: "center",
-    width: 54
-  },
-  detailActions: {
-    flexDirection: "row",
-    gap: 10
-  },
-  detailCopy: {
-    flex: 1,
-    gap: 3
-  },
-  detailHeaderText: {
-    flex: 1,
-    paddingRight: 12
-  },
-  detailIcon: {
-    alignItems: "center",
-    borderRadius: 17,
-    height: 48,
-    justifyContent: "center",
-    width: 48
-  },
-  detailIconText: {
-    fontSize: 24,
-    lineHeight: 28
-  },
-  detailMeta: {
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  detailPanel: {
-    alignItems: "center",
-    borderRadius: 20,
-    flexDirection: "row",
-    gap: 12,
-    padding: 14
-  },
-  detailTitle: {
-    fontSize: 16,
-    fontWeight: "700"
-  },
-  sheetContent: {
-    gap: 18,
-    paddingBottom: 22,
-    paddingHorizontal: 20
-  },
-  sheetHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  sheetKicker: {
-    fontSize: 11,
-    fontWeight: "700",
-    textTransform: "uppercase"
-  },
-  sheetTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    lineHeight: 31
-  }
-});

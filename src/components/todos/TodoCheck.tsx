@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { CalendarDays, Check } from "../ui/icons";
 
 const TOGGLE_DELAY_MS = 260;
@@ -19,6 +20,7 @@ type TodoCheckProps = {
  * fires onToggle after a short delay so the fill is visible before the row moves away.
  */
 export function TodoCheck({ checked, color, disabled = false, onToggle, readOnly = false, size = 26 }: TodoCheckProps) {
+  const tokens = useTokens();
   const [visualChecked, setVisualChecked] = useState(checked);
   const scale = useRef(new Animated.Value(1)).current;
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,7 +93,7 @@ export function TodoCheck({ checked, color, disabled = false, onToggle, readOnly
           }
         ]}
       >
-        <Check color={visualChecked ? "#FFFFFF" : color} opacity={visualChecked ? 1 : 0.45} size={Math.round(size * 0.5)} strokeWidth={3} />
+        <Check color={visualChecked ? tokens.onAccent : color} opacity={visualChecked ? 1 : 0.45} size={Math.round(size * 0.5)} strokeWidth={3} />
       </Animated.View>
     </Pressable>
   );

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { BackendDetailSheet } from "../../components/server/BackendDetailSheet";
 import { BackendFormPrefill, BackendFormSheet } from "../../components/server/BackendFormSheet";
@@ -12,14 +12,13 @@ import { RefreshCw } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
+import { Text } from "../../components/ui/Text";
 import {
   useDiscoveredServices,
   useMonitoredServices,
   useServerActions,
   useServerOverview
 } from "../../hooks/useServer";
-import { useThemeColors } from "../../store/theme.store";
-import { spacing, typography } from "../../theme/tokens";
 import { DiscoveredService, MonitoredService, ServerOverview } from "../../types";
 import { formatAgo } from "../../utils/server";
 
@@ -32,11 +31,11 @@ function summary(overview: ServerOverview | undefined, services: MonitoredServic
 
   const down = services.filter((service) => service.status === "offline").length;
   parts.push(down ? `${down} Backend${down === 1 ? "" : "s"} offline` : services.length ? "Alles online" : "Keine Backends");
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
-export function ServerScreen({ navigation }: { navigation?: any }) {
-  const colors = useThemeColors();
+/** Server: Hetzner info, load tiles, metrics chart and the monitored backends. Owner only. */
+export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }) {
   const queryClient = useQueryClient();
   const overview = useServerOverview();
   const services = useMonitoredServices();
@@ -47,7 +46,7 @@ export function ServerScreen({ navigation }: { navigation?: any }) {
 
   if (overview.isLoading || services.isLoading) return <StateView title="Server wird geladen" type="loading" />;
   if (overview.isError) {
-    return <StateView message={overview.error.message} title="Server konnte nicht geladen werden" type="error" />;
+    return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Server konnte nicht geladen werden" type="error" />;
   }
 
   const list = services.data ?? [];
@@ -73,9 +72,8 @@ export function ServerScreen({ navigation }: { navigation?: any }) {
 
   return (
     <>
-      <Screen scroll={false}>
-        <View style={styles.root}>
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View className="flex-1">
+        <Screen>
             <ScreenHeader
               actions={
                 <IconButton
@@ -99,7 +97,7 @@ export function ServerScreen({ navigation }: { navigation?: any }) {
             ) : null}
 
             {services.isError ? (
-              <StateView message={services.error.message} title="Backends konnten nicht geladen werden" />
+              <StateView actionLabel="Erneut versuchen" message={services.error.message} onAction={() => services.refetch()} title="Backends konnten nicht geladen werden" />
             ) : (
               <BackendList onOpen={(service) => setDetailId(service.id)} services={list} />
             )}
@@ -107,17 +105,18 @@ export function ServerScreen({ navigation }: { navigation?: any }) {
             <DiscoveredList items={found} onAdopt={adopt} onDismiss={(item) => actions.dismiss(item.key)} />
 
             {overview.data ? (
-              <Text style={[styles.footer, { color: colors.muted }]}>
-                {`Aktualisiert ${formatAgo(overview.data.updatedAt)} · ${
+              <Text className="mx-1" tone="muted" variant="caption">
+                {`Aktualisiert ${formatAgo(overview.data.updatedAt)}, ${
                   overview.data.hetznerConfigured ? "Hetzner Cloud API und Prozess-Scan" : "Prozess-Scan"
                 }`}
               </Text>
             ) : null}
-          </ScrollView>
+        </Screen>
 
+        <View className="absolute inset-x-4 bottom-4">
           <Fab label="Backend" onPress={() => openForm(null)} />
         </View>
-      </Screen>
+      </View>
 
       <BackendDetailSheet
         checking={actions.checking}
@@ -155,18 +154,3 @@ export function ServerScreen({ navigation }: { navigation?: any }) {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    gap: spacing.lg,
-    paddingBottom: 96
-  },
-  footer: {
-    ...typography.meta,
-    fontSize: 12,
-    marginHorizontal: 4
-  },
-  root: {
-    flex: 1
-  }
-});

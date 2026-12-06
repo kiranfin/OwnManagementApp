@@ -5,6 +5,7 @@ import { ServerOverview } from "../../types";
 import { formatBytes, formatPercent, formatUptime, HETZNER_STATUS } from "../../utils/server";
 import { Card } from "../ui/Card";
 import { StatusPill } from "../ui/StatusPill";
+import { fonts } from "../../theme/fonts";
 
 /** Name, type, status and the four facts below it. Falls back to local values without a Hetzner token. */
 export function ServerInfoCard({ overview }: { overview: ServerOverview }) {
@@ -141,11 +142,11 @@ const styles = StyleSheet.create({
   },
   factLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   factValue: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   facts: {
     flexDirection: "row",
@@ -175,7 +176,7 @@ const styles = StyleSheet.create({
   },
   tileSub: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   tileValue: {
     ...typography.title

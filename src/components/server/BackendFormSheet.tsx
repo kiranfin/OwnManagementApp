@@ -11,6 +11,7 @@ import { AlertCircle, Check } from "../ui/icons";
 import { Button } from "../ui/Button";
 import { SectionTitle } from "../ui/Typography";
 import { discoveredMeta } from "./BackendList";
+import { fonts } from "../../theme/fonts";
 
 const EXPECT_OPTIONS: { id: ServiceExpect; label: string }[] = [
   { id: "2xx", label: "Jeder 2xx Status" },
@@ -238,11 +239,11 @@ const styles = StyleSheet.create({
   },
   foundButtonLabel: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   foundMeta: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   foundRow: {
     alignItems: "center",
@@ -258,14 +259,14 @@ const styles = StyleSheet.create({
   },
   foundTitle: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   group: {
     gap: spacing.sm
   },
   label: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   option: {
     borderRadius: radius.full,
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
   },
   optionLabel: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   options: {
     flexDirection: "row",
@@ -305,6 +306,6 @@ const styles = StyleSheet.create({
   resultTitle: {
     ...typography.meta,
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });

@@ -3,9 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import Svg, { Line, Path } from "react-native-svg";
 import { useServerMetrics } from "../../hooks/useServer";
 import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { radius, spacing, typography, overlay } from "../../theme/tokens";
 import { ServerMetricRange, ServerMetrics, ServerMetricType } from "../../types";
 import { Card } from "../ui/Card";
+import { fonts } from "../../theme/fonts";
 
 const CHART_HEIGHT = 132;
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   axisLabel: {
     borderRadius: 6,
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     overflow: "hidden",
     paddingHorizontal: 4,
     position: "absolute",
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   legendLine: {
     borderRadius: 2,
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   },
   rangeLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   ranges: {
     flexDirection: "row",
@@ -280,14 +281,14 @@ const styles = StyleSheet.create({
   },
   segmentActive: {
     elevation: 1,
-    shadowColor: "#12141F",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 1, width: 0 },
     shadowOpacity: 0.1,
     shadowRadius: 2
   },
   segmentLabel: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   segmented: {
     borderRadius: radius.sm,
@@ -297,12 +298,12 @@ const styles = StyleSheet.create({
   },
   summary: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginLeft: "auto"
   },
   tick: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   ticks: {
     flexDirection: "row",

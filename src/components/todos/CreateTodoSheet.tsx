@@ -9,6 +9,7 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { laneColor, laneShortName } from "./lanes";
 import { applyParsedTitle, detailFormToCreate, emptyTodoForm, TodoDetailForm } from "./todoForm";
 import { LanePill, TodoFormFields, todoSheetStyles } from "./TodoFormFields";
+import { fonts } from "../../theme/fonts";
 
 type CreateTodoSheetProps = {
   creating?: boolean;
@@ -101,8 +102,8 @@ export function CreateTodoSheet({ creating = false, defaultLane, onClose, onSubm
           onPress={submit}
           style={[todoSheetStyles.bottomButton, { backgroundColor: canSubmit ? colors.primary : colors.input }]}
         >
-          <Plus color={canSubmit ? "#FFFFFF" : colors.muted} size={18} strokeWidth={2.6} />
-          <Text style={[todoSheetStyles.bottomButtonText, { color: canSubmit ? "#FFFFFF" : colors.muted }]}>
+          <Plus color={canSubmit ? colors.onAccent : colors.muted} size={18} strokeWidth={2.6} />
+          <Text style={[todoSheetStyles.bottomButtonText, { color: canSubmit ? colors.onAccent : colors.muted }]}>
             {creating ? "Wird hinzugefügt…" : "Hinzufügen"}
           </Text>
         </Pressable>
@@ -128,11 +129,11 @@ const styles = StyleSheet.create({
   },
   suggestionAction: {
     fontSize: 13,
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   suggestionText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });

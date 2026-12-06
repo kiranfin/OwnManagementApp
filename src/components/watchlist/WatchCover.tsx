@@ -1,10 +1,11 @@
+import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { memo, useEffect, useState } from "react";
 import { Image, ImageStyle, StyleProp, StyleSheet, View } from "react-native";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { MediaType, WatchItem } from "../../types";
 import { coverSource } from "../../utils/watchCover";
-import { mediaBadgeColors, mediaLabels } from "../../utils/watchlist";
+import { mediaLabels } from "../../utils/watchlist";
 import { Clapperboard, LucideIcon, Sparkles, TvMinimalPlay } from "../ui/icons";
 
 export const mediaIcons: Record<MediaType, LucideIcon> = {
@@ -35,12 +36,13 @@ export const ItemTile = memo(function ItemTile({ item }: { item: WatchItem }) {
 /** Large cover for the grid view, or a tinted placeholder with the type icon when there is no cover or it cannot be loaded. */
 export const ItemCover = memo(function ItemCover({ item }: { item: WatchItem }) {
   const colors = useThemeColors();
+  const badges = useWatchBadges();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => setFailed(false), [item.coverUrl]);
 
   if (!item.coverUrl || failed) {
-    const mediaColors = mediaBadgeColors[item.mediaType];
+    const mediaColors = badges.media[item.mediaType];
     const Icon = mediaIcons[item.mediaType];
 
     return (
@@ -54,7 +56,8 @@ export const ItemCover = memo(function ItemCover({ item }: { item: WatchItem }) 
 });
 
 export function MediaTile({ mediaType }: { mediaType: MediaType }) {
-  const mediaColors = mediaBadgeColors[mediaType];
+  const badges = useWatchBadges();
+  const mediaColors = badges.media[mediaType];
   const Icon = mediaIcons[mediaType];
 
   return (

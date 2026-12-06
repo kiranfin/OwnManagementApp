@@ -15,6 +15,7 @@ import {
 } from "../../utils/weather";
 import { CloudRain, Droplets, LucideIcon, Navigation2, Sun, Sunset, Wind } from "../ui/icons";
 import { StatusPill, statusToneColors } from "../ui/StatusPill";
+import { fonts } from "../../theme/fonts";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   sunCaption: {
     flex: 1,
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   },
   sunLabel: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   sunRow: {
     alignItems: "flex-end",
@@ -288,7 +289,7 @@ const styles = StyleSheet.create({
   },
   sunTime: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   tile: {
     borderRadius: radius.md,
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 20,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 26
   },
   valueRow: {

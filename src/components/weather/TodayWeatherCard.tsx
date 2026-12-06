@@ -8,6 +8,7 @@ import { formatTemperature, weatherKindForCode, weatherOutlook } from "../../uti
 import { Card } from "../ui/Card";
 import { MapPin, Moon, Sun, Umbrella } from "../ui/icons";
 import { AnimatedWeatherIcon } from "./AnimatedWeatherIcon";
+import { fonts } from "../../theme/fonts";
 
 /** Half width weather card on Heute. Shares a row with the transit card. */
 export function TodayWeatherCard({ onPress }: { onPress: () => void }) {
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
   label: {
     flexShrink: 1,
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   labelRow: {
     alignItems: "center",
@@ -102,15 +103,15 @@ const styles = StyleSheet.create({
   outlookText: {
     flexShrink: 1,
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   range: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   temp: {
     fontSize: 36,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -1,
     lineHeight: 40
   }

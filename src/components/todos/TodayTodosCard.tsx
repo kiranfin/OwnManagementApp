@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { Check, ChevronDown, Clock, SquareCheck, TextAlignStart } from "../ui/icons";
-import { useThemeColors, useThemeStore } from "../../store/theme.store";
+import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { Todo } from "../../types";
 import { formatClock, formatShortDate, formatWeekday, startOfDay } from "../../utils/todoDates";
@@ -11,6 +11,8 @@ import { laneColor, LaneFilter, laneName, matchesLane, todoColor, todoTextColor 
 import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoCheck } from "./TodoCheck";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 type TodayTodosCardProps = {
   onDelete: (todo: Todo) => void;
@@ -55,7 +57,6 @@ function useNow() {
 
 export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorrow, todos }: TodayTodosCardProps) {
   const colors = useThemeColors();
-  const mode = useThemeStore((state) => state.mode);
   const now = useNow();
   const [lane, setLane] = useState<LaneFilter>("ALL");
   const [showDone, setShowDone] = useState(false);
@@ -111,7 +112,7 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
 
   const renderRow = (todo: Todo, overdueRow: boolean) => {
     const color = todoColor(todo, colors);
-    const textColor = todoTextColor(todo, colors, mode);
+    const textColor = todoTextColor(todo, colors);
     const startAt = todo.startAt ?? "";
     // Todos over several days show "Tag 2/3" and the weekday of the last day instead of clock times.
     const position = !overdueRow && isMultiDay(todo) ? dayPosition(todo, buckets.todayStart) : null;
@@ -213,7 +214,7 @@ export function TodayTodosCard({ onDelete, onOpen, onShowAll, onToggle, onTomorr
           <Text style={[styles.headerTitle, { color: colors.text }]}>Deine Todos heute</Text>
           <Text style={[styles.headerSub, { color: colors.muted }]}>
             {openAll.length} offen
-            {buckets.overdue.length ? <Text style={{ color: colors.danger, fontWeight: "700" }}> · {buckets.overdue.length} überfällig</Text> : null}
+            {buckets.overdue.length ? <Text style={{ color: colors.danger, fontFamily: fonts.bold }}> · {buckets.overdue.length} überfällig</Text> : null}
           </Text>
         </View>
         <Pressable accessibilityRole="link" hitSlop={10} onPress={onShowAll} style={styles.allButton}>
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
   },
   allButtonText: {
     fontSize: 14,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   card: {
     borderRadius: 24,
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     paddingHorizontal: 16,
     paddingTop: 18,
-    shadowColor: "#151724",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.05,
     shadowRadius: 24
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
   },
   chipCount: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     opacity: 0.7
   },
   chipDot: {
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   chips: {
     flexDirection: "row",
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
   doneTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     textDecorationLine: "line-through"
   },
   doneToggle: {
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
   },
   doneToggleText: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   empty: {
     alignItems: "center",
@@ -433,11 +434,11 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   groupLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: 0.3,
     paddingBottom: 4,
     paddingHorizontal: 4,
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
   },
   headerSub: {
     fontSize: 13,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   headerText: {
     flex: 1,
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   metaDot: {
     borderRadius: 3,
@@ -476,7 +477,7 @@ const styles = StyleSheet.create({
     gap: 3
   },
   metaMuted: {
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   metaRow: {
     alignItems: "center",
@@ -485,7 +486,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   nowBar: {
     borderRadius: 1,
@@ -508,7 +509,7 @@ const styles = StyleSheet.create({
   nowTime: {
     fontSize: 11,
     fontVariant: ["tabular-nums"],
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     width: 42
   },
   ring: {
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
   },
   ringLabel: {
     fontSize: 12,
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   ringLabelWrap: {
     ...StyleSheet.absoluteFillObject,
@@ -540,7 +541,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   timeColumn: {
     width: 42
@@ -548,12 +549,12 @@ const styles = StyleSheet.create({
   timeMain: {
     fontSize: 13,
     fontVariant: ["tabular-nums"],
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   timeSub: {
     fontSize: 11,
     fontVariant: ["tabular-nums"],
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   swipeContainer: {
     borderRadius: 14,
@@ -578,7 +579,7 @@ const styles = StyleSheet.create({
   untimedChipText: {
     flexShrink: 1,
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   untimedChips: {
     flexDirection: "row",
@@ -587,7 +588,7 @@ const styles = StyleSheet.create({
   },
   untimedCount: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     marginLeft: "auto"
   },
   untimedHeader: {
@@ -598,6 +599,6 @@ const styles = StyleSheet.create({
   },
   untimedTitle: {
     fontSize: 12,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   }
 });

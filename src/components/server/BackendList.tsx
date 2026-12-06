@@ -7,6 +7,7 @@ import { formatPercent, serviceMeta, serviceStatus, SOURCE_LABEL } from "../../u
 import { Search } from "../ui/icons";
 import { StatusPill, statusToneColors } from "../ui/StatusPill";
 import { SectionTitle } from "../ui/Typography";
+import { fonts } from "../../theme/fonts";
 
 const STRIP_LENGTH = 30;
 
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   },
   foundButtonLabel: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   foundIcon: {
     alignItems: "center",
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   name: {
     ...typography.body,
     flexShrink: 1,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   nameLine: {
     alignItems: "center",
@@ -233,13 +234,13 @@ const styles = StyleSheet.create({
   },
   sectionHint: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginRight: 4
   },
   source: {
     borderRadius: radius.full,
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     overflow: "hidden",
     paddingHorizontal: 7,
     paddingVertical: 2
@@ -256,6 +257,6 @@ const styles = StyleSheet.create({
   },
   uptime: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   }
 });

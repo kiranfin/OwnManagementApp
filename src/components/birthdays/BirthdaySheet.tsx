@@ -9,6 +9,7 @@ import { Field } from "../ui/Field";
 import { Calendar } from "../ui/icons";
 import { Button } from "../ui/Button";
 import { BirthdayDateValue, BirthdayWheelModal } from "./BirthdayWheelModal";
+import { fonts } from "../../theme/fonts";
 
 export type BirthdaySaveInput = {
   day: number;
@@ -141,7 +142,7 @@ const styles = StyleSheet.create({
   dateLabel: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   dateRow: {
     alignItems: "center",
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
   },
   dateValue: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   group: {
     borderRadius: radius.md,
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginTop: -10
   },
   noteInput: {

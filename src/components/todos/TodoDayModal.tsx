@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CheckCircle2, Clock, Plus, X } from "../ui/icons";
 import { CreateTodoInput } from "../../api/todos.api";
-import { useThemeColors, useThemeStore } from "../../store/theme.store";
+import { useThemeColors } from "../../store/theme.store";
 import { PriorityLane, Todo } from "../../types";
 import { parseQuickTodo } from "../../utils/parseQuickTodo";
 import { addDays, formatClock, isSameDay, toIsoDate } from "../../utils/todoDates";
@@ -13,6 +13,8 @@ import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoCheck } from "./TodoCheck";
 import { detailFormToCreate, emptyTodoForm } from "./todoForm";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 type TodoDayModalProps = {
   creating: boolean;
@@ -78,7 +80,6 @@ export function TodoDayModal({
   visible
 }: TodoDayModalProps) {
   const colors = useThemeColors();
-  const themeMode = useThemeStore((state) => state.mode);
   const [draft, setDraft] = useState("");
 
   // A fresh day starts with an empty quick-add line.
@@ -170,7 +171,7 @@ export function TodoDayModal({
                                 ) : (
                                   <View style={styles.metaItem}>
                                     <View style={[styles.metaDot, { backgroundColor: color }]} />
-                                    <Text style={[styles.metaText, { color: todoTextColor(todo, colors, themeMode) }]}>
+                                    <Text style={[styles.metaText, { color: todoTextColor(todo, colors) }]}>
                                       {laneName(todo.priorityLane)}
                                     </Text>
                                   </View>
@@ -207,7 +208,7 @@ export function TodoDayModal({
                 onPress={add}
                 style={[styles.quickButton, { backgroundColor: canAdd ? colors.primary : colors.border }]}
               >
-                <Plus color={canAdd ? "#FFFFFF" : colors.muted} size={20} strokeWidth={2.6} />
+                <Plus color={canAdd ? colors.onAccent : colors.muted} size={20} strokeWidth={2.6} />
               </Pressable>
             </View>
           </View>
@@ -220,7 +221,7 @@ export function TodoDayModal({
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.4)"
+    backgroundColor: overlay.scrim
   },
   card: {
     borderRadius: 24,
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
     gap: 12,
     maxHeight: "80%",
     padding: 16,
-    shadowColor: "#000000",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   flex: {
     flex: 1
@@ -288,7 +289,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   quickAdd: {
     alignItems: "center",
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
   quickInput: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     paddingVertical: 8
   },
   root: {
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   rows: {
     borderRadius: 16,
@@ -347,10 +348,10 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   title: {
     fontSize: 20,
-    fontWeight: "900"
+    fontFamily: fonts.bold
   }
 });

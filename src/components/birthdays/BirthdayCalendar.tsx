@@ -7,7 +7,8 @@ import { groupByDayForMonth, MONTH_NAMES, namesWithAge } from "../../utils/birth
 import { isSameDay, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { Card } from "../ui/Card";
 import { ChevronLeft, ChevronRight } from "../ui/icons";
-import { BIRTHDAY_COLOR } from "./birthdayTheme";
+import { useTokens } from "../../theme/useTokens";
+import { fonts } from "../../theme/fonts";
 
 type BirthdayCalendarProps = {
   birthdays: Birthday[];
@@ -16,6 +17,7 @@ type BirthdayCalendarProps = {
 /** Compact month grid with a dot on days that have birthdays. Tapping a day lists the names below. */
 export function BirthdayCalendar({ birthdays }: BirthdayCalendarProps) {
   const colors = useThemeColors();
+  const tokens = useTokens();
   const today = startOfDay(new Date());
   const [anchor, setAnchor] = useState(() => startOfMonth(today));
   const [selected, setSelected] = useState(today);
@@ -81,13 +83,14 @@ export function BirthdayCalendar({ birthdays }: BirthdayCalendarProps) {
                       styles.dayText,
                       { color: outside ? colors.muted : colors.text, opacity: outside ? 0.45 : 1 },
                       isToday && styles.todayText,
-                      !isToday && isSelected && { color: colors.accentText, fontWeight: "700" }
+                      isToday && { color: colors.onAccent },
+                      !isToday && isSelected && { color: colors.accentText, fontFamily: fonts.bold }
                     ]}
                   >
                     {day.getDate()}
                   </Text>
                 </View>
-                <View style={[styles.dot, { backgroundColor: hasBirthday ? BIRTHDAY_COLOR : "transparent" }]} />
+                <View style={[styles.dot, { backgroundColor: hasBirthday ? tokens.tagRedText : "transparent" }]} />
               </Pressable>
             );
           })}
@@ -97,7 +100,7 @@ export function BirthdayCalendar({ birthdays }: BirthdayCalendarProps) {
       <View style={[styles.detail, { borderColor: colors.border }]}>
         {selectedBirthdays.length ? (
           <>
-            <View style={[styles.detailDot, { backgroundColor: BIRTHDAY_COLOR }]} />
+            <View style={[styles.detailDot, { backgroundColor: tokens.tagRedText }]} />
             <Text style={[styles.detailText, { color: colors.textSoft }]}>
               <Text style={[styles.detailDate, { color: colors.text }]}>{selectedLabel}: </Text>
               {namesWithAge(selectedBirthdays, selected)}
@@ -134,7 +137,7 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: 14,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   detail: {
     alignItems: "center",
@@ -144,7 +147,7 @@ const styles = StyleSheet.create({
     paddingTop: 10
   },
   detailDate: {
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   detailDot: {
     borderRadius: 999,
@@ -154,7 +157,7 @@ const styles = StyleSheet.create({
   detailText: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   dot: {
     borderRadius: 999,
@@ -174,11 +177,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   todayText: {
-    color: "#FFFFFF",
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   weekRow: {
     flexDirection: "row"
@@ -186,7 +188,7 @@ const styles = StyleSheet.create({
   weekday: {
     flex: 1,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     paddingBottom: 4,
     textAlign: "center"
   }

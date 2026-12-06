@@ -3,6 +3,7 @@ import { CalendarDays } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { radius } from "../../theme/tokens";
 import { TodoSource } from "../../types";
+import { fonts } from "../../theme/fonts";
 
 const SOURCE_LABELS: Record<TodoSource, string> = {
   samsung: "Samsung"
@@ -33,6 +34,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 11,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });

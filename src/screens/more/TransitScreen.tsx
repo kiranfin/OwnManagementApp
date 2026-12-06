@@ -15,9 +15,10 @@ import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { radius, spacing, typography, overlay } from "../../theme/tokens";
 import { TransitActiveConnection, TransitLeg, TransitOverviewPlace, TransitStop } from "../../types";
-import { getTransitLineColor } from "../../utils/transit";
+import { getTransitLineColor, transportKindColors } from "../../utils/transit";
+import { fonts } from "../../theme/fonts";
 
 type Coordinates = {
   latitude: number;
@@ -136,9 +137,9 @@ function transportKind(productName?: string | null, lineName?: string | null): T
 }
 
 function transportStyle(kind: TransportKind, colors: AppColors) {
-  if (kind === "BUS") return { backgroundColor: "#DC2626", borderRadius: 7 };
-  if (kind === "UBAHN") return { backgroundColor: "#2563EB", borderRadius: 7 };
-  if (kind === "SBAHN") return { backgroundColor: "#16A34A", borderRadius: 999 };
+  if (kind === "BUS") return { backgroundColor: transportKindColors.BUS, borderRadius: 7 };
+  if (kind === "UBAHN") return { backgroundColor: transportKindColors.UBAHN, borderRadius: 7 };
+  if (kind === "SBAHN") return { backgroundColor: transportKindColors.SBAHN, borderRadius: 999 };
   return { backgroundColor: colors.muted, borderRadius: 7 };
 }
 
@@ -544,7 +545,7 @@ function PlaceSheet({
         </View>
 
         <Pressable disabled={!canSubmit || loading} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, { backgroundColor: colors.primary, opacity: !canSubmit || loading ? 0.45 : pressed ? 0.78 : 1 }]}>
-          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Plus color="#FFFFFF" size={18} />}
+          {loading ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Plus color={colors.onAccent} size={18} />}
           <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
@@ -626,7 +627,7 @@ function ConnectionSheet({
         />
 
         <Pressable disabled={!canSubmit || loading} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, { backgroundColor: colors.primary, opacity: !canSubmit || loading ? 0.45 : pressed ? 0.78 : 1 }]}>
-          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Plus color="#FFFFFF" size={18} />}
+          {loading ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Plus color={colors.onAccent} size={18} />}
           <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
@@ -906,7 +907,7 @@ function InputGroup({ children, label }: { children: React.ReactNode; label: str
   );
 }
 
-export function TransitScreen({ navigation }: { navigation?: any }) {
+export function TransitScreen({ navigation }: { navigation?: { goBack(): void } }) {
   const colors = useThemeColors();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
@@ -1303,7 +1304,7 @@ const styles = StyleSheet.create({
     height: 104
   },
   customIcon: {
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 24
   },
   detailActions: {
@@ -1318,7 +1319,7 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   detailList: {
     gap: 10
@@ -1332,11 +1333,11 @@ const styles = StyleSheet.create({
   },
   detailTime: {
     fontSize: 20,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   detailTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 30
   },
   detailTitleBlock: {
@@ -1346,12 +1347,12 @@ const styles = StyleSheet.create({
   detailValue: {
     flexShrink: 1,
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textAlign: "right"
   },
   emptySheetText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     lineHeight: 20
   },
   emptyState: {
@@ -1368,7 +1369,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   heroLeft: {
     flex: 1,
@@ -1398,7 +1399,7 @@ const styles = StyleSheet.create({
   iconInput: {
     borderRadius: 16,
     fontSize: 22,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     height: 54,
     textAlign: "center",
     width: 54
@@ -1408,7 +1409,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   legCard: {
     borderRadius: 16,
@@ -1423,7 +1424,7 @@ const styles = StyleSheet.create({
   },
   legArrow: {
     fontSize: 25,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 25
   },
   legArrowRow: {
@@ -1433,7 +1434,7 @@ const styles = StyleSheet.create({
   },
   legDirection: {
     fontSize: 14,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   legHeader: {
     alignItems: "center",
@@ -1454,7 +1455,7 @@ const styles = StyleSheet.create({
   },
   legMeta: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   legRail: {
     alignItems: "center",
@@ -1467,7 +1468,7 @@ const styles = StyleSheet.create({
   },
   legStop: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   legStops: {
     gap: 3,
@@ -1475,7 +1476,7 @@ const styles = StyleSheet.create({
   },
   legTime: {
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   legTimes: {
     gap: 2
@@ -1493,9 +1494,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6
   },
   lineBadgeText: {
-    color: "#FFFFFF",
+    color: overlay.onFill,
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   lineBadgeTextSmall: {
     fontSize: 11
@@ -1510,7 +1511,7 @@ const styles = StyleSheet.create({
   locationHintText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     lineHeight: 18
   },
   nameInput: {
@@ -1523,21 +1524,21 @@ const styles = StyleSheet.create({
   },
   nextDay: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   nextLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   nextValue: {
     fontSize: 34,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 39
   },
   placeConnectionRoute: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   placeConnectionSummary: {
     alignItems: "center",
@@ -1554,7 +1555,7 @@ const styles = StyleSheet.create({
   },
   placeConnectionTitle: {
     fontSize: 14,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   placeDetailHero: {
     alignItems: "center",
@@ -1572,12 +1573,12 @@ const styles = StyleSheet.create({
   },
   placeDetailLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   placeDetailName: {
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 23
   },
   placeDetailText: {
@@ -1600,12 +1601,12 @@ const styles = StyleSheet.create({
   },
   placeMetricLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   placeMetricValue: {
     fontSize: 16,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   plannedRow: {
     flexDirection: "row",
@@ -1630,17 +1631,17 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     minHeight: 44
   },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   selectedStop: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   sheetContent: {
     gap: 16,
@@ -1654,17 +1655,17 @@ const styles = StyleSheet.create({
   },
   sheetKicker: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   sheetTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 31
   },
   stopMeta: {
     fontSize: 11,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   stopResult: {
     alignItems: "center",
@@ -1674,7 +1675,7 @@ const styles = StyleSheet.create({
   },
   stopSubtitle: {
     fontSize: 12,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   stopText: {
     flex: 1,
@@ -1682,7 +1683,7 @@ const styles = StyleSheet.create({
   },
   stopTitle: {
     fontSize: 14,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   submitButton: {
     alignItems: "center",
@@ -1693,20 +1694,20 @@ const styles = StyleSheet.create({
     minHeight: 52
   },
   submitText: {
-    color: "#FFFFFF",
+    color: overlay.onFill,
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   textInput: {
     borderRadius: 16,
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     minHeight: 54,
     paddingHorizontal: 14
   },
   timeLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     textTransform: "uppercase"
   }
 });
@@ -1722,7 +1723,7 @@ const tui = StyleSheet.create({
   },
   addConnectionText: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   badgeStep: {
     alignItems: "center",
@@ -1749,12 +1750,12 @@ const tui = StyleSheet.create({
   },
   bannerMeta: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   bannerText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   card: {
     borderRadius: radius.lg,
@@ -1772,7 +1773,7 @@ const tui = StyleSheet.create({
   },
   clock: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   connection: {
     alignItems: "center",
@@ -1783,11 +1784,11 @@ const tui = StyleSheet.create({
   },
   connectionName: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   connectionRoute: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   connectionText: {
     flex: 1,
@@ -1809,7 +1810,7 @@ const tui = StyleSheet.create({
   },
   countdown: {
     fontSize: 22,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 26
   },
   group: {
@@ -1833,7 +1834,7 @@ const tui = StyleSheet.create({
   },
   placeMeta: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   placeName: {
     ...typography.section
@@ -1853,7 +1854,7 @@ const tui = StyleSheet.create({
   },
   placeRowName: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   placeText: {
     flex: 1,

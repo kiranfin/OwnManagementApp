@@ -1,3 +1,4 @@
+import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { watchlistApi } from "../../api/watchlist.api";
@@ -5,12 +6,13 @@ import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { radius, spacing, typography } from "../../theme/tokens";
 import { WatchEpisode, WatchItem } from "../../types";
-import { isUpcoming, mediaBadgeColors, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
+import { isUpcoming, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
 import { Card } from "../ui/Card";
 import { Check, ChevronRight } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
 import { SectionTitle } from "../ui/Typography";
 import { ItemTile } from "./WatchCover";
+import { fonts } from "../../theme/fonts";
 
 const CONTINUE_LIMIT = 2;
 const UPCOMING_LIMIT = 2;
@@ -63,6 +65,7 @@ function ContinueRow({ item, loading, onMarkWatched }: { item: WatchItem; loadin
 }
 
 function UpcomingRow({ first, item }: { first: boolean; item: WatchItem }) {
+  const badges = useWatchBadges();
   const colors = useThemeColors();
   const date = item.releaseDate ? new Date(item.releaseDate) : null;
   const weekday = date ? date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "").toUpperCase() : "";
@@ -80,7 +83,7 @@ function UpcomingRow({ first, item }: { first: boolean; item: WatchItem }) {
           {item.title}
         </Text>
         <View style={styles.metaLine}>
-          <View style={[styles.dot, { backgroundColor: mediaBadgeColors[item.mediaType].text }]} />
+          <View style={[styles.dot, { backgroundColor: badges.media[item.mediaType].text }]} />
           <Text numberOfLines={1} style={[styles.rowMeta, { color: colors.muted }]}>
             {item.platform ? `${mediaLabels[item.mediaType]} · ${item.platform}` : mediaLabels[item.mediaType]}
           </Text>
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
   },
   dateDay: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 19
   },
   dateTile: {
@@ -183,7 +186,7 @@ const styles = StyleSheet.create({
   },
   dateWeekday: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: 0.4
   },
   dot: {
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     ...typography.body,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   summary: {
     ...typography.meta,

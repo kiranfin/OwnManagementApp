@@ -1,3 +1,4 @@
+import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, LayoutGrid, List, Pencil, Plus, Save, Search, SlidersHorizontal, Star, Trash2, Tv, Upload, X } from "../../components/ui/icons";
 import * as DocumentPicker from "expo-document-picker";
@@ -20,7 +21,7 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { Fab } from "../../components/ui/Fab";
 import { IconButton } from "../../components/ui/IconButton";
-import { StatusPill } from "../../components/ui/StatusPill";
+import { StatusPill, StatusTone } from "../../components/ui/StatusPill";
 import { SectionTitle } from "../../components/ui/Typography";
 import { BottomSheet, BottomSheetScrollView } from "../../components/ui/BottomSheet";
 import { StateView } from "../../components/ui/StateView";
@@ -28,11 +29,12 @@ import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { AppColors } from "../../theme/colors";
 import { isUploadedCover } from "../../utils/watchCover";
-import { badgeTint, BadgeColors, getProgress, isUpcoming, mediaBadgeColors, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
+import { BadgeColors, getProgress, isUpcoming, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
 import { CoverImage, ItemCover, ItemTile } from "../../components/watchlist/WatchCover";
 import { WatchLookupList } from "../../components/watchlist/WatchLookupList";
-import { radius, spacing, typography } from "../../theme/tokens";
-import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../../types";
+import { radius, spacing, typography, overlay } from "../../theme/tokens";
+import { MediaType, WatchEpisode, WatchItem, WatchSeason, WatchStatus } from "../../types";
+import { fonts } from "../../theme/fonts";
 
 type MediaSubFilter = "ALL" | MediaType;
 
@@ -134,26 +136,6 @@ const statusLabels: Record<WatchStatus, string> = {
   PLANNED: "Geplant",
   WATCHING: "Aktiv"
 };
-
-const statusBadgeColors: Record<WatchStatus, BadgeColors> = {
-  COMPLETED: { background: badgeTint("#15803D"), text: "#15803D" },
-  DROPPED: { background: badgeTint("#B91C1C"), text: "#B91C1C" },
-  PAUSED: { background: badgeTint("#EAB308"), text: "#EAB308" },
-  PLANNED: { background: badgeTint("#BE185D"), text: "#BE185D" },
-  WATCHING: { background: badgeTint("#2563EB"), text: "#2563EB" }
-};
-
-const ratingColors = ["#DC2626", "#EA580C", "#F97316", "#F59E0B", "#D97706", "#84CC16", "#65A30D", "#16A34A", "#15803D", "#047857"];
-
-function ratingBadgeColors(rating: number | null): BadgeColors {
-  if (!rating) return { background: badgeTint("#6E7485"), text: "#6E7485" };
-
-  const color = ratingColors[Math.max(1, Math.min(10, rating)) - 1];
-  return {
-    background: badgeTint(color),
-    text: color
-  };
-}
 
 function formFromItem(item: WatchItem): WatchItemForm {
   return {
@@ -273,7 +255,8 @@ function sortItems(items: WatchItem[]) {
   });
 }
 
-export function WatchlistScreen({ navigation }: { navigation?: any }) {
+export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void } }) {
+  const badges = useWatchBadges();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const colors = useThemeColors();
@@ -689,7 +672,7 @@ export function WatchlistScreen({ navigation }: { navigation?: any }) {
               <Chip
                 active={activeMediaFilter === tab.value}
                 count={mediaTabCounts[tab.value]}
-                dotColor={tab.value === "ALL" ? undefined : mediaBadgeColors[tab.value].text}
+                dotColor={tab.value === "ALL" ? undefined : badges.media[tab.value].text}
                 key={tab.value}
                 label={tab.label}
                 onPress={() => setActiveMediaFilter(tab.value)}
@@ -892,7 +875,8 @@ function ContinueCard({
 /** Cover card of the grid view: poster, title and status below it, rating on top of the poster. */
 const GridTile = memo(function GridTile({ item, onPress }: { item: WatchItem; onPress: (item: WatchItem) => void }) {
   const colors = useThemeColors();
-  const rating = ratingBadgeColors(item.rating);
+  const badges = useWatchBadges();
+  const rating = badges.rating(item.rating);
 
   return (
     <Pressable accessibilityRole="button" onPress={() => onPress(item)} style={({ pressed }) => [ui.gridCell, pressed && ui.pressed]}>
@@ -935,6 +919,7 @@ function GroupSegment({ children, first, last }: { children: ReactNode; first: b
 
 const UpcomingRow = memo(function UpcomingRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: (item: WatchItem) => void }) {
   const colors = useThemeColors();
+  const badges = useWatchBadges();
   const date = item.releaseDate ? new Date(item.releaseDate) : null;
   const weekday = date ? date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "").toUpperCase() : "";
   const day = date ? `${date.getDate()}` : "";
@@ -956,7 +941,7 @@ const UpcomingRow = memo(function UpcomingRow({ first, item, onPress }: { first:
           {item.title}
         </Text>
         <View style={ui.rowMetaLine}>
-          <View style={[ui.dot, { backgroundColor: mediaBadgeColors[item.mediaType].text }]} />
+          <View style={[ui.dot, { backgroundColor: badges.media[item.mediaType].text }]} />
           <Text numberOfLines={1} style={[ui.rowMeta, { color: colors.muted }]}>
             {`${mediaLabels[item.mediaType]} · ${statusLabels[item.status]}`}
           </Text>
@@ -967,12 +952,20 @@ const UpcomingRow = memo(function UpcomingRow({ first, item, onPress }: { first:
   );
 });
 
+const statusTones: Record<WatchStatus, StatusTone> = {
+  COMPLETED: "success",
+  DROPPED: "danger",
+  PAUSED: "warning",
+  PLANNED: "accent",
+  WATCHING: "accent"
+};
+
 const WatchListRow = memo(function WatchListRow({ first, item, onPress }: { first: boolean; item: WatchItem; onPress: (item: WatchItem) => void }) {
   const colors = useThemeColors();
   const progress = progressInfo(item);
   const upcoming = isUpcoming(item);
-  const rating = ratingBadgeColors(item.rating);
   const detail = upcoming ? `ab ${formatDate(item.releaseDate)}` : progress ? progress.label : item.releaseDate ? formatDate(item.releaseDate) : item.platform;
+  const meta = [mediaLabels[item.mediaType], detail, item.rating ? `${item.rating}/10` : ""].filter(Boolean).join(" · ");
 
   return (
     <Pressable
@@ -986,20 +979,10 @@ const WatchListRow = memo(function WatchListRow({ first, item, onPress }: { firs
           {item.title}
         </Text>
         <Text numberOfLines={1} style={[ui.rowMeta, { color: colors.muted }]}>
-          <Text style={[ui.rowStatus, { color: statusColor(item.status, colors) }]}>{statusLabels[item.status]}</Text>
-          {detail ? ` · ${detail}` : ""}
+          {meta}
         </Text>
       </View>
-      {upcoming ? (
-        <StatusPill label={releaseCountdown(item.releaseDate)} />
-      ) : item.rating ? (
-        <View style={[ui.ratingPill, { backgroundColor: rating.background }]}>
-          <Star color={rating.text} fill={rating.text} size={11} />
-          <Text style={[ui.ratingText, { color: rating.text }]}>{item.rating}</Text>
-        </View>
-      ) : (
-        <StatusPill label="ohne Rating" />
-      )}
+      {upcoming ? <StatusPill label={releaseCountdown(item.releaseDate)} /> : <StatusPill label={statusLabels[item.status]} tone={statusTones[item.status]} />}
     </Pressable>
   );
 });
@@ -1007,7 +990,7 @@ const WatchListRow = memo(function WatchListRow({ first, item, onPress }: { firs
 const ui = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   content: {
     paddingTop: 4
@@ -1033,7 +1016,7 @@ const ui = StyleSheet.create({
   },
   dateDay: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 19
   },
   dateTile: {
@@ -1045,7 +1028,7 @@ const ui = StyleSheet.create({
   },
   dateWeekday: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: 0.4
   },
   dot: {
@@ -1059,11 +1042,11 @@ const ui = StyleSheet.create({
   },
   gridMeta: {
     fontSize: 11,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   gridRating: {
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.68)",
+    backgroundColor: overlay.photoPill,
     borderRadius: radius.full,
     flexDirection: "row",
     gap: 3,
@@ -1074,9 +1057,9 @@ const ui = StyleSheet.create({
     top: 6
   },
   gridRatingText: {
-    color: "#FFFFFF",
+    color: overlay.onFill,
     fontSize: 11,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   gridRow: {
     flexDirection: "row",
@@ -1085,7 +1068,7 @@ const ui = StyleSheet.create({
   },
   gridTitle: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     lineHeight: 17,
     marginTop: 2
   },
@@ -1113,7 +1096,7 @@ const ui = StyleSheet.create({
   },
   loadMoreText: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   pressed: {
     opacity: 0.7
@@ -1127,18 +1110,6 @@ const ui = StyleSheet.create({
     height: 6,
     overflow: "hidden"
   },
-  ratingPill: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    flexDirection: "row",
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 3
-  },
-  ratingText: {
-    fontSize: 12,
-    fontWeight: "700"
-  },
   row: {
     alignItems: "center",
     flexDirection: "row",
@@ -1147,7 +1118,7 @@ const ui = StyleSheet.create({
   },
   rowMeta: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   rowMetaLine: {
     alignItems: "center",
@@ -1155,7 +1126,7 @@ const ui = StyleSheet.create({
     gap: 6
   },
   rowStatus: {
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   rowText: {
     flex: 1,
@@ -1177,7 +1148,7 @@ const ui = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     paddingVertical: 0
   },
   section: {
@@ -1190,7 +1161,7 @@ const ui = StyleSheet.create({
   },
   sectionActionText: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   sectionHeader: {
     alignItems: "center",
@@ -1207,7 +1178,7 @@ const ui = StyleSheet.create({
   },
   watchedButtonText: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });
 
@@ -1222,6 +1193,7 @@ function ImportSheet({
   onImport: (file: WatchlistImportFile, mediaType: MediaType) => void;
   visible: boolean;
 }) {
+  const badges = useWatchBadges();
   const colors = useThemeColors();
   const [mediaType, setMediaType] = useState<MediaType>("ANIME");
 
@@ -1244,7 +1216,7 @@ function ImportSheet({
         </Text>
 
         <InputGroup label="Typ für alle importierten Einträge">
-          <OptionRow getColors={(value) => mediaBadgeColors[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
+          <OptionRow getColors={(value) => badges.media[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
         </InputGroup>
 
         <Button loading={loading} onPress={pickFile}>
@@ -1387,6 +1359,7 @@ function GenreManageSheet({
   usage: Map<string, number>;
   visible: boolean;
 }) {
+  const badges = useWatchBadges();
   const colors = useThemeColors();
   const [mediaType, setMediaType] = useState<MediaType>(initialType);
   const [draft, setDraft] = useState("");
@@ -1423,7 +1396,7 @@ function GenreManageSheet({
         <SheetHeader kicker="Watchlist" title="Genres" onClose={onClose} />
 
         <InputGroup label="Typ">
-          <OptionRow getColors={(value) => mediaBadgeColors[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
+          <OptionRow getColors={(value) => badges.media[value]} onChange={setMediaType} options={mediaOptions} value={mediaType} />
         </InputGroup>
 
         <InputGroup label="Neues Genre">
@@ -1551,6 +1524,7 @@ function WatchItemFormSheet({
   title: string;
   visible: boolean;
 }) {
+  const badges = useWatchBadges();
   const colors = useThemeColors();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const canSubmit = form.title.trim().length > 0;
@@ -1614,7 +1588,7 @@ function WatchItemFormSheet({
 
         <InputGroup label="Typ">
           <OptionRow
-            getColors={(value) => mediaBadgeColors[value]}
+            getColors={(value) => badges.media[value]}
             options={mediaOptions}
             value={form.mediaType}
             onChange={(mediaType) => onChange({ ...form, mediaType })}
@@ -1623,7 +1597,7 @@ function WatchItemFormSheet({
 
         <InputGroup label="Status">
           <OptionRow
-            getColors={(value) => statusBadgeColors[value]}
+            getColors={(value) => badges.status[value]}
             options={statusOptions}
             value={form.status}
             onChange={(status) => onChange({ ...form, status })}
@@ -1688,7 +1662,7 @@ function WatchItemFormSheet({
             }
           ]}
         >
-          {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Save color="#FFFFFF" size={18} />}
+          {loading ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Save color={colors.onAccent} size={18} />}
           <Text style={styles.submitText}>{loading ? "Wird gespeichert" : submitLabel}</Text>
         </Pressable>
       </BottomSheetScrollView>
@@ -1727,6 +1701,7 @@ function WatchDetailSheet({
   onToggleEpisode: (episode: WatchEpisode) => void;
   seasonForms: Record<string, SeasonForm>;
 }) {
+  const badges = useWatchBadges();
   const colors = useThemeColors();
   const [seasonFormOpen, setSeasonFormOpen] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>("GENERAL");
@@ -1801,7 +1776,7 @@ function WatchDetailSheet({
         {activeDetailTab === "GENERAL" ? (
           <>
             <View style={styles.detailList}>
-              <DetailListRow badgeColors={statusBadgeColors[item.status]} label="Status" value={statusLabels[item.status]} />
+              <DetailListRow badgeColors={badges.status[item.status]} label="Status" value={statusLabels[item.status]} />
               <DetailListRow label="Typ" value={mediaLabels[item.mediaType]} />
               <DetailListRow label="Release Date" value={formatDate(item.releaseDate)} />
               <DetailListRow label="Rating" value={item.rating ? `${item.rating}/10` : "-"} />
@@ -1872,7 +1847,7 @@ function WatchDetailSheet({
                     }}
                     style={[styles.inlineAddButton, { backgroundColor: colors.primary, opacity: !toNumber(seasonForm.seasonNumber) ? 0.45 : 1 }]}
                   >
-                    <Plus color="#FFFFFF" size={18} />
+                    <Plus color={colors.onAccent} size={18} />
                   </Pressable>
                 </View>
               </View>
@@ -1971,7 +1946,7 @@ function SeasonBlock({
               }}
               style={[styles.inlineAddButton, { backgroundColor: colors.primary, opacity: !toNumber(episodeForm.episodeNumber) ? 0.45 : 1 }]}
             >
-              <Plus color="#FFFFFF" size={18} />
+              <Plus color={colors.onAccent} size={18} />
             </Pressable>
           </View>
         </View>
@@ -2140,7 +2115,7 @@ function DatePickerModal({
                     }
                   ]}
                 >
-                  <Text style={[styles.calendarDayText, { color: selected ? "#FFFFFF" : today ? colors.primary : colors.text }]}>
+                  <Text style={[styles.calendarDayText, { color: selected ? colors.onAccent : today ? colors.primary : colors.text }]}>
                     {day.date.getDate()}
                   </Text>
                 </Pressable>
@@ -2244,13 +2219,13 @@ const styles = StyleSheet.create({
   },
   calendarBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
+    backgroundColor: overlay.scrim
   },
   calendarCard: {
     borderRadius: 24,
     elevation: 10,
     padding: 16,
-    shadowColor: "#000000",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
@@ -2265,7 +2240,7 @@ const styles = StyleSheet.create({
   },
   calendarDayText: {
     fontSize: 14,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   calendarField: {
     alignItems: "center",
@@ -2279,7 +2254,7 @@ const styles = StyleSheet.create({
   calendarFieldText: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   calendarFooter: {
     borderTopWidth: 1,
@@ -2297,7 +2272,7 @@ const styles = StyleSheet.create({
   },
   calendarFooterText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   calendarGrid: {
     flexDirection: "row",
@@ -2324,7 +2299,7 @@ const styles = StyleSheet.create({
   },
   calendarTitle: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "capitalize"
   },
   detailActions: {
@@ -2346,7 +2321,7 @@ const styles = StyleSheet.create({
   },
   detailKicker: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   detailList: {
@@ -2354,7 +2329,7 @@ const styles = StyleSheet.create({
   },
   detailListLabel: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   detailListRow: {
     alignItems: "center",
@@ -2364,12 +2339,12 @@ const styles = StyleSheet.create({
   },
   detailListValue: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     flexShrink: 1
   },
   detailNotes: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 20
   },
   detailTab: {
@@ -2388,11 +2363,11 @@ const styles = StyleSheet.create({
   },
   detailTabText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   detailTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 30
   },
   detailTitleBlock: {
@@ -2409,7 +2384,7 @@ const styles = StyleSheet.create({
   },
   emptySheetText: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   emptyState: {
     alignItems: "center",
@@ -2420,12 +2395,12 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textAlign: "center"
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   episodeRow: {
     alignItems: "center",
@@ -2435,7 +2410,7 @@ const styles = StyleSheet.create({
   },
   episodeTitle: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   fieldRow: {
     flexDirection: "row",
@@ -2480,12 +2455,12 @@ const styles = StyleSheet.create({
   },
   genreListCount: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   genreListName: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   genreListRow: {
     alignItems: "center",
@@ -2500,12 +2475,12 @@ const styles = StyleSheet.create({
   },
   importHint: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     lineHeight: 20
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   lookupHint: {
     alignItems: "center",
@@ -2535,7 +2510,7 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   optionalAddButton: {
     alignItems: "center",
@@ -2549,7 +2524,7 @@ const styles = StyleSheet.create({
   },
   optionalAddText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   optionalForm: {
     borderRadius: 18,
@@ -2581,7 +2556,7 @@ const styles = StyleSheet.create({
   },
   seasonMeta: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     marginTop: 2
   },
   seasonNumberInput: {
@@ -2590,7 +2565,7 @@ const styles = StyleSheet.create({
   },
   seasonTitle: {
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   sheetContent: {
     gap: 16,
@@ -2604,12 +2579,12 @@ const styles = StyleSheet.create({
   },
   sheetKicker: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textTransform: "uppercase"
   },
   sheetTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 31
   },
   smallField: {
@@ -2631,9 +2606,9 @@ const styles = StyleSheet.create({
     minHeight: 52
   },
   submitText: {
-    color: "#FFFFFF",
+    color: overlay.onFill,
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   statusBadge: {
     borderRadius: 999,
@@ -2642,19 +2617,19 @@ const styles = StyleSheet.create({
   },
   statusBadgeText: {
     fontSize: 12,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   textArea: {
     borderRadius: 16,
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     minHeight: 92,
     padding: 14
   },
   textInput: {
     borderRadius: 16,
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     minHeight: 50,
     paddingHorizontal: 14,
     paddingVertical: 10
@@ -2668,7 +2643,7 @@ const styles = StyleSheet.create({
   },
   weekdayText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textAlign: "center",
     width: "14.285%"
   }

@@ -8,6 +8,7 @@ import { WeatherDay } from "../../types";
 import { formatMillimeters, formatShortDate, formatWeatherTime, formatWeekdayShort, weatherIconForCode } from "../../utils/weather";
 import { Card } from "../ui/Card";
 import { ChevronDown } from "../ui/icons";
+import { fonts } from "../../theme/fonts";
 
 type DayRowProps = {
   colors: AppColors;
@@ -178,15 +179,15 @@ const styles = StyleSheet.create({
   },
   chance: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   dayDate: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   dayName: {
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   detailGrid: {
     flexDirection: "row",
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   detailTile: {
     borderRadius: radius.sm,
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
   },
   detailValue: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   details: {
     gap: spacing.sm,
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
   },
   headerMeta: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   icon: {
     alignItems: "center",
@@ -229,13 +230,13 @@ const styles = StyleSheet.create({
   },
   max: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     textAlign: "right",
     width: 30
   },
   min: {
     fontSize: 15,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     textAlign: "right",
     width: 30
   },

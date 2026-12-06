@@ -5,21 +5,10 @@ export type BadgeColors = {
   text: string;
 };
 
-/** Soft background for a badge in the given color. */
-export function badgeTint(color: string) {
-  return `${color}2E`;
-}
-
 export const mediaLabels: Record<MediaType, string> = {
   ANIME: "Anime",
   MOVIE: "Film",
   SERIES: "Serie"
-};
-
-export const mediaBadgeColors: Record<MediaType, BadgeColors> = {
-  ANIME: { background: badgeTint("#E11D48"), text: "#E11D48" },
-  MOVIE: { background: badgeTint("#16A34A"), text: "#16A34A" },
-  SERIES: { background: badgeTint("#F97316"), text: "#F97316" }
 };
 
 function startOfDay(value: Date | string) {

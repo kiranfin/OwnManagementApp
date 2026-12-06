@@ -8,6 +8,7 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Field } from "../ui/Field";
 import { ArrowDown, ArrowUp, Pencil } from "../ui/icons";
 import { Button } from "../ui/Button";
+import { fonts } from "../../theme/fonts";
 
 type ShoppingMarketsSheetProps = {
   lists: ShoppingList[];
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.body,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   newMarket: {
     gap: 12

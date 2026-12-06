@@ -2,6 +2,7 @@
 // Importing from "lucide-react-native" directly makes Metro bundle all ~1900 icons, which slows down
 // dev builds a lot. Add new icons here (file name = kebab case name on lucide.dev) and import them from this module.
 
+export { default as FileText } from "lucide-react-native/icons/file-text";
 export { default as Activity } from "lucide-react-native/icons/activity";
 export { default as AlertCircle } from "lucide-react-native/icons/circle-alert";
 export { default as ArrowDown } from "lucide-react-native/icons/arrow-down";
@@ -69,6 +70,7 @@ export { default as Quote } from "lucide-react-native/icons/quote";
 export { default as Recycle } from "lucide-react-native/icons/recycle";
 export { default as RefreshCw } from "lucide-react-native/icons/refresh-cw";
 export { default as Refrigerator } from "lucide-react-native/icons/refrigerator";
+export { default as Repeat } from "lucide-react-native/icons/repeat";
 export { default as RotateCcw } from "lucide-react-native/icons/rotate-ccw";
 export { default as Save } from "lucide-react-native/icons/save";
 export { default as Search } from "lucide-react-native/icons/search";

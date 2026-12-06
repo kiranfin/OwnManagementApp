@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, Sparkles } from "../../components/ui/icons";
+import { Alert, View } from "react-native";
+import { AccentBand } from "../../components/auth/AccentBand";
 import { Screen } from "../../components/layout/Screen";
-import { Card } from "../../components/ui/Card";
-import { Field } from "../../components/ui/Field";
 import { Button } from "../../components/ui/Button";
+import { Field } from "../../components/ui/Field";
+import { Text } from "../../components/ui/Text";
 import { useAuthStore } from "../../store/auth.store";
-import { useThemeColors } from "../../store/theme.store";
 
-export function RegisterScreen({ navigation }: { navigation: any }) {
-  const colors = useThemeColors();
+export function RegisterScreen({ navigation }: { navigation: { goBack(): void } }) {
   const register = useAuthStore((state) => state.register);
   const loading = useAuthStore((state) => state.loading);
   const [displayName, setDisplayName] = useState("");
@@ -26,81 +24,30 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 
   return (
     <Screen>
-      <Pressable
-        onPress={() => navigation.goBack()}
-        style={[
-          styles.backButton,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border
-          }
-        ]}
-      >
-        <ArrowLeft color={colors.text} size={18} />
-      </Pressable>
+      <AccentBand />
 
-      <View style={styles.hero}>
-        <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-          <Sparkles color="#FFFFFF" size={24} />
-        </View>
-        <Text style={[styles.title, { color: colors.text }]}>OwnManagement</Text>
+      <View className="gap-1.5 px-1 pb-2 pt-10">
+        <Text variant="h1">Account erstellen</Text>
+        <Text tone="soft" variant="bodyL">
+          Ein paar Angaben, dann kannst du loslegen.
+        </Text>
       </View>
 
-      <Card style={styles.formCard}>
-        <Field label="Name" onChangeText={setDisplayName} placeholder="Kiran" value={displayName} />
-        <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
-        <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
-        <Button loading={loading} onPress={handleRegister}>
-          Registrieren
-        </Button>
-      </Card>
+      <Field label="Name" onChangeText={setDisplayName} placeholder="Kiran" value={displayName} />
+      <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
+      <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
+      <Button block loading={loading} onPress={handleRegister}>
+        Registrieren
+      </Button>
 
-      <Pressable onPress={() => navigation.goBack()} style={styles.linkButton}>
-        <Text style={[styles.linkMuted, { color: colors.muted }]}>Schon dabei?</Text>
-        <Text style={[styles.link, { color: colors.primary }]}>Zurück zum Login</Text>
-      </Pressable>
+      <View className="flex-row items-center justify-center">
+        <Text tone="muted" variant="bodyS">
+          Schon dabei?
+        </Text>
+        <Button onPress={() => navigation.goBack()} size="sm" variant="ghost">
+          Zurück zum Login
+        </Button>
+      </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  backButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    height: 42,
-    justifyContent: "center",
-    width: 42
-  },
-  formCard: {
-    gap: 14
-  },
-  hero: {
-    alignItems: "center",
-    gap: 8,
-    paddingTop: 6
-  },
-  link: {
-    fontWeight: "700"
-  },
-  linkButton: {
-    alignItems: "center",
-    gap: 4,
-    padding: 10
-  },
-  linkMuted: {
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  logo: {
-    alignItems: "center",
-    borderRadius: 22,
-    height: 62,
-    justifyContent: "center",
-    width: 62
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "700"
-  }
-});

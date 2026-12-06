@@ -1,11 +1,10 @@
 import { ReactNode, useRef } from "react";
-import { Animated, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Animated, Pressable, StyleProp, View, ViewStyle } from "react-native";
 import Swipeable from "react-native-gesture-handler/Swipeable";
+import { useTokens } from "../../theme/useTokens";
 import { ArrowRight, Check, RotateCcw, Trash2 } from "../ui/icons";
+import { Text } from "../ui/Text";
 
-const DONE_COLOR = "#047857";
-const TOMORROW_COLOR = "#C2410C";
-const DELETE_COLOR = "#DC2626";
 const ACTION_WIDTH = 84;
 
 type SwipeableTodoRowProps = {
@@ -15,9 +14,9 @@ type SwipeableTodoRowProps = {
   disabled?: boolean;
   /** Swipe right. */
   onComplete: () => void;
-  /** Swipe left → "Löschen". */
+  /** Swipe left: "Löschen". */
   onDelete?: () => void;
-  /** Swipe left → "Morgen". */
+  /** Swipe left: "Morgen". */
   onTomorrow?: () => void;
   /** Done rows swipe right to reopen instead of complete. */
   reopen?: boolean;
@@ -25,15 +24,18 @@ type SwipeableTodoRowProps = {
 
 /** Row wrapper: swipe right to complete, swipe left to reveal "Morgen" and "Löschen". */
 export function SwipeableTodoRow({ children, containerStyle, disabled = false, onComplete, onDelete, onTomorrow, reopen = false }: SwipeableTodoRowProps) {
+  const tokens = useTokens();
   const swipeable = useRef<Swipeable>(null);
   if (disabled) return <View style={containerStyle}>{children}</View>;
 
   const rightActions = [
-    onTomorrow ? { color: TOMORROW_COLOR, Icon: ArrowRight, key: "tomorrow", label: "Morgen", onPress: onTomorrow } : null,
-    onDelete ? { color: DELETE_COLOR, Icon: Trash2, key: "delete", label: "Löschen", onPress: onDelete } : null
+    onTomorrow ? { fill: tokens.warning, content: tokens.onWarning, Icon: ArrowRight, key: "tomorrow", label: "Morgen", onPress: onTomorrow } : null,
+    onDelete ? { fill: tokens.danger, content: tokens.onDanger, Icon: Trash2, key: "delete", label: "Löschen", onPress: onDelete } : null
   ].filter((action): action is NonNullable<typeof action> => action !== null);
 
   const LeftIcon = reopen ? RotateCcw : Check;
+  const leftFill = reopen ? tokens.warning : tokens.success;
+  const leftContent = reopen ? tokens.onWarning : tokens.onSuccess;
 
   return (
     <Swipeable
@@ -49,10 +51,12 @@ export function SwipeableTodoRow({ children, containerStyle, disabled = false, o
       renderLeftActions={(_progress, dragX) => {
         const scale = dragX.interpolate({ extrapolate: "clamp", inputRange: [0, 72], outputRange: [0.6, 1] });
         return (
-          <View style={[styles.leftAction, { backgroundColor: reopen ? TOMORROW_COLOR : DONE_COLOR }]}>
-            <Animated.View style={[styles.actionContent, { transform: [{ scale }] }]}>
-              <LeftIcon color="#FFFFFF" size={18} strokeWidth={2.6} />
-              <Text style={styles.actionText}>{reopen ? "Öffnen" : "Erledigt"}</Text>
+          <View className="flex-1 justify-center pl-5" style={{ backgroundColor: leftFill }}>
+            <Animated.View className="flex-row items-center gap-1.5" style={{ transform: [{ scale }] }}>
+              <LeftIcon color={leftContent} size={18} strokeWidth={2.6} />
+              <Text style={{ color: leftContent }} variant="labelS">
+                {reopen ? "Öffnen" : "Erledigt"}
+              </Text>
             </Animated.View>
           </View>
         );
@@ -60,19 +64,22 @@ export function SwipeableTodoRow({ children, containerStyle, disabled = false, o
       renderRightActions={
         rightActions.length
           ? () => (
-              <View style={[styles.rightActions, { width: ACTION_WIDTH * rightActions.length }]}>
-                {rightActions.map(({ color, Icon, key, label, onPress }) => (
+              <View className="flex-row" style={{ width: ACTION_WIDTH * rightActions.length }}>
+                {rightActions.map(({ content, fill, Icon, key, label, onPress }) => (
                   <Pressable
                     accessibilityRole="button"
+                    className="flex-1 items-center justify-center gap-1"
                     key={key}
                     onPress={() => {
                       swipeable.current?.close();
                       onPress();
                     }}
-                    style={[styles.rightAction, { backgroundColor: color }]}
+                    style={{ backgroundColor: fill }}
                   >
-                    <Icon color="#FFFFFF" size={17} strokeWidth={2.2} />
-                    <Text style={styles.actionSmallText}>{label}</Text>
+                    <Icon color={content} size={17} strokeWidth={2.2} />
+                    <Text style={{ color: content }} variant="caption">
+                      {label}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
@@ -85,35 +92,3 @@ export function SwipeableTodoRow({ children, containerStyle, disabled = false, o
     </Swipeable>
   );
 }
-
-const styles = StyleSheet.create({
-  actionContent: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6
-  },
-  actionSmallText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800"
-  },
-  actionText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800"
-  },
-  leftAction: {
-    flex: 1,
-    justifyContent: "center",
-    paddingLeft: 20
-  },
-  rightAction: {
-    alignItems: "center",
-    flex: 1,
-    gap: 3,
-    justifyContent: "center"
-  },
-  rightActions: {
-    flexDirection: "row"
-  }
-});

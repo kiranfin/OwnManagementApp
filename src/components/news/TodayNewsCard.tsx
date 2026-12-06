@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useNewsFeed } from "../../hooks/useNews";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { NewsItem } from "../../types";
 import { storyItems } from "../../utils/news";
 import { ChevronRight } from "../ui/icons";
+import { Text } from "../ui/Text";
 import { NewsStoryRow } from "./NewsStories";
 
 /** Stories on Heute. The story screen gets the same limit, so the card index is the story index. */
@@ -24,7 +24,7 @@ export function TodayNewsCard({
   onOpenStory: (item: NewsItem) => void;
   onPress: () => void;
 }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const news = useNewsFeed("top");
   const items = news.data?.items ?? [];
   const breaking = items.find((item) => item.breaking) ?? null;
@@ -33,12 +33,14 @@ export function TodayNewsCard({
   if (!news.data || !items.length) return null;
 
   return (
-    <View style={styles.section}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Nachrichten</Text>
-        <Pressable accessibilityRole="link" hitSlop={10} onPress={onPress} style={styles.action}>
-          <Text style={[styles.actionText, { color: colors.accentText }]}>Alle</Text>
-          <ChevronRight color={colors.accentText} size={16} />
+    <View className="gap-3">
+      <View className="flex-row items-center justify-between px-1">
+        <Text variant="h5">Nachrichten</Text>
+        <Pressable accessibilityRole="link" className="flex-row items-center gap-0.5" hitSlop={10} onPress={onPress}>
+          <Text tone="accent" variant="labelS">
+            Alle
+          </Text>
+          <ChevronRight color={tokens.accentText} size={16} />
         </Pressable>
       </View>
 
@@ -46,11 +48,15 @@ export function TodayNewsCard({
         <Pressable
           accessibilityLabel={`Eilmeldung: ${breaking.title}`}
           accessibilityRole="link"
+          className="flex-row items-start gap-2 rounded-sm bg-danger-soft px-3 py-2.5 active:opacity-70"
           onPress={() => onOpenItem(breaking)}
-          style={({ pressed }) => [styles.breaking, { backgroundColor: colors.dangerSoft }, pressed && styles.pressed]}
         >
-          <Text style={[styles.eil, { backgroundColor: colors.danger }]}>EIL</Text>
-          <Text numberOfLines={2} style={[styles.breakingTitle, { color: colors.text }]}>
+          <View className="mt-px h-5 justify-center rounded-full bg-danger px-2">
+            <Text className="text-on-danger" variant="caption">
+              EIL
+            </Text>
+          </View>
+          <Text className="flex-1" numberOfLines={2} variant="labelS">
             {breaking.title}
           </Text>
         </Pressable>
@@ -60,54 +66,3 @@ export function TodayNewsCard({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  action: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 2
-  },
-  actionText: {
-    ...typography.meta,
-    fontWeight: "600"
-  },
-  breaking: {
-    alignItems: "flex-start",
-    borderRadius: radius.sm,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10
-  },
-  breakingTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 19
-  },
-  eil: {
-    borderRadius: radius.full,
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    marginTop: 1,
-    overflow: "hidden",
-    paddingHorizontal: 7,
-    paddingVertical: 2
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  pressed: {
-    opacity: 0.7
-  },
-  section: {
-    gap: spacing.md
-  },
-  title: {
-    ...typography.section
-  }
-});

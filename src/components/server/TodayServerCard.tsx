@@ -8,6 +8,7 @@ import { Card } from "../ui/Card";
 import { ChevronRight } from "../ui/icons";
 import { StatusPill, statusToneColors } from "../ui/StatusPill";
 import { SectionTitle } from "../ui/Typography";
+import { fonts } from "../../theme/fonts";
 
 const BACKEND_LIMIT = 4;
 
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
   },
   backendName: {
     ...typography.body,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   backendRow: {
     alignItems: "center",
@@ -196,7 +197,7 @@ const styles = StyleSheet.create({
   },
   usageLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   usageTile: {
     borderRadius: radius.sm,
@@ -210,6 +211,6 @@ const styles = StyleSheet.create({
   },
   usageValue: {
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   }
 });

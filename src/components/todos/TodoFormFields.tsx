@@ -1,25 +1,26 @@
 import { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { ArrowRight, Bell, CalendarDays, CalendarRange, ChevronRight, X } from "../ui/icons";
-import { useThemeColors, useThemeStore } from "../../store/theme.store";
+import { useThemeColors } from "../../store/theme.store";
 import { PriorityLane } from "../../types";
 import { addDays, DAY_MS, formatDayLabel, parseIsoDate, startOfDay, toIsoDate, upcomingWeekend } from "../../utils/todoDates";
 import { CalendarModal } from "./CalendarModal";
 import { TimeWheelModal } from "./TimeWheelModal";
 import { laneColor, laneIcon, laneName, LANES, laneShortName, laneTextColor } from "./lanes";
 import { REMINDER_OPTIONS, reminderLabel, TodoDetailForm } from "./todoForm";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 /** Tinted lane badge shown at the top of the create and edit sheets. */
 export function LanePill({ lane }: { lane: PriorityLane }) {
   const colors = useThemeColors();
-  const mode = useThemeStore((state) => state.mode);
   const accent = laneColor(lane, colors);
   const Icon = laneIcon(lane);
 
   return (
     <View style={[styles.lanePill, { backgroundColor: `${accent}1F` }]}>
       <Icon color={accent} size={14} strokeWidth={2.2} />
-      <Text style={[styles.lanePillText, { color: laneTextColor(lane, colors, mode) }]}>{laneName(lane)}</Text>
+      <Text style={[styles.lanePillText, { color: laneTextColor(lane, colors) }]}>{laneName(lane)}</Text>
     </View>
   );
 }
@@ -27,7 +28,6 @@ export function LanePill({ lane }: { lane: PriorityLane }) {
 /** Shared body of the create and edit sheets: date chips, time, reminder, lane and notes. */
 export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onChange: (changes: Partial<TodoDetailForm>) => void }) {
   const colors = useThemeColors();
-  const mode = useThemeStore((state) => state.mode);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [endCalendarOpen, setEndCalendarOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
@@ -210,7 +210,7 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
                 <Text
                   style={[
                     styles.segmentText,
-                    { color: active ? laneTextColor(item, colors, mode) : colors.textSoft, fontWeight: active ? "800" : "700" }
+                    { color: active ? laneTextColor(item, colors) : colors.textSoft, fontFamily: fonts.bold }
                   ]}
                 >
                   {laneShortName(item)}
@@ -283,7 +283,7 @@ export const todoSheetStyles = StyleSheet.create({
   },
   bottomButtonText: {
     fontSize: 15,
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   content: {
     gap: 18,
@@ -300,7 +300,7 @@ export const todoSheetStyles = StyleSheet.create({
   title: {
     flex: 1,
     fontSize: 23,
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     lineHeight: 29,
     paddingBottom: 0,
     paddingTop: 0
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   chips: {
     flexDirection: "row",
@@ -346,11 +346,11 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 13,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: 0.5
   },
   lanePill: {
@@ -363,12 +363,12 @@ const styles = StyleSheet.create({
   },
   lanePillText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   notes: {
     borderRadius: 16,
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     lineHeight: 20,
     minHeight: 88,
     paddingHorizontal: 14,
@@ -392,11 +392,11 @@ const styles = StyleSheet.create({
   reminderTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   reminderValue: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   section: {
     gap: 10
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   },
   segmentActive: {
     elevation: 1,
-    shadowColor: "#151724",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 1, width: 0 },
     shadowOpacity: 0.1,
     shadowRadius: 3
@@ -442,11 +442,11 @@ const styles = StyleSheet.create({
   },
   timeLabel: {
     fontSize: 11,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   timeValue: {
     fontSize: 16,
     fontVariant: ["tabular-nums"],
-    fontWeight: "800"
+    fontFamily: fonts.bold
   }
 });

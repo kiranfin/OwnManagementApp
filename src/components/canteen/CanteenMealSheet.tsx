@@ -8,6 +8,7 @@ import { X } from "../ui/icons";
 import { SectionTitle } from "../ui/Typography";
 import { MealPhoto } from "./MealPhoto";
 import { MealTags } from "./MealTags";
+import { fonts } from "../../theme/fonts";
 
 type CanteenMealSheetProps = {
   date: string;
@@ -49,7 +50,7 @@ export function CanteenMealSheet({ date, meal, onClose, priceGroup }: CanteenMea
     <BottomSheet onClose={onClose} showHandle={false} visible>
       <BottomSheetScrollView contentContainerStyle={styles.scroll}>
         <View>
-          <MealPhoto iconSize={36} style={styles.photo} uri={meal.imageUrl} />
+          <MealPhoto className="h-[210px] w-full" iconSize={36} uri={meal.imageUrl} />
           <Pressable
             accessibilityLabel="Schließen"
             accessibilityRole="button"
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
   allergen: {
     borderRadius: radius.full,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     overflow: "hidden",
     paddingHorizontal: spacing.md,
     paddingVertical: 5
@@ -177,22 +178,18 @@ const styles = StyleSheet.create({
   },
   nutritionLabel: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   nutritionValue: {
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   overline: {
     ...typography.overline
   },
-  photo: {
-    height: 210,
-    width: "100%"
-  },
   priceLabel: {
     fontSize: 12,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   priceTile: {
     borderRadius: 14,

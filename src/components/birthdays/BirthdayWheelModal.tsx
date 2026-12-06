@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
 import { daysInBirthdayMonth, MONTH_NAMES } from "../../utils/birthdays";
 import { Wheel } from "../todos/TimeWheelModal";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 const MIN_YEAR = 1900;
 /** Wheel value for "no year". */
@@ -95,7 +97,7 @@ export function BirthdayWheelModal({ onClose, onConfirm, value, visible }: Birth
               }}
               style={[styles.footerButton, { backgroundColor: colors.primary }]}
             >
-              <Text style={[styles.footerText, { color: "#FFFFFF" }]}>Fertig</Text>
+              <Text style={[styles.footerText, { color: colors.onAccent }]}>Fertig</Text>
             </Pressable>
           </View>
         </View>
@@ -107,14 +109,14 @@ export function BirthdayWheelModal({ onClose, onConfirm, value, visible }: Birth
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
+    backgroundColor: overlay.scrim
   },
   card: {
     borderRadius: 24,
     elevation: 10,
     gap: 14,
     padding: 16,
-    shadowColor: "#000000",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
@@ -135,16 +137,16 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   hint: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     textAlign: "center"
   },
   label: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     letterSpacing: 0.7,
     textAlign: "center",
     textTransform: "uppercase"
@@ -161,7 +163,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textAlign: "center"
   },
   wheels: {

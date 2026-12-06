@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
+import { View } from "react-native";
 import { Birthday } from "../../types";
 import { daysUntil, namesWithAge, nextOccurrence } from "../../utils/birthdays";
+import { useTokens } from "../../theme/useTokens";
 import { Card } from "../ui/Card";
 import { Cake, ChevronRight } from "../ui/icons";
-import { useBirthdayColors } from "./birthdayTheme";
+import { IconTile } from "../ui/ListGroup";
+import { Text } from "../ui/Text";
 
 type TodayBirthdayCardProps = {
   birthdays: Birthday[];
@@ -13,8 +14,7 @@ type TodayBirthdayCardProps = {
 
 /** Small hint on Heute. Renders only when someone has a birthday today or tomorrow. */
 export function TodayBirthdayCard({ birthdays, onPress }: TodayBirthdayCardProps) {
-  const colors = useThemeColors();
-  const rose = useBirthdayColors();
+  const tokens = useTokens();
   const now = new Date();
 
   const forDay = (days: number) => birthdays.filter((birthday) => daysUntil(birthday, now) === days);
@@ -24,65 +24,23 @@ export function TodayBirthdayCard({ birthdays, onPress }: TodayBirthdayCardProps
   if (!today.length && !tomorrow.length) return null;
 
   return (
-    <Card onPress={onPress} style={styles.card}>
-      <View style={[styles.icon, { backgroundColor: rose.soft }]}>
-        <Cake color={rose.text} size={20} />
-      </View>
-      <View style={styles.text}>
+    <Card className="min-h-[68px] flex-row items-center gap-3 py-3" onPress={onPress}>
+      <IconTile icon={Cake} size={40} tone="red" />
+      <View className="min-w-0 flex-1 gap-0.5">
         {today.length ? (
-          <Text numberOfLines={1} style={[styles.primary, { color: colors.text }]}>
-            <Text style={styles.label}>Heute: </Text>
+          <Text numberOfLines={1} variant="body">
+            <Text variant="label">Heute: </Text>
             {namesWithAge(today, nextOccurrence(today[0], now))}
           </Text>
         ) : null}
         {tomorrow.length ? (
-          <Text
-            numberOfLines={1}
-            style={today.length ? [styles.secondary, { color: colors.muted }] : [styles.primary, { color: colors.text }]}
-          >
-            <Text style={today.length ? styles.secondaryLabel : styles.label}>Morgen: </Text>
+          <Text numberOfLines={1} tone={today.length ? "muted" : "ink"} variant={today.length ? "bodyS" : "body"}>
+            <Text variant={today.length ? "labelS" : "label"}>Morgen: </Text>
             {namesWithAge(tomorrow, nextOccurrence(tomorrow[0], now))}
           </Text>
         ) : null}
       </View>
-      <ChevronRight color={colors.muted} size={18} />
+      <ChevronRight color={tokens.inkFaint} size={18} />
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 68,
-    paddingHorizontal: 14,
-    paddingVertical: 12
-  },
-  icon: {
-    alignItems: "center",
-    borderRadius: 13,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  label: {
-    fontWeight: "700"
-  },
-  primary: {
-    fontSize: 15,
-    fontWeight: "500"
-  },
-  secondary: {
-    fontSize: 13,
-    fontWeight: "500"
-  },
-  secondaryLabel: {
-    fontWeight: "600"
-  },
-  text: {
-    flex: 1,
-    gap: 3,
-    minWidth: 0
-  }
-});

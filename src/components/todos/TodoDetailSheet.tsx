@@ -111,8 +111,8 @@ export function TodoDetailSheet({
           }}
           style={[styles.bottomButton, { backgroundColor: done ? colors.input : colors.primary }]}
         >
-          {done ? <RotateCcw color={colors.text} size={18} strokeWidth={2.4} /> : <Check color="#FFFFFF" size={18} strokeWidth={2.6} />}
-          <Text style={[styles.bottomButtonText, { color: done ? colors.text : "#FFFFFF" }]}>{done ? "Wieder öffnen" : "Als erledigt markieren"}</Text>
+          {done ? <RotateCcw color={colors.text} size={18} strokeWidth={2.4} /> : <Check color={colors.onAccent} size={18} strokeWidth={2.6} />}
+          <Text style={[styles.bottomButtonText, { color: done ? colors.text : colors.onAccent }]}>{done ? "Wieder öffnen" : "Als erledigt markieren"}</Text>
         </Pressable>
       </BottomSheetScrollView>
     </BottomSheet>

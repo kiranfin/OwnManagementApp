@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { typography } from "../../theme/tokens";
+import { Pressable, TextInput, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem } from "../../types";
 import { itemMeta } from "../../utils/shopping";
+import { Checkbox } from "../ui/Checkbox";
 import { SlidersHorizontal, Star } from "../ui/icons";
-import { ShoppingCheckbox } from "./ShoppingCheckbox";
+import { Text } from "../ui/Text";
 
 type ShoppingRowProps = {
   editing: boolean;
@@ -21,7 +21,7 @@ type ShoppingRowProps = {
 
 /** One item. Tapping the text edits it right in the row, like a Notion todo. */
 export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onMark, onStartEdit, onToggle }: ShoppingRowProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [text, setText] = useState(item.name);
   const committed = useRef(false);
 
@@ -29,7 +29,7 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
     if (!editing) return;
     setText(item.name);
     committed.current = false;
-  }, [editing]);
+  }, [editing, item.name]);
 
   const commit = () => {
     if (committed.current) return;
@@ -47,36 +47,25 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
   const meta = itemMeta(item);
 
   return (
-    <View style={[styles.row, highlighted && { backgroundColor: colors.warningSoft }]}>
-      <ShoppingCheckbox
-        checked={item.checked}
-        label={item.checked ? `${item.name} wieder offen` : `${item.name} abhaken`}
-        onPress={() => onToggle(item)}
-      />
+    <View className={`mx-1 min-h-12 flex-row items-center rounded-sm pl-0.5 ${highlighted ? "bg-warning-soft" : ""}`}>
+      <Checkbox accessibilityLabel={item.checked ? `${item.name} wieder offen` : `${item.name} abhaken`} checked={item.checked} onChange={() => onToggle(item)} />
 
       {editing ? (
         <>
           <TextInput
             accessibilityLabel="Eintrag bearbeiten"
             autoFocus
+            className="mx-1 h-10 min-w-0 flex-1 rounded-xs bg-surface-sunken px-2.5 text-base text-ink"
             maxLength={160}
             onBlur={commit}
             onChangeText={setText}
             onSubmitEditing={commit}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={tokens.inkMuted}
             returnKeyType="done"
-            selectTextOnFocus={false}
-            style={[styles.input, { backgroundColor: colors.input, color: colors.text }]}
             value={text}
           />
-          <Pressable
-            accessibilityLabel="Details bearbeiten"
-            accessibilityRole="button"
-            hitSlop={4}
-            onPress={openDetails}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-          >
-            <SlidersHorizontal color={colors.textSoft} size={18} />
+          <Pressable accessibilityLabel="Details bearbeiten" accessibilityRole="button" className="size-11 items-center justify-center active:opacity-60" hitSlop={4} onPress={openDetails}>
+            <SlidersHorizontal color={tokens.inkSoft} size={18} />
           </Pressable>
         </>
       ) : (
@@ -85,22 +74,15 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
             accessibilityHint="Lange drücken öffnet die Details"
             accessibilityLabel={`${item.name} bearbeiten`}
             accessibilityRole="button"
+            className="min-w-0 flex-1 gap-px py-1.5 active:opacity-60"
             onLongPress={() => onDetails(item)}
             onPress={() => onStartEdit(item)}
-            style={({ pressed }) => [styles.text, pressed && styles.pressed]}
           >
-            <Text
-              style={[
-                styles.name,
-                { color: item.checked ? colors.muted : colors.text },
-                highlighted && styles.nameMarked,
-                item.checked && styles.done
-              ]}
-            >
+            <Text className={item.checked ? "line-through" : ""} tone={item.checked ? "muted" : "ink"} variant={highlighted ? "label" : "body"}>
               {item.name}
             </Text>
             {meta ? (
-              <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
+              <Text numberOfLines={1} tone="muted" variant="bodyS">
                 {meta}
               </Text>
             ) : null}
@@ -110,15 +92,11 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
               accessibilityLabel={item.marked ? `${item.name} nicht mehr markieren` : `${item.name} markieren`}
               accessibilityRole="button"
               accessibilityState={{ selected: item.marked }}
+              className="size-11 items-center justify-center active:opacity-60"
               hitSlop={4}
               onPress={() => onMark(item)}
-              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
-              <Star
-                color={item.marked ? colors.warning : colors.muted}
-                fill={item.marked ? colors.warning : "transparent"}
-                size={19}
-              />
+              <Star color={item.marked ? tokens.warning : tokens.inkMuted} fill={item.marked ? tokens.warning : "transparent"} size={19} />
             </Pressable>
           ) : null}
         </>
@@ -126,51 +104,3 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  done: {
-    textDecorationLine: "line-through"
-  },
-  iconButton: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  input: {
-    ...typography.body,
-    borderRadius: 8,
-    flex: 1,
-    height: 40,
-    minWidth: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 0
-  },
-  meta: {
-    ...typography.meta
-  },
-  name: {
-    ...typography.body
-  },
-  nameMarked: {
-    fontWeight: "600"
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  row: {
-    alignItems: "center",
-    borderRadius: 10,
-    flexDirection: "row",
-    gap: 2,
-    marginHorizontal: 4,
-    minHeight: 48,
-    paddingHorizontal: 4
-  },
-  text: {
-    flex: 1,
-    gap: 1,
-    minWidth: 0,
-    paddingVertical: 6
-  }
-});

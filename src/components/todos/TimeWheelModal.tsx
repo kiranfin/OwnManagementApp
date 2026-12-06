@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useThemeColors } from "../../store/theme.store";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 const ITEM_HEIGHT = 44;
 const VISIBLE_ITEMS = 5;
@@ -86,7 +88,7 @@ export function Wheel({ formatLabel = pad, onChange, values, value, width }: Whe
                   styles.itemText,
                   {
                     color: distance === 0 ? colors.text : colors.muted,
-                    fontWeight: distance === 0 ? "800" : "600",
+                    fontFamily: distance === 0 ? fonts.bold : fonts.semibold,
                     opacity: distance === 0 ? 1 : distance === 1 ? 0.7 : 0.35
                   }
                 ]}
@@ -187,7 +189,7 @@ export function TimeWheelModal({ anchor, onClear, onClose, onConfirm, title, val
               }}
               style={[styles.footerButton, { backgroundColor: colors.primary }]}
             >
-              <Text style={[styles.footerText, { color: "#FFFFFF" }]}>Fertig</Text>
+              <Text style={[styles.footerText, { color: colors.onAccent }]}>Fertig</Text>
             </Pressable>
           </View>
         </View>
@@ -205,7 +207,7 @@ function addMinutes(time: string, amount: number) {
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
+    backgroundColor: overlay.scrim
   },
   band: {
     borderRadius: 12,
@@ -220,7 +222,7 @@ const styles = StyleSheet.create({
     elevation: 10,
     gap: 14,
     padding: 16,
-    shadowColor: "#000000",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
   },
   colon: {
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     marginBottom: 4
   },
   footer: {
@@ -246,7 +248,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   item: {
     alignItems: "center",
@@ -271,7 +273,7 @@ const styles = StyleSheet.create({
   },
   shortcutText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   shortcuts: {
     flexDirection: "row",
@@ -279,7 +281,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     textAlign: "center"
   },
   wheel: {

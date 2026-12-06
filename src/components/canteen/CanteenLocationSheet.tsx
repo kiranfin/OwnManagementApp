@@ -2,12 +2,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { useCanteenLocations } from "../../hooks/useCanteen";
 import { useCanteenSettingsStore } from "../../store/canteen.store";
 import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { radius, spacing, typography, overlay } from "../../theme/tokens";
 import { CanteenPriceGroup } from "../../types";
 import { PRICE_GROUP_LABELS } from "../../utils/canteen";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Check } from "../ui/icons";
 import { SectionTitle } from "../ui/Typography";
+import { fonts } from "../../theme/fonts";
 
 const PRICE_GROUPS: CanteenPriceGroup[] = ["students", "employees", "guests"];
 
@@ -72,14 +73,14 @@ export function CanteenLocationSheet({ onClose, visible }: { onClose: () => void
                       pressed && styles.pressed
                     ]}
                   >
-                    <Text style={[styles.rowText, { color: colors.text, fontWeight: active ? "600" : "500" }]}>{location.name}</Text>
+                    <Text style={[styles.rowText, { color: colors.text, fontFamily: active ? fonts.semibold : fonts.medium }]}>{location.name}</Text>
                     <View
                       style={[
                         styles.radio,
                         active ? { backgroundColor: colors.primary, borderWidth: 0 } : { borderColor: colors.muted }
                       ]}
                     >
-                      {active ? <Check color="#FFFFFF" size={13} strokeWidth={3} /> : null}
+                      {active ? <Check color={colors.onAccent} size={13} strokeWidth={3} /> : null}
                     </View>
                   </Pressable>
                 );
@@ -140,7 +141,7 @@ const styles = StyleSheet.create({
     padding: 4
   },
   segmentActive: {
-    shadowColor: "#12141F",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 1, width: 0 },
     shadowOpacity: 0.12,
     shadowRadius: 3
@@ -154,6 +155,6 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });

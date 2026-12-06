@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "../ui/icons";
 import { useThemeColors } from "../../store/theme.store";
 import { parseIsoDate, toIsoDate } from "../../utils/todoDates";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 type CalendarModalProps = {
   accent: string;
@@ -83,7 +85,7 @@ export function CalendarModal({ accent, onClose, onSelect, value, visible }: Cal
                     { backgroundColor: selected ? accent : today ? `${accent}18` : "transparent", opacity: day.inMonth ? 1 : 0.35 }
                   ]}
                 >
-                  <Text style={[styles.dayText, { color: selected ? "#FFFFFF" : today ? accent : colors.text }]}>{day.date.getDate()}</Text>
+                  <Text style={[styles.dayText, { color: selected ? colors.onAccent : today ? accent : colors.text }]}>{day.date.getDate()}</Text>
                 </Pressable>
               );
             })}
@@ -97,13 +99,13 @@ export function CalendarModal({ accent, onClose, onSelect, value, visible }: Cal
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
+    backgroundColor: overlay.scrim
   },
   card: {
     borderRadius: 24,
     elevation: 10,
     padding: 16,
-    shadowColor: "#000000",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: 14,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   grid: {
     flexDirection: "row",
@@ -145,12 +147,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     textTransform: "capitalize"
   },
   weekday: {
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     marginBottom: 6,
     textAlign: "center",
     width: "14.285%"

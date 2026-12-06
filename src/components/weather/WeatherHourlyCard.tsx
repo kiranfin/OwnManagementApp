@@ -3,11 +3,12 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 
 import Svg, { Circle, Path } from "react-native-svg";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { radius, spacing, typography, overlay } from "../../theme/tokens";
 import { WeatherHour } from "../../types";
 import { formatMillimeters, formatWeekdayShort, weatherIconForCode } from "../../utils/weather";
 import { Card } from "../ui/Card";
 import { Navigation2 } from "../ui/icons";
+import { fonts } from "../../theme/fonts";
 
 type Mode = "temp" | "rain" | "wind";
 
@@ -184,7 +185,7 @@ export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
                   key={hour.time}
                   style={[styles.column, index > 0 && new Date(hour.time).getHours() === 0 && [styles.daySeparator, { borderLeftColor: colors.border }]]}
                 >
-                  <Text numberOfLines={1} style={[styles.hourLabel, { color: strong ? colors.text : colors.muted, fontWeight: strong ? "600" : "500" }]}>
+                  <Text numberOfLines={1} style={[styles.hourLabel, { color: strong ? colors.text : colors.muted, fontFamily: strong ? fonts.semibold : fonts.medium }]}>
                     {hourLabel(hour, index)}
                   </Text>
                   <View style={styles.hourIcon}>
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
   },
   headerMeta: {
     fontSize: 12,
-    fontWeight: "500"
+    fontFamily: fonts.medium
   },
   hourIcon: {
     alignItems: "center",
@@ -311,7 +312,7 @@ const styles = StyleSheet.create({
     padding: 4
   },
   segmentActive: {
-    shadowColor: "#12141F",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 1, width: 0 },
     shadowOpacity: 0.1,
     shadowRadius: 2
@@ -325,11 +326,11 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   smallValue: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     left: 0,
     position: "absolute",
     right: 0,
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     left: 0,
     position: "absolute",
     right: 0,

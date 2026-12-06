@@ -1,3 +1,4 @@
+import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
@@ -5,8 +6,9 @@ import { WatchLookupResult, watchlistApi } from "../../api/watchlist.api";
 import { useAuthStore } from "../../store/auth.store";
 import { useThemeColors } from "../../store/theme.store";
 import { radius, spacing, typography } from "../../theme/tokens";
-import { mediaBadgeColors, mediaLabels } from "../../utils/watchlist";
+import { mediaLabels } from "../../utils/watchlist";
 import { mediaIcons } from "./WatchCover";
+import { fonts } from "../../theme/fonts";
 
 /** Waits until typing pauses, so not every key press asks the backend. */
 const DEBOUNCE_MS = 450;
@@ -86,7 +88,8 @@ export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLooku
 
 const LookupRow = memo(function LookupRow({ onPick, result }: { onPick: (result: WatchLookupResult) => void; result: WatchLookupResult }) {
   const colors = useThemeColors();
-  const mediaColors = mediaBadgeColors[result.mediaType];
+  const badges = useWatchBadges();
+  const mediaColors = badges.media[result.mediaType];
   const meta = [result.year ? String(result.year) : null, result.genres.slice(0, 3).join(", ") || null, result.platform].filter(Boolean).join(" · ");
 
   return (
@@ -116,14 +119,15 @@ const LookupRow = memo(function LookupRow({ onPick, result }: { onPick: (result:
 });
 
 function LookupCover({ result }: { result: WatchLookupResult }) {
+  const badges = useWatchBadges();
   const colors = useThemeColors();
   const [failed, setFailed] = useState(false);
 
   if (!result.coverUrl || failed) {
     const Icon = mediaIcons[result.mediaType];
     return (
-      <View style={[styles.cover, styles.placeholder, { backgroundColor: mediaBadgeColors[result.mediaType].background }]}>
-        <Icon color={mediaBadgeColors[result.mediaType].text} size={18} strokeWidth={2.1} />
+      <View style={[styles.cover, styles.placeholder, { backgroundColor: badges.media[result.mediaType].background }]}>
+        <Icon color={badges.media[result.mediaType].text} size={18} strokeWidth={2.1} />
       </View>
     );
   }
@@ -175,7 +179,7 @@ const styles = StyleSheet.create({
   },
   moreText: {
     fontSize: 14,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   placeholder: {
     alignItems: "center",
@@ -199,9 +203,9 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.body,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   type: {
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });

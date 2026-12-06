@@ -1,5 +1,5 @@
 import { ActivityIndicator, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "./SafeArea";
 import Svg, { Circle } from "react-native-svg";
 import { useTokens } from "../../theme/useTokens";
 import { Button } from "./Button";
@@ -63,9 +63,9 @@ export function StateView({ actionLabel, icon, message, onAction, title, type = 
   }
 
   return (
-    <SafeAreaView accessibilityLiveRegion="polite" className="flex-1 items-center justify-center bg-paper">
+    <SafeArea accessibilityLiveRegion="polite" className="flex-1 items-center justify-center bg-paper">
       {content}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

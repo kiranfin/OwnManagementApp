@@ -1,6 +1,6 @@
 /**
  * Design tokens of the warm notebook system (Design System artifact, tokens.json).
- * This file is the single source: `scripts/generate-theme-css.ts` writes the CSS variables
+ * This file is the single source: `scripts/generate-theme-css.mts` writes the CSS variables
  * from it and `useTokens()` reads it, so classes and plain values can never drift apart.
  */
 
@@ -182,10 +182,34 @@ export const accentPresets: Record<AccentId, { name: string } & Record<ThemeMode
 /** All resolved token values for one mode and accent. */
 export type Tokens = BaseTokens & AccentTokens & { focus: string };
 
-/** Merges base tokens with an accent preset. `focus` follows the accent text color. */
+/** Neutral tokens that take the hue of the accent, so paper, lines and text follow the chosen color. */
+const NEUTRAL_KEYS = [
+  "paper",
+  "surface",
+  "surfaceSunken",
+  "line",
+  "lineStrong",
+  "dot",
+  "ink",
+  "inkSoft",
+  "inkMuted",
+  "inkFaint",
+  "tagStone",
+  "tagStoneText"
+] as const satisfies readonly (keyof BaseTokens)[];
+
+/** How much of the original warm saturation is kept after the re-hue. */
+const TINT_STRENGTH = 0.8;
+
+/** Merges base tokens with an accent preset and re-hues the neutrals to it. `focus` follows the accent text color. */
 export function resolveTokens(mode: ThemeMode, accent: AccentId): Tokens {
   const preset = accentPresets[accent][mode];
-  return { ...baseTokens[mode], ...preset, focus: preset.accentText };
+  const hue = hueOf(accentPresets[accent].light.accent);
+  const base = { ...baseTokens[mode] };
+  for (const key of NEUTRAL_KEYS) {
+    base[key] = rehue(base[key], hue);
+  }
+  return { ...base, ...preset, focus: preset.accentText };
 }
 
 /** Closest accent preset for an old persisted hex accent (RGB distance). */
@@ -211,4 +235,56 @@ function parseHex(hex: string): [number, number, number] | null {
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
   if (!match) return null;
   return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)];
+}
+
+function hueOf(hex: string): number {
+  const rgb = parseHex(hex);
+  if (!rgb) return 0;
+  return rgbToHsl(rgb)[0];
+}
+
+/** Moves a color to another hue and keeps its lightness, so contrast stays as designed. */
+function rehue(hex: string, hue: number): string {
+  const rgb = parseHex(hex);
+  if (!rgb) return hex;
+  const [, saturation, lightness] = rgbToHsl(rgb);
+  return hslToHex(hue, saturation * TINT_STRENGTH, lightness);
+}
+
+function rgbToHsl([red, green, blue]: [number, number, number]): [number, number, number] {
+  const r = red / 255;
+  const g = green / 255;
+  const b = blue / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lightness = (max + min) / 2;
+  const delta = max - min;
+  if (delta === 0) return [0, 0, lightness];
+
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  let hue: number;
+  if (max === r) hue = ((g - b) / delta) % 6;
+  else if (max === g) hue = (b - r) / delta + 2;
+  else hue = (r - g) / delta + 4;
+  return [(hue * 60 + 360) % 360, saturation, lightness];
+}
+
+function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lightness - chroma / 2;
+  const sector = Math.floor(hue / 60) % 6;
+  const [r, g, b] = [
+    [chroma, x, 0],
+    [x, chroma, 0],
+    [0, chroma, x],
+    [0, x, chroma],
+    [x, 0, chroma],
+    [chroma, 0, x]
+  ][sector];
+  const toHex = (value: number) =>
+    Math.round((value + m) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../ui/icons";
-import { useThemeColors, useThemeStore } from "../../store/theme.store";
+import { useThemeColors } from "../../store/theme.store";
 import { CreateTodoInput } from "../../api/todos.api";
 import { PriorityLane, Todo } from "../../types";
 import { buildWeeks, CalendarMode, groupTodosByDay, layoutWeekBars, rangeTitle, shiftAnchor, startOfMonth, startOfWeek, WEEKDAY_LABELS } from "../../utils/calendarGrid";
@@ -9,6 +9,8 @@ import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
 import { isMultiDay } from "../../utils/todoRange";
 import { todoColor, todoTextColor } from "./lanes";
 import { TodoDayModal } from "./TodoDayModal";
+import { fonts } from "../../theme/fonts";
+import { overlay } from "../../theme/tokens";
 
 type TodoCalendarProps = {
   creating: boolean;
@@ -57,7 +59,6 @@ function chipSlots(rowHeight: number, mode: CalendarMode) {
 
 export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMoveToTomorrow, onOpen, onToggle, todos }: TodoCalendarProps) {
   const colors = useThemeColors();
-  const themeMode = useThemeStore((state) => state.mode);
   const [mode, setMode] = useState<CalendarMode>("month");
   const [anchor, setAnchor] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => new Date());
@@ -200,7 +201,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
                     ]}
                   >
                     <View style={[styles.dayBadge, isToday && { backgroundColor: colors.primary }]}>
-                      <Text style={[styles.dayNumber, { color: isToday ? "#FFFFFF" : outside ? colors.muted : colors.text }]}>
+                      <Text style={[styles.dayNumber, { color: isToday ? colors.onAccent : outside ? colors.muted : colors.text }]}>
                         {day.getDate()}
                       </Text>
                     </View>
@@ -222,7 +223,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
                               numberOfLines={1}
                               style={[
                                 styles.chipText,
-                                { color: todoTextColor(todo, colors, themeMode), fontSize: chip.font },
+                                { color: todoTextColor(todo, colors), fontSize: chip.font },
                                 todo.status === "DONE" && styles.struck
                               ]}
                             >
@@ -284,7 +285,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
                           numberOfLines={1}
                           style={[
                             styles.chipText,
-                            { color: todoTextColor(bar.todo, colors, themeMode), fontSize: chip.font },
+                            { color: todoTextColor(bar.todo, colors), fontSize: chip.font },
                             done && styles.struck
                           ]}
                         >
@@ -332,7 +333,7 @@ const styles = StyleSheet.create({
     elevation: 1,
     flex: 1,
     overflow: "hidden",
-    shadowColor: "#151724",
+    shadowColor: overlay.shadow,
     shadowOffset: { height: 1, width: 0 },
     shadowOpacity: 0.04,
     shadowRadius: 2
@@ -357,7 +358,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch"
   },
   chipText: {
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   dayBadge: {
     alignItems: "center",
@@ -369,7 +370,7 @@ const styles = StyleSheet.create({
   },
   dayNumber: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   done: {
     opacity: 0.45
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   moreText: {
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   nav: {
     alignItems: "center",
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
   },
   navTitle: {
     fontSize: 16,
-    fontWeight: "800"
+    fontFamily: fonts.bold
   },
   outside: {
     opacity: 0.45
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   struck: {
     textDecorationLine: "line-through"
@@ -438,7 +439,7 @@ const styles = StyleSheet.create({
   },
   todayText: {
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.bold
   },
   toolbar: {
     alignItems: "center",
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
   weekday: {
     flex: 1,
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     paddingBottom: 6,
     textAlign: "center"
   },

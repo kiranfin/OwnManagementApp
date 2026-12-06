@@ -71,8 +71,8 @@ export function ExternalTodoSheet({
             onPress={() => onTakeOver(todo)}
             style={[todoSheetStyles.bottomButton, { backgroundColor: colors.primary, opacity: takingOver ? 0.7 : 1 }]}
           >
-            {takingOver ? <ActivityIndicator color="#FFFFFF" /> : <ListTodo color="#FFFFFF" size={18} strokeWidth={2.4} />}
-            <Text style={[todoSheetStyles.bottomButtonText, { color: "#FFFFFF" }]}>Als Todo übernehmen</Text>
+            {takingOver ? <ActivityIndicator color={colors.onAccent} /> : <ListTodo color={colors.onAccent} size={18} strokeWidth={2.4} />}
+            <Text style={[todoSheetStyles.bottomButtonText, { color: colors.onAccent }]}>Als Todo übernehmen</Text>
           </Pressable>
         ) : null}
       </BottomSheetScrollView>

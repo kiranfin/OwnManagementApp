@@ -1,15 +1,16 @@
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useNewsViewedStore } from "../../store/news.store";
 import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing } from "../../theme/tokens";
+import { overlay, radius, spacing } from "../../theme/tokens";
 import { NewsItem } from "../../types";
 import { formatNewsAge, ressortLabel, storyImage } from "../../utils/news";
 import { NewsImage } from "./NewsImage";
+import { fonts } from "../../theme/fonts";
 
 // Text sits on photos, so these stay the same in light and dark mode.
-const SCRIM = "rgba(0, 0, 0, 0.55)";
-const PILL = "rgba(0, 0, 0, 0.4)";
-const ON_PHOTO = "#FFFFFF";
+const SCRIM = overlay.photoBand;
+const PILL = overlay.scrim;
+const ON_PHOTO = overlay.onFill;
 const RING = 2.5;
 
 type StorySize = "large" | "small";
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
   ageText: {
     color: ON_PHOTO,
     fontSize: 11,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   band: {
     bottom: 0,
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
   label: {
     color: ON_PHOTO,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     opacity: 0.8
   },
   labelSmall: {
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
   title: {
     color: ON_PHOTO,
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 21
   },
   titleSmall: {

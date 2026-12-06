@@ -9,6 +9,7 @@ import { Muted, Title } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
 import { colors } from "../../theme/colors";
 import { Note } from "../../types";
+import { fonts } from "../../theme/fonts";
 
 export function NotesScreen({ navigation }: { navigation: any }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -61,6 +62,6 @@ const styles = StyleSheet.create({
   noteTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   }
 });

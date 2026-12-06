@@ -18,6 +18,7 @@ import { Chip } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { Minus, Plus, Star } from "../ui/icons";
 import { Button } from "../ui/Button";
+import { fonts } from "../../theme/fonts";
 
 type ShoppingItemSheetProps = {
   item: ShoppingItem | null;
@@ -159,7 +160,7 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
             accessibilityLabel="Markieren"
             ios_backgroundColor={colors.border}
             onValueChange={setMarked}
-            thumbColor="#FFFFFF"
+            thumbColor={colors.onAccent}
             trackColor={{ false: colors.border, true: colors.accent }}
             value={marked}
           />
@@ -186,7 +187,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     minWidth: 36,
     textAlign: "center"
   },
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   markets: {
     flexDirection: "row",
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
   },
   markTitle: {
     ...typography.body,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   pressed: {
     opacity: 0.5
