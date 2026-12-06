@@ -15,20 +15,20 @@ import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
-import { CreateNoteScreen } from "../screens/notes/CreateNoteScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
+import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
-import { Note } from "../types";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
 import { useTokens } from "../theme/useTokens";
+import { NoteRoutes } from "./noteRoutes";
 
 const Tabs = createBottomTabNavigator();
-type TodayStackParamList = {
+type TodayStackParamList = NoteRoutes & {
   TodayHome: undefined;
   TodosList: undefined;
   Birthdays: undefined;
@@ -45,7 +45,7 @@ type TodayStackParamList = {
   WeatherLocations: undefined;
 };
 
-type MoreStackParamList = {
+type MoreStackParamList = NoteRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
@@ -53,9 +53,6 @@ type MoreStackParamList = {
   Canteen: undefined;
   TodosList: undefined;
   Household: { editTaskId?: string } | undefined;
-  NotesList: undefined;
-  CreateNote: undefined;
-  NoteDetail: { note: Note };
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
@@ -92,6 +89,9 @@ function TodayNavigator() {
       <TodayStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NotesList" component={NotesScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
@@ -111,9 +111,9 @@ function MoreNavigator() {
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
-      <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notizen" }} />
-      <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Notiz erstellen" }} />
-      <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Notiz" }} />
+      <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />

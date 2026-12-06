@@ -261,6 +261,8 @@ export type Note = {
   content: string;
   tags: string[];
   pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type Birthday = {

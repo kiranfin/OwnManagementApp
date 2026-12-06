@@ -67,14 +67,25 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `Screen` (`layout/Screen`): page on paper inside the safe area, scrolls, padding 16, gap 16. Use `SafeArea`
   directly for screens with their own scroll container (pull to refresh).
 - `ScreenHeader`: the one header. Without `onBack` (Heute, Module, Einstellungen) subtitle above a large title.
-  With `onBack` back button, title, short summary and optional actions.
+  With `onBack` back button (or `onClose` with an X for editors), title, short summary and optional actions.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
 - `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented`, `Tag`, `StatusPill`.
-- `Field` (labeled input with focus and error state), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
+- `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
 - `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look),
   `SkeletonRows` for list screens while data loads.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
 - `UiKitScreen` (Einstellungen, only in dev builds) shows every component in all states.
+
+## Notes patterns (`src/components/notes`)
+
+- List: pinned notes first under "Angeheftet", then "Alle Notizen". One `NoteRow` per note (title, two lines of
+  plain text preview, tags and the date), long press opens pin and delete. Tag chips filter, the search icon opens a `SearchField`.
+- Tags are lowercase and get a stable `Tag` color from `tagTone`. The tag input turns text into chips with a comma or enter.
+- Detail and editor preview share `NoteBody`: markdown through `NoteMarkdown` (body-l 17/24, headings 18 to 22 semibold or bold,
+  tables on surface with line borders, inline code on sunken, links in accent text, rounded images) and real `Checkbox` rows for `- [ ]` items.
+  Ticking an item rewrites that one line and saves at once.
+- Delete hides the note and shows a `Toast` with "Rückgängig" for five seconds. The backend can not restore, so the delete
+  request is sent only after that time (`noteDeletion.store`).
 
 ## Animation
 

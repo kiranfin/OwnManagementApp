@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { View } from "react-native";
-import { ChevronLeft } from "./icons";
+import { ChevronLeft, X } from "./icons";
 import { IconButton } from "./IconButton";
 import { Text } from "./Text";
 
@@ -9,6 +9,8 @@ type ScreenHeaderProps = {
   actions?: ReactNode;
   /** Shows a back button and switches to the compact sub screen layout. */
   onBack?: () => void;
+  /** Like onBack, but with a close icon. For editors that open on top of a screen. */
+  onClose?: () => void;
   subtitle?: ReactNode;
   title: string;
 };
@@ -16,10 +18,10 @@ type ScreenHeaderProps = {
 /**
  * The one header every screen uses.
  * Without onBack (tab start screens): subtitle above a large h1 title.
- * With onBack (sub screens): back button, h3 title and a short summary below it.
+ * With onBack or onClose (sub screens): back or close button, h3 title and a short summary below it.
  */
-export function ScreenHeader({ actions, onBack, subtitle, title }: ScreenHeaderProps) {
-  if (!onBack) {
+export function ScreenHeader({ actions, onBack, onClose, subtitle, title }: ScreenHeaderProps) {
+  if (!onBack && !onClose) {
     return (
       <View className="flex-row items-end justify-between gap-3 pt-2">
         <View className="min-w-0 flex-1">
@@ -39,7 +41,11 @@ export function ScreenHeader({ actions, onBack, subtitle, title }: ScreenHeaderP
 
   return (
     <View className="min-h-12 flex-row items-center gap-1 pt-1">
-      <IconButton accessibilityLabel="Zurück" icon={ChevronLeft} onPress={onBack} tone="plain" />
+      {onClose ? (
+        <IconButton accessibilityLabel="Schließen" icon={X} onPress={onClose} tone="plain" />
+      ) : (
+        <IconButton accessibilityLabel="Zurück" icon={ChevronLeft} onPress={onBack} tone="plain" />
+      )}
       <View className="min-w-0 flex-1 pl-1">
         <Text numberOfLines={1} variant="h3">
           {title}
