@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { TransitActiveConnection } from "../../types";
@@ -20,8 +19,8 @@ type TodayTransitWidgetProps = {
   onPress: () => void;
   placeName: string | null;
   /**
-   * True when no birthday tile sits next to it. Then it spans the row and lists every departure it gets
-   * (at least two when there are two). Next to a birthday it shows the next one only.
+   * True when no birthday tile sits next to it. Then it spans the row and shows the first two departures side by
+   * side. Next to a birthday it shows the first one big and the second one as a line below.
    */
   wide: boolean;
 };
@@ -36,56 +35,68 @@ function departureInfo(connection: TransitActiveConnection, fallbackColor: strin
     delay: delayMinutes(live?.plannedDeparture, live?.realtimeDeparture),
     direction: formatStopName(live?.direction ?? connection.destinationName),
     icon: connection.icon,
-    id: connection.id,
-    line: live?.lineName ?? connection.name
+    line: live?.lineName ?? connection.name,
+    name: connection.name
   };
 }
 
-/** The half tile: one departure big, countdown on top, line and direction below. */
-function SingleDeparture({ departure }: { departure: Departure }) {
+/** First row: the icon and the name the user gave the connection. The name wraps instead of being cut off. */
+function ConnectionName({ departure, small }: { departure: Departure; small?: boolean }) {
   const tokens = useTokens();
 
   return (
-    <View className="gap-1">
-      <Text className={todayWidgetText[TONE]} numberOfLines={1} tabular variant="h2">
-        {departure.countdown}
+    <View className="flex-row items-center gap-2">
+      <TransitIcon color={tokens.ink} icon={departure.icon} size={ICON_SIZE} />
+      <Text className={`min-w-0 flex-1 ${todayWidgetText[TONE]}`} numberOfLines={2} variant={small ? "bodyS" : "labelS"}>
+        {departure.name}
       </Text>
-      <View className="flex-row items-center gap-2">
-        <TransitIcon color={tokens.ink} icon={departure.icon} size={ICON_SIZE} />
-        <TransitLineBadge color={departure.color} line={departure.line} />
-        <Text className={`min-w-0 shrink ${todayWidgetText[TONE]}`} numberOfLines={1} variant="labelS">
-          {departure.direction}
-        </Text>
-      </View>
-      {departure.delay > 0 ? <Text tabular tone="warning" variant="labelS">{`+${departure.delay} Min`}</Text> : null}
     </View>
   );
 }
 
-/** One departure in the wide list: line, direction, delay and the countdown on the right. */
-function DepartureRow({ departure }: { departure: Departure }) {
-  const tokens = useTokens();
-
+/** Second row: the line badge and the direction of the line. */
+function LineAndDirection({ departure, small }: { departure: Departure; small?: boolean }) {
   return (
-    <View className="min-h-12 flex-row items-center gap-2.5">
-      <TransitIcon color={tokens.ink} icon={departure.icon} size={ICON_SIZE} />
-      <TransitLineBadge color={departure.color} line={departure.line} />
-      <Text className="min-w-0 flex-1" numberOfLines={1} variant="body">
+    <View className="flex-row items-center gap-2">
+      <TransitLineBadge color={departure.color} line={departure.line} small />
+      <Text className={`min-w-0 flex-1 ${todayWidgetText[TONE]}`} numberOfLines={2} variant={small ? "bodyS" : "labelS"}>
         {departure.direction}
       </Text>
-      {departure.delay > 0 ? <Text tabular tone="warning" variant="labelS">{`+${departure.delay}`}</Text> : null}
-      <Text tabular variant="h6">
-        {departure.countdown}
-      </Text>
     </View>
   );
 }
 
-/** Bus und Bahn on Heute. Next to a birthday a half tile with the next departure, otherwise the full row with a list. */
+/** Last row: minutes until departure and the delay, centered on the same line. */
+function Minutes({ departure, small }: { departure: Departure; small?: boolean }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      <Text className={todayWidgetText[TONE]} numberOfLines={1} tabular variant={small ? "labelS" : "h2"}>
+        {small ? `in ${departure.countdown}` : departure.countdown}
+      </Text>
+      {departure.delay > 0 ? <Text tabular tone="warning" variant={small ? "labelS" : "h6"}>{`+${departure.delay}`}</Text> : null}
+    </View>
+  );
+}
+
+/** One departure in three rows: icon and connection name, line and direction, minutes with the delay. */
+function DepartureBlock({ departure, small }: { departure: Departure; small?: boolean }) {
+  return (
+    <View className="min-w-0 flex-1 gap-1">
+      <ConnectionName departure={departure} small={small} />
+      <LineAndDirection departure={departure} small={small} />
+      <Minutes departure={departure} small={small} />
+    </View>
+  );
+}
+
+/**
+ * Bus und Bahn on Heute. Next to a birthday a half tile: the next departure big, the one after it smaller below.
+ * Without a birthday the full row: both departures side by side with a vertical divider.
+ */
 export function TodayTransitWidget({ departures, emptyText, onPress, placeName, wide }: TodayTransitWidgetProps) {
   const tokens = useTokens();
-  const shown = departures.map((connection) => departureInfo(connection, tokens.inkMuted));
-  const [first] = shown;
+  const shown = departures.slice(0, 2).map((connection) => departureInfo(connection, tokens.inkMuted));
+  const [first, second] = shown;
   const label = first
     ? `Abfahrten: ${(wide ? shown : [first]).map((item) => `${item.line} nach ${item.direction} in ${item.countdown}`).join(", ")}`
     : `Bus und Bahn: ${emptyText}`;
@@ -98,16 +109,20 @@ export function TodayTransitWidget({ departures, emptyText, onPress, placeName, 
           {emptyText}
         </Text>
       ) : wide ? (
-        <View className="rounded-md bg-surface px-3">
-          {shown.map((departure, index) => (
-            <Fragment key={departure.id}>
-              {index > 0 ? <View className="h-px bg-line" /> : null}
-              <DepartureRow departure={departure} />
-            </Fragment>
-          ))}
+        <View className="flex-row items-stretch gap-4">
+          <DepartureBlock departure={first} />
+          {second ? (
+            <>
+              <View className="w-px bg-tag-teal-text opacity-25" />
+              <DepartureBlock departure={second} />
+            </>
+          ) : null}
         </View>
       ) : (
-        <SingleDeparture departure={first} />
+        <View className="gap-2">
+          <DepartureBlock departure={first} />
+          {second ? <DepartureBlock departure={second} small /> : null}
+        </View>
       )}
     </TodayWidget>
   );

@@ -7,8 +7,8 @@ import { TransitActiveConnection } from "../types";
 
 type Coordinates = { latitude: number; longitude: number };
 
-/** The wide transit widget lists up to three departures, the half one next to a birthday only the first. */
-const PREVIEW_COUNT = 3;
+/** The transit widget shows two departures: side by side when wide, big plus a line next to a birthday. */
+const PREVIEW_COUNT = 2;
 const REFETCH_MS = 45_000;
 
 function departureTimestamp(connection: TransitActiveConnection) {

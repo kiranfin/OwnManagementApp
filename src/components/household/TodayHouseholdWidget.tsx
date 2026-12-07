@@ -1,11 +1,10 @@
-import { Fragment } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask } from "../../types";
-import { TodayWidget, TodayWidgetHeader, TodayWidgetLink } from "../today/TodayWidget";
-import { TodoCheck } from "../ui/Checkbox";
-import { Home } from "../ui/icons";
+import { TodayWidget, TodayWidgetHeader, TodayWidgetLink, todayWidgetText } from "../today/TodayWidget";
+import { CheckCircle2, Home } from "../ui/icons";
 import { Text } from "../ui/Text";
-import { householdDaysUntil } from "./householdTask";
+import { isHouseholdOk, TodayHouseholdTile } from "./TodayHouseholdTile";
 
 const TONE = "green";
 const PREVIEW_COUNT = 3;
@@ -19,55 +18,38 @@ type TodayHouseholdWidgetProps = {
   tasks: HouseholdTask[];
 };
 
-/** Status of a task in words, with the tone that colors it. */
-function statusText(task: HouseholdTask): { label: string; tone: "danger" | "success" | "muted" } {
-  const days = householdDaysUntil(task.nextDueAt);
-  if (days === null) return { label: "Offen", tone: "muted" };
-  if (days < 0) return { label: `${Math.abs(days)} ${Math.abs(days) === 1 ? "Tag" : "Tage"} drüber`, tone: "danger" };
-  if (days === 0 || (task.nextDueAt && new Date(task.nextDueAt) <= new Date())) return { label: "Heute", tone: "success" };
-  if (days === 1) return { label: "Morgen", tone: "muted" };
-  return { label: `in ${days} Tagen`, tone: "muted" };
-}
-
-function TaskRow({ loading, onComplete, onOpen, task }: { loading: boolean; onComplete: () => void; onOpen: () => void; task: HouseholdTask }) {
-  const status = statusText(task);
-
-  return (
-    <View className={`-ml-2.5 flex-row items-center gap-1 ${loading ? "opacity-60" : ""}`}>
-      <TodoCheck accessibilityLabel={`${task.title} erledigen`} done={false} onPress={onComplete} overdue={status.tone === "danger"} />
-      <Pressable accessibilityRole="button" className="min-h-11 min-w-0 flex-1 flex-row items-center gap-2 active:opacity-70" onPress={onOpen}>
-        <Text className="min-w-0 flex-1" numberOfLines={1} variant="body">
-          {task.title}
-        </Text>
-        <Text tone={status.tone} variant="labelS">
-          {status.label}
-        </Text>
-      </Pressable>
+/**
+ * Haushalt on Heute: the green widget with "x von y ok" and "Alle" in its header and up to three cards of a third
+ * of the row each (a single task does not stretch).
+ */
+export function TodayHouseholdWidget({ loading, onComplete, onOpen, onShowAll, tasks }: TodayHouseholdWidgetProps) {
+  const tokens = useTokens();
+  const shown = tasks.slice(0, PREVIEW_COUNT);
+  const okCount = tasks.filter(isHouseholdOk).length;
+  const summary = (
+    <View className="flex-row items-center gap-3">
+      <Text className={todayWidgetText[TONE]} variant="caption">{`${okCount} von ${tasks.length} ok`}</Text>
+      <TodayWidgetLink label="Alle" onPress={onShowAll} tone={TONE} />
     </View>
   );
-}
-
-/** Haushalt on Heute: the next tasks on a light inset, each with a round check to complete it. */
-export function TodayHouseholdWidget({ loading, onComplete, onOpen, onShowAll, tasks }: TodayHouseholdWidgetProps) {
-  const shown = tasks.slice(0, PREVIEW_COUNT);
 
   return (
     <TodayWidget tone={TONE}>
-      <TodayWidgetHeader icon={Home} right={<TodayWidgetLink label="Alle" onPress={onShowAll} tone={TONE} />} title="Haushalt" tone={TONE} />
-      <View className="rounded-md bg-surface px-3 py-1">
-        {shown.length ? (
-          shown.map((task, index) => (
-            <Fragment key={task.id}>
-              {index > 0 ? <View className="h-px bg-line" /> : null}
-              <TaskRow loading={loading} onComplete={() => onComplete(task)} onOpen={() => onOpen(task)} task={task} />
-            </Fragment>
-          ))
-        ) : (
-          <Text className="py-3" tone="muted" variant="body">
+      <TodayWidgetHeader icon={Home} right={summary} title="Haushalt" tone={TONE} />
+      {shown.length ? (
+        <View className="flex-row gap-2.5">
+          {shown.map((task) => (
+            <TodayHouseholdTile key={task.id} loading={loading} onComplete={() => onComplete(task)} onOpen={() => onOpen(task)} task={task} />
+          ))}
+        </View>
+      ) : (
+        <View className="min-h-[92px] flex-row items-center justify-center gap-2 rounded-md border border-line bg-surface p-3.5">
+          <CheckCircle2 color={tokens.success} size={16} />
+          <Text tone="muted" variant="body">
             Alles sauber geplant
           </Text>
-        )}
-      </View>
+        </View>
+      )}
     </TodayWidget>
   );
 }
