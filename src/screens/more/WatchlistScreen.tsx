@@ -31,7 +31,7 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
   const [query, setQuery] = useState("");
   const [media, setMedia] = useState<MediaFilter>("ALL");
   const [genre, setGenre] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>("LIST");
+  const [viewMode, setViewMode] = useState<ViewMode>("GRID");
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [createOpen, setCreateOpen] = useState(false);

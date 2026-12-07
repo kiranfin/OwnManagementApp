@@ -9,7 +9,6 @@ import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { CalendarDays, Minus, Plus } from "../ui/icons";
 import { Text } from "../ui/Text";
-import { HouseholdIcon, householdEmojiIconOptions, householdLucideIconOptions, normalizeHouseholdIcon } from "./HouseholdIcon";
 import {
   isRecurrenceActive,
   normalizeTime,
@@ -19,6 +18,7 @@ import {
   startOfNextMonth,
   timePresets
 } from "./householdForm";
+import { RoutineIconPicker } from "./RoutineIconPicker";
 
 type CreateTaskSheetProps = {
   form: RoutineForm;
@@ -30,51 +30,6 @@ type CreateTaskSheetProps = {
   submitLabel?: string;
   visible: boolean;
 };
-
-function IconPicker({ form, onChange }: { form: RoutineForm; onChange: (form: RoutineForm) => void }) {
-  const tokens = useTokens();
-  const selected = normalizeHouseholdIcon(form.icon);
-
-  return (
-    <View className="gap-2">
-      <Text tone="soft" variant="labelS">
-        Symbol
-      </Text>
-      <View className="flex-row flex-wrap gap-2">
-        {householdLucideIconOptions.map((option) => {
-          const active = selected === option.key;
-          return (
-            <Pressable
-              accessibilityLabel={option.label}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              className={`size-11 items-center justify-center rounded-sm ${active ? "border-2 border-accent bg-accent-soft" : "bg-surface-sunken"}`}
-              key={option.key}
-              onPress={() => onChange({ ...form, icon: option.key })}
-            >
-              <HouseholdIcon color={active ? tokens.accentText : tokens.inkSoft} icon={option.key} size={20} />
-            </Pressable>
-          );
-        })}
-        {householdEmojiIconOptions.map((emoji, index) => {
-          const active = selected === emoji;
-          return (
-            <Pressable
-              accessibilityLabel={`Emoji ${emoji}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              className={`size-11 items-center justify-center rounded-sm ${active ? "border-2 border-accent bg-accent-soft" : "bg-surface-sunken"}`}
-              key={`${emoji}-${index}`}
-              onPress={() => onChange({ ...form, icon: emoji })}
-            >
-              <Text variant="bodyL">{emoji}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 
 function IntervalStepper({ form, onChange }: { form: RoutineForm; onChange: (form: RoutineForm) => void }) {
   const tokens = useTokens();
@@ -139,7 +94,7 @@ export function CreateTaskSheet({
       <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 24, paddingHorizontal: 20 }}>
         <Field autoFocus label="Name" onChangeText={(title) => onChange({ ...form, title })} placeholder="z. B. Fenster putzen" value={form.title} />
 
-        <IconPicker form={form} onChange={onChange} />
+        <RoutineIconPicker icon={form.icon} onChange={(icon) => onChange({ ...form, icon })} />
 
         <View className="gap-2">
           <Text tone="soft" variant="labelS">

@@ -78,7 +78,9 @@ export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void 
                       {subLabel(birthday, now)}
                     </Text>
                   </View>
-                  <StatusPill label={relativeLabel(daysUntil(birthday, now))} tone={relativeTone(daysUntil(birthday, now))} />
+                  <View className="self-center">
+                    <StatusPill label={relativeLabel(daysUntil(birthday, now))} tone={relativeTone(daysUntil(birthday, now))} />
+                  </View>
                 </Pressable>
               ))}
             </Card>
@@ -105,7 +107,9 @@ export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void 
                           {subLabel(birthday, now)}
                         </Text>
                       </View>
-                      <StatusPill label={relativeLabel(days)} tone={relativeTone(days)} />
+                      <View className="self-center">
+                        <StatusPill label={relativeLabel(days)} tone={relativeTone(days)} />
+                      </View>
                     </Pressable>
                   );
                 })}

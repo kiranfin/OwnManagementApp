@@ -54,7 +54,11 @@ export function TodoListRow({ done, group = "none", onOpen, onToggle, todo }: To
           </View>
         ) : null}
       </View>
-      {todo.source || done ? null : <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />}
+      {todo.source || done ? null : (
+        <View className="self-center">
+          <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />
+        </View>
+      )}
     </Pressable>
   );
 }
