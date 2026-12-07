@@ -1,9 +1,9 @@
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { AccentPicker } from "../../components/settings/AccentPicker";
-import { Bell, CalendarArrowDown, CalendarSync, Database, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
+import { Bell, CalendarArrowDown, CalendarSync, Database, LayoutGrid, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
@@ -24,6 +24,9 @@ function notificationSummary(enabled: boolean, todosEnabled: boolean, householdE
   if (householdEnabled) return "Nur Haushalt";
   return "Keine Module";
 }
+
+/** The widget preview needs the Android widget module and is a development tool, so it is not in release builds. */
+const showWidgetPreview = __DEV__ && Platform.OS === "android";
 
 const modeOptions = [
   { icon: Sun, label: "Hell", value: "light" },
@@ -126,6 +129,9 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
             />
           ) : null}
           <ListRow icon={Database} title="API" value={getApiUrl()} />
+          {showWidgetPreview ? (
+            <ListRow chevron icon={LayoutGrid} onPress={() => navigation.navigate("WidgetPreview")} subtitle="Nur Entwicklung" title="Widget-Vorschau" />
+          ) : null}
         </ListGroup>
       </View>
 

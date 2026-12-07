@@ -22,6 +22,7 @@ import { useAuthStore } from "./store/auth.store";
 import { hydrateBackendStore } from "./store/backend.store";
 import { useThemeStore } from "./store/theme.store";
 import { useTokens } from "./theme/useTokens";
+import { WidgetSync } from "./widgets/WidgetSync";
 
 setupOnlineManager();
 
@@ -56,6 +57,7 @@ export function App() {
           <NotificationScheduler />
           <CalendarSync />
           <ShoppingOutboxSync />
+          <WidgetSync />
           <RootNavigator />
         </PersistQueryClientProvider>
       </HeroUINativeProvider>

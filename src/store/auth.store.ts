@@ -121,6 +121,30 @@ function isUnauthorized(error: unknown) {
   return error instanceof ApiError && error.status === 401;
 }
 
+/**
+ * Reads the saved accounts and the active session from SecureStore into the store, without any network call.
+ * `bootstrap` starts with it, and the homescreen widgets use it on their own while the app is closed.
+ */
+export async function restoreStoredSession() {
+  const [savedAccounts, activeUserId, legacyAccessToken, legacyRefreshToken] = await Promise.all([
+    readSavedAccounts(),
+    SecureStore.getItemAsync(ACTIVE_USER_ID_KEY()),
+    SecureStore.getItemAsync(ACCESS_TOKEN_KEY()),
+    SecureStore.getItemAsync(REFRESH_TOKEN_KEY())
+  ]);
+
+  const activeAccount = activeUserId ? savedAccounts.find((account) => account.user.id === activeUserId) ?? null : null;
+
+  const session = {
+    accessToken: activeAccount?.accessToken ?? legacyAccessToken,
+    refreshToken: activeAccount?.refreshToken ?? legacyRefreshToken,
+    user: activeAccount?.user ?? null
+  };
+
+  useAuthStore.setState({ ...session, savedAccounts });
+  return session;
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   error: null,
@@ -130,21 +154,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
 
   bootstrap: async () => {
-    const [savedAccounts, activeUserId, legacyAccessToken, legacyRefreshToken] = await Promise.all([
-      readSavedAccounts(),
-      SecureStore.getItemAsync(ACTIVE_USER_ID_KEY()),
-      SecureStore.getItemAsync(ACCESS_TOKEN_KEY()),
-      SecureStore.getItemAsync(REFRESH_TOKEN_KEY())
-    ]);
-
-    const activeAccount =
-      activeUserId ? savedAccounts.find((account) => account.user.id === activeUserId) ?? null : null;
-
-    const accessToken = activeAccount?.accessToken ?? legacyAccessToken;
-    const refreshToken = activeAccount?.refreshToken ?? legacyRefreshToken;
-    const user = activeAccount?.user ?? null;
-
-    set({ accessToken, refreshToken, savedAccounts, user });
+    const { accessToken, refreshToken, user } = await restoreStoredSession();
 
     if (!refreshToken) {
       return;

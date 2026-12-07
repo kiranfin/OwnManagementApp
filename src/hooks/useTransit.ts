@@ -7,6 +7,7 @@ import { centerCoordinates, ConnectionForm, inputFromConnectionForm, PlaceForm }
 import { useAuthStore } from "../store/auth.store";
 import { TransitActiveConnection, TransitOverviewPlace } from "../types";
 import { parseWalkMinutes } from "../utils/leaveTime";
+import { saveLastLocation } from "../widgets/lastLocation";
 
 export type Coordinates = { latitude: number; longitude: number };
 
@@ -43,6 +44,7 @@ export function useTransitLocation() {
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
       setCoords(next);
+      void saveLastLocation(next);
       return next;
     } catch {
       // No permission or no fix: the screen shows "Standort nicht verfügbar" and works without distances.

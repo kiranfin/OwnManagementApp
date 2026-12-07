@@ -111,6 +111,19 @@ Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoo
 - Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
 - The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
 
+## Homescreen widgets (`src/widgets`)
+
+Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.ai/artifact/TPoPALx5P4tpKcmjGtpHJF).
+
+- One picker entry per module. The widget picks its layout (2x1, 2x2, 4x1, 4x2, 4x4) from the size the launcher gives it (`layout.ts`); a 2x4 uses the 2x2 layout with more rows.
+- Same look as the Heute widgets: radius 24, module tag colors, `-text` colors on colored cards, lists on a surface inset.
+  Colors come from `theme.ts` (`widgetColors` resolves the in-app tokens to hex), never hardcoded in a widget. Widgets follow the theme chosen in the app, not the system setting.
+- Text is Figtree (bundled TTFs, set through the plugin `fonts` option). Icons are Lucide shapes as SVG strings (`icons.ts`).
+- Widgets cannot count down, strike text through or animate. Bus und Bahn shows the departure clock as the big value and "in 6 Min" as the small line.
+- Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
+- Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
+  Check every size in Einstellungen, "Widget-Vorschau" (dev builds, Android).
+
 ## Animation
 
 - Keep it subtle: things fade or grow in when they appear (300 to 900 ms, ease out), loops are slow and small.

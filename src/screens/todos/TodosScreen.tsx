@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
@@ -40,8 +40,14 @@ function GroupTitle({ count, label, tone = "ink" }: { count: number; label: stri
   );
 }
 
+type TodosScreenProps = {
+  navigation?: { goBack(): void };
+  /** `create` opens the create sheet right away, the widget's add button links here. */
+  route?: { params?: { create?: boolean } };
+};
+
 /** Todos: list grouped by day or the month calendar, lane filter, search and a create button. */
-export function TodosScreen({ navigation }: { navigation?: { goBack(): void } }) {
+export function TodosScreen({ navigation, route }: TodosScreenProps) {
   const todos = useTodos();
   const actions = useTodoActions();
   const [lane, setLane] = useState<LaneFilter>("ALL");
@@ -51,6 +57,11 @@ export function TodosScreen({ navigation }: { navigation?: { goBack(): void } })
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const params = route?.params;
+
+  useEffect(() => {
+    if (params?.create) setShowAdd(true);
+  }, [params]);
 
   const all = todos.data ?? [];
   const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;

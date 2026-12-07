@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -53,6 +53,74 @@
         "expo-image-picker",
         {
           "photosPermission": "OwnManagement braucht Zugriff auf deine Fotos, damit du Cover für die Watchlist auswählen kannst."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/Figtree_400Regular.ttf",
+            "./assets/fonts/Figtree_500Medium.ttf",
+            "./assets/fonts/Figtree_600SemiBold.ttf",
+            "./assets/fonts/Figtree_700Bold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Heute",
+              "label": "Heute",
+              "description": "Datum, Todos von heute, Wetter und die nächste Abfahrt",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Todos",
+              "label": "Todos",
+              "description": "Kalender der nächsten zwei Wochen",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Einkauf",
+              "label": "Einkauf",
+              "description": "Einkaufsliste nach Märkten, abhaken direkt im Widget",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Wetter",
+              "label": "Wetter",
+              "description": "Wetter jetzt, Regen und die nächsten Stunden",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "BusBahn",
+              "label": "Bus und Bahn",
+              "description": "Nächste Abfahrten deiner Verbindungen",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ],

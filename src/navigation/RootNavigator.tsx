@@ -3,6 +3,7 @@ import { useAuthStore } from "../store/auth.store";
 import { useThemeStore } from "../store/theme.store";
 import { useTokens } from "../theme/useTokens";
 import { AuthNavigator } from "./AuthNavigator";
+import { linking } from "./linking";
 import { MainTabs } from "./MainTabs";
 
 export function RootNavigator() {
@@ -22,5 +23,9 @@ export function RootNavigator() {
     }
   };
 
-  return <NavigationContainer theme={navigationTheme}>{accessToken ? <MainTabs /> : <AuthNavigator />}</NavigationContainer>;
+  return (
+    <NavigationContainer linking={linking} theme={navigationTheme}>
+      {accessToken ? <MainTabs /> : <AuthNavigator />}
+    </NavigationContainer>
+  );
 }

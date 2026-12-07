@@ -1,0 +1,51 @@
+import { persistQueryClientRestore, persistQueryClientSave } from "@tanstack/react-query-persist-client";
+import type { QueryKey } from "@tanstack/react-query";
+import { queryClient } from "../offline/queryClient";
+import { persistOptions } from "../offline/queryPersister";
+import { shouldPersistQuery } from "../offline/persistedQueries";
+
+/** What a widget knows about one query: the data, when it was fetched and whether the last fetch failed. */
+export type Cached<T> = { data: T | undefined; offline: boolean; updatedAt: number | null };
+
+let restored: Promise<void> | null = null;
+
+/**
+ * Loads the cache from the device once, when the app is not running (the query client is empty then).
+ * With a running app the in memory cache is already the freshest copy and is left alone.
+ */
+export function ensureCacheRestored() {
+  restored ??= (async () => {
+    if (queryClient.getQueryCache().getAll().length > 0) return;
+    await persistQueryClientRestore({ ...persistOptions, queryClient });
+  })();
+  return restored;
+}
+
+/** The cached data of a query without any request. */
+export function readCached<T>(key: QueryKey): Cached<T> {
+  const state = queryClient.getQueryState<T>(key);
+  return { data: state?.data, offline: false, updatedAt: state?.dataUpdatedAt || null };
+}
+
+/**
+ * Fetches a query through the shared client and keeps the result on the device for the next start. A failed fetch
+ * keeps whatever was cached and marks the result as offline, so the widget can say "Stand 08:02".
+ */
+export async function loadFresh<T>(key: QueryKey, fetcher: () => Promise<T>): Promise<Cached<T>> {
+  try {
+    const data = await queryClient.fetchQuery({ queryFn: fetcher, queryKey: key, staleTime: 0 });
+    if (shouldPersistQuery({ queryKey: key, state: { status: "success" } })) {
+      await persistQueryClientSave({ ...persistOptions, queryClient });
+    }
+    return { ...readCached<T>(key), data, offline: false };
+  } catch (error) {
+    console.warn("Widget: Daten konnten nicht geladen werden", key, error);
+    return { ...readCached<T>(key), offline: true };
+  }
+}
+
+/** Writes new data into the shared cache and onto the device, for the optimistic state after a tap in a widget. */
+export async function writeCached<T>(key: QueryKey, update: (current: T | undefined) => T | undefined) {
+  queryClient.setQueryData<T>(key, update);
+  await persistQueryClientSave({ ...persistOptions, queryClient });
+}

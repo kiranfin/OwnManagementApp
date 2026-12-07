@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { ShoppingClearSheet } from "../../components/shopping/ShoppingClearSheet";
@@ -25,7 +25,13 @@ function summary(lists: ShoppingList[]) {
   return `${open} offen in ${lists.length} ${lists.length === 1 ? "Markt" : "Märkten"}`;
 }
 
-export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void } }) {
+type ShoppingScreenProps = {
+  navigation?: { goBack(): void };
+  /** `create` starts a new entry right away, in the market `market` or else the first one (the widget's add button). */
+  route?: { params?: { create?: boolean; market?: string } };
+};
+
+export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const tokens = useTokens();
   const query = useShoppingLists();
   const actions = useShoppingActions();
@@ -39,6 +45,16 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
   const [marketsOpen, setMarketsOpen] = useState(false);
   const [addingMarket, setAddingMarket] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null);
+  const params = route?.params;
+  const handledParams = useRef<typeof params>(undefined);
+
+  // The link may arrive before the lists are loaded, so the entry starts once they are there, once per link.
+  useEffect(() => {
+    if (!params?.create || !query.data?.length || handledParams.current === params) return;
+    handledParams.current = params;
+    const target = query.data.find((list) => list.id === params.market) ?? query.data[0];
+    setAddingIn(target.id);
+  }, [params, query.data]);
 
   if (query.isLoading) return <StateView title="Einkauf wird geladen" type="loading" />;
   if (query.isError) {

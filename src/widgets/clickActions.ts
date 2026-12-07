@@ -1,0 +1,8 @@
+/** Names of the taps that are handled inside the widget task (everything else opens a link). */
+export const CLICK_ACTIONS = {
+  refreshTransit: "REFRESH_TRANSIT",
+  tickShoppingItem: "TICK_SHOPPING_ITEM",
+  tickTodo: "TICK_TODO"
+} as const;
+
+export type ClickActionName = (typeof CLICK_ACTIONS)[keyof typeof CLICK_ACTIONS];
