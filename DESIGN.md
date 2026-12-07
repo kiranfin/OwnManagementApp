@@ -120,6 +120,7 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
   Colors come from `theme.ts` (`widgetColors` resolves the in-app tokens to hex), never hardcoded in a widget. Widgets follow the theme chosen in the app, not the system setting.
 - Text is Figtree (bundled TTFs, set through the plugin `fonts` option). Icons are Lucide shapes as SVG strings (`icons.ts`).
 - Widgets cannot count down, strike text through or animate. Bus und Bahn shows the departure clock as the big value and "in 6 Min" as the small line.
+- Pills, tag colors and status colors come from `parts/tones.ts` (`pillColors`), photos and covers from `parts/Photo.tsx` (a gray tile with an icon when there is no loadable link).
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
   Check every size in Einstellungen, "Widget-Vorschau" (dev builds, Android).

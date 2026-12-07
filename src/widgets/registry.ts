@@ -1,7 +1,12 @@
 import { BusBahnWidget } from "./BusBahnWidget";
 import { EinkaufWidget } from "./EinkaufWidget";
+import { GeburtstageWidget } from "./GeburtstageWidget";
+import { HaushaltWidget } from "./HaushaltWidget";
 import { HeuteWidget } from "./HeuteWidget";
+import { KantineWidget } from "./KantineWidget";
+import { NotizenWidget } from "./NotizenWidget";
 import { TodosWidget } from "./TodosWidget";
+import { WatchlistWidget } from "./WatchlistWidget";
 import { WidgetDefinition } from "./types";
 import { WetterWidget } from "./WetterWidget";
 
@@ -9,8 +14,13 @@ import { WetterWidget } from "./WetterWidget";
 export const WIDGETS = {
   BusBahn: BusBahnWidget,
   Einkauf: EinkaufWidget,
+  Geburtstage: GeburtstageWidget,
+  Haushalt: HaushaltWidget,
   Heute: HeuteWidget,
+  Kantine: KantineWidget,
+  Notizen: NotizenWidget,
   Todos: TodosWidget,
+  Watchlist: WatchlistWidget,
   Wetter: WetterWidget
 } satisfies Record<string, WidgetDefinition>;
 

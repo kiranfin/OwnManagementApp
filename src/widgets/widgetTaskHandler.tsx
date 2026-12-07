@@ -1,5 +1,5 @@
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
-import { tickShoppingItem, tickTodo } from "./actions";
+import { tickEpisode, tickHousehold, tickNoteItem, tickShoppingItem, tickTodo } from "./actions";
 import { CLICK_ACTIONS } from "./clickActions";
 import { drawWidget } from "./draw";
 import { loadWidgetContext } from "./environment";
@@ -11,6 +11,9 @@ type Render = WidgetTaskHandlerProps["renderWidget"];
 
 /** Query root of the data a tap changes, so the other widgets that show it are redrawn too. */
 const ACTION_ROOTS: Record<string, string> = {
+  [CLICK_ACTIONS.tickEpisode]: "watchlist",
+  [CLICK_ACTIONS.tickHousehold]: "household",
+  [CLICK_ACTIONS.tickNoteItem]: "notes",
   [CLICK_ACTIONS.tickShoppingItem]: "shopping-lists",
   [CLICK_ACTIONS.tickTodo]: "todos"
 };
@@ -21,8 +24,15 @@ async function runAction(action: string, data: Record<string, unknown>, name: Wi
   const redraw = async () => render(await drawWidget(name, size, "cached"));
   if (!context) return;
 
-  if (action === CLICK_ACTIONS.tickTodo && id) await tickTodo(context.session.userId, id, redraw);
-  if (action === CLICK_ACTIONS.tickShoppingItem && id) await tickShoppingItem(context.session.userId, id, redraw);
+  const line = typeof data.line === "number" ? data.line : null;
+  const { userId } = context.session;
+  if (!id) return;
+
+  if (action === CLICK_ACTIONS.tickTodo) await tickTodo(userId, id, redraw);
+  if (action === CLICK_ACTIONS.tickShoppingItem) await tickShoppingItem(userId, id, redraw);
+  if (action === CLICK_ACTIONS.tickHousehold) await tickHousehold(userId, id, redraw);
+  if (action === CLICK_ACTIONS.tickEpisode) await tickEpisode(userId, id, redraw);
+  if (action === CLICK_ACTIONS.tickNoteItem && line !== null) await tickNoteItem(userId, id, line, redraw);
 }
 
 async function handleClick(action: string | undefined, data: Record<string, unknown> | undefined, name: WidgetName, size: Size, render: Render) {

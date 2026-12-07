@@ -1,13 +1,19 @@
 import type { QueryKey } from "@tanstack/react-query";
 import { birthdaysApi } from "../api/birthdays.api";
+import { canteenApi } from "../api/canteen.api";
 import { dashboardApi } from "../api/dashboard.api";
+import { householdApi } from "../api/household.api";
+import { notesApi } from "../api/notes.api";
 import { shoppingApi } from "../api/shopping.api";
 import { todosApi } from "../api/todos.api";
 import { transitApi } from "../api/transit.api";
+import { watchlistApi } from "../api/watchlist.api";
 import { weatherApi } from "../api/weather.api";
+import { useCanteenSettingsStore } from "../store/canteen.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
-import { Birthday, ShoppingList, TodayDashboard, Todo, TransitOverview, WeatherForecast } from "../types";
+import { Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, ShoppingList, TodayDashboard, Todo, TransitOverview, WatchItem, WeatherForecast } from "../types";
+import { defaultCanteenDate } from "../utils/canteen";
 import { Cached, loadFresh, readCached } from "./cache";
 import { readLastLocation } from "./lastLocation";
 import { currentToken } from "./session";
@@ -26,6 +32,28 @@ export const dashboardSource = (userId: string): Source<TodayDashboard> => ({
 });
 
 export const birthdaysSource = (userId: string): Source<Birthday[]> => ({ fetch: () => birthdaysApi.list(currentToken()), key: ["birthdays", userId] });
+
+export const householdSource = (userId: string): Source<HouseholdTask[]> => ({ fetch: () => householdApi.list(currentToken()), key: ["household", userId] });
+
+export const watchlistSource = (userId: string): Source<WatchItem[]> => ({ fetch: () => watchlistApi.list(currentToken()), key: ["watchlist", userId] });
+
+/** The note list without filters, the entry the Notizen screen opens with. */
+export const notesSource = (userId: string): Source<Note[]> => ({ fetch: () => notesApi.list(currentToken()), key: ["notes", userId, {}] });
+
+/**
+ * The next Mensa day with a menu (today, or the next day after closing time or at the weekend), for the chosen Mensa.
+ * `day` is null when nothing is published. The Mensa and price group are read from the device first.
+ */
+export async function canteenSource(now: Date): Promise<Source<{ day: CanteenDay | null }> & { priceGroup: CanteenPriceGroup }> {
+  await useCanteenSettingsStore.persist.rehydrate();
+  const { locationId, priceGroup } = useCanteenSettingsStore.getState();
+  const date = defaultCanteenDate(now);
+  return {
+    fetch: () => canteenApi.upcoming(currentToken(), locationId, date),
+    key: ["canteen", "upcoming", locationId, date],
+    priceGroup
+  };
+}
 
 /**
  * Einkauf. While changes wait in the outbox the cached lists are kept as they are: a fetch would overwrite them with

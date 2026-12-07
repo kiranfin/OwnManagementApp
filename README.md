@@ -20,7 +20,7 @@ In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur D
 
 ### Android homescreen widgets
 
-Widgets for Heute, Todos, Einkauf, Wetter and Bus und Bahn (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json`. They do not run in Expo Go.
+Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist and Notizen (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json`. They do not run in Expo Go.
 Add them from the widget picker of the launcher. In a dev build on Android, Einstellungen, "Widget-Vorschau" shows every widget in all five sizes with real data, so the layouts can be checked without placing them on the home screen.
 
 ## MVP Screens

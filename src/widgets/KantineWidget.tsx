@@ -1,0 +1,192 @@
+import { fitRows, widgetSize } from "./layout";
+import { buildCanteenView, CanteenWidgetView, MealView, shortMealName } from "./models/canteen";
+import { Column, Divider, Gap, Grow, Icon, Inset, Pill, Row } from "./parts/blocks";
+import { Label } from "./parts/Label";
+import { Photo } from "./parts/Photo";
+import { pillColors } from "./parts/tones";
+import { StatusLine, WidgetShell } from "./parts/WidgetShell";
+import { canteenSource, loadSource, readSource } from "./sources";
+import { WidgetColors } from "./theme";
+import { defineWidget } from "./types";
+
+type KantineData = { offline: boolean; updatedAt: number | null; view: CanteenWidgetView | null };
+
+const LINK = "kantine";
+
+const withDiet = (meal: MealView) => (meal.diet ? `${meal.price}, ${meal.diet.label}` : meal.price);
+
+function Empty({ colors }: { colors: WidgetColors }) {
+  return (
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={16} style={{ justifyContent: "center" }}>
+      <Row>
+        <Icon color={colors.amberT} icon="utensils" size={26} />
+        <Gap width={12} />
+        <Grow>
+          <Label color={colors.amberT} lineHeight={20} size={15} text="Kein Speiseplan" weight={600} />
+          <Label color={colors.amberT} lineHeight={18} size={13} text="Für heute ist nichts veröffentlicht" weight={500} />
+        </Grow>
+      </Row>
+    </WidgetShell>
+  );
+}
+
+function Heading({ colors, data, view }: { colors: WidgetColors; data: KantineData; view: CanteenWidgetView }) {
+  return (
+    <Row style={{ height: 40, paddingLeft: 2 }}>
+      <Grow>
+        <Label color={colors.amberT} lineHeight={22} size={17} text={view.place} weight={600} />
+        {data.offline ? <StatusLine color={colors.amberT} updatedAt={data.updatedAt} /> : <Label color={colors.amberT} lineHeight={16} size={12} text={view.dateLabel} weight={500} />}
+      </Grow>
+      <Icon color={colors.amberT} icon="utensils" size={22} />
+    </Row>
+  );
+}
+
+const ROW_HEIGHT = 66;
+
+function MealRow({ colors, meal }: { colors: WidgetColors; meal: MealView }) {
+  const pill = meal.diet ? pillColors(colors, meal.diet.tone === "green" ? "green" : "plain") : null;
+  return (
+    <Row style={{ height: ROW_HEIGHT }}>
+      <Photo icon="utensils" colors={colors} height={52} radius={12} url={meal.imageUrl} width={52} />
+      <Gap width={12} />
+      <Grow>
+        <Label color={colors.ink} lineHeight={20} size={15} text={meal.name} weight={600} />
+        {meal.diet && pill ? (
+          <Row style={{ marginTop: 4, width: "wrap_content" }}>
+            <Pill background={pill.background} color={pill.color} text={meal.diet.label} />
+          </Row>
+        ) : null}
+      </Grow>
+      <Label color={colors.ink} lineHeight={20} size={15} text={meal.price} weight={700} />
+    </Row>
+  );
+}
+
+function Large({ colors, data, height, view }: { colors: WidgetColors; data: KantineData; height: number; view: CanteenWidgetView }) {
+  const meals = view.meals.slice(0, fitRows(height - 32 - 40 - 10 - 8, ROW_HEIGHT + 1));
+  return (
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={16}>
+      <Heading colors={colors} data={data} view={view} />
+      <Gap height={10} />
+      <Inset background={colors.surface} style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 4 }}>
+        {meals.map((meal, index) => (
+          <Column key={meal.id} style={{ width: "match_parent" }}>
+            <MealRow colors={colors} meal={meal} />
+            {index < meals.length - 1 ? <Divider color={colors.line} /> : null}
+          </Column>
+        ))}
+      </Inset>
+    </WidgetShell>
+  );
+}
+
+const CARD_PHOTO = 80;
+
+function MealCard({ colors, meal, width }: { colors: WidgetColors; meal: MealView; width: number }) {
+  return (
+    <Inset background={colors.surface} radius={14} style={{ flexDirection: "column", overflow: "hidden", width }}>
+      <Photo icon="utensils" colors={colors} height={CARD_PHOTO} radius={0} url={meal.imageUrl} width={width} />
+      <Column style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+        <Label color={colors.ink} lineHeight={20} size={14} text={meal.name} weight={600} />
+        <Label color={colors.muted} lineHeight={18} size={13} text={withDiet(meal)} weight={600} />
+      </Column>
+    </Inset>
+  );
+}
+
+function TwoCards({ colors, view, width }: { colors: WidgetColors; view: CanteenWidgetView; width: number }) {
+  const cardWidth = Math.floor((width - 28 - 8) / 2);
+  const meals = view.meals.slice(0, 2);
+  return (
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={14}>
+      <Row style={{ height: 20, paddingHorizontal: 4 }}>
+        <Grow>
+          <Label color={colors.amberT} lineHeight={20} size={15} text={view.place} weight={600} />
+        </Grow>
+        <Label color={colors.amberT} lineHeight={18} size={13} text={view.dateLabel} weight={600} />
+      </Row>
+      <Gap height={8} />
+      <Row style={{ alignItems: "flex-start" }}>
+        {meals.map((meal, index) => (
+          <Row key={meal.id} style={{ marginLeft: index ? 8 : 0, width: "wrap_content" }}>
+            <MealCard colors={colors} meal={meal} width={cardWidth} />
+          </Row>
+        ))}
+      </Row>
+    </WidgetShell>
+  );
+}
+
+function MainBar({ colors, view }: { colors: WidgetColors; view: CanteenWidgetView }) {
+  const [meal] = view.meals;
+  return (
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} paddingLeft={14} paddingRight={18} style={{ justifyContent: "center" }}>
+      <Row>
+        <Photo icon="utensils" background={colors.surface} colors={colors} height={64} radius={14} url={meal.imageUrl} width={64} />
+        <Gap width={12} />
+        <Grow>
+          <Label color={colors.amberT} lineHeight={22} size={16} text={meal.name} weight={600} />
+          <Label color={colors.amberT} lineHeight={18} size={13} text={meal.diet ? `${view.place}, ${meal.diet.label}` : view.place} weight={500} />
+        </Grow>
+        <Label color={colors.amberT} lineHeight={22} size={17} text={meal.price} weight={700} />
+      </Row>
+    </WidgetShell>
+  );
+}
+
+function NameAndPrice({ colors, view }: { colors: WidgetColors; view: CanteenWidgetView }) {
+  const [meal] = view.meals;
+  return (
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} paddingHorizontal={14} style={{ justifyContent: "center" }}>
+      <Row>
+        <Icon color={colors.amberT} icon="utensils" size={24} />
+        <Gap width={10} />
+        <Grow>
+          <Label color={colors.amberT} lineHeight={20} size={15} text={shortMealName(meal.name)} weight={700} />
+          <Label color={colors.amberT} lineHeight={18} size={13} text={meal.price} weight={500} />
+        </Grow>
+      </Row>
+    </WidgetShell>
+  );
+}
+
+function PhotoSquare({ colors, height, view, width }: { colors: WidgetColors; height: number; view: CanteenWidgetView; width: number }) {
+  const [meal] = view.meals;
+  const text = 20 + 18 + 8 + 4;
+  return (
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={10}>
+      <Photo icon="utensils" background={colors.surface} colors={colors} height={height - 20 - text} radius={16} url={meal.imageUrl} width={width - 20} />
+      <Gap height={8} />
+      <Column style={{ paddingHorizontal: 6 }}>
+        <Label color={colors.amberT} lineHeight={20} size={15} text={meal.name} weight={700} />
+        <Label color={colors.amberT} lineHeight={18} size={13} text={withDiet(meal)} weight={500} />
+      </Column>
+    </WidgetShell>
+  );
+}
+
+/** The Kantine widget: the dishes of the next Mensa day, with photos where there are some. */
+export const KantineWidget = defineWidget<KantineData>({
+  fetch: async ({ now }) => {
+    const source = await canteenSource(now);
+    const result = await loadSource(source);
+    return { offline: result.offline, updatedAt: result.updatedAt, view: buildCanteenView(result.data?.day ?? null, source.priceGroup, now) };
+  },
+  queryRoots: ["canteen"],
+  read: async ({ now }) => {
+    const source = await canteenSource(now);
+    const result = readSource(source);
+    return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildCanteenView(result.data.day, source.priceGroup, now) } : null;
+  },
+  view: (data, { colors }, { height, width }) => {
+    const size = widgetSize(width, height);
+    const { view } = data;
+    if (!view) return <Empty colors={colors} />;
+    if (size === "4x4") return <Large colors={colors} data={data} height={height} view={view} />;
+    if (size === "4x2") return <TwoCards colors={colors} view={view} width={width} />;
+    if (size === "4x1") return <MainBar colors={colors} view={view} />;
+    if (size === "2x2") return <PhotoSquare colors={colors} height={height} view={view} width={width} />;
+    return <NameAndPrice colors={colors} view={view} />;
+  }
+});

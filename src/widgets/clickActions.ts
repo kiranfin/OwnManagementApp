@@ -1,6 +1,9 @@
 /** Names of the taps that are handled inside the widget task (everything else opens a link). */
 export const CLICK_ACTIONS = {
   refreshTransit: "REFRESH_TRANSIT",
+  tickEpisode: "TICK_EPISODE",
+  tickHousehold: "TICK_HOUSEHOLD",
+  tickNoteItem: "TICK_NOTE_ITEM",
   tickShoppingItem: "TICK_SHOPPING_ITEM",
   tickTodo: "TICK_TODO"
 } as const;

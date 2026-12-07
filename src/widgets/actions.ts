@@ -1,12 +1,16 @@
 import { onlineManager } from "@tanstack/react-query";
+import { householdApi } from "../api/household.api";
+import { notesApi } from "../api/notes.api";
 import { shoppingApi } from "../api/shopping.api";
 import { todosApi } from "../api/todos.api";
+import { watchlistApi } from "../api/watchlist.api";
 import { mustQueueShoppingOp, queueShoppingOp } from "../offline/queueShopping";
 import { queryClient } from "../offline/queryClient";
 import { ShoppingOp } from "../offline/shoppingOutbox";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
-import { ShoppingList, Todo } from "../types";
+import { HouseholdTask, Note, ShoppingList, Todo, WatchItem } from "../types";
 import { isNetworkError } from "../utils/errors";
+import { toggleChecklistItem } from "../utils/notes";
 import { readCached, writeCached } from "./cache";
 import { currentToken } from "./session";
 
@@ -66,5 +70,61 @@ export async function tickShoppingItem(userId: string, itemId: string, redraw: R
     }
     console.warn("Widget: Eintrag konnte nicht abgehakt werden", error);
     await writeCached<ShoppingList[]>(key, () => previous);
+  }
+}
+
+/**
+ * Marks a household routine as done. The backend works out the next due date, so the widget waits for the answer
+ * and draws the updated routine. A failed request is logged, the routine stays as it was.
+ */
+export async function tickHousehold(userId: string, taskId: string, redraw: Redraw) {
+  try {
+    const updated = await householdApi.complete(currentToken(), taskId);
+    await writeCached<HouseholdTask[]>(["household", userId], (tasks) => tasks?.map((task) => (task.id === taskId ? updated : task)));
+    await queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
+    await redraw();
+  } catch (error) {
+    console.warn("Widget: Aufgabe konnte nicht erledigt werden", error);
+  }
+}
+
+/** Marks an episode as watched: shown at once, then sent. A failed request puts it back and is logged. */
+export async function tickEpisode(userId: string, episodeId: string, redraw: Redraw) {
+  const key = ["watchlist", userId];
+  const previous = readCached<WatchItem[]>(key).data;
+  const watchedAt = new Date().toISOString();
+  const markWatched = (items: WatchItem[] | undefined) =>
+    items?.map((item) => ({
+      ...item,
+      seasons: item.seasons.map((season) => ({ ...season, episodes: season.episodes.map((episode) => (episode.id === episodeId ? { ...episode, watched: true, watchedAt } : episode)) }))
+    }));
+  await writeCached<WatchItem[]>(key, markWatched);
+  await redraw();
+
+  try {
+    await watchlistApi.updateEpisode(currentToken(), episodeId, { watched: true });
+  } catch (error) {
+    console.warn("Widget: Folge konnte nicht als gesehen markiert werden", error);
+    await writeCached<WatchItem[]>(key, () => previous);
+  }
+}
+
+/** Ticks or unticks one checklist line of a note, the same text change the note screen makes. Rolled back when it fails. */
+export async function tickNoteItem(userId: string, noteId: string, lineIndex: number, redraw: Redraw) {
+  const key = ["notes", userId, {}];
+  const previous = readCached<Note[]>(key).data;
+  const current = previous?.find((note) => note.id === noteId);
+  if (!current) return;
+
+  const content = toggleChecklistItem(current.content, lineIndex);
+  const updatedAt = new Date().toISOString();
+  await writeCached<Note[]>(key, (notes) => notes?.map((note) => (note.id === noteId ? { ...note, content, updatedAt } : note)));
+  await redraw();
+
+  try {
+    await notesApi.update(currentToken(), noteId, { content });
+  } catch (error) {
+    console.warn("Widget: Notiz konnte nicht gespeichert werden", error);
+    await writeCached<Note[]>(key, () => previous);
   }
 }
