@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { LocateFixed, Pencil, RefreshCw } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
+import { Text } from "../../components/ui/Text";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { IconButton } from "../../components/ui/IconButton";
 import { Chip, ChipRow } from "../../components/ui/Chip";
@@ -12,13 +13,11 @@ import { WeatherDetailTiles } from "../../components/weather/WeatherDetailTiles"
 import { WeatherHero } from "../../components/weather/WeatherHero";
 import { WeatherHourlyCard } from "../../components/weather/WeatherHourlyCard";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
-import { useThemeColors } from "../../store/theme.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
-import { spacing } from "../../theme/tokens";
 import { formatWeatherTime, upcomingHours, weatherOutlook } from "../../utils/weather";
 
-export function WeatherScreen({ navigation }: { navigation?: any }) {
-  const colors = useThemeColors();
+/** Wetter: hero, hourly chart, seven days and detail tiles for the active location. */
+export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; navigate(route: string): void } }) {
   const queryClient = useQueryClient();
   const savedLocation = useWeatherSettingsStore(selectActiveWeatherLocation);
   const locations = useWeatherSettingsStore((state) => state.locations);
@@ -42,7 +41,7 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
   }
 
   if (forecast.isError && !data) {
-    return <StateView message={forecast.error.message} title="Wetter konnte nicht geladen werden" type="error" />;
+    return <StateView actionLabel="Erneut versuchen" message={forecast.error.message} onAction={() => forecast.refetch()} title="Wetter konnte nicht geladen werden" type="error" />;
   }
 
   const current = data?.current ?? null;
@@ -69,7 +68,7 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
           </>
         }
         onBack={() => navigation?.goBack()}
-        subtitle={current ? `${savedLocation.name} · Stand ${formatWeatherTime(current.time)}` : savedLocation.name}
+        subtitle={current ? `${savedLocation.name}, Stand ${formatWeatherTime(current.time)}` : savedLocation.name}
         title="Wetter"
       />
 
@@ -87,29 +86,15 @@ export function WeatherScreen({ navigation }: { navigation?: any }) {
         </ChipRow>
       ) : null}
 
-      <View style={[styles.content, switching && styles.switching]}>
+      <View className={`gap-4 ${switching ? "opacity-55" : ""}`}>
         <WeatherHero current={current} locationId={savedLocation.id} outlook={view.outlook} today={today} />
         {view.hours.length ? <WeatherHourlyCard hours={view.hours} /> : null}
         {data?.daily.length ? <WeatherDayList currentTemperature={current?.temperatureC ?? null} days={data.daily.slice(0, 7)} /> : null}
         <WeatherDetailTiles current={current} hours={data?.hourly ?? []} now={view.now} today={today} tomorrow={tomorrow} />
-        <Text style={[styles.source, { color: colors.muted }]}>
-          Daten von Open-Meteo{current ? ` · aktualisiert ${formatWeatherTime(data?.generatedAt ?? current.time)}` : ""}
+        <Text className="mx-1" tone="muted" variant="caption">
+          Daten von Open-Meteo{current ? `, aktualisiert ${formatWeatherTime(data?.generatedAt ?? current.time)}` : ""}
         </Text>
       </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    gap: spacing.lg
-  },
-  source: {
-    fontSize: 12,
-    fontWeight: "500",
-    marginHorizontal: spacing.xs
-  },
-  switching: {
-    opacity: 0.55
-  }
-});

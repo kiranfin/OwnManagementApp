@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Check, LocateFixed, MapPin, Search, Trash2 } from "../../components/ui/icons";
+import { Alert } from "react-native";
+import { Check, LocateFixed, MapPin, Trash2 } from "../../components/ui/icons";
 import { weatherApi } from "../../api/weather.api";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
-import { Card } from "../../components/ui/Card";
+import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
+import { ListGroup, ListRow } from "../../components/ui/ListGroup";
+import { SearchField } from "../../components/ui/SearchField";
+import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
-import { useThemeColors } from "../../store/theme.store";
 import { useWeatherSettingsStore, WeatherSavedLocation } from "../../store/weather.store";
 
 function asSavedSearchLocation(location: {
@@ -39,8 +42,8 @@ function formatCurrentLocationLabel(address: Location.LocationGeocodedAddress | 
   return Array.from(new Set(parts)).join(", ");
 }
 
-export function WeatherLocationsScreen({ navigation }: { navigation?: any }) {
-  const colors = useThemeColors();
+/** Wetter Orte: saved cities, own location and a city search. */
+export function WeatherLocationsScreen({ navigation }: { navigation?: { goBack(): void } }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const activeLocationId = useWeatherSettingsStore((state) => state.activeLocationId);
   const locations = useWeatherSettingsStore((state) => state.locations);
@@ -114,182 +117,65 @@ export function WeatherLocationsScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Speichern und schnell wechseln" title="Städte" />
+      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Speichern und schnell wechseln" title="Orte" />
 
-      <Card style={styles.locationList}>
+      <ListGroup>
         {locations.map((location) => {
           const active = location.id === activeLocationId;
           const canRemove = locations.length > 1;
 
           return (
-            <View key={location.id} style={styles.savedRow}>
-              <Pressable onPress={() => activateLocation(location.id)} style={({ pressed }) => [styles.savedButton, pressed && styles.pressed]}>
-                <View style={[styles.savedIcon, { backgroundColor: active ? `${colors.primary}18` : colors.input }]}>
-                  {active ? <Check color={colors.primary} size={17} strokeWidth={3} /> : <MapPin color={colors.muted} size={17} />}
-                </View>
-                <View style={styles.savedText}>
-                  <Text style={[styles.savedTitle, { color: colors.text }]}>{location.name}</Text>
-                  <Text numberOfLines={1} style={[styles.savedSubtitle, { color: colors.muted }]}>
-                    {location.label}
-                  </Text>
-                </View>
-              </Pressable>
-              <Pressable
-                disabled={!canRemove}
-                onPress={() => {
-                  removeLocation(location.id);
-                  invalidateWeather();
-                }}
-                style={[styles.deleteButton, { opacity: canRemove ? 1 : 0.35 }]}
-              >
-                <Trash2 color={colors.muted} size={17} />
-              </Pressable>
-            </View>
+            <ListRow
+              icon={active ? Check : MapPin}
+              iconTone={active ? "accent" : "neutral"}
+              key={location.id}
+              onPress={() => activateLocation(location.id)}
+              right={
+                canRemove ? (
+                  <IconButton
+                    accessibilityLabel={`${location.name} entfernen`}
+                    icon={Trash2}
+                    onPress={() => {
+                      removeLocation(location.id);
+                      invalidateWeather();
+                    }}
+                    size={18}
+                    tone="plain"
+                  />
+                ) : undefined
+              }
+              subtitle={location.label ?? undefined}
+              title={location.name}
+            />
           );
         })}
-      </Card>
+      </ListGroup>
 
-      <Card style={styles.editorCard}>
-        <Pressable
-          disabled={currentLocationMutation.isPending}
-          onPress={() => currentLocationMutation.mutate()}
-          style={({ pressed }) => [styles.currentButton, { backgroundColor: colors.input }, pressed && styles.pressed]}
-        >
-          <LocateFixed color={colors.primary} size={18} />
-          <Text style={[styles.currentText, { color: colors.text }]}>
-            {currentLocationMutation.isPending ? "Standort wird gelesen" : "Eigenen Standort speichern"}
-          </Text>
-        </Pressable>
+      <Button icon={LocateFixed} loading={currentLocationMutation.isPending} onPress={() => currentLocationMutation.mutate()} variant="secondary">
+        Eigenen Standort speichern
+      </Button>
 
-        <View style={[styles.searchBox, { backgroundColor: colors.input }]}>
-          <Search color={colors.muted} size={17} />
-          <TextInput
-            autoCapitalize="words"
-            onChangeText={setSearch}
-            placeholder="Stadt suchen"
-            placeholderTextColor={colors.muted}
-            style={[styles.searchInput, { color: colors.text }]}
-            value={search}
-          />
-        </View>
+      <SectionTitle>Stadt suchen</SectionTitle>
+      <SearchField onChangeText={setSearch} placeholder="Stadt suchen" value={search} />
 
-        {locationSearch.data?.locations.map((location) => (
-          <Pressable
-            key={location.id}
-            onPress={() => {
-              upsertLocation(asSavedSearchLocation(location));
-              setSearch("");
-              invalidateWeather();
-            }}
-            style={({ pressed }) => [styles.resultRow, pressed && styles.pressed]}
-          >
-            <View style={styles.resultText}>
-              <Text style={[styles.resultTitle, { color: colors.text }]}>{location.name}</Text>
-              <Text style={[styles.resultSubtitle, { color: colors.muted }]} numberOfLines={1}>
-                {location.displayName}
-              </Text>
-            </View>
-            <Text style={[styles.resultMeta, { color: colors.muted }]}>{location.countryCode}</Text>
-          </Pressable>
-        ))}
-      </Card>
+      {locationSearch.data?.locations.length ? (
+        <ListGroup>
+          {locationSearch.data.locations.map((location) => (
+            <ListRow
+              icon={MapPin}
+              key={location.id}
+              onPress={() => {
+                upsertLocation(asSavedSearchLocation(location));
+                setSearch("");
+                invalidateWeather();
+              }}
+              subtitle={location.displayName ?? undefined}
+              title={location.name}
+              value={location.countryCode ?? undefined}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  currentButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 46,
-    paddingHorizontal: 14
-  },
-  currentText: {
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  deleteButton: {
-    alignItems: "center",
-    height: 40,
-    justifyContent: "center",
-    width: 38
-  },
-  editorCard: {
-    gap: 12
-  },
-  locationList: {
-    gap: 10
-  },
-  pressed: {
-    opacity: 0.7
-  },
-  resultMeta: {
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  resultRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 48
-  },
-  resultSubtitle: {
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  resultText: {
-    flex: 1,
-    gap: 2
-  },
-  resultTitle: {
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  savedButton: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 52
-  },
-  savedIcon: {
-    alignItems: "center",
-    borderRadius: 13,
-    height: 38,
-    justifyContent: "center",
-    width: 38
-  },
-  savedRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8
-  },
-  savedSubtitle: {
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  savedText: {
-    flex: 1,
-    gap: 2
-  },
-  savedTitle: {
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  searchBox: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 46,
-    paddingHorizontal: 14
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    minHeight: 44
-  }
-});

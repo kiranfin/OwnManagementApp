@@ -1,7 +1,6 @@
 import * as Calendar from "expo-calendar";
 import { Platform } from "react-native";
 import { PriorityLane, Todo } from "../types";
-import { isMultiDay } from "../utils/todoRange";
 
 /**
  * One-way sync: OwnManagement todos -> device calendar (Samsung Calendar reads the Android calendar provider).
@@ -189,10 +188,10 @@ function utcDayToLocal(value: string | Date) {
 /**
  * Reverse direction: device calendar (Samsung Calendar) -> read-only todo entries.
  *
- * - Nothing is stored in the backend, the entries only live in memory next to the real todos.
+ * - Nothing is stored in the backend, the entries only live in memory next to the real todos. An entry can be
+ *   taken over as a real todo; useTodos then hides it through the todo's externalKey.
  * - OwnManagement's own lane calendars are skipped, so synced todos never come back as duplicates.
- * - Hidden calendars and cancelled events are skipped. All-day events only count when they span several days,
- *   so holidays and birthdays stay out.
+ * - Hidden calendars and cancelled events are skipped. All-day events are included, single day and multi day.
  * - Only today and the next 60 days are read (plus ranges that started earlier and still run); past events
  *   are not turned into overdue todos.
  */
@@ -220,8 +219,9 @@ export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
     const parsedEnd = allDay ? utcDayToLocal(event.endDate) : new Date(event.endDate);
     const end = !Number.isNaN(parsedEnd.getTime()) && parsedEnd > start ? parsedEnd : null;
 
-    // Single all-day events (holidays, birthdays) are skipped; all-day ranges over several days are kept.
-    if (allDay && !isMultiDay({ endAt: end?.toISOString() ?? null, startAt: start.toISOString() })) return [];
+    // Recurring events share one id across all instances, so their key also carries the start of the instance.
+    // Single events keep just the id, so moving them in Samsung Calendar does not bring a taken over event back.
+    const externalKey = event.recurrenceRule ? `${event.id}:${start.getTime()}` : event.id;
 
     return [
       {
@@ -232,7 +232,7 @@ export async function fetchDeviceCalendarTodos(): Promise<Todo[]> {
         completedAt: null,
         description: event.notes?.trim() || null,
         endAt: end ? end.toISOString() : null,
-        // Recurring events share one id across all instances, so the start time makes the key unique.
+        externalKey,
         id: `${DEVICE_ID_PREFIX}${event.id}:${start.getTime()}`,
         priorityLane: "MAIN",
         reminderAt: null,

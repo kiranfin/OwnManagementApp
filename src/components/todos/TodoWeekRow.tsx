@@ -1,0 +1,144 @@
+import { Pressable, View } from "react-native";
+import { Todo } from "../../types";
+import { WEEKDAY_LABELS, WeekBar } from "../../utils/calendarGrid";
+import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
+import { isMultiDay } from "../../utils/todoRange";
+import { Text } from "../ui/Text";
+import { todoChipClasses } from "./lanes";
+
+/** Chip sizes per grid density; the month grid has much shorter rows, so its chips are more compact. */
+export const TODO_CHIP_SIZES = {
+  compact: { font: 9, gap: 1, height: 14 },
+  regular: { font: 10, gap: 2, height: 18 }
+} as const;
+
+type ChipSize = (typeof TODO_CHIP_SIZES)[keyof typeof TODO_CHIP_SIZES];
+
+const CELL_PADDING_TOP = 4;
+const CELL_GAP = 3;
+const BADGE_SIZE = 22;
+const BAR_RADIUS = 4;
+
+type TodoWeekRowProps = {
+  /** Todos per local day ("YYYY-MM-DD"), from `groupTodosByDay`. */
+  byDay: Map<string, Todo[]>;
+  chip: ChipSize;
+  /** Greys out a day, e.g. the neighbouring month or days that already passed. */
+  isDimmed: (day: Date) => boolean;
+  /** Multi-day bars of this week, from `layoutWeekBars`. */
+  layout: { bars: WeekBar[]; laneCount: number };
+  onPickDay: (day: Date) => void;
+  rowHeight: number;
+  selectedDay: Date | null;
+  today: Date;
+  week: Date[];
+};
+
+/**
+ * One week of the todo calendar (variant A): seven day cells with fixed height, single-day chips under the
+ * day number and multi-day todos as bars across the cells. Entries that do not fit are cut off, never "+n".
+ */
+export function TodoWeekRow({ byDay, chip, isDimmed, layout, onPickDay, rowHeight, selectedDay, today, week }: TodoWeekRowProps) {
+  const barTop = CELL_PADDING_TOP + BADGE_SIZE + CELL_GAP;
+
+  return (
+    <View className="flex-row overflow-hidden border-t border-line" style={{ height: rowHeight }}>
+      {week.map((day, col) => {
+        const dayTodos = byDay.get(toIsoDate(day)) ?? [];
+        const singles = dayTodos.filter((todo) => !isMultiDay(todo));
+        const isToday = isSameDay(day, today);
+        const isSelected = selectedDay !== null && isSameDay(day, selectedDay);
+        const dimmed = isDimmed(day);
+        const weekendTone = col === 5 ? "text-saturday" : col === 6 ? "text-sunday" : "";
+
+        return (
+          <Pressable
+            accessibilityLabel={`${formatDayLabel(day)}, ${dayTodos.length} Todos`}
+            accessibilityRole="button"
+            className={`flex-1 items-center overflow-hidden px-0.5 active:bg-accent-soft ${isSelected ? "bg-accent-soft" : ""} ${dimmed ? "opacity-45" : ""}`}
+            key={toIsoDate(day)}
+            onPress={() => onPickDay(day)}
+            style={{ gap: CELL_GAP, paddingTop: CELL_PADDING_TOP }}
+          >
+            <View className={`items-center justify-center rounded-full px-1 ${isToday ? "bg-accent" : ""}`} style={{ height: BADGE_SIZE, minWidth: BADGE_SIZE }}>
+              <Text className={isToday ? "text-on-accent" : weekendTone || (dimmed ? "text-ink-muted" : "text-ink")} tabular variant="labelS">
+                {day.getDate()}
+              </Text>
+            </View>
+
+            <View className="self-stretch" style={{ gap: chip.gap, paddingTop: layout.laneCount * (chip.height + chip.gap) }}>
+              {singles.map((todo) => (
+                <TodoChip chip={chip} key={todo.id} todo={todo} />
+              ))}
+            </View>
+          </Pressable>
+        );
+      })}
+
+      {layout.bars.map((bar) => (
+        <TodoBar bar={bar} chip={chip} key={bar.todo.id} top={barTop + bar.lane * (chip.height + chip.gap)} />
+      ))}
+    </View>
+  );
+}
+
+/** "Mo" to "So" above the week rows, Saturday and Sunday in their calendar colors. */
+export function TodoWeekdayLabels() {
+  return (
+    <View className="flex-row pb-1.5">
+      {WEEKDAY_LABELS.map((label, index) => (
+        <Text className={`flex-1 text-center ${index === 5 ? "text-saturday" : index === 6 ? "text-sunday" : ""}`} key={label} tone="muted" variant="caption">
+          {label}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+function TodoChip({ chip, todo }: { chip: ChipSize; todo: Todo }) {
+  const classes = todoChipClasses(todo);
+  const done = todo.status === "DONE";
+
+  return (
+    <View className={`justify-center self-stretch rounded-[4px] border-l-2 px-[3px] ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`} style={{ height: chip.height }}>
+      <Text className={`${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={{ fontSize: chip.font, lineHeight: chip.height - 2 }} variant="caption">
+        {todo.title}
+      </Text>
+    </View>
+  );
+}
+
+function TodoBar({ bar, chip, top }: { bar: WeekBar; chip: ChipSize; top: number }) {
+  const classes = todoChipClasses(bar.todo);
+  const done = bar.todo.status === "DONE";
+
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        height: chip.height,
+        left: `${(bar.startCol / 7) * 100}%`,
+        paddingLeft: bar.contLeft ? 0 : 2,
+        paddingRight: bar.contRight ? 0 : 2,
+        position: "absolute",
+        top,
+        width: `${((bar.endCol - bar.startCol + 1) / 7) * 100}%`
+      }}
+    >
+      <View
+        className={`flex-1 justify-center px-1 ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`}
+        style={{
+          borderBottomLeftRadius: bar.contLeft ? 0 : BAR_RADIUS,
+          borderBottomRightRadius: bar.contRight ? 0 : BAR_RADIUS,
+          borderLeftWidth: bar.contLeft ? 0 : 2,
+          borderTopLeftRadius: bar.contLeft ? 0 : BAR_RADIUS,
+          borderTopRightRadius: bar.contRight ? 0 : BAR_RADIUS
+        }}
+      >
+        <Text className={`${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={{ fontSize: chip.font, lineHeight: chip.height - 2 }} variant="caption">
+          {bar.todo.title}
+        </Text>
+      </View>
+    </View>
+  );
+}

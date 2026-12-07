@@ -11,15 +11,18 @@ export type TodoDetailForm = {
   /** "HH:MM" or "" for no end time. Without an end date it ends on the start day (or the next day if earlier than the start). */
   endTime: string;
   lane: PriorityLane;
-  /** Minutes before start; null = notify at start. */
-  reminderOffset: number | null;
+  /** Minutes before start; null = notify at start; "off" = no notification at all. */
+  reminderOffset: ReminderOffset;
   /** "YYYY-MM-DD" or "" for no date. */
   startDate: string;
   startTime: string;
   title: string;
 };
 
-export const REMINDER_OPTIONS: { label: string; value: number | null }[] = [
+export type ReminderOffset = number | null | "off";
+
+export const REMINDER_OPTIONS: { label: string; value: ReminderOffset }[] = [
+  { label: "Keine", value: "off" },
   { label: "Beim Start", value: null },
   { label: "5 Min. vorher", value: 5 },
   { label: "15 Min. vorher", value: 15 },
@@ -28,7 +31,7 @@ export const REMINDER_OPTIONS: { label: string; value: number | null }[] = [
   { label: "1 Tag vorher", value: 1440 }
 ];
 
-export function reminderLabel(offset: number | null) {
+export function reminderLabel(offset: ReminderOffset) {
   return REMINDER_OPTIONS.find((option) => option.value === offset)?.label ?? `${offset} Min. vorher`;
 }
 
@@ -44,7 +47,8 @@ export function todoToForm(todo: Todo): TodoDetailForm {
     endDate: todo.endAt && isMultiDay(todo) ? toIsoDate(new Date(todo.endAt)) : "",
     endTime: toTimeInput(todo.endAt),
     lane: todo.priorityLane,
-    reminderOffset: start && reminder ? Math.round((start.getTime() - reminder.getTime()) / 60_000) : null,
+    reminderOffset:
+      todo.reminderEnabled === false ? "off" : start && reminder ? Math.round((start.getTime() - reminder.getTime()) / 60_000) : null,
     startDate: start ? toIsoDate(start) : "",
     startTime: toTimeInput(todo.startAt) || "09:00",
     title: todo.title
@@ -74,13 +78,15 @@ export function detailFormToUpdate(form: TodoDetailForm): UpdateTodoInput {
     end = combineDateTime(form.startDate, form.endTime);
     if (end && end <= start) end = addDays(end, 1);
   }
-  const reminder = start && form.reminderOffset !== null ? new Date(start.getTime() - form.reminderOffset * 60_000) : null;
+  const offset = form.reminderOffset;
+  const reminder = start && typeof offset === "number" ? new Date(start.getTime() - offset * 60_000) : null;
 
   return {
     description: form.description.trim() || null,
     endAt: end ? localDateTimeWithOffset(end) : null,
     priorityLane: form.lane,
     reminderAt: reminder ? localDateTimeWithOffset(reminder) : null,
+    reminderEnabled: offset !== "off",
     startAt: start ? localDateTimeWithOffset(start) : null,
     title: form.title.trim()
   };
@@ -94,6 +100,7 @@ export function detailFormToCreate(form: TodoDetailForm): CreateTodoInput {
     endAt: update.endAt ?? undefined,
     priorityLane: form.lane,
     reminderAt: update.reminderAt ?? undefined,
+    reminderEnabled: update.reminderEnabled,
     startAt: update.startAt ?? undefined,
     title: form.title.trim()
   };

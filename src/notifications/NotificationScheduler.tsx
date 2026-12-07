@@ -30,7 +30,7 @@ function parseHouseholdDueAt(value: string | null) {
 
 /** Custom reminder time if set, otherwise the todo's start. */
 function todoNotificationDate(todo: Todo) {
-  if (todo.status !== "OPEN") return null;
+  if (todo.status !== "OPEN" || todo.reminderEnabled === false) return null;
   const value = todo.reminderAt ?? todo.startAt;
   if (!value) return null;
   const date = new Date(value);

@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { ServiceInput, ServiceTestInput } from "../../api/server.api";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { DiscoveredService, HealthCheckResult, MonitoredService, ServiceExpect } from "../../types";
 import { formatMs } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { AlertCircle, Check } from "../ui/icons";
-import { PrimaryButton } from "../ui/PrimaryButton";
+import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
 import { discoveredMeta } from "./BackendList";
 
@@ -37,22 +38,6 @@ type BackendFormSheetProps = {
   visible: boolean;
 };
 
-/** Chip for choices inside a sheet: inactive chips use the input color so they stand out from the sheet. */
-function OptionChip({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
-  const colors = useThemeColors();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.option, { backgroundColor: active ? colors.text : colors.input }, pressed && styles.pressed]}
-    >
-      <Text style={[styles.optionLabel, { color: active ? colors.card : colors.textSoft }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function isValidUrl(value: string) {
   try {
     const url = new URL(value);
@@ -78,7 +63,7 @@ export function BackendFormSheet({
   testing,
   visible
 }: BackendFormSheetProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [name, setName] = useState(service?.name ?? prefill?.name ?? "");
   const [healthUrl, setHealthUrl] = useState(service?.healthUrl ?? prefill?.healthUrl ?? "");
   const [expect, setExpect] = useState<ServiceExpect>(service?.expect ?? "2xx");
@@ -103,7 +88,7 @@ export function BackendFormSheet({
 
   return (
     <BottomSheet onClose={onClose} title={service ? "Backend bearbeiten" : "Backend hinzufügen"} visible={visible}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
+      <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20 }}>
         <Field label="Name" maxLength={60} onChangeText={setName} placeholder="z. B. TT Tracker" value={name} />
         <Field
           autoCapitalize="none"
@@ -119,41 +104,45 @@ export function BackendFormSheet({
           value={healthUrl}
         />
 
-        <View style={styles.group}>
-          <Text style={[styles.label, { color: colors.textSoft }]}>Gilt als online bei</Text>
-          <View style={styles.options}>
+        <View className="gap-2">
+          <Text tone="soft" variant="labelS">
+            Gilt als online bei
+          </Text>
+          <ChipRow>
             {EXPECT_OPTIONS.map((option) => (
-              <OptionChip active={expect === option.id} key={option.id} label={option.label} onPress={() => setExpect(option.id)} />
+              <Chip active={expect === option.id} key={option.id} label={option.label} onPress={() => setExpect(option.id)} />
             ))}
-          </View>
+          </ChipRow>
         </View>
 
-        <View style={styles.group}>
-          <Text style={[styles.label, { color: colors.textSoft }]}>Timeout</Text>
-          <View style={styles.options}>
+        <View className="gap-2">
+          <Text tone="soft" variant="labelS">
+            Timeout
+          </Text>
+          <ChipRow>
             {TIMEOUT_OPTIONS.map((option) => (
-              <OptionChip active={timeoutMs === option} key={option} label={`${option / 1000} s`} onPress={() => setTimeoutMs(option)} />
+              <Chip active={timeoutMs === option} key={option} label={`${option / 1000} s`} onPress={() => setTimeoutMs(option)} />
             ))}
-          </View>
+          </ChipRow>
         </View>
 
         {tested && testing ? (
-          <View style={[styles.result, { backgroundColor: colors.input }]}>
-            <ActivityIndicator color={colors.accentText} />
-            <Text style={[styles.resultTitle, { color: colors.textSoft }]}>Wird geprüft</Text>
+          <View className="flex-row items-center gap-2.5 rounded-sm bg-surface-sunken px-3.5 py-2.5">
+            <ActivityIndicator color={tokens.accentText} />
+            <Text tone="soft" variant="labelS">
+              Wird geprüft
+            </Text>
           </View>
         ) : null}
         {tested && !testing && testResult ? (
-          <View style={[styles.result, { backgroundColor: testResult.ok ? colors.successSoft : colors.dangerSoft }]}>
-            {testResult.ok ? <Check color={colors.successText} size={18} /> : <AlertCircle color={colors.dangerText} size={18} />}
-            <View style={styles.resultText}>
-              <Text style={[styles.resultTitle, { color: testResult.ok ? colors.successText : colors.dangerText }]}>
-                {testResult.ok
-                  ? `${testResult.statusCode} OK in ${formatMs(testResult.latencyMs ?? 0)}`
-                  : testResult.error ?? "Fehlgeschlagen"}
+          <View className={`flex-row items-center gap-2.5 rounded-sm px-3.5 py-2.5 ${testResult.ok ? "bg-success-soft" : "bg-danger-soft"}`}>
+            {testResult.ok ? <Check color={tokens.successText} size={18} /> : <AlertCircle color={tokens.dangerText} size={18} />}
+            <View className="min-w-0 flex-1 gap-px">
+              <Text tone={testResult.ok ? "success" : "danger"} variant="labelS">
+                {testResult.ok ? `${testResult.statusCode} OK in ${formatMs(testResult.latencyMs ?? 0)}` : testResult.error ?? "Fehlgeschlagen"}
               </Text>
               {testResult.bodyPreview ? (
-                <Text numberOfLines={2} style={[styles.preview, { color: colors.text }]}>
+                <Text numberOfLines={2} style={{ fontFamily: "monospace" }} variant="caption">
                   {testResult.bodyPreview}
                 </Text>
               ) : null}
@@ -161,150 +150,51 @@ export function BackendFormSheet({
           </View>
         ) : null}
         {tested && !testing && testError ? (
-          <View style={[styles.result, { backgroundColor: colors.dangerSoft }]}>
-            <AlertCircle color={colors.dangerText} size={18} />
-            <Text style={[styles.resultTitle, { color: colors.dangerText }]}>{testError.message}</Text>
+          <View className="flex-row items-center gap-2.5 rounded-sm bg-danger-soft px-3.5 py-2.5">
+            <AlertCircle color={tokens.dangerText} size={18} />
+            <Text className="flex-1" tone="danger" variant="labelS">
+              {testError.message}
+            </Text>
           </View>
         ) : null}
 
         {!service && discovered.length ? (
-          <View style={styles.group}>
+          <View className="gap-2">
             <SectionTitle>Auf dem Server gefunden</SectionTitle>
-            <View style={[styles.found, { backgroundColor: colors.background }]}>
+            <View className="rounded-md bg-paper px-3">
               {discovered.map((item, index) => (
-                <View key={item.key} style={[styles.foundRow, index > 0 && { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-                  <View style={styles.foundText}>
-                    <Text numberOfLines={1} style={[styles.foundTitle, { color: colors.text }]}>
+                <View className={`min-h-[60px] flex-row items-center gap-3 py-2 ${index > 0 ? "border-t border-line" : ""}`} key={item.key}>
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <Text numberOfLines={1} variant="labelS">
                       {item.name}
                     </Text>
-                    <Text numberOfLines={2} style={[styles.foundMeta, { color: item.healthPath ? colors.successText : colors.muted }]}>
+                    <Text numberOfLines={2} tone={item.healthPath ? "success" : "muted"} variant="caption">
                       {discoveredMeta(item)}
                     </Text>
                   </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => adopt(item)}
-                    style={({ pressed }) => [styles.foundButton, { backgroundColor: colors.accentSoft }, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.foundButtonLabel, { color: colors.accentText }]}>{item.healthPath ? "Übernehmen" : "Port nutzen"}</Text>
-                  </Pressable>
+                  <Button onPress={() => adopt(item)} size="sm" variant="secondary">
+                    {item.healthPath ? "Übernehmen" : "Port nutzen"}
+                  </Button>
                 </View>
               ))}
             </View>
           </View>
         ) : null}
 
-        <View style={styles.actions}>
-          <PrimaryButton disabled={!urlValid} loading={testing} onPress={test} style={styles.flex} variant="secondary">
+        <View className="mt-1 flex-row gap-2">
+          <Button disabled={!urlValid} loading={testing} onPress={test} style={{ flex: 1 }} variant="secondary">
             Testen
-          </PrimaryButton>
-          <PrimaryButton
+          </Button>
+          <Button
             disabled={!canSave}
             loading={saving}
             onPress={() => onSave({ expect, healthUrl: healthUrl.trim(), name: name.trim(), source, timeoutMs })}
-            style={styles.flex}
+            style={{ flex: 1 }}
           >
             Speichern
-          </PrimaryButton>
+          </Button>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  actions: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.xs
-  },
-  content: {
-    gap: spacing.lg,
-    paddingBottom: 32,
-    paddingHorizontal: spacing.xl
-  },
-  flex: {
-    flex: 1
-  },
-  found: {
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md
-  },
-  foundButton: {
-    borderRadius: radius.full,
-    height: 36,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md
-  },
-  foundButtonLabel: {
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  foundMeta: {
-    fontSize: 12,
-    fontWeight: "500"
-  },
-  foundRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 60,
-    paddingVertical: spacing.sm
-  },
-  foundText: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0
-  },
-  foundTitle: {
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  group: {
-    gap: spacing.sm
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  option: {
-    borderRadius: radius.full,
-    height: 36,
-    justifyContent: "center",
-    paddingHorizontal: 14
-  },
-  optionLabel: {
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  options: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm
-  },
-  pressed: {
-    opacity: 0.7
-  },
-  preview: {
-    fontFamily: "monospace",
-    fontSize: 12
-  },
-  result: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10
-  },
-  resultText: {
-    flex: 1,
-    gap: 1,
-    minWidth: 0
-  },
-  resultTitle: {
-    ...typography.meta,
-    fontSize: 14,
-    fontWeight: "600"
-  }
-});

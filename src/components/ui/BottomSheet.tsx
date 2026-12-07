@@ -9,12 +9,12 @@ import {
   ScrollViewProps,
   StyleProp,
   StyleSheet,
-  Text,
   View,
   ViewStyle
 } from "react-native";
 import { X } from "./icons";
-import { useThemeColors } from "../../store/theme.store";
+import { useTokens } from "../../theme/useTokens";
+import { Text } from "./Text";
 
 type BottomSheetProps = {
   children: ReactNode;
@@ -45,7 +45,7 @@ export function BottomSheet({
   title,
   visible = true
 }: BottomSheetProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
@@ -70,24 +70,18 @@ export function BottomSheet({
   return (
     <Modal animationType="slide" onRequestClose={handleRequestClose} transparent visible={visible}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
-        <Pressable onPress={handleRequestClose} style={styles.backdrop} />
-        <View style={[styles.sheet, { backgroundColor: colors.card, maxHeight }, contentStyle]}>
+        <Pressable accessibilityLabel="Schließen" onPress={handleRequestClose} style={[styles.backdrop, { backgroundColor: tokens.scrim }]} />
+        <View className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[{ maxHeight }, contentStyle]}>
           {showHandle ? (
-            <View style={styles.dragArea}>
-              <View style={[styles.dragHandle, { backgroundColor: colors.muted }]} />
+            <View className="items-center pb-1 pt-3">
+              <View className="h-[5px] w-9 rounded-full bg-line-strong opacity-50" />
             </View>
           ) : null}
           {title ? (
-            <View style={styles.header}>
-              <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-              <Pressable
-                accessibilityLabel="Schließen"
-                accessibilityRole="button"
-                hitSlop={6}
-                onPress={onClose}
-                style={[styles.closeButton, { backgroundColor: colors.input }]}
-              >
-                <X color={colors.textSoft} size={16} />
+            <View className="flex-row items-center justify-between px-5 pb-4">
+              <Text variant="h3">{title}</Text>
+              <Pressable accessibilityLabel="Schließen" accessibilityRole="button" className="size-11 items-center justify-center rounded-full bg-surface-sunken" hitSlop={6} onPress={onClose}>
+                <X color={tokens.inkSoft} size={18} />
               </Pressable>
             </View>
           ) : null}
@@ -119,47 +113,10 @@ export function BottomSheetScrollView({
 
 const styles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.5)"
-  },
-  closeButton: {
-    alignItems: "center",
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  dragArea: {
-    alignItems: "center",
-    paddingBottom: 4,
-    paddingTop: 12
-  },
-  dragHandle: {
-    borderRadius: 2,
-    height: 4,
-    opacity: 0.3,
-    width: 40
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingBottom: 14,
-    paddingHorizontal: 20
+    ...StyleSheet.absoluteFillObject
   },
   modalRoot: {
     flex: 1,
     justifyContent: "flex-end"
-  },
-  sheet: {
-    alignSelf: "center",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: "hidden",
-    width: "100%"
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "700"
   }
 });

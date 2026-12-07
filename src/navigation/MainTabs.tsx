@@ -1,7 +1,6 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { StyleSheet, View } from "react-native";
-import { Home, LayoutGrid, LucideIcon, Settings } from "../components/ui/icons";
+import { TabBar } from "../components/ui/TabBar";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
 import { CanteenScreen } from "../screens/canteen/CanteenScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
@@ -15,28 +14,24 @@ import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
-import { CreateNoteScreen } from "../screens/notes/CreateNoteScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
+import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
-import { CreateTodoScreen } from "../screens/todos/CreateTodoScreen";
-import { EditTodoScreen } from "../screens/todos/EditTodoScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
-import { Note, Todo } from "../types";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
-import { useThemeColors } from "../store/theme.store";
+import { useTokens } from "../theme/useTokens";
+import { NoteRoutes } from "./noteRoutes";
 
 const Tabs = createBottomTabNavigator();
-type TodayStackParamList = {
+type TodayStackParamList = NoteRoutes & {
   TodayHome: undefined;
   TodosList: undefined;
   Birthdays: undefined;
   Canteen: undefined;
-  CreateTodo: undefined;
-  EditTodo: { todo: Todo };
   Household: { editTaskId?: string } | undefined;
   News: undefined;
   NewsArticle: NewsArticleParams;
@@ -49,7 +44,7 @@ type TodayStackParamList = {
   WeatherLocations: undefined;
 };
 
-type MoreStackParamList = {
+type MoreStackParamList = NoteRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
@@ -57,9 +52,6 @@ type MoreStackParamList = {
   Canteen: undefined;
   TodosList: undefined;
   Household: { editTaskId?: string } | undefined;
-  NotesList: undefined;
-  CreateNote: undefined;
-  NoteDetail: { note: Note };
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
@@ -89,14 +81,15 @@ function TodayNavigator() {
       <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
-      <TodayStack.Screen name="CreateTodo" component={CreateTodoScreen} options={{ title: "Todo erstellen" }} />
-      <TodayStack.Screen name="EditTodo" component={EditTodoScreen} options={{ title: "Todo bearbeiten" }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NotesList" component={NotesScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
@@ -116,9 +109,9 @@ function MoreNavigator() {
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
-      <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ title: "Notizen" }} />
-      <MoreStack.Screen name="CreateNote" component={CreateNoteScreen} options={{ title: "Notiz erstellen" }} />
-      <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ title: "Notiz" }} />
+      <MoreStack.Screen name="NotesList" component={NotesScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
@@ -139,80 +132,14 @@ function SettingsNavigator() {
   );
 }
 
-function TabIcon({ color, focused, icon: Icon }: { color: string; focused: boolean; icon: LucideIcon }) {
-  const colors = useThemeColors();
-
-  return (
-    <View style={[styles.tabIcon, focused && { backgroundColor: colors.accentSoft }]}>
-      <Icon color={focused ? colors.accentText : color} size={21} strokeWidth={focused ? 2.3 : 2} />
-    </View>
-  );
-}
-
 export function MainTabs() {
-  const colors = useThemeColors();
+  const tokens = useTokens();
 
   return (
-    <Tabs.Navigator
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
-        tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600",
-          marginTop: 2
-        },
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderTopWidth: 1,
-          elevation: 0,
-          height: 80,
-          paddingBottom: 16,
-          paddingTop: 8,
-          shadowOpacity: 0
-        }
-      }}
-    >
-      <Tabs.Screen
-        name="Heute"
-        component={TodayNavigator}
-        options={{
-          popToTopOnBlur: true,
-          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} icon={Home} />,
-          tabBarLabel: "Heute"
-        }}
-      />
-      <Tabs.Screen
-        name="Mehr"
-        component={MoreNavigator}
-        options={{
-          popToTopOnBlur: true,
-          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} icon={LayoutGrid} />,
-          tabBarLabel: "Module"
-        }}
-      />
-      <Tabs.Screen
-        name="Settings"
-        component={SettingsNavigator}
-        options={{
-          popToTopOnBlur: true,
-          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} icon={Settings} />,
-          tabBarLabel: "Einstellungen"
-        }}
-      />
+    <Tabs.Navigator screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: tokens.paper } }} tabBar={(props) => <TabBar {...props} />}>
+      <Tabs.Screen name="Heute" component={TodayNavigator} options={{ popToTopOnBlur: true, tabBarLabel: "Heute" }} />
+      <Tabs.Screen name="Mehr" component={MoreNavigator} options={{ popToTopOnBlur: true, tabBarLabel: "Module" }} />
+      <Tabs.Screen name="Settings" component={SettingsNavigator} options={{ popToTopOnBlur: true, tabBarLabel: "Einstellungen" }} />
     </Tabs.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  tabIcon: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 30,
-    justifyContent: "center",
-    width: 56
-  }
-});

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
-import { Check, RotateCcw, Trash2, X } from "../ui/icons";
-import { useThemeColors } from "../../store/theme.store";
+import { TextInput, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { Todo } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
+import { TodoCheck } from "../ui/Checkbox";
+import { Check, RotateCcw, Trash2, X } from "../ui/icons";
 import { ExternalTodoSheet } from "./ExternalTodoSheet";
-import { laneColor } from "./lanes";
-import { TodoCheck } from "./TodoCheck";
 import { TodoDetailForm, todoToForm } from "./todoForm";
-import { LanePill, TodoFormFields, todoSheetStyles as styles } from "./TodoFormFields";
+import { LanePill, TodoFormFields, todoSheetContent } from "./TodoFormFields";
 
 export { detailFormToUpdate } from "./todoForm";
 export type { TodoDetailForm } from "./todoForm";
@@ -21,16 +22,21 @@ export function TodoDetailSheet({
   onClose,
   onDelete,
   onSave,
+  onTakeOver,
   onToggle,
+  takingOver,
   todo
 }: {
   onClose: () => void;
   onDelete: (todo: Todo) => void;
   onSave: (todo: Todo, form: TodoDetailForm) => void;
+  /** Turns a Samsung Calendar entry into a real todo. */
+  onTakeOver?: (todo: Todo) => void;
   onToggle: (todo: Todo) => void;
+  takingOver?: boolean;
   todo: Todo | null;
 }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [form, setForm] = useState<TodoDetailForm | null>(null);
   const initialForm = useRef<TodoDetailForm | null>(null);
 
@@ -42,10 +48,9 @@ export function TodoDetailSheet({
   }, [todo?.id]);
 
   if (!todo || !form) return null;
-  if (todo.source) return <ExternalTodoSheet onClose={onClose} todo={todo} />;
+  if (todo.source) return <ExternalTodoSheet onClose={onClose} onTakeOver={onTakeOver} takingOver={takingOver} todo={todo} />;
 
   const done = todo.status === "DONE";
-  const accent = laneColor(form.lane, colors);
   const patch = (changes: Partial<TodoDetailForm>) => setForm((current) => (current ? { ...current, ...changes } : current));
 
   const closeAndSave = () => {
@@ -55,60 +60,41 @@ export function TodoDetailSheet({
 
   return (
     <BottomSheet onClose={closeAndSave}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
-        <View style={styles.topRow}>
+      <BottomSheetScrollView contentContainerStyle={todoSheetContent}>
+        <View className="flex-row items-center justify-between">
           <LanePill lane={form.lane} />
-          <View style={styles.topActions}>
-            <Pressable
-              accessibilityLabel="Löschen"
-              accessibilityRole="button"
-              onPress={() => onDelete(todo)}
-              style={[styles.iconButton, { backgroundColor: colors.dangerSoft }]}
-            >
-              <Trash2 color={colors.danger} size={17} />
-            </Pressable>
-            <Pressable
-              accessibilityLabel="Schließen"
-              accessibilityRole="button"
-              onPress={closeAndSave}
-              style={[styles.iconButton, { backgroundColor: colors.input }]}
-            >
-              <X color={colors.textSoft} size={17} />
-            </Pressable>
+          <View className="flex-row gap-2">
+            <IconButton accessibilityLabel="Löschen" icon={Trash2} onPress={() => onDelete(todo)} tone="sunken" />
+            <IconButton accessibilityLabel="Schließen" icon={X} onPress={closeAndSave} tone="sunken" />
           </View>
         </View>
 
-        <View style={styles.titleRow}>
-          <View style={styles.titleCheck}>
-            <TodoCheck checked={done} color={accent} onToggle={() => onToggle(todo)} size={28} />
-          </View>
+        <View className="flex-row items-start gap-3">
+          <TodoCheck accessibilityLabel={done ? "Wieder öffnen" : "Als erledigt markieren"} done={done} onPress={() => onToggle(todo)} />
           <TextInput
             accessibilityLabel="Titel"
+            className={`flex-1 py-2 text-[22px] font-bold leading-7 text-ink ${done ? "line-through opacity-50" : ""}`}
             multiline
             onChangeText={(title) => patch({ title })}
-            placeholder="Titel…"
-            placeholderTextColor={colors.muted}
-            style={[
-              styles.title,
-              { color: colors.text, opacity: done ? 0.5 : 1, textDecorationLine: done ? "line-through" : "none" }
-            ]}
+            placeholder="Titel"
+            placeholderTextColor={tokens.inkMuted}
             value={form.title}
           />
         </View>
 
         <TodoFormFields form={form} onChange={patch} />
 
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          block
+          icon={done ? RotateCcw : Check}
           onPress={() => {
             onToggle(todo);
             if (!done) closeAndSave();
           }}
-          style={[styles.bottomButton, { backgroundColor: done ? colors.input : colors.primary }]}
+          variant={done ? "secondary" : "primary"}
         >
-          {done ? <RotateCcw color={colors.text} size={18} strokeWidth={2.4} /> : <Check color="#FFFFFF" size={18} strokeWidth={2.6} />}
-          <Text style={[styles.bottomButtonText, { color: done ? colors.text : "#FFFFFF" }]}>{done ? "Wieder öffnen" : "Als erledigt markieren"}</Text>
-        </Pressable>
+          {done ? "Wieder öffnen" : "Als erledigt markieren"}
+        </Button>
       </BottomSheetScrollView>
     </BottomSheet>
   );

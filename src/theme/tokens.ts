@@ -1,4 +1,5 @@
 import { TextStyle } from "react-native";
+import { fonts } from "./fonts";
 
 // Shared design tokens. Use these instead of hand picked numbers so every screen looks the same.
 // The full rules live in DESIGN.md in the app root.
@@ -25,18 +26,35 @@ export const radius = {
 
 export const typography = {
   /** Large title on tab start screens (Heute, Module, Einstellungen). */
-  display: { fontSize: 28, fontWeight: "700", letterSpacing: -0.4, lineHeight: 34 },
+  display: { fontSize: 28, fontFamily: fonts.bold, letterSpacing: -0.4, lineHeight: 34 },
   /** Title on sub screens and sheets. */
-  title: { fontSize: 20, fontWeight: "700", lineHeight: 26 },
+  title: { fontSize: 20, fontFamily: fonts.bold, lineHeight: 26 },
   /** Card and section headings. */
-  section: { fontSize: 17, fontWeight: "700", lineHeight: 22 },
+  section: { fontSize: 17, fontFamily: fonts.bold, lineHeight: 22 },
   /** Default text, list row titles. */
-  body: { fontSize: 15, fontWeight: "500", lineHeight: 20 },
+  body: { fontSize: 15, fontFamily: fonts.medium, lineHeight: 20 },
   /** Secondary info, subtitles. */
-  meta: { fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  meta: { fontSize: 13, fontFamily: fonts.medium, lineHeight: 18 },
   /** Small labels above groups, always uppercase. */
-  overline: { fontSize: 12, fontWeight: "600", letterSpacing: 0.7, lineHeight: 16, textTransform: "uppercase" }
+  overline: { fontSize: 12, fontFamily: fonts.semibold, letterSpacing: 0.7, lineHeight: 16, textTransform: "uppercase" }
 } satisfies Record<string, TextStyle>;
 
 /** Size of every tappable round icon button. */
 export const touchTarget = 44;
+
+/** Colors that stay the same in light and dark mode: shadows, the dim layer behind a modal and white text on fixed fills. */
+export const overlay = {
+  /** White text on photos, transit line badges and other fixed dark fills. */
+  onFill: "#FFFFFF",
+  black: "#000000",
+  /** Dark band under a story title and the dark pill with its age. */
+  photoBand: "rgba(0, 0, 0, 0.55)",
+  /** Dark pill on a poster (rating). */
+  photoPill: "rgba(0, 0, 0, 0.68)",
+  scrim: "rgba(0, 0, 0, 0.4)",
+  /** Gradient stops over a full screen story photo. */
+  storyScrim: "rgba(0, 0, 0, 0.6)",
+  storyScrimSoft: "rgba(0, 0, 0, 0.35)",
+  onFillSoft: "rgba(255, 255, 255, 0.4)",
+  shadow: "#000000"
+} as const;

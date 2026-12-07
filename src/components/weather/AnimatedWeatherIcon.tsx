@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { useThemeColors } from "../../store/theme.store";
+import { useTokens } from "../../theme/useTokens";
 import { WeatherKind } from "../../utils/weather";
 import { Cloud, CloudFog, Moon, Sun, Zap } from "../ui/icons";
 
@@ -58,11 +58,11 @@ const sway = Easing.inOut(Easing.sin);
  * lightning flashes and the moon rocks. Each part is its own view so the native driver can animate it.
  */
 export function AnimatedWeatherIcon({ animated = true, backgroundColor, color, kind, size, strokeWidth = 2 }: IconProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const reducedMotion = useReducedMotion();
   const enabled = animated && !reducedMotion;
-  const tint = color ?? colors.accentText;
-  const fill = backgroundColor ?? colors.card;
+  const tint = color ?? tokens.accentText;
+  const fill = backgroundColor ?? tokens.surface;
   const stroke = (strokeWidth * size) / 24;
 
   const spin = useLoop(enabled && (kind === "sun" || kind === "cloudSun"), 24000);

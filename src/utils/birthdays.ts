@@ -116,3 +116,11 @@ export function namesWithAge(list: Birthday[], date: Date) {
     })
     .join(", ");
 }
+
+/** People whose birthday is today or tomorrow. The Heute strip shows a tile only while one of the lists is filled. */
+export function birthdaysSoon(list: Birthday[], now = new Date()) {
+  return {
+    today: list.filter((birthday) => daysUntil(birthday, now) === 0),
+    tomorrow: list.filter((birthday) => daysUntil(birthday, now) === 1)
+  };
+}

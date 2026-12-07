@@ -1,38 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-
-export type HomeWidgetId = "weather" | "transit" | "todos" | "birthdays" | "canteen" | "news" | "watchlist" | "server" | "household";
-
-export const defaultHomeWidgetOrder: HomeWidgetId[] = [
-  "weather",
-  "transit",
-  "todos",
-  "birthdays",
-  "canteen",
-  "news",
-  "watchlist",
-  "server",
-  "household"
-];
-
-/** Drops unknown ids and duplicates, and appends widgets that are missing (e.g. added in a newer app version). */
-export function normalizeHomeWidgetOrder(order: unknown): HomeWidgetId[] {
-  const known = new Set<string>(defaultHomeWidgetOrder);
-  const result: HomeWidgetId[] = [];
-
-  if (Array.isArray(order)) {
-    for (const id of order) {
-      if (typeof id === "string" && known.has(id) && !result.includes(id as HomeWidgetId)) result.push(id as HomeWidgetId);
-    }
-  }
-
-  for (const id of defaultHomeWidgetOrder) {
-    if (!result.includes(id)) result.push(id);
-  }
-
-  return result;
-}
+import { defaultHomeWidgetOrder, HomeWidgetId, moveHomeWidget, normalizeHomeWidgetOrder } from "../utils/homeLayout";
 
 type HomeLayoutState = {
   order: HomeWidgetId[];
@@ -47,28 +16,17 @@ const storage = {
   setItem: (name: string, value: string) => SecureStore.setItemAsync(name, value)
 };
 
+/** Order of the widgets below the todo calendar on Heute, persisted per device. */
 export const useHomeLayoutStore = create<HomeLayoutState>()(
   persist(
     (set) => ({
-      move: (id, direction, visible) =>
-        set((state) => {
-          const order = normalizeHomeWidgetOrder(state.order);
-          const from = order.indexOf(id);
-          if (from < 0) return { order };
-          let to = from + direction;
-          while (visible && to >= 0 && to < order.length && !visible.includes(order[to])) to += direction;
-          if (to < 0 || to >= order.length) return { order };
-          [order[from], order[to]] = [order[to], order[from]];
-          return { order };
-        }),
+      move: (id, direction, visible) => set((state) => ({ order: moveHomeWidget(state.order, id, direction, visible) })),
       order: defaultHomeWidgetOrder,
       reset: () => set({ order: defaultHomeWidgetOrder })
     }),
     {
-      merge: (persisted, current) => ({
-        ...current,
-        order: normalizeHomeWidgetOrder((persisted as Partial<HomeLayoutState> | undefined)?.order)
-      }),
+      // Older versions also saved other keys (open fold rows). Only the order is read back.
+      merge: (persisted, current) => ({ ...current, order: normalizeHomeWidgetOrder((persisted as Partial<HomeLayoutState> | undefined)?.order) }),
       name: "home-layout",
       partialize: (state) => ({ order: state.order }),
       storage: createJSONStorage(() => storage)

@@ -1,6 +1,7 @@
 import { Flame, GraduationCap, ListTodo, Zap } from "../ui/icons";
-import { AppColors, ThemeMode } from "../../theme/colors";
+import type { Tokens } from "../../theme/palette";
 import { PriorityLane, Todo } from "../../types";
+import { TagTone } from "../ui/Tag";
 
 export type LaneFilter = "ALL" | PriorityLane;
 
@@ -12,32 +13,46 @@ export function laneName(lane: PriorityLane) {
   return "Uni / Work";
 }
 
+/** Tag tone of a lane: Haupt is the accent, Side amber, Uni / Work green. */
+export function laneTone(lane: PriorityLane): TagTone {
+  if (lane === "MAIN") return "accent";
+  if (lane === "SIDE") return "amber";
+  return "green";
+}
+
 export function laneShortName(lane: LaneFilter) {
   if (lane === "ALL") return "Alle";
   if (lane === "UNI_WORK") return "Uni";
   return laneName(lane);
 }
 
-export function laneColor(lane: PriorityLane, colors: AppColors) {
-  if (lane === "MAIN") return colors.primary;
-  if (lane === "SIDE") return colors.warning;
-  return colors.success;
+export function laneColor(lane: PriorityLane, tokens: Tokens) {
+  if (lane === "MAIN") return tokens.accent;
+  if (lane === "SIDE") return tokens.warning;
+  return tokens.success;
 }
 
-/** Darker lane shade for small text so it stays readable on light cards. */
-export function laneTextColor(lane: PriorityLane, colors: AppColors, mode: ThemeMode) {
-  if (mode === "dark" || lane === "MAIN") return laneColor(lane, colors);
-  if (lane === "SIDE") return "#C2410C";
-  return "#047857";
+/** Soft background of a lane, for the lane pill and tinted boxes. */
+export function laneSoftColor(lane: PriorityLane, tokens: Tokens) {
+  if (lane === "MAIN") return tokens.accentSoft;
+  if (lane === "SIDE") return tokens.warningSoft;
+  return tokens.successSoft;
+}
+
+/** Readable lane color for small text (the accent, warning and success text tones). */
+export function laneTextColor(lane: PriorityLane, tokens: Tokens) {
+  if (lane === "MAIN") return tokens.accentText;
+  if (lane === "SIDE") return tokens.warningText;
+  return tokens.successText;
 }
 
 /** Lane color for normal todos, a neutral grey for read-only entries from the device calendar. */
-export function todoColor(todo: Todo, colors: AppColors) {
-  return todo.source ? colors.muted : laneColor(todo.priorityLane, colors);
+export function todoColor(todo: Todo, tokens: Tokens) {
+  return todo.source ? tokens.inkMuted : laneColor(todo.priorityLane, tokens);
 }
 
-export function todoTextColor(todo: Todo, colors: AppColors, mode: ThemeMode) {
-  return todo.source ? colors.textSoft : laneTextColor(todo.priorityLane, colors, mode);
+export function todoTextColor(todo: Todo, tokens: Tokens) {
+  return todo.source ? tokens.inkSoft : laneTextColor(todo.priorityLane, tokens);
 }
 
 /** Entries from the device calendar are not part of any lane, so lane filters hide them. */
@@ -54,4 +69,12 @@ export function laneIcon(lane: LaneFilter) {
 
 export function nextLane(lane: PriorityLane): PriorityLane {
   return LANES[(LANES.indexOf(lane) + 1) % LANES.length];
+}
+
+/** Class names of a calendar chip or bar: tinted box, text and the 2px left edge. Device calendar entries are stone. */
+export function todoChipClasses(todo: Todo) {
+  if (todo.source) return { box: "bg-tag-stone", edge: "border-ink-muted", text: "text-tag-stone-text" };
+  if (todo.priorityLane === "MAIN") return { box: "bg-accent-soft", edge: "border-accent", text: "text-accent-text" };
+  if (todo.priorityLane === "SIDE") return { box: "bg-tag-amber", edge: "border-warning", text: "text-tag-amber-text" };
+  return { box: "bg-tag-green", edge: "border-success", text: "text-tag-green-text" };
 }

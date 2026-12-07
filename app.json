@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.1.0",
+    "version": "0.3.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -18,13 +18,23 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "icon": "./assets/icon.png",
-      "package": "com.ownmanagement.app"
+      "package": "com.ownmanagement.app",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM"
+      ]
     },
     "assetBundlePatterns": [
       "**/*"
     ],
     "plugins": [
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#EC5B7E"
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser",
       [

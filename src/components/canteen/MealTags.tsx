@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { CanteenMeal } from "../../types";
 import { dietLabel } from "../../utils/canteen";
 import { StatusPill } from "../ui/StatusPill";
@@ -11,7 +11,7 @@ export function MealTags({ max, meal }: { max?: number; meal: CanteenMeal }) {
   if (!diet && !labels.length) return null;
 
   return (
-    <View style={styles.row}>
+    <View className="flex-row flex-wrap items-center gap-1.5">
       {diet ? <StatusPill label={diet} tone="success" /> : null}
       {labels.map((label) => (
         <StatusPill key={label} label={label} tone={label === "Veganer Renner" ? "accent" : "neutral"} />
@@ -19,12 +19,3 @@ export function MealTags({ max, meal }: { max?: number; meal: CanteenMeal }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6
-  }
-});

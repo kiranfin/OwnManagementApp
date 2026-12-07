@@ -1,52 +1,67 @@
-import { StyleProp, Text, TextInput, TextInputProps, StyleSheet, View, ViewStyle } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius } from "../../theme/tokens";
+import { forwardRef, useState } from "react";
+import { TextInput, TextInputProps, View } from "react-native";
+import { twMerge } from "tailwind-merge";
+import { useTokens } from "../../theme/useTokens";
+import { AlertCircle } from "./icons";
+import { Text } from "./Text";
 
 type FieldProps = TextInputProps & {
-  containerStyle?: StyleProp<ViewStyle>;
+  /** Error text under the field. The field gets a danger outline. */
+  error?: string;
+  /** Helper text under the field, hidden while there is an error. */
+  helper?: string;
+  /** Classes merged into the input, e.g. a taller `min-h` for a text editor. */
+  inputClassName?: string;
+  /** Keeps the label for screen readers only, when the screen shows its own heading. */
+  hideLabel?: boolean;
   label: string;
 };
 
-export function Field({ containerStyle, label, multiline, style, ...props }: FieldProps) {
-  const colors = useThemeColors();
+/**
+ * Labeled text input: sunken, 48px (multiline grows), 2px focus outline, error row below.
+ * Replaces both TextField and TextArea of the design system (`multiline` switches).
+ */
+export const Field = forwardRef<TextInput, FieldProps>(function Field({ error, helper, hideLabel, inputClassName, label, multiline, onBlur, onFocus, ...props }, ref) {
+  const tokens = useTokens();
+  const [focused, setFocused] = useState(false);
+  const outline = error ? "border-danger-text bg-surface" : focused ? "border-focus bg-surface" : "border-transparent bg-surface-sunken";
 
   return (
-    <View style={[styles.wrapper, containerStyle]}>
-      <Text style={[styles.label, { color: colors.textSoft }]}>{label}</Text>
+    <View className="gap-1.5">
+      {hideLabel ? null : (
+        <Text tone="soft" variant="labelS">
+          {label}
+        </Text>
+      )}
       <TextInput
         {...props}
+        accessibilityLabel={props.accessibilityLabel ?? label}
+        className={twMerge(`rounded-sm border-2 px-4 text-base text-ink ${multiline ? "min-h-[120px] py-3" : "h-12"} ${outline}`, inputClassName)}
         multiline={multiline}
-        placeholderTextColor={colors.muted}
-        style={[
-          styles.input,
-          { backgroundColor: colors.input, color: colors.text },
-          multiline && styles.multiline,
-          style
-        ]}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        placeholderTextColor={tokens.inkMuted}
+        ref={ref}
+        textAlignVertical={multiline ? "top" : "center"}
       />
+      {error ? (
+        <View className="flex-row items-center gap-1.5">
+          <AlertCircle color={tokens.dangerText} size={14} />
+          <Text tone="danger" variant="bodyS">
+            {error}
+          </Text>
+        </View>
+      ) : helper ? (
+        <Text tone="muted" variant="bodyS">
+          {helper}
+        </Text>
+      ) : null}
     </View>
   );
-}
-
-const styles = StyleSheet.create({
-  input: {
-    borderColor: "transparent",
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    fontSize: 16,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 12
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  multiline: {
-    minHeight: 120,
-    textAlignVertical: "top"
-  },
-  wrapper: {
-    gap: 6
-  }
 });

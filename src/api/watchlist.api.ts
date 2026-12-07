@@ -58,7 +58,34 @@ export type WatchlistImportResult = {
   updated: number;
 };
 
+/** A movie, series or anime found in a public database (IMDb, TVMaze, AniList) to fill in a new entry. */
+export type WatchLookupResult = {
+  coverUrl: string | null;
+  genres: string[];
+  id: string;
+  mediaType: MediaType;
+  /** Genres and release date still have to be loaded with `lookupDetails` once this result is picked. */
+  needsDetails: boolean;
+  originalTitle: string | null;
+  platform: string | null;
+  /** YYYY-MM-DD, only when the exact day is known. */
+  releaseDate: string | null;
+  source: "ANILIST" | "IMDB" | "TVMAZE";
+  title: string;
+  totalEpisodes: number | null;
+  year: number | null;
+};
+
+export type WatchLookupDetails = {
+  genres: string[];
+  releaseDate: string | null;
+};
+
 export const watchlistApi = {
+  lookup: (token: string, query: string) =>
+    apiRequest<WatchLookupResult[]>(`/watchlist/lookup?q=${encodeURIComponent(query)}`, { timeoutMs: 15_000, token }),
+  lookupDetails: (token: string, id: string) =>
+    apiRequest<WatchLookupDetails>(`/watchlist/lookup/details?id=${encodeURIComponent(id)}`, { token }),
   uploadCover: async (token: string, itemId: string, file: WatchCoverUpload) => {
     const formData = new FormData();
 

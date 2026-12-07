@@ -9,6 +9,9 @@ export type CreateTodoInput = {
   startAt?: string;
   endAt?: string;
   reminderAt?: string;
+  reminderEnabled?: boolean;
+  /** Key of the device calendar event this todo is taken over from. */
+  externalKey?: string;
 };
 
 export type UpdateTodoInput = {
@@ -19,6 +22,7 @@ export type UpdateTodoInput = {
   startAt?: string | null;
   endAt?: string | null;
   reminderAt?: string | null;
+  reminderEnabled?: boolean;
 };
 
 export const todosApi = {

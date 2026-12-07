@@ -1,132 +1,60 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { Pressable, View } from "react-native";
 import { NewsItem } from "../../types";
+import { Text } from "../ui/Text";
 import { NewsImage } from "./NewsImage";
 
 /** Red card for an Eilmeldung, shown above everything else in the top feed. */
 export function NewsBreakingCard({ age, item, onPress }: { age: string | null; item: NewsItem; onPress: () => void }) {
-  const colors = useThemeColors();
-
   return (
     <Pressable
       accessibilityHint="Öffnet den Artikel"
       accessibilityLabel={`Eilmeldung: ${item.title}`}
       accessibilityRole="link"
+      className="gap-1.5 rounded-md bg-danger-soft p-3.5 active:opacity-70"
       onPress={onPress}
-      style={({ pressed }) => [styles.breaking, { backgroundColor: colors.dangerSoft }, pressed && styles.pressed]}
     >
-      <View style={styles.breakingTop}>
-        <Text style={[styles.eil, { backgroundColor: colors.danger }]}>EIL</Text>
-        {age ? <Text style={[styles.breakingAge, { color: colors.dangerText }]}>{age}</Text> : null}
+      <View className="flex-row items-center gap-2">
+        <View className="h-5 justify-center rounded-full bg-danger px-2">
+          <Text className="text-on-danger" variant="caption">
+            EIL
+          </Text>
+        </View>
+        {age ? (
+          <Text tone="danger" variant="caption">
+            {age}
+          </Text>
+        ) : null}
       </View>
-      <Text style={[styles.breakingTitle, { color: colors.text }]}>{item.title}</Text>
+      <Text variant="h6">{item.title}</Text>
     </Pressable>
   );
 }
 
-/** Compact headline row with the thumbnail on the right. Rows sit in one list card, `first` drops the divider. */
-export function NewsRow({ first, item, meta, onPress }: { first: boolean; item: NewsItem; meta: string | null; onPress: () => void }) {
-  const colors = useThemeColors();
-
+/** Compact headline row with the thumbnail on the right. Rows sit in one ListGroup. */
+export function NewsRow({ item, meta, onPress }: { item: NewsItem; meta: string | null; onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        !first && { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-        pressed && styles.pressed
-      ]}
-    >
-      <View style={styles.rowText}>
+    <Pressable accessibilityRole="link" className="flex-row items-start gap-3 px-4 py-3.5 active:opacity-70" onPress={onPress}>
+      <View className="min-w-0 flex-1 gap-0.5">
         {item.topline ? (
-          <Text numberOfLines={1} style={[styles.topline, { color: colors.accentText }]}>
+          <Text numberOfLines={1} tone="accent" variant="caption">
             {item.topline}
           </Text>
         ) : null}
-        <Text numberOfLines={3} style={[styles.rowTitle, { color: colors.text }]}>
+        <Text numberOfLines={3} variant="label">
           {item.title}
         </Text>
         {item.summary ? (
-          <Text numberOfLines={2} style={[styles.rowSummary, { color: colors.muted }]}>
+          <Text numberOfLines={2} tone="muted" variant="bodyS">
             {item.summary}
           </Text>
         ) : null}
-        {meta ? <Text style={[styles.meta, styles.rowMeta, { color: colors.muted }]}>{meta}</Text> : null}
+        {meta ? (
+          <Text className="mt-1" tone="muted" variant="caption">
+            {meta}
+          </Text>
+        ) : null}
       </View>
-      <NewsImage style={styles.thumb} uri={item.imageUrl} />
+      <NewsImage style={{ borderRadius: 12, height: 76, marginTop: 2, width: 76 }} uri={item.imageUrl} />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  breaking: {
-    borderRadius: radius.lg,
-    gap: 6,
-    padding: 14
-  },
-  breakingAge: {
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  breakingTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    lineHeight: 21
-  },
-  breakingTop: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  eil: {
-    borderRadius: radius.full,
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    overflow: "hidden",
-    paddingHorizontal: 9,
-    paddingVertical: 3
-  },
-  meta: {
-    fontSize: 12,
-    fontWeight: "500"
-  },
-  pressed: {
-    opacity: 0.7
-  },
-  row: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: spacing.md,
-    paddingVertical: 14
-  },
-  rowMeta: {
-    marginTop: spacing.xs
-  },
-  rowSummary: {
-    ...typography.meta
-  },
-  rowText: {
-    flex: 1,
-    gap: 3,
-    minWidth: 0
-  },
-  rowTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 20
-  },
-  thumb: {
-    borderRadius: radius.sm,
-    height: 76,
-    marginTop: 2,
-    width: 76
-  },
-  topline: {
-    fontSize: 12,
-    fontWeight: "600"
-  }
-});

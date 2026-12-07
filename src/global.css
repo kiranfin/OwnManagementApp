@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+@import 'uniwind';
+@import 'heroui-native/styles';
+@import './theme/theme.generated.css';
+
+/*
+ * OwnManagement design tokens (notebook system). The color variables are generated from
+ * theme/palette.ts (npm run theme:build) with the default accent preset (Tinte); other presets
+ * (accent plus re-hued neutrals) are applied at runtime in theme/applyTheme.ts.
+ */
+
+@theme {
+  --radius: 0.75rem;
+  --field-radius: 0.75rem;
+  --field-border-width: 0px;
+  --opacity-disabled: 0.4;
+
+  --font-normal: 'Figtree_400Regular';
+  --font-medium: 'Figtree_500Medium';
+  --font-semibold: 'Figtree_600SemiBold';
+  --font-bold: 'Figtree_700Bold';
+}
+
+/* Own semantic colors become Tailwind classes. These also replace the calculated HeroUI "soft" colors. */
+@theme inline static {
+  --color-ink: var(--foreground);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-paper: var(--background);
+  --color-surface-sunken: var(--surface-secondary);
+  --color-line: var(--border);
+  --color-line-strong: var(--line-strong);
+  --color-dot: var(--dot);
+  --color-on-accent: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-on-success: var(--success-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-on-warning: var(--warning-foreground);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-on-danger: var(--danger-foreground);
+  --color-scrim: var(--backdrop);
+  --color-saturday: var(--saturday);
+  --color-sunday: var(--sunday);
+  --color-tag-blue: var(--tag-blue);
+  --color-tag-blue-text: var(--tag-blue-text);
+  --color-tag-green: var(--tag-green);
+  --color-tag-green-text: var(--tag-green-text);
+  --color-tag-amber: var(--tag-amber);
+  --color-tag-amber-text: var(--tag-amber-text);
+  --color-tag-red: var(--tag-red);
+  --color-tag-red-text: var(--tag-red-text);
+  --color-tag-plum: var(--tag-plum);
+  --color-tag-plum-text: var(--tag-plum-text);
+  --color-tag-teal: var(--tag-teal);
+  --color-tag-teal-text: var(--tag-teal-text);
+  --color-tag-stone: var(--tag-stone);
+  --color-tag-stone-text: var(--tag-stone-text);
+
+  --radius-xs: 6px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --radius-4xl: 24px;
+}
+
+/* Tailwind 4 writes rounded-full as calc(infinity * 1px), which React Native cannot parse. */
+@utility rounded-full {
+  border-radius: 9999px;
+}

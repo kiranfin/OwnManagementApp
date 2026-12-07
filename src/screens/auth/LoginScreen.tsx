@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Sparkles, UserRound } from "../../components/ui/icons";
+import { Alert, View } from "react-native";
+import { AccentBand } from "../../components/auth/AccentBand";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
-import { Card } from "../../components/ui/Card";
+import { Button } from "../../components/ui/Button";
 import { Field } from "../../components/ui/Field";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
+import { UserRound } from "../../components/ui/icons";
+import { ListGroup, ListRow } from "../../components/ui/ListGroup";
+import { Text } from "../../components/ui/Text";
 import { useAuthStore } from "../../store/auth.store";
-import { useThemeColors } from "../../store/theme.store";
 
-export function LoginScreen({ navigation }: { navigation: any }) {
-  const colors = useThemeColors();
+export function LoginScreen({ navigation }: { navigation: { navigate(route: string): void } }) {
   const login = useAuthStore((state) => state.login);
   const loading = useAuthStore((state) => state.loading);
   const error = useAuthStore((state) => state.error);
@@ -29,6 +29,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   }
 
   async function handleQuickSwitch(userId: string) {
+    if (switchingAccountId) return;
     setSwitchingAccountId(userId);
 
     try {
@@ -42,146 +43,53 @@ export function LoginScreen({ navigation }: { navigation: any }) {
 
   return (
     <Screen>
-      <View style={styles.hero}>
-        <View
-          style={[
-            styles.logo,
-            {
-              backgroundColor: colors.primary,
-              shadowColor: colors.primary
-            }
-          ]}
-        >
-          <Sparkles color="#FFFFFF" size={28} />
-        </View>
-        <Text style={[styles.appName, { color: colors.text }]}>OwnManagement</Text>
+      <AccentBand />
+
+      <View className="gap-1.5 px-1 pb-2 pt-10">
+        <Text variant="h1">OwnManagement</Text>
+        <Text tone="soft" variant="bodyL">
+          Dein Notizbuch für den Alltag. Melde dich an, um weiterzumachen.
+        </Text>
+      </View>
+
+      <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
+      <Field error={error ?? undefined} label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
+      <Button block loading={loading} onPress={handleLogin}>
+        Einloggen
+      </Button>
+
+      <View className="flex-row items-center justify-center">
+        <Text tone="muted" variant="bodyS">
+          Noch keinen Account?
+        </Text>
+        <Button onPress={() => navigation.navigate("Register")} size="sm" variant="ghost">
+          Account erstellen
+        </Button>
       </View>
 
       {savedAccounts.length ? (
-        <Card style={styles.quickSwitchCard}>
-          <Text style={[styles.formTitle, { color: colors.text }]}>Quick Switch</Text>
-          {savedAccounts.map((account) => {
-            const switching = switchingAccountId === account.user.id;
-
-            return (
-              <Pressable
-                disabled={Boolean(switchingAccountId)}
+        <View className="gap-2 border-t border-line pt-4">
+          <Text className="px-1" tone="soft" variant="h6">
+            Quick Switch
+          </Text>
+          <ListGroup>
+            {savedAccounts.map((account) => (
+              <ListRow
+                chevron
+                icon={UserRound}
+                iconTone="blue"
                 key={account.user.id}
                 onPress={() => handleQuickSwitch(account.user.id)}
-                style={({ pressed }) => [styles.accountRow, { backgroundColor: colors.input }, pressed && styles.pressed]}
-              >
-                <View style={[styles.accountIcon, { backgroundColor: colors.accentSoft }]}>
-                  {switching ? <Check color={colors.primary} size={18} strokeWidth={3} /> : <UserRound color={colors.primary} size={18} />}
-                </View>
-                <View style={styles.accountText}>
-                  <Text numberOfLines={1} style={[styles.accountName, { color: colors.text }]}>
-                    {account.user.displayName ?? "OwnManagement User"}
-                  </Text>
-                  <Text numberOfLines={1} style={[styles.accountMail, { color: colors.muted }]}>
-                    {account.user.email}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </Card>
+                subtitle={account.user.email}
+                title={account.user.displayName ?? "OwnManagement User"}
+                value={switchingAccountId === account.user.id ? "Wechselt" : undefined}
+              />
+            ))}
+          </ListGroup>
+        </View>
       ) : null}
-
-      <Card style={styles.formCard}>
-        <Text style={[styles.formTitle, { color: colors.text }]}>Einloggen</Text>
-        <Field autoCapitalize="none" keyboardType="email-address" label="E-Mail" onChangeText={setEmail} value={email} />
-        <Field label="Passwort" onChangeText={setPassword} secureTextEntry value={password} />
-        {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-        <PrimaryButton loading={loading} onPress={handleLogin}>
-          Einloggen
-        </PrimaryButton>
-      </Card>
-
-      <Pressable onPress={() => navigation.navigate("Register")} style={styles.linkButton}>
-        <Text style={[styles.linkMuted, { color: colors.muted }]}>Noch keinen Account?</Text>
-        <Text style={[styles.link, { color: colors.primary }]}>Account erstellen</Text>
-      </Pressable>
 
       <BackendSwitcher />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  accountIcon: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 38,
-    justifyContent: "center",
-    width: 38
-  },
-  accountMail: {
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  accountName: {
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  accountRow: {
-    alignItems: "center",
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 58,
-    paddingHorizontal: 10,
-    paddingVertical: 9
-  },
-  accountText: {
-    flex: 1,
-    gap: 2
-  },
-  appName: {
-    fontSize: 34,
-    fontWeight: "700"
-  },
-  error: {
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  formCard: {
-    gap: 14
-  },
-  formTitle: {
-    fontSize: 20,
-    fontWeight: "700"
-  },
-  hero: {
-    alignItems: "center",
-    gap: 8,
-    paddingTop: 18
-  },
-  link: {
-    fontWeight: "700"
-  },
-  linkButton: {
-    alignItems: "center",
-    gap: 4,
-    padding: 10
-  },
-  linkMuted: {
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  logo: {
-    alignItems: "center",
-    borderRadius: 24,
-    height: 68,
-    justifyContent: "center",
-    shadowOffset: { height: 12, width: 0 },
-    shadowOpacity: 0.24,
-    shadowRadius: 24,
-    width: 68
-  },
-  pressed: {
-    opacity: 0.72
-  },
-  quickSwitchCard: {
-    gap: 10
-  }
-});
