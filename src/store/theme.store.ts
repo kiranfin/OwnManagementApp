@@ -2,16 +2,18 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { applyTheme } from "../theme/applyTheme";
-import { AccentId, closestAccent, DEFAULT_ACCENT, ThemeMode } from "../theme/palette";
+import { AccentChoice, DEFAULT_ACCENT, parseStoredAccent } from "../theme/accent";
+import { ThemeMode } from "../theme/palette";
 
 type ThemeState = {
-  accent: AccentId;
+  accent: AccentChoice;
   mode: ThemeMode;
-  setAccent: (accent: AccentId) => void;
+  setAccent: (accent: AccentChoice) => void;
   setMode: (mode: ThemeMode) => void;
 };
 
-type PersistedThemeV0 = { accent?: string; mode?: ThemeMode };
+/** Older versions stored the accent as a hex value (0), a preset id (1) or a hue (2); `parseStoredAccent` reads all shapes. */
+type PersistedTheme = { accent?: unknown; mode?: ThemeMode };
 
 const storage = {
   getItem: (name: string) => SecureStore.getItemAsync(name),
@@ -36,11 +38,10 @@ export const useThemeStore = create<ThemeState>()(
     {
       name: "theme-settings",
       storage: createJSONStorage(() => storage),
-      version: 1,
-      // Version 0 stored the accent as a hex value; map it to the closest preset.
+      version: 3,
       migrate: (persisted) => {
-        const old = persisted as PersistedThemeV0;
-        return { accent: closestAccent(old.accent ?? ""), mode: old.mode ?? "light" };
+        const old = persisted as PersistedTheme;
+        return { accent: parseStoredAccent(old.accent), mode: old.mode ?? "light" };
       },
       onRehydrateStorage: () => (state) => {
         if (state) applyTheme(state.mode, state.accent);

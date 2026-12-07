@@ -93,7 +93,7 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
               <Segmented onChange={setMode} options={[...modeOptions]} value={mode} />
             </View>
           </View>
-          <AccentPicker onChange={setAccent} value={accent} />
+          <AccentPicker mode={mode} onChange={setAccent} value={accent} />
         </ListGroup>
       </View>
 

@@ -1,5 +1,6 @@
 import { useThemeStore } from "../store/theme.store";
-import { resolveTokens, Tokens } from "./palette";
+import { Tokens } from "./palette";
+import { resolveTokens } from "./resolveTokens";
 
 /**
  * Resolved color values for places that cannot use classes: status bar, navigation theme,

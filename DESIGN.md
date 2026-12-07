@@ -20,16 +20,19 @@ one accent color. The base library is HeroUI Native with Uniwind (Tailwind 4 for
 
 ## Tokens
 
-`src/theme/palette.ts` is the single source of every color. `npm run theme:build` writes
+`src/theme/palette.ts` holds the base tokens and the accent presets, `src/theme/accent.ts` derives accent colors for any hue and
+`src/theme/resolveTokens.ts` merges them (the one place that builds the full token set). `npm run theme:build` writes
 `src/theme/theme.generated.css` (the CSS variables of the default accent). At runtime
 `applyTheme` pushes the chosen accent and mode into Uniwind, so classes and `useTokens()` always agree.
 Never edit the generated file by hand.
 
 ### Accent and background
 
-The accent (Tinte, Salbei, Mohn, Senf, Pflaume, Petrol) changes more than the buttons:
+The accent is one of six presets (Tinte, Salbei, Mohn, Senf, Pflaume, Petrol) or any color from the picker behind "Weitere Farben" in Einstellungen
+(`customAccentTokens`: light mode uses the picked color, dark mode a lightened version; either is darkened or lightened further
+only until button text and accent text reach a contrast of 4.5). Every picked color tints them like a preset, only a pure gray (no hue) leaves them neutral. It changes more than the buttons:
 paper, sunken surfaces, lines and all ink colors take the hue of the accent
-(`resolveTokens` re-hues them, lightness stays as designed). Surfaces in light mode are a soft off-white (close to paper) so cards do not contrast too hard.
+(`resolveTokens` re-hues them, lightness stays as designed; the tint is matched by perceived chroma, so every hue is equally visible, red and blue included). Surfaces in light mode are a soft off-white (close to paper) so cards do not contrast too hard.
 
 ### Using colors
 
@@ -73,6 +76,9 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
 - `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
   `SkeletonRows` for list screens while data loads.
+- `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
+  when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
+  are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
 
 ## Notes patterns (`src/components/notes`)

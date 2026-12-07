@@ -5,7 +5,9 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { themeVariables } from "../src/theme/cssVariables.ts";
-import { DEFAULT_ACCENT, resolveTokens, type ThemeMode } from "../src/theme/palette.ts";
+import { DEFAULT_ACCENT } from "../src/theme/accent.ts";
+import type { ThemeMode } from "../src/theme/palette.ts";
+import { resolveTokens } from "../src/theme/resolveTokens.ts";
 
 const OUTPUT = fileURLToPath(new URL("../src/theme/theme.generated.css", import.meta.url));
 
