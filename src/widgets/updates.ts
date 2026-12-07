@@ -1,5 +1,5 @@
 import { getWidgetInfo } from "react-native-android-widget";
-import { DrawMode, prepare } from "./draw";
+import { DrawMode, prepare, prepareFresh } from "./draw";
 import { beginJob, paintWidget } from "./paint";
 import { WIDGET_NAMES, WidgetName } from "./registry";
 
@@ -9,8 +9,8 @@ async function updateWidget(name: WidgetName, mode: DrawMode) {
 
   // Tickets first: whatever starts after this call takes over, even while the data of this one is still loading.
   const jobs = widgets.map((widget) => ({ ticket: beginJob(widget.widgetId), widgetId: widget.widgetId }));
-  const renderer = await prepare(name, mode);
-  if (!renderer) return;
+  // Nothing saved yet: a widget that was never drawn (it was added while the app could not run its task) must not stay empty.
+  const renderer = (await prepare(name, mode)) ?? (await prepareFresh(name));
   await Promise.all(jobs.map((job) => paintWidget({ ...job, renderer, widgetName: name })));
 }
 

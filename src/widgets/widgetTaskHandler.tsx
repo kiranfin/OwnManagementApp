@@ -7,6 +7,7 @@ import { beginJob, forgetWidget, paintWidget } from "./paint";
 import { refreshWidget } from "./refresh";
 import { isWidgetName, WidgetName, widgetsForQueryRoot } from "./registry";
 import { updateWidgets } from "./updates";
+import { logWidget } from "./widgetLog";
 
 type Target = { ticket: number; widgetId: number; widgetName: WidgetName };
 
@@ -55,6 +56,7 @@ async function handleClick(action: string | undefined, data: Record<string, unkn
  */
 export async function widgetTaskHandler({ clickAction, clickActionData, widgetAction, widgetInfo }: WidgetTaskHandlerProps) {
   const { widgetId, widgetName } = widgetInfo;
+  logWidget(`${widgetAction} ${widgetName} ${widgetId} ${widgetInfo.width}x${widgetInfo.height}`);
   if (widgetAction === "WIDGET_DELETED") {
     forgetWidget(widgetId);
     return;
@@ -64,8 +66,9 @@ export async function widgetTaskHandler({ clickAction, clickActionData, widgetAc
 
   try {
     if (widgetAction === "WIDGET_CLICK") await handleClick(clickAction, clickActionData ?? {}, target);
-    else await refreshWidget(target);
+    else await refreshWidget({ ...target, added: widgetAction === "WIDGET_ADDED" });
   } catch (error) {
     console.error(`Widget ${widgetName} konnte nicht gezeichnet werden`, error);
+    logWidget(`${widgetName} ${widgetId} Fehler`, error);
   }
 }

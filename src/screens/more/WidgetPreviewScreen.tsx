@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { WidgetPreview } from "react-native-android-widget";
 import { Screen } from "../../components/layout/Screen";
+import { WidgetDiagnostics } from "../../components/widgets/WidgetDiagnostics";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
 import { StateView } from "../../components/ui/StateView";
@@ -69,25 +70,34 @@ function WidgetSizes({ name, render }: { name: WidgetName; render: WidgetRendere
   );
 }
 
-/** Development only: every homescreen widget in all five sizes, to check the layouts without placing them on the home screen. */
+/** Widget log and redraw button in every build. In development also every widget in all five sizes, to check the layouts without placing them on the home screen. */
 export function WidgetPreviewScreen({ navigation }: { navigation: { goBack(): void } }) {
+  return (
+    <Screen scroll={false}>
+      <ScreenHeader onBack={() => navigation.goBack()} subtitle={__DEV__ ? "Protokoll und alle Größen" : "Protokoll"} title="Widgets" />
+      <ScrollView contentContainerClassName="gap-6 pb-10">
+        <WidgetDiagnostics />
+        {__DEV__ ? <AllSizes /> : null}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function AllSizes() {
   const [mode, setMode] = useState<Mode>(useThemeStore.getState().mode);
   const loaded = useWidgetRenderers(mode);
 
   return (
-    <Screen scroll={false}>
-      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Alle Größen mit echten Daten" title="Widget-Vorschau" />
+    <View className="gap-4">
       <Segmented onChange={setMode} options={MODE_OPTIONS} value={mode} />
       {!loaded ? <StateView title="Widgets werden geladen" type="loading" /> : null}
       {loaded?.error ? <StateView message={loaded.error} title="Keine Vorschau" type="error" /> : null}
-      {loaded && !loaded.error ? (
-        <ScrollView contentContainerClassName="gap-8 pb-10">
-          {WIDGET_NAMES.map((name) => {
+      {loaded && !loaded.error
+        ? WIDGET_NAMES.map((name) => {
             const render = loaded.renderers[name];
             return render ? <WidgetSizes key={name} name={name} render={render} /> : null;
-          })}
-        </ScrollView>
-      ) : null}
-    </Screen>
+          })
+        : null}
+    </View>
   );
 }

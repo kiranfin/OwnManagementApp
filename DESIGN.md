@@ -124,7 +124,7 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
 - Drawing (`paint.ts`, `refresh.ts`): the layout is chosen from the size the widget has at the moment it is drawn, a new widget draws a loading card first, only the newest job of a widget draws, and an unchanged widget is not drawn again (it would flicker).
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
-  Check every size in Einstellungen, "Widget-Vorschau" (dev builds, Android).
+  Check every size in Einstellungen, "Widgets" (Android, the preview of all sizes only in dev builds).
 
 ## Animation
 

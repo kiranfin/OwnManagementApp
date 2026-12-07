@@ -25,8 +25,8 @@ function notificationSummary(enabled: boolean, todosEnabled: boolean, householdE
   return "Keine Module";
 }
 
-/** The widget preview needs the Android widget module and is a development tool, so it is not in release builds. */
-const showWidgetPreview = __DEV__ && Platform.OS === "android";
+/** The widget screen (log, redraw, dev preview) needs the Android widget module. */
+const showWidgets = Platform.OS === "android";
 
 const modeOptions = [
   { icon: Sun, label: "Hell", value: "light" },
@@ -129,9 +129,7 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
             />
           ) : null}
           <ListRow icon={Database} title="API" value={getApiUrl()} />
-          {showWidgetPreview ? (
-            <ListRow chevron icon={LayoutGrid} onPress={() => navigation.navigate("WidgetPreview")} subtitle="Nur Entwicklung" title="Widget-Vorschau" />
-          ) : null}
+          {showWidgets ? <ListRow chevron icon={LayoutGrid} onPress={() => navigation.navigate("WidgetPreview")} subtitle="Protokoll und neu zeichnen" title="Widgets" /> : null}
         </ListGroup>
       </View>
 

@@ -2,8 +2,16 @@ import type { JSX } from "react";
 import { getWidgetInfo, requestWidgetUpdateById } from "react-native-android-widget";
 import type { WidgetName } from "./registry";
 import type { WidgetRenderer } from "./types";
+import { logWidget } from "./widgetLog";
 
 type Size = { height: number; width: number };
+
+/**
+ * A widget that was just added can report a size of 0 for a moment, until the launcher has told Android how large it is.
+ * The image cannot be drawn without a size, so the draw waits for it this long (attempts times pause).
+ */
+const SIZE_RETRY_MS = 300;
+const SIZE_ATTEMPTS = 20;
 
 /** Newest job per widget. A job that is no longer the newest stops before it draws, its data is out of date. */
 const newestJob = new Map<number, number>();
@@ -46,15 +54,30 @@ type PaintOptions = {
  * Nothing is drawn when a newer job took over or when the content is the same as on screen, so it does not flicker.
  */
 export async function paintWidget({ force = false, renderer, ticket, widgetId, widgetName }: PaintOptions) {
-  if (newestJob.get(widgetId) !== ticket) return;
-  const info = (await getWidgetInfo(widgetName)).find((widget) => widget.widgetId === widgetId);
-  if (!info || newestJob.get(widgetId) !== ticket) return;
+  const size = await readSize(widgetName, widgetId, ticket);
+  if (!size) return;
 
-  const size = { height: info.height, width: info.width };
   const element = renderer(size);
   const print = fingerprint(element, size);
   if (!force && painted.get(widgetId) === print) return;
 
   painted.set(widgetId, print);
   await requestWidgetUpdateById({ renderWidget: () => element, widgetId, widgetName });
+  logWidget(`${widgetName} ${widgetId} gezeichnet ${size.width}x${size.height}`);
+}
+
+/** The size the widget has now, or null when it was removed, a newer job took over or it never got a size. */
+async function readSize(widgetName: WidgetName, widgetId: number, ticket: number): Promise<Size | null> {
+  for (let attempt = 0; attempt < SIZE_ATTEMPTS; attempt += 1) {
+    if (newestJob.get(widgetId) !== ticket) return null;
+    const info = (await getWidgetInfo(widgetName)).find((widget) => widget.widgetId === widgetId);
+    if (!info) {
+      logWidget(`${widgetName} ${widgetId} nicht gefunden`);
+      return null;
+    }
+    if (info.width > 0 && info.height > 0) return newestJob.get(widgetId) === ticket ? { height: info.height, width: info.width } : null;
+    await new Promise((resolve) => setTimeout(resolve, SIZE_RETRY_MS));
+  }
+  logWidget(`${widgetName} ${widgetId} hat keine Größe`);
+  return null;
 }
