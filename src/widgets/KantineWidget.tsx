@@ -173,12 +173,14 @@ export const KantineWidget = defineWidget<KantineData>({
     const result = await loadSource(source);
     return { offline: result.offline, updatedAt: result.updatedAt, view: buildCanteenView(result.data?.day ?? null, source.priceGroup, now) };
   },
+  link: LINK,
   queryRoots: ["canteen"],
   read: async ({ now }) => {
     const source = await canteenSource(now);
     const result = readSource(source);
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildCanteenView(result.data.day, source.priceGroup, now) } : null;
   },
+  title: "Kantine",
   view: (data, { colors }, { height, width }) => {
     const size = widgetSize(width, height);
     const { view } = data;

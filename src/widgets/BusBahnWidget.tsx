@@ -240,8 +240,10 @@ export const BusBahnWidget = defineWidget<BusBahnData>({
     return { updatedAt: result.data ? new Date(result.data.generatedAt).getTime() : null, view: result.data ? buildTransitView(result.data, now) : null };
   },
   // Departures are not kept on the device, so a redraw from the cache has nothing to show.
+  link: LINK,
   queryRoots: [],
   read: () => null,
+  title: "Bus und Bahn",
   view: (data, { colors }, { height, width }) => {
     if (!data.view) return <Unavailable colors={colors} text="Keine Verbindung" />;
     const size = widgetSize(width, height);

@@ -164,11 +164,13 @@ export const GeburtstageWidget = defineWidget<GeburtstageData>({
     const result = await loadSource(birthdaysSource(session.userId));
     return { offline: result.offline, updatedAt: result.updatedAt, view: buildBirthdayView(result.data ?? [], now) };
   },
+  link: LINK,
   queryRoots: ["birthdays"],
   read: ({ now, session }) => {
     const result = readSource(birthdaysSource(session.userId));
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildBirthdayView(result.data, now) } : null;
   },
+  title: "Geburtstage",
   view: (data, { colors }, { height, width }) => {
     const size = widgetSize(width, height);
     const { view } = data;

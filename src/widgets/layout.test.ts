@@ -8,9 +8,9 @@ describe("widgetSize", () => {
     }
   });
 
-  it("switches columns at 250dp and rows at 130dp and 260dp", () => {
-    expect(widgetSize(249, 92)).toBe("2x1");
-    expect(widgetSize(250, 92)).toBe("4x1");
+  it("switches columns at 270dp and rows at 130dp and 260dp", () => {
+    expect(widgetSize(269, 92)).toBe("2x1");
+    expect(widgetSize(270, 92)).toBe("4x1");
     expect(widgetSize(180, 129)).toBe("2x1");
     expect(widgetSize(180, 130)).toBe("2x2");
     expect(widgetSize(372, 259)).toBe("4x2");

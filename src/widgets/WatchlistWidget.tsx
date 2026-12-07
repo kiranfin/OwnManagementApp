@@ -242,11 +242,13 @@ export const WatchlistWidget = defineWidget<WatchlistData>({
     const result = await loadSource(watchlistSource(session.userId));
     return { offline: result.offline, updatedAt: result.updatedAt, view: buildWatchlistWidgetView(result.data ?? []) };
   },
+  link: LINK,
   queryRoots: ["watchlist"],
   read: ({ session }) => {
     const result = readSource(watchlistSource(session.userId));
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildWatchlistWidgetView(result.data) } : null;
   },
+  title: "Watchlist",
   view: (data, { colors }, { height, width }) => {
     const size = widgetSize(width, height);
     const [first] = data.view.continueRows;

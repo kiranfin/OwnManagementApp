@@ -223,11 +223,13 @@ export const EinkaufWidget = defineWidget<EinkaufData>({
     const result = await loadSource(shoppingSource(session.userId));
     return { lists: result.data ?? [], offline: result.offline, updatedAt: result.updatedAt };
   },
+  link: LINK,
   queryRoots: ["shopping-lists"],
   read: ({ session }) => {
     const result = readSource(shoppingSource(session.userId));
     return result.data ? { lists: result.data, offline: false, updatedAt: result.updatedAt } : null;
   },
+  title: "Einkauf",
   view: (data, { colors }, { height, width }) => {
     const size = widgetSize(width, height);
     if (size === "4x4") return <AllMarkets colors={colors} data={data} height={height} />;

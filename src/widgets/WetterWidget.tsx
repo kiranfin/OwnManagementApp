@@ -171,12 +171,14 @@ export const WetterWidget = defineWidget<WetterData>({
     const result = await loadSource(source);
     return { offline: result.offline, updatedAt: result.updatedAt, view: result.data ? buildWeatherView(result.data, source.place, now) : null };
   },
+  link: LINK,
   queryRoots: ["weather"],
   read: async ({ now, session }) => {
     const source = await weatherSource(session.userId);
     const result = readSource(source);
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildWeatherView(result.data, source.place, now) } : null;
   },
+  title: "Wetter",
   view: (data, { colors }, { height, width }) => {
     if (!data.view) return <Unavailable colors={colors} />;
     const size = widgetSize(width, height);

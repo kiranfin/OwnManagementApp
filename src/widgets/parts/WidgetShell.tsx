@@ -64,3 +64,18 @@ export function StatusLine({ color, updatedAt }: { color: HexColor; updatedAt: n
   const time = updatedAt ? new Date(updatedAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : null;
   return <Label color={color} lineHeight={16} size={11} text={time ? `Stand ${time}` : "Keine Verbindung"} weight={500} />;
 }
+
+/**
+ * Drawn the moment a widget is added, before any data is there. Without it the widget stays transparent until the
+ * first request has finished.
+ */
+export function LoadingWidget({ colors, link, title }: { colors: WidgetColors; link: string; title: string }) {
+  return (
+    <WidgetShell background={colors.surface} label={title} link={link} padding={16} style={{ justifyContent: "center" }}>
+      <Column>
+        <Label color={colors.ink} lineHeight={20} size={15} text={title} weight={600} />
+        <Label color={colors.muted} lineHeight={18} size={13} text="Wird geladen" />
+      </Column>
+    </WidgetShell>
+  );
+}

@@ -1,8 +1,11 @@
 /** The five layouts every widget draws. Columns first, then rows, in home screen cells. */
 export type WidgetSize = "2x1" | "2x2" | "4x1" | "4x2" | "4x4";
 
-/** Width in dp from which a widget counts as four cells wide. A four cell widget is at least about 270dp wide on phones. */
-const WIDE_FROM_WIDTH = 250;
+/**
+ * Width in dp from which a widget counts as four cells wide. Four cells are about 290dp or more on phones, three
+ * about 210 to 260dp. Three cells use the narrow layouts, which stretch, instead of squeezing a layout made for four.
+ */
+const WIDE_FROM_WIDTH = 270;
 /** Heights in dp from which a widget counts as two or four cells high. */
 const TWO_ROWS_FROM_HEIGHT = 130;
 const FOUR_ROWS_FROM_HEIGHT = 260;

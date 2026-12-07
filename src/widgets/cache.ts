@@ -28,12 +28,35 @@ export function readCached<T>(key: QueryKey): Cached<T> {
 }
 
 /**
+ * Longest a widget waits for the backend. The system stops the background task after 30 seconds, and a widget that
+ * has not been drawn by then stays empty, so a slow backend must end in the cached data instead.
+ */
+const FETCH_TIMEOUT_MS = 12_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timeout after ${ms / 1000}s`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+/**
  * Fetches a query through the shared client and keeps the result on the device for the next start. A failed fetch
  * keeps whatever was cached and marks the result as offline, so the widget can say "Stand 08:02".
  */
 export async function loadFresh<T>(key: QueryKey, fetcher: () => Promise<T>): Promise<Cached<T>> {
   try {
-    const data = await queryClient.fetchQuery({ queryFn: fetcher, queryKey: key, staleTime: 0 });
+    // `networkMode: "always"` and no retry: offline the query would otherwise wait for a connection that never comes.
+    const data = await withTimeout(queryClient.fetchQuery({ networkMode: "always", queryFn: fetcher, queryKey: key, retry: false, staleTime: 0 }), FETCH_TIMEOUT_MS);
     if (shouldPersistQuery({ queryKey: key, state: { status: "success" } })) {
       await persistQueryClientSave({ ...persistOptions, queryClient });
     }

@@ -133,11 +133,13 @@ export const TodosWidget = defineWidget<TodosData>({
     const result = await loadSource(todosSource(session.userId));
     return { offline: result.offline, todos: result.data ?? [], updatedAt: result.updatedAt };
   },
+  link: LINK,
   queryRoots: ["todos"],
   read: ({ session }) => {
     const result = readSource(todosSource(session.userId));
     return result.data ? { offline: false, todos: result.data, updatedAt: result.updatedAt } : null;
   },
+  title: "Todos",
   view: (data, { colors, now }, { height, width }) => {
     const size = widgetSize(width, height);
     if (size === "4x4") return <TwoWeeks colors={colors} data={data} height={height} now={now} />;

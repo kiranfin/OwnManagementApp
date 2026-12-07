@@ -16,7 +16,8 @@ function useCacheSync() {
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (event.type !== "updated") return;
+      // Only a finished load changes data. "fetch", "invalidate" and the like fire for every request and would redraw for nothing.
+      if (event.type !== "updated" || event.action.type !== "success") return;
       widgetsForQueryRoot(event.query.queryKey[0]).forEach((name) => pending.add(name));
       if (!pending.size || timer) return;
       timer = setTimeout(() => {

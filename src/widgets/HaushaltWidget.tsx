@@ -198,11 +198,13 @@ export const HaushaltWidget = defineWidget<HaushaltData>({
     const result = await loadSource(householdSource(session.userId));
     return { offline: result.offline, updatedAt: result.updatedAt, view: buildHouseholdView(result.data ?? []) };
   },
+  link: LINK,
   queryRoots: ["household"],
   read: ({ session }) => {
     const result = readSource(householdSource(session.userId));
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildHouseholdView(result.data) } : null;
   },
+  title: "Haushalt",
   view: (data, { colors }, { height, width }) => {
     const size = widgetSize(width, height);
     if (size === "4x4") return <Large colors={colors} data={data} height={height} />;

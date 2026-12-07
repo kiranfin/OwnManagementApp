@@ -242,7 +242,9 @@ export const HeuteWidget = defineWidget<HeuteData>({
     const meta = combineCached([todos, dashboard, birthdays]);
     return { offline: meta.offline, updatedAt: meta.updatedAt, view: buildHeuteView({ birthdays: birthdays.data, dashboard: dashboard.data, todos: todos.data, transit: departures.data }, now) };
   },
+  link: LINK,
   queryRoots: ["todos", "dashboard", "birthdays", "household"],
   read: readData,
+  title: "Heute",
   view: (data, { colors }, size) => <HeuteLayout colors={colors} data={data} height={size.height} width={size.width} />
 });
