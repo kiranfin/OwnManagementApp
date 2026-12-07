@@ -1,0 +1,21 @@
+import { shouldPersistQuery } from "./persistedQueries";
+
+const success = { status: "success" };
+
+describe("shouldPersistQuery", () => {
+  it("keeps successful queries of the allow list", () => {
+    expect(shouldPersistQuery({ queryKey: ["todos", "u1"], state: success })).toBe(true);
+    expect(shouldPersistQuery({ queryKey: ["shopping-lists", "u1"], state: success })).toBe(true);
+    expect(shouldPersistQuery({ queryKey: ["dashboard", "today", "u1"], state: success })).toBe(true);
+  });
+
+  it("drops transit and server data", () => {
+    expect(shouldPersistQuery({ queryKey: ["transit", "overview", "u1"], state: success })).toBe(false);
+    expect(shouldPersistQuery({ queryKey: ["server", "overview"], state: success })).toBe(false);
+  });
+
+  it("drops queries that are loading or failed", () => {
+    expect(shouldPersistQuery({ queryKey: ["todos", "u1"], state: { status: "pending" } })).toBe(false);
+    expect(shouldPersistQuery({ queryKey: ["todos", "u1"], state: { status: "error" } })).toBe(false);
+  });
+});

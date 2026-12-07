@@ -146,6 +146,8 @@ export type TransitPlace = {
   latitude: number;
   longitude: number;
   radiusKm: number;
+  /** Minutes to walk to the stops of this place, null when not set. */
+  walkMinutes: number | null;
   connections: TransitConnection[];
   distanceKm?: number;
 };

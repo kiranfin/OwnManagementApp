@@ -12,6 +12,7 @@ import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { Toast, ToastValue } from "../../components/ui/Toast";
 import { useShoppingActions, useShoppingLists } from "../../hooks/useShopping";
+import { useShoppingOutboxStore } from "../../store/shoppingOutbox.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { marketColor, nextMarketColor, parseEntry } from "../../utils/shopping";
@@ -28,6 +29,8 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
   const tokens = useTokens();
   const query = useShoppingLists();
   const actions = useShoppingActions();
+  const notice = useShoppingOutboxStore((state) => state.notice);
+  const dismissNotice = useShoppingOutboxStore((state) => state.dismissNotice);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [addingIn, setAddingIn] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -172,6 +175,7 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
             onHide={() => setUndo(null)}
             toast={undo}
           />
+          <Toast onHide={dismissNotice} toast={undo ? null : notice} />
         </View>
       </View>
 

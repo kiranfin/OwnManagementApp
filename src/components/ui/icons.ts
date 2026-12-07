@@ -59,6 +59,7 @@ export { default as Droplets } from "lucide-react-native/icons/droplets";
 export { default as ExternalLink } from "lucide-react-native/icons/external-link";
 export { default as Flame } from "lucide-react-native/icons/flame";
 export { default as Flower2 } from "lucide-react-native/icons/flower-2";
+export { default as Footprints } from "lucide-react-native/icons/footprints";
 export { default as Gift } from "lucide-react-native/icons/gift";
 export { default as GlassWater } from "lucide-react-native/icons/glass-water";
 export { default as GraduationCap } from "lucide-react-native/icons/graduation-cap";

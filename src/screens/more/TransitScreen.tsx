@@ -51,7 +51,8 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
   const activePlace = places.find((place) => place.id === overview.data?.activePlaceId) ?? null;
   const selectedPlace = places.find((place) => place.id === selectedPlaceId) ?? activePlace ?? places[0] ?? null;
   const detailPlace = places.find((place) => place.id === detailPlaceId) ?? null;
-  const selectedConnection = places.flatMap((place) => place.connections).find((connection) => connection.id === selectedConnectionId) ?? null;
+  const selectedConnectionPlace = places.find((place) => place.connections.some((connection) => connection.id === selectedConnectionId)) ?? null;
+  const selectedConnection = selectedConnectionPlace?.connections.find((connection) => connection.id === selectedConnectionId) ?? null;
   const departures = selectedPlace ? sortByDeparture(selectedPlace.connections) : [];
 
   const actions = useTransitActions({
@@ -135,7 +136,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
 
             {departures.length ? (
               departures.map((connection, index) => (
-                <ConnectionCard connection={connection} key={connection.id} label={index === 0 ? "Nächste Verbindung" : undefined} onPress={() => setSelectedConnectionId(connection.id)} />
+                <ConnectionCard connection={connection} key={connection.id} label={index === 0 ? "Nächste Verbindung" : undefined} onPress={() => setSelectedConnectionId(connection.id)} walkMinutes={selectedPlace.walkMinutes} />
               ))
             ) : (
               <StateView actionLabel="Verbindung hinzufügen" icon={MapPin} message={`${selectedPlace.name} hat noch keine Verbindung.`} onAction={openAddConnection} title="Noch keine Verbindungen" />
@@ -222,6 +223,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
         connection={selectedConnection}
         loading={actions.removeConnection.isPending || actions.updateConnection.isPending}
         onClose={() => setSelectedConnectionId(null)}
+        walkMinutes={selectedConnectionPlace?.walkMinutes ?? null}
         onDelete={(connection) =>
           Alert.alert("Verbindung löschen", `${connection.name} löschen?`, [
             { style: "cancel", text: "Abbrechen" },

@@ -133,6 +133,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
               emptyText={transit.emptyText}
               onPress={() => navigation.navigate("Transit")}
               placeName={transit.placeName}
+              walkMinutes={transit.walkMinutes}
               wide={!hasBirthday}
             />
             {hasBirthday ? <TodayBirthdayWidget onPress={() => navigation.navigate("Birthdays")} today={soonBirthdays.today} tomorrow={soonBirthdays.tomorrow} /> : null}

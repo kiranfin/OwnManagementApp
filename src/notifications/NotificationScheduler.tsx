@@ -4,14 +4,15 @@ import { useEffect } from "react";
 import { birthdaysApi } from "../api/birthdays.api";
 import { householdApi } from "../api/household.api";
 import { todosApi } from "../api/todos.api";
+import { watchlistApi } from "../api/watchlist.api";
 import { useAuthStore } from "../store/auth.store";
 import { useNotificationSettingsStore } from "../store/notification.store";
-import { Birthday, HouseholdTask, Todo } from "../types";
-import { nextOccurrence } from "../utils/birthdays";
-import { addDays, normalizeTime, startOfDay } from "../utils/todoDates";
-import { dueReminderChannelId, ensureNotificationChannel, ensureNotificationPermissions } from "./permissions";
-
-const notificationOwner = "own-management-due-reminder";
+import { ensureNotificationChannel, ensureNotificationPermissions } from "./permissions";
+import { buildBirthdayRequests } from "./requests/birthdayRequests";
+import { notificationOwner } from "./requests/dateRequest";
+import { buildHouseholdRequests } from "./requests/householdRequests";
+import { buildTodoRequests } from "./requests/todoRequests";
+import { buildWatchlistRequests } from "./requests/watchlistRequests";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -21,122 +22,6 @@ Notifications.setNotificationHandler({
     shouldShowList: true
   })
 });
-
-function parseHouseholdDueAt(value: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/** Custom reminder time if set, otherwise the todo's start. */
-function todoNotificationDate(todo: Todo) {
-  if (todo.status !== "OPEN" || todo.reminderEnabled === false) return null;
-  const value = todo.reminderAt ?? todo.startAt;
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function todoNotificationBody(todo: Todo) {
-  if (!todo.reminderAt || !todo.startAt) return "Das Todo startet jetzt.";
-  const startAt = new Date(todo.startAt);
-  return `Startet um ${startAt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}.`;
-}
-
-function buildTodoRequests(todos: Todo[]) {
-  return todos.flatMap((todo) => {
-    const date = todoNotificationDate(todo);
-    if (!date || date <= new Date()) return [];
-
-    return [
-      {
-        content: {
-          body: todoNotificationBody(todo),
-          data: { itemId: todo.id, module: "todos", owner: notificationOwner },
-          sound: "default" as const,
-          title: todo.title
-        },
-        identifier: `todo-start-${todo.id}`,
-        trigger: {
-          channelId: dueReminderChannelId,
-          date,
-          type: Notifications.SchedulableTriggerInputTypes.DATE
-        }
-      }
-    ];
-  });
-}
-
-function buildHouseholdRequests(tasks: HouseholdTask[]) {
-  return tasks.flatMap((task) => {
-    const date = parseHouseholdDueAt(task.nextDueAt);
-    if (!date || date <= new Date()) return [];
-
-    return [
-      {
-        content: {
-          body: "Eine Haushaltsaufgabe ist fällig.",
-          data: { itemId: task.id, module: "household", owner: notificationOwner },
-          sound: "default" as const,
-          title: task.title
-        },
-        identifier: `household-due-${task.id}`,
-        trigger: {
-          channelId: dueReminderChannelId,
-          date,
-          type: Notifications.SchedulableTriggerInputTypes.DATE
-        }
-      }
-    ];
-  });
-}
-
-/**
- * iOS keeps at most 64 pending local notifications and todos and household share that budget,
- * so only the nearest birthdays are scheduled. The scheduler re-runs on every app start and data change,
- * so later ones get scheduled as they come closer.
- */
-const MAX_BIRTHDAY_NOTIFICATIONS = 30;
-
-/** Next occurrence of the birthday at `time` ("HH:mm"). If that moment already passed today, it is next year's. */
-function birthdayNotificationDate(birthday: Birthday, time: string, now: Date) {
-  const [hours, minutes] = normalizeTime(time, "09:00").split(":").map(Number);
-  const atTime = (day: Date) => {
-    const date = new Date(day);
-    date.setHours(hours, minutes, 0, 0);
-    return date;
-  };
-
-  const first = atTime(nextOccurrence(birthday, now));
-  return first > now ? first : atTime(nextOccurrence(birthday, addDays(startOfDay(now), 1)));
-}
-
-function buildBirthdayRequests(birthdays: Birthday[], time: string) {
-  const now = new Date();
-
-  return birthdays
-    .map((birthday) => ({ birthday, date: birthdayNotificationDate(birthday, time, now) }))
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(0, MAX_BIRTHDAY_NOTIFICATIONS)
-    .map(({ birthday, date }) => {
-      const age = birthday.year === null ? null : date.getFullYear() - birthday.year;
-
-      return {
-        content: {
-          body: age !== null && age > 0 ? `Wird heute ${age}.` : "Denk dran zu gratulieren.",
-          data: { itemId: birthday.id, module: "birthdays", owner: notificationOwner },
-          sound: "default" as const,
-          title: `${birthday.name} hat heute Geburtstag`
-        },
-        identifier: `birthday-${birthday.id}-${date.getFullYear()}`,
-        trigger: {
-          channelId: dueReminderChannelId,
-          date,
-          type: Notifications.SchedulableTriggerInputTypes.DATE
-        }
-      };
-    });
-}
 
 async function cancelOwnScheduledNotifications() {
   const scheduledNotifications = await Notifications.getAllScheduledNotificationsAsync();
@@ -154,9 +39,12 @@ export function NotificationScheduler() {
   const todosEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
   const birthdaysEnabled = useNotificationSettingsStore((state) => state.birthdaysEnabled);
   const birthdayTime = useNotificationSettingsStore((state) => state.birthdayTime);
+  const watchlistEnabled = useNotificationSettingsStore((state) => state.watchlistEnabled);
+  const watchlistTime = useNotificationSettingsStore((state) => state.watchlistTime);
   const shouldLoadBirthdays = Boolean(settingsReady && token && userId && enabled && birthdaysEnabled);
   const shouldLoadTodos = Boolean(settingsReady && token && userId && enabled && todosEnabled);
   const shouldLoadHousehold = Boolean(settingsReady && token && userId && enabled && householdEnabled);
+  const shouldLoadWatchlist = Boolean(settingsReady && token && userId && enabled && watchlistEnabled);
 
   const todos = useQuery({
     enabled: shouldLoadTodos,
@@ -176,6 +64,13 @@ export function NotificationScheduler() {
     queryKey: ["birthdays", userId]
   });
 
+  // Same key as useWatchlistData, so the cache is shared with the Watchlist screen.
+  const watchlist = useQuery({
+    enabled: shouldLoadWatchlist,
+    queryFn: () => watchlistApi.list(token ?? ""),
+    queryKey: ["watchlist", userId]
+  });
+
   useEffect(() => {
     let cancelled = false;
 
@@ -186,8 +81,9 @@ export function NotificationScheduler() {
       const shouldScheduleHousehold = enabled && householdEnabled && Boolean(household.data);
 
       const shouldScheduleBirthdays = enabled && birthdaysEnabled && Boolean(birthdays.data);
+      const shouldScheduleWatchlist = enabled && watchlistEnabled && Boolean(watchlist.data);
 
-      if (!token || (!shouldScheduleTodos && !shouldScheduleHousehold && !shouldScheduleBirthdays)) {
+      if (!token || (!shouldScheduleTodos && !shouldScheduleHousehold && !shouldScheduleBirthdays && !shouldScheduleWatchlist)) {
         await cancelOwnScheduledNotifications();
         return;
       }
@@ -204,7 +100,8 @@ export function NotificationScheduler() {
       const requests = [
         ...(shouldScheduleTodos ? buildTodoRequests(todos.data ?? []) : []),
         ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? []) : []),
-        ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime) : [])
+        ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime) : []),
+        ...(shouldScheduleWatchlist ? buildWatchlistRequests(watchlist.data ?? [], watchlistTime) : [])
       ];
 
       await Promise.all(requests.map((request) => Notifications.scheduleNotificationAsync(request)));
@@ -228,7 +125,10 @@ export function NotificationScheduler() {
     todos.data,
     todosEnabled,
     token,
-    userId
+    userId,
+    watchlist.data,
+    watchlistEnabled,
+    watchlistTime
   ]);
 
   return null;

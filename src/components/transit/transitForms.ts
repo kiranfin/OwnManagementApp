@@ -7,6 +7,8 @@ export type PlaceForm = {
   icon: string;
   name: string;
   radiusKm: string;
+  /** Minutes to walk to the stops, empty when not set. */
+  walkMinutes: string;
 };
 
 export type ConnectionForm = {
@@ -18,7 +20,7 @@ export type ConnectionForm = {
   originStop: TransitStop | null;
 };
 
-export const initialPlaceForm: PlaceForm = { centerQuery: "", centerStop: null, icon: "🎓", name: "", radiusKm: "1.5" };
+export const initialPlaceForm: PlaceForm = { centerQuery: "", centerStop: null, icon: "🎓", name: "", radiusKm: "1.5", walkMinutes: "" };
 
 export const initialConnectionForm: ConnectionForm = {
   destinationQuery: "",
@@ -46,7 +48,14 @@ export function formFromConnection(connection: TransitActiveConnection): Connect
 }
 
 export function formFromPlace(place: TransitOverviewPlace): PlaceForm {
-  return { centerQuery: "", centerStop: null, icon: place.icon ?? initialPlaceForm.icon, name: place.name, radiusKm: String(place.radiusKm) };
+  return {
+    centerQuery: "",
+    centerStop: null,
+    icon: place.icon ?? initialPlaceForm.icon,
+    name: place.name,
+    radiusKm: String(place.radiusKm),
+    walkMinutes: place.walkMinutes === null ? "" : String(place.walkMinutes)
+  };
 }
 
 export function inputFromConnectionForm(form: ConnectionForm): CreateTransitConnectionInput {

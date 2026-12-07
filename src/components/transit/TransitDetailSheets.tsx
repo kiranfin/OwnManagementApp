@@ -8,6 +8,7 @@ import { Pencil } from "../ui/icons";
 import { ListGroup, ListRow } from "../ui/ListGroup";
 import { SectionTitle } from "../ui/Typography";
 import { Text } from "../ui/Text";
+import { leaveInfo } from "../../utils/leaveTime";
 import { LegTimeline, TransitIcon } from "./TransitBits";
 
 const sheetContent = { gap: 16, paddingBottom: 24, paddingHorizontal: 20 } as const;
@@ -32,6 +33,7 @@ export function PlaceDetailSheet({ loading, onClose, onDelete, onEdit, place }: 
         <ListGroup>
           <ListRow title="Radius" value={`${place.radiusKm} km`} />
           <ListRow title="Entfernung" value={formatDistance(place.distanceKm) ?? "unbekannt"} />
+          <ListRow title="Weg zur Haltestelle" value={place.walkMinutes === null ? "nicht angegeben" : `${place.walkMinutes} Min`} />
           <ListRow title="Verbindungen" value={String(place.connections.length)} />
         </ListGroup>
 
@@ -79,14 +81,17 @@ type ConnectionDetailSheetProps = {
   onClose: () => void;
   onDelete: (connection: TransitActiveConnection) => void;
   onEdit: (connection: TransitActiveConnection) => void;
+  /** Minutes to walk to the stop of the connection's place, null when not set. */
+  walkMinutes: number | null;
 };
 
 /** Live detail of a connection: countdown, delay, arrival and every leg of the journey. */
-export function ConnectionDetailSheet({ connection, loading, onClose, onDelete, onEdit }: ConnectionDetailSheetProps) {
+export function ConnectionDetailSheet({ connection, loading, onClose, onDelete, onEdit, walkMinutes }: ConnectionDetailSheetProps) {
   if (!connection) return null;
 
   const live = connection.live;
   const departure = departureOf(connection);
+  const leave = leaveInfo(departure, walkMinutes);
 
   return (
     <BottomSheet onClose={onClose} title={connection.name} visible>
@@ -106,6 +111,7 @@ export function ConnectionDetailSheet({ connection, loading, onClose, onDelete, 
             </View>
 
             <ListGroup>
+              {leave ? <ListRow title="Losgehen" value={`${leave.clock}, ${leave.label}`} /> : null}
               <ListRow title="Geplant" value={formatTime(live.plannedDeparture)} />
               <ListRow title="Aktuell" value={formatTime(live.realtimeDeparture)} />
               <ListRow title="Verspätung" value={formatDelay(live.delayMinutes)} />

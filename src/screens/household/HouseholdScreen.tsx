@@ -16,15 +16,12 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
+import { userErrorMessage } from "../../utils/errors";
 
 type Filter = "ALL" | "DUE" | "DONE";
 
 const COLUMNS = 2;
 const REFRESH_MS = 30_000;
-
-function errorText(error: unknown) {
-  return error instanceof Error ? error.message : "Fehler";
-}
 
 function toRows(tasks: HouseholdTask[]) {
   const rows: HouseholdTask[][] = [];
@@ -87,7 +84,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         recurrenceType: form.recurrenceType,
         title: form.title.trim()
       }),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht erstellt werden", errorText(error)),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
     onSuccess: () => {
       setForm(initialRoutineForm);
       setCreateOpen(false);
@@ -104,7 +101,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         recurrenceType: editForm.recurrenceType,
         title: editForm.title.trim()
       }),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht gespeichert werden", errorText(error)),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
     onSuccess: () => {
       setEditingTask(null);
       setSelectedTask(null);
@@ -114,7 +111,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
 
   const completeMutation = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.complete(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", errorText(error)),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", userErrorMessage(error)),
     onSuccess: (updatedTask) => {
       setSelectedTask((current) => (current?.id === updatedTask.id ? updatedTask : current));
       invalidateHousehold();
@@ -123,7 +120,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
 
   const deleteMutation = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.remove(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", errorText(error)),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", userErrorMessage(error)),
     onSuccess: () => {
       setSelectedTask(null);
       invalidateHousehold();

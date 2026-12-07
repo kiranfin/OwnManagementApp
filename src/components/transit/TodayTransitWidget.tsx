@@ -1,7 +1,8 @@
 import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { TransitActiveConnection } from "../../types";
-import { delayMinutes, departureCountdown, formatStopName, getTransitLineColor } from "../../utils/transit";
+import { leaveInfo } from "../../utils/leaveTime";
+import { delayMinutes, departureCountdown, departureOf, formatStopName, getTransitLineColor } from "../../utils/transit";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { MapPin } from "../ui/icons";
 import { Text } from "../ui/Text";
@@ -18,6 +19,8 @@ type TodayTransitWidgetProps = {
   emptyText: string;
   onPress: () => void;
   placeName: string | null;
+  /** Minutes to walk to the stop of the place. With it every departure shows when to leave. */
+  walkMinutes: number | null;
   /**
    * True when no birthday tile sits next to it. Then it spans the row and shows the first two departures side by
    * side. Next to a birthday it shows the first one big and the second one as a line below.
@@ -27,7 +30,7 @@ type TodayTransitWidgetProps = {
 
 type Departure = ReturnType<typeof departureInfo>;
 
-function departureInfo(connection: TransitActiveConnection, fallbackColor: string) {
+function departureInfo(connection: TransitActiveConnection, fallbackColor: string, walkMinutes: number | null) {
   const live = connection.live;
   return {
     color: getTransitLineColor(live?.productName, live?.lineName, fallbackColor),
@@ -35,6 +38,7 @@ function departureInfo(connection: TransitActiveConnection, fallbackColor: strin
     delay: delayMinutes(live?.plannedDeparture, live?.realtimeDeparture),
     direction: formatStopName(live?.direction ?? connection.destinationName),
     icon: connection.icon,
+    leave: leaveInfo(departureOf(connection), walkMinutes),
     line: live?.lineName ?? connection.name,
     name: connection.name
   };
@@ -85,6 +89,11 @@ function DepartureBlock({ departure, small }: { departure: Departure; small?: bo
       <ConnectionName departure={departure} small={small} />
       <LineAndDirection departure={departure} small={small} />
       <Minutes departure={departure} small={small} />
+      {departure.leave ? (
+        <Text className={todayWidgetText[TONE]} numberOfLines={1} tabular variant={small ? "caption" : "labelS"}>
+          {`Losgehen um ${departure.leave.clock}`}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -93,9 +102,9 @@ function DepartureBlock({ departure, small }: { departure: Departure; small?: bo
  * Bus und Bahn on Heute. Next to a birthday a half tile: the next departure big, the one after it smaller below.
  * Without a birthday the full row: both departures side by side with a vertical divider.
  */
-export function TodayTransitWidget({ departures, emptyText, onPress, placeName, wide }: TodayTransitWidgetProps) {
+export function TodayTransitWidget({ departures, emptyText, onPress, placeName, walkMinutes, wide }: TodayTransitWidgetProps) {
   const tokens = useTokens();
-  const shown = departures.slice(0, 2).map((connection) => departureInfo(connection, tokens.inkMuted));
+  const shown = departures.slice(0, 2).map((connection) => departureInfo(connection, tokens.inkMuted, walkMinutes));
   const [first, second] = shown;
   const label = first
     ? `Abfahrten: ${(wide ? shown : [first]).map((item) => `${item.line} nach ${item.direction} in ${item.countdown}`).join(", ")}`

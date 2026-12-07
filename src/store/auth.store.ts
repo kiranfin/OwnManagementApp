@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
 import { ApiError, setAuthRefreshHandler } from "../api/client";
+import { clearOfflineData } from "../offline/clearOfflineData";
 import { AuthResponse, User } from "../types";
 import { getActiveBackendTarget } from "./backend.store";
 
@@ -226,6 +227,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await authApi.logout(token).catch(() => undefined);
     }
 
+    await clearOfflineData();
+
     if (currentUserId) {
       const remainingAccounts = get().savedAccounts.filter((account) => account.user.id !== currentUserId);
       await Promise.all([writeSavedAccounts(remainingAccounts), clearPersistedActiveAuth()]);
@@ -274,6 +277,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   removeSavedAccount: async (userId) => {
+    await clearOfflineData();
     const remainingAccounts = get().savedAccounts.filter((account) => account.user.id !== userId);
     const nextAccount = remainingAccounts[0] ?? null;
 

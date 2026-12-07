@@ -56,6 +56,7 @@ export function useTodayTransit() {
     departures,
     emptyText: overview.isLoading || !coords ? "Standort wird gelesen" : "Kein Ort im Radius",
     placeName: place?.name ?? null,
+    walkMinutes: place?.walkMinutes ?? null,
     readLocation
   };
 }

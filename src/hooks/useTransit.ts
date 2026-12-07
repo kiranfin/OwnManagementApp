@@ -6,6 +6,7 @@ import { transitApi } from "../api/transit.api";
 import { centerCoordinates, ConnectionForm, inputFromConnectionForm, PlaceForm } from "../components/transit/transitForms";
 import { useAuthStore } from "../store/auth.store";
 import { TransitActiveConnection, TransitOverviewPlace } from "../types";
+import { parseWalkMinutes } from "../utils/leaveTime";
 
 export type Coordinates = { latitude: number; longitude: number };
 
@@ -110,7 +111,7 @@ export function useTransitActions(handlers: TransitHandlers) {
       const position = centerCoordinates(form) ?? (await handlers.getCoords());
       if (!position) throw new Error("Bitte Haltestelle auswählen oder Standort freigeben.");
 
-      return transitApi.createPlace(token, { icon: form.icon.trim() || undefined, ...position, name: form.name.trim(), radiusKm: Number(form.radiusKm) });
+      return transitApi.createPlace(token, { icon: form.icon.trim() || undefined, ...position, name: form.name.trim(), radiusKm: Number(form.radiusKm), walkMinutes: parseWalkMinutes(form.walkMinutes) });
     },
     onError: failure("Ort konnte nicht erstellt werden"),
     onSuccess: (place) => {
@@ -128,7 +129,8 @@ export function useTransitActions(handlers: TransitHandlers) {
         latitude: position?.latitude ?? place.latitude,
         longitude: position?.longitude ?? place.longitude,
         name: form.name.trim(),
-        radiusKm: Number(form.radiusKm)
+        radiusKm: Number(form.radiusKm),
+        walkMinutes: parseWalkMinutes(form.walkMinutes)
       });
     },
     onError: failure("Ort konnte nicht gespeichert werden"),

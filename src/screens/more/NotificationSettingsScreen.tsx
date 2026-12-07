@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { Bell, Cake, Home, ListTodo } from "../../components/ui/icons";
+import { Bell, Cake, Home, ListTodo, Tv } from "../../components/ui/icons";
 import { Screen } from "../../components/layout/Screen";
 import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
@@ -20,6 +20,25 @@ function notificationStatusLabel(enabled: boolean, permissionStatus: Notificatio
   return "Ein";
 }
 
+type ReminderTimePillProps = { disabled: boolean; onPress: () => void; time: string };
+
+/** Tappable time of day next to a module switch, opens the time wheel. */
+function ReminderTimePill({ disabled, onPress, time }: ReminderTimePillProps) {
+  return (
+    <Pressable
+      accessibilityLabel="Erinnerungszeit ändern"
+      accessibilityRole="button"
+      className="h-9 min-w-16 items-center justify-center rounded-full bg-accent-soft px-3"
+      disabled={disabled}
+      onPress={onPress}
+    >
+      <Text tabular tone="accent" variant="labelS">
+        {time}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function NotificationSettingsScreen({ navigation }: { navigation: { goBack(): void } }) {
   const notificationsEnabled = useNotificationSettingsStore((state) => state.enabled);
   const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
@@ -31,8 +50,13 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
   const birthdayTime = useNotificationSettingsStore((state) => state.birthdayTime);
   const setBirthdaysNotificationsEnabled = useNotificationSettingsStore((state) => state.setBirthdaysEnabled);
   const setBirthdayTime = useNotificationSettingsStore((state) => state.setBirthdayTime);
+  const watchlistNotificationsEnabled = useNotificationSettingsStore((state) => state.watchlistEnabled);
+  const watchlistTime = useNotificationSettingsStore((state) => state.watchlistTime);
+  const setWatchlistNotificationsEnabled = useNotificationSettingsStore((state) => state.setWatchlistEnabled);
+  const setWatchlistTime = useNotificationSettingsStore((state) => state.setWatchlistTime);
   const [permissionStatus, setPermissionStatus] = useState<NotificationPermissionStatus>("unknown");
   const [birthdayTimeOpen, setBirthdayTimeOpen] = useState(false);
+  const [watchlistTimeOpen, setWatchlistTimeOpen] = useState(false);
 
   useEffect(() => {
     getNotificationPermissionStatus().then(setPermissionStatus);
@@ -99,9 +123,21 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
     }
   };
 
+  const toggleWatchlistNotifications = async (enabled: boolean) => {
+    if (!enabled) {
+      setWatchlistNotificationsEnabled(false);
+      return;
+    }
+
+    if (await requestNotificationAccess()) {
+      setNotificationsEnabled(true);
+      setWatchlistNotificationsEnabled(true);
+    }
+  };
+
   return (
     <Screen>
-      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Todos, Haushalt und Geburtstage" title="Benachrichtigungen" />
+      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Todos, Haushalt, Geburtstage und Watchlist" title="Benachrichtigungen" />
 
       <View className="gap-2">
         <Text className="px-1" variant="h5">
@@ -141,22 +177,24 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
             icon={Cake}
             right={
               <View className="flex-row items-center gap-3">
-                <Pressable
-                  accessibilityLabel="Erinnerungszeit ändern"
-                  accessibilityRole="button"
-                  className="h-9 min-w-16 items-center justify-center rounded-full bg-accent-soft px-3"
-                  disabled={!notificationsEnabled}
-                  onPress={() => setBirthdayTimeOpen(true)}
-                >
-                  <Text tabular tone="accent" variant="labelS">
-                    {birthdayTime}
-                  </Text>
-                </Pressable>
+                <ReminderTimePill disabled={!notificationsEnabled} onPress={() => setBirthdayTimeOpen(true)} time={birthdayTime} />
                 <Switch accessibilityLabel="Geburtstage" disabled={!notificationsEnabled} onChange={toggleBirthdayNotifications} value={notificationsEnabled && birthdaysNotificationsEnabled} />
               </View>
             }
             subtitle="Erinnerung am Tag selbst"
             title="Geburtstage"
+          />
+          <ListRow
+            dimmed={!notificationsEnabled}
+            icon={Tv}
+            right={
+              <View className="flex-row items-center gap-3">
+                <ReminderTimePill disabled={!notificationsEnabled} onPress={() => setWatchlistTimeOpen(true)} time={watchlistTime} />
+                <Switch accessibilityLabel="Watchlist" disabled={!notificationsEnabled} onChange={toggleWatchlistNotifications} value={notificationsEnabled && watchlistNotificationsEnabled} />
+              </View>
+            }
+            subtitle="Neue Folgen und Starts"
+            title="Watchlist"
           />
         </ListGroup>
       </View>
@@ -167,6 +205,13 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
         title="Erinnerungszeit"
         value={birthdayTime}
         visible={birthdayTimeOpen}
+      />
+      <TimeWheelModal
+        onClose={() => setWatchlistTimeOpen(false)}
+        onConfirm={setWatchlistTime}
+        title="Erinnerungszeit"
+        value={watchlistTime}
+        visible={watchlistTimeOpen}
       />
     </Screen>
   );
