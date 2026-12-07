@@ -1,72 +1,79 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { useTokens } from "../../theme/useTokens";
 
-const SIZE = 72;
-const STROKE = 4;
-const RADIUS = (SIZE - STROKE) / 2 - 6;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const TILE = 26;
+const GAP = 4;
+const SIZE = TILE * 2 + GAP;
+/** One full round of the highlight. Each of the four tiles gets a quarter of it. */
+const CYCLE = 1600;
+const GROW = 290;
+const SHRINK = 380;
+const REST_SCALE = 0.74;
+const STILL_SCALE = 0.86;
+/** Grid positions (top left, top right, bottom left, bottom right) to their turn, so the highlight runs clockwise. */
+const TURN_BY_POSITION = [0, 1, 3, 2];
 
-/** An Animated.Value that runs from 0 to 1 forever on the native driver. Stays at 0 when disabled. */
-function useLoop(enabled: boolean, duration: number, easing: (value: number) => number, pingPong = false) {
-  const value = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    value.setValue(0);
-    if (!enabled) return;
-
-    const steps = [Animated.timing(value, { duration, easing, toValue: 1, useNativeDriver: true })];
-    if (pingPong) steps.push(Animated.timing(value, { duration, easing, toValue: 0, useNativeDriver: true }));
-    const loop = Animated.loop(Animated.sequence(steps));
-    loop.start();
-
-    return () => loop.stop();
-  }, [duration, easing, enabled, pingPong, value]);
-
-  return value;
-}
-
-const smooth = Easing.inOut(Easing.sin);
+const standard = Easing.bezier(0.4, 0, 0.2, 1);
 
 /**
- * Loading animation: a short accent arc circles a faint track while a soft halo and the center dot
- * breathe. Stands still (arc only) when "Bewegung reduzieren" is on.
+ * One tile of the loader: grows to full size while its accent fill fades in, then shrinks back
+ * and waits for the next round. `turn` staggers the start so the tiles take turns.
  */
-export function LoadingIndicator() {
-  const tokens = useTokens();
-  const reducedMotion = useReducedMotion();
-  const turn = useLoop(!reducedMotion, 1100, Easing.linear);
-  const breathe = useLoop(!reducedMotion, 1100, smooth, true);
+function LoadingTile({ animated, turn }: { animated: boolean; turn: number }) {
+  const progress = useRef(new Animated.Value(0)).current;
 
-  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const haloScale = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] });
-  const haloOpacity = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.9] });
-  const dotScale = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.15] });
+  useEffect(() => {
+    progress.setValue(0);
+    if (!animated) return;
+
+    const offset = (CYCLE / 4) * turn;
+    const animation = Animated.sequence([
+      Animated.delay(offset),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(progress, { duration: GROW, easing: standard, toValue: 1, useNativeDriver: true }),
+          Animated.timing(progress, { duration: SHRINK, easing: standard, toValue: 0, useNativeDriver: true }),
+          Animated.delay(CYCLE - GROW - SHRINK)
+        ])
+      )
+    ]);
+    animation.start();
+
+    return () => animation.stop();
+  }, [animated, progress, turn]);
+
+  const scale = animated ? progress.interpolate({ inputRange: [0, 1], outputRange: [REST_SCALE, 1] }) : STILL_SCALE;
+  const fillOpacity = animated ? progress : turn === 0 ? 1 : 0;
 
   return (
-    <View accessibilityLabel="Lädt" accessibilityRole="progressbar" className="items-center justify-center" style={{ height: SIZE, width: SIZE }}>
-      <Animated.View
-        className="absolute rounded-full bg-accent-soft"
-        style={{ height: SIZE, opacity: haloOpacity, transform: [{ scale: haloScale }], width: SIZE }}
-      />
-      <Animated.View style={{ position: "absolute", transform: [{ rotate }] }}>
-        <Svg height={SIZE} width={SIZE}>
-          <Circle cx={SIZE / 2} cy={SIZE / 2} fill="none" r={RADIUS} stroke={tokens.line} strokeWidth={STROKE} />
-          <Circle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            fill="none"
-            r={RADIUS}
-            stroke={tokens.accent}
-            strokeDasharray={`${CIRCUMFERENCE * 0.28} ${CIRCUMFERENCE}`}
-            strokeLinecap="round"
-            strokeWidth={STROKE}
-          />
-        </Svg>
-      </Animated.View>
-      <Animated.View className="size-2.5 rounded-full bg-accent" style={{ transform: [{ scale: dotScale }] }} />
+    <Animated.View
+      className="overflow-hidden rounded-xs bg-accent-soft"
+      style={{ height: TILE, transform: [{ scale }], width: TILE }}
+    >
+      <Animated.View className="absolute inset-0 bg-accent" style={{ opacity: fillOpacity }} />
+    </Animated.View>
+  );
+}
+
+/**
+ * Loading animation: four rounded tiles in a square, a highlight runs around them clockwise
+ * and the active tile grows for a moment. Stands still (first tile highlighted) when
+ * "Bewegung reduzieren" is on.
+ */
+export function LoadingIndicator() {
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <View
+      accessibilityLabel="Lädt"
+      accessibilityRole="progressbar"
+      className="flex-row flex-wrap"
+      style={{ gap: GAP, height: SIZE, width: SIZE }}
+    >
+      {TURN_BY_POSITION.map((turn) => (
+        <LoadingTile animated={!reducedMotion} key={turn} turn={turn} />
+      ))}
     </View>
   );
 }

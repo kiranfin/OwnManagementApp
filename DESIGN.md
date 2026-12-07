@@ -71,7 +71,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
 - `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented`, `Tag`, `StatusPill`.
 - `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
-- `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, a turning accent arc with a breathing halo),
+- `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
   `SkeletonRows` for list screens while data loads.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
 

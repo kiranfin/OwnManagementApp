@@ -6,9 +6,11 @@ import { delayMinutes, departureCountdown, formatStopName, getTransitLineColor }
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { MapPin } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { TransitIcon } from "./TransitBits";
 import { TransitLineBadge } from "./TransitLineBadge";
 
 const TONE = "teal";
+const ICON_SIZE = 18;
 
 type TodayTransitWidgetProps = {
   /** Next departures of the active place, already sorted. */
@@ -33,6 +35,7 @@ function departureInfo(connection: TransitActiveConnection, fallbackColor: strin
     countdown: departureCountdown(live?.realtimeDeparture ?? live?.plannedDeparture ?? null),
     delay: delayMinutes(live?.plannedDeparture, live?.realtimeDeparture),
     direction: formatStopName(live?.direction ?? connection.destinationName),
+    icon: connection.icon,
     id: connection.id,
     line: live?.lineName ?? connection.name
   };
@@ -40,12 +43,15 @@ function departureInfo(connection: TransitActiveConnection, fallbackColor: strin
 
 /** The half tile: one departure big, countdown on top, line and direction below. */
 function SingleDeparture({ departure }: { departure: Departure }) {
+  const tokens = useTokens();
+
   return (
     <View className="gap-1">
       <Text className={todayWidgetText[TONE]} numberOfLines={1} tabular variant="h2">
         {departure.countdown}
       </Text>
       <View className="flex-row items-center gap-2">
+        <TransitIcon color={tokens.ink} icon={departure.icon} size={ICON_SIZE} />
         <TransitLineBadge color={departure.color} line={departure.line} />
         <Text className={`min-w-0 shrink ${todayWidgetText[TONE]}`} numberOfLines={1} variant="labelS">
           {departure.direction}
@@ -58,8 +64,11 @@ function SingleDeparture({ departure }: { departure: Departure }) {
 
 /** One departure in the wide list: line, direction, delay and the countdown on the right. */
 function DepartureRow({ departure }: { departure: Departure }) {
+  const tokens = useTokens();
+
   return (
     <View className="min-h-12 flex-row items-center gap-2.5">
+      <TransitIcon color={tokens.ink} icon={departure.icon} size={ICON_SIZE} />
       <TransitLineBadge color={departure.color} line={departure.line} />
       <Text className="min-w-0 flex-1" numberOfLines={1} variant="body">
         {departure.direction}

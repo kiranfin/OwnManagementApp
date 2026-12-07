@@ -6,7 +6,7 @@ import { Card } from "../ui/Card";
 import { ChevronRight } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
-import { LegTimeline } from "./TransitBits";
+import { LegTimeline, TransitIcon } from "./TransitBits";
 
 type ConnectionCardProps = {
   connection: TransitActiveConnection;
@@ -25,15 +25,18 @@ export function ConnectionCard({ connection, label, onPress }: ConnectionCardPro
   return (
     <Card onPress={onPress}>
       <View className="flex-row items-start justify-between gap-2">
-        <View className="min-w-0 flex-1">
-          {label ? (
-            <Text tone="accent" variant="caption">
-              {label}
+        <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+          <TransitIcon color={tokens.accentText} icon={connection.icon} size={24} />
+          <View className="min-w-0 flex-1">
+            {label ? (
+              <Text tone="accent" variant="caption">
+                {label}
+              </Text>
+            ) : null}
+            <Text numberOfLines={1} variant="h5">
+              {connection.name}
             </Text>
-          ) : null}
-          <Text numberOfLines={1} variant="h5">
-            {connection.name}
-          </Text>
+          </View>
         </View>
         {delay === null ? null : <StatusPill label={late ? `+${delay} Min` : "pünktlich"} tone={late ? "warning" : "success"} />}
       </View>
