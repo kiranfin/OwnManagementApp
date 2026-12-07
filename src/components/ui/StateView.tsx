@@ -1,9 +1,10 @@
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { SafeArea } from "./SafeArea";
 import Svg, { Circle } from "react-native-svg";
 import { useTokens } from "../../theme/useTokens";
 import { Button } from "./Button";
 import { AlertCircle, LucideIcon } from "./icons";
+import { LoadingIndicator } from "./LoadingIndicator";
 import { Text } from "./Text";
 
 type StateViewProps = {
@@ -34,8 +35,8 @@ export function StateView({ actionLabel, icon, message, onAction, title, type = 
   const content = (
     <View className="max-w-xs items-center gap-2 px-6">
       {type === "loading" ? (
-        <View className="mb-1 size-16 items-center justify-center rounded-full bg-accent-soft">
-          <ActivityIndicator color={tokens.accentText} size="large" />
+        <View className="mb-2">
+          <LoadingIndicator />
         </View>
       ) : null}
       {type === "error" ? (

@@ -118,15 +118,6 @@ export function formatCountdown(value: string | null | undefined) {
   return dayHours ? `in ${days} T. ${dayHours} Std.` : `in ${days} T.`;
 }
 
-/** Short countdown for a list ("jetzt", "6 Min"), the clock time from an hour on. */
-export function shortCountdown(value: string | null | undefined) {
-  const minutes = minutesUntil(value);
-  if (minutes === null) return "--";
-  if (minutes < 1) return "jetzt";
-  if (minutes < 60) return `${minutes} Min`;
-  return formatTime(value);
-}
-
 /** Delay in words ("pünktlich", "+2 Min"). */
 export function formatDelay(delay: number | null) {
   if (delay === null) return "Live unbekannt";

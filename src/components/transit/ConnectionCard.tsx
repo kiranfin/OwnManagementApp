@@ -8,8 +8,15 @@ import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
 import { LegTimeline } from "./TransitBits";
 
-/** The next departure of the selected place: times, delay and the stops of the journey. */
-export function NextConnectionCard({ connection, onPress }: { connection: TransitActiveConnection; onPress: () => void }) {
+type ConnectionCardProps = {
+  connection: TransitActiveConnection;
+  /** Small accent label above the name, for example "Nächste Verbindung". */
+  label?: string;
+  onPress: () => void;
+};
+
+/** One connection of the selected place, fully expanded: times, delay and the stops of the journey. */
+export function ConnectionCard({ connection, label, onPress }: ConnectionCardProps) {
   const tokens = useTokens();
   const live = connection.live;
   const delay = live?.delayMinutes ?? null;
@@ -19,9 +26,11 @@ export function NextConnectionCard({ connection, onPress }: { connection: Transi
     <Card onPress={onPress}>
       <View className="flex-row items-start justify-between gap-2">
         <View className="min-w-0 flex-1">
-          <Text tone="accent" variant="caption">
-            Nächste Verbindung
-          </Text>
+          {label ? (
+            <Text tone="accent" variant="caption">
+              {label}
+            </Text>
+          ) : null}
           <Text numberOfLines={1} variant="h5">
             {connection.name}
           </Text>

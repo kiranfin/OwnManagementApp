@@ -45,7 +45,7 @@ export function TodosScreen({ navigation }: { navigation?: { goBack(): void } })
   const todos = useTodos();
   const actions = useTodoActions();
   const [lane, setLane] = useState<LaneFilter>("ALL");
-  const [view, setView] = useState<ViewMode>("list");
+  const [view, setView] = useState<ViewMode>("calendar");
   const [showAdd, setShowAdd] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

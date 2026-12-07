@@ -78,7 +78,7 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
     <View className="flex-1">
       <View className="flex-1 overflow-hidden rounded-md border border-line bg-surface">
         <View className="flex-row items-center justify-between gap-3 px-3 pt-3">
-          <View className="w-44">
+          <View className="w-56">
             <Segmented onChange={switchMode} options={MODES} value={mode} />
           </View>
           <Button icon={CalendarDays} onPress={goToToday} size="sm" variant="secondary">

@@ -8,10 +8,8 @@ import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { SectionTitle } from "../../components/ui/Typography";
 import { ConnectionFormSheet } from "../../components/transit/ConnectionFormSheet";
-import { DepartureList } from "../../components/transit/DepartureList";
-import { NextConnectionCard } from "../../components/transit/NextConnectionCard";
+import { ConnectionCard } from "../../components/transit/ConnectionCard";
 import { PlaceFormSheet } from "../../components/transit/PlaceFormSheet";
 import { ConnectionDetailSheet, PlaceDetailSheet } from "../../components/transit/TransitDetailSheets";
 import {
@@ -33,7 +31,7 @@ function locationHint(active: TransitOverviewPlace | null, hasCoords: boolean, r
   return hasCoords ? "Kein gespeicherter Ort in der Nähe" : "Standort nicht verfügbar";
 }
 
-/** Bus und Bahn: the saved places as chips, the next departure of the selected place and its other departures. */
+/** Bus und Bahn: the saved places as chips, every connection of the selected place as an expanded card, nearest departure first. */
 export function TransitScreen({ navigation }: { navigation?: { goBack(): void } }) {
   const tokens = useTokens();
   const { coords, refresh, resolved } = useTransitLocation();
@@ -135,16 +133,10 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
               ) : null}
             </View>
 
-            {departures[0] ? (
-              <>
-                <NextConnectionCard connection={departures[0]} onPress={() => setSelectedConnectionId(departures[0].id)} />
-                {departures.length > 1 ? (
-                  <>
-                    <SectionTitle>Weitere Abfahrten</SectionTitle>
-                    <DepartureList connections={departures.slice(1)} onOpen={(connection) => setSelectedConnectionId(connection.id)} />
-                  </>
-                ) : null}
-              </>
+            {departures.length ? (
+              departures.map((connection, index) => (
+                <ConnectionCard connection={connection} key={connection.id} label={index === 0 ? "Nächste Verbindung" : undefined} onPress={() => setSelectedConnectionId(connection.id)} />
+              ))
             ) : (
               <StateView actionLabel="Verbindung hinzufügen" icon={MapPin} message={`${selectedPlace.name} hat noch keine Verbindung.`} onAction={openAddConnection} title="Noch keine Verbindungen" />
             )}
