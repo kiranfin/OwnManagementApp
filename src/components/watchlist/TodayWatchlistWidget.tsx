@@ -1,0 +1,57 @@
+import { View } from "react-native";
+import { useWatchlistData } from "../../hooks/useWatchlist";
+import { WatchItem } from "../../types";
+import { isUpcoming, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
+import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
+import { Text } from "../ui/Text";
+
+const TONE = "plum";
+
+function releaseTime(item: WatchItem) {
+  return item.releaseDate ? new Date(item.releaseDate).getTime() : Number.POSITIVE_INFINITY;
+}
+
+/** What the tile shows: the entry you are watching (one with an open episode first), else the next release. */
+function pick(items: WatchItem[]) {
+  const watching = items.filter((item) => item.status === "WATCHING").sort((a, b) => Number(Boolean(nextEpisode(b))) - Number(Boolean(nextEpisode(a))));
+  if (watching[0]) {
+    const item = watching[0];
+    const next = nextEpisode(item);
+    const progress = progressInfo(item);
+    const subtitle = next ? `S${next.season.seasonNumber}, Folge ${next.episode.episodeNumber} von ${next.seasonTotal}` : progress?.label ?? mediaLabels[item.mediaType];
+    return { progress: progress?.ratio ?? null, subtitle, title: item.title, heading: "Weiter schauen" };
+  }
+  const upcoming = items.filter(isUpcoming).sort((a, b) => releaseTime(a) - releaseTime(b))[0];
+  if (!upcoming) return null;
+  return { progress: null, subtitle: releaseCountdown(upcoming.releaseDate), title: upcoming.title, heading: "Demnächst" };
+}
+
+/**
+ * Watchlist tile on Heute, half width next to the server: what you are watching with its progress, or the next release.
+ * Shares the query with the Watchlist screen. Renders nothing while loading, on errors or when there is nothing to show.
+ */
+export function TodayWatchlistWidget({ onPress }: { onPress: () => void }) {
+  const { items } = useWatchlistData();
+  const shown = pick(items.data ?? []);
+
+  if (!shown) return null;
+
+  return (
+    <TodayWidget accessibilityLabel={`${shown.heading}: ${shown.title}, ${shown.subtitle}`} onPress={onPress} size="half" tone={TONE}>
+      <TodayWidgetHeader title={shown.heading} tone={TONE} />
+      <View>
+        <Text className={todayWidgetText[TONE]} numberOfLines={2} variant="h5">
+          {shown.title}
+        </Text>
+        <Text className={todayWidgetText[TONE]} numberOfLines={1} variant="bodyS">
+          {shown.subtitle}
+        </Text>
+      </View>
+      {shown.progress !== null ? (
+        <View className="h-1.5 overflow-hidden rounded-full bg-surface">
+          <View className="h-full rounded-full bg-tag-plum-text" style={{ width: `${Math.round(Math.min(1, Math.max(0, shown.progress)) * 100)}%` }} />
+        </View>
+      ) : null}
+    </TodayWidget>
+  );
+}

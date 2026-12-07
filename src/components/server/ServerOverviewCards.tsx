@@ -7,7 +7,7 @@ import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
 
 /** Fill color of a usage bar: accent, then warning from 65 percent and danger from 85 percent. */
-export function usageFill(percent: number | null, tokens: ReturnType<typeof useTokens>) {
+function usageFill(percent: number | null, tokens: ReturnType<typeof useTokens>) {
   if (percent == null) return tokens.line;
   if (percent >= 85) return tokens.danger;
   if (percent >= 65) return tokens.warning;

@@ -83,10 +83,27 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - Detail and editor preview share `NoteBody`: markdown through `NoteMarkdown` (body-l 17/24, headings 18 to 22 semibold or bold,
   tables on surface with line borders, inline code on sunken, links in accent text, rounded images) and real `Checkbox` rows for `- [ ]` items.
   Ticking an item rewrites that one line and saves at once.
-- Heute widget `TodayNotesCard`: up to three pinned notes (title and one line of preview) under a pin icon and "Alle". It is hidden
+- Heute widget `TodayNotesWidget`: up to three pinned notes with title and the start of their text (four lines for a single note, two for several). It is hidden
   while no note is pinned and sits last in the default widget order.
 - Delete hides the note and shows a `Toast` with "Rückgängig" for five seconds. The backend can not restore, so the delete
   request is sent only after that time (`noteDeletion.store`).
+
+## Heute (`src/components/today`)
+
+Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoome7tWRCSE6ZqFLp1hD).
+
+- `TodayWidget`: a colored widget, radius 24 (`rounded-lg`), padding 16, no border. Each module keeps its tag color:
+  Wetter blue, Bus und Bahn teal, Geburtstag red, Haushalt green, Mensa amber, Nachrichten stone, Watchlist plum,
+  Server dark (`bg-ink`), Notizen surface. Text and icons use the matching `-text` color (`todayWidgetText`).
+  Lists and dishes inside a widget sit on a `bg-surface` inset.
+- `TodayWidgetGrid` wraps widgets: `full` widgets take a row, `half` tiles (150 high) pair up. A half tile without a neighbour
+  grows to the full width, and widgets without data render nothing, so the page follows what is there today.
+- Fixed order: date, Wetter, Bus und Bahn next to Geburtstag, Todos calendar, then the movable widgets.
+  Wetter is about today: temperature now, feels like, today's high and low, a rain sentence for the next 12 hours and a strip of the coming hours ("Jetzt", "14 Uhr").
+  Next to a birthday (today or tomorrow) Bus und Bahn is a half tile with the next departure only. Without one it spans the row
+  and lists up to three departures as rows, so at least two whenever there are two.
+- Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
+- The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
 
 ## Animation
 
@@ -110,4 +127,6 @@ These were decided on purpose, do not change them without asking:
   filtered by media chips.
 - Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited
   right in the row (Notion style). Checkboxes there are rounded squares, not circles.
+- Heute: variant E "Farbige Widgets" (colored widgets, not the fold list of variant D). Bus und Bahn takes the full width when nobody has a birthday,
+  Mensa and Nachrichten always show images.
 - Before larger UI changes, make a mockup first and get it approved.

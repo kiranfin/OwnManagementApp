@@ -26,9 +26,9 @@ const BACK_SHARE = 0.3;
 export function NewsStoriesScreen({ navigation, route }: { navigation?: { goBack(): void; navigate(route: string, params?: object): void }; route: { params: NewsStoriesParams } }) {
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
-  const { feed, limit, startId } = route.params;
+  const { feed, startId } = route.params;
   const news = useNewsFeed(feed);
-  const items = useMemo(() => storyItems(feed, news.data?.items ?? [], limit), [feed, limit, news.data]);
+  const items = useMemo(() => storyItems(feed, news.data?.items ?? []), [feed, news.data]);
   const markViewed = useNewsViewedStore((state) => state.markViewed);
 
   const [index, setIndex] = useState(() => Math.max(0, items.findIndex((item) => item.id === startId)));

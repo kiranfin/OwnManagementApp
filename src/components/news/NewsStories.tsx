@@ -13,13 +13,9 @@ const PILL = overlay.scrim;
 const ON_PHOTO = overlay.onFill;
 const RING = 2.5;
 
-type StorySize = "large" | "small";
-
 /** Card width as a share of the screen width, height as a multiple of the width. */
-const SIZES: Record<StorySize, { height: number; width: number }> = {
-  large: { height: 1.7, width: 0.7 },
-  small: { height: 1.45, width: 0.42 }
-};
+const CARD_WIDTH_SHARE = 0.7;
+const CARD_HEIGHT_RATIO = 1.7;
 
 /** One story card: portrait photo, title on a dark band. A ring in the accent color marks stories not opened yet. */
 function NewsStoryCard({
@@ -27,7 +23,6 @@ function NewsStoryCard({
   item,
   now,
   onPress,
-  size,
   viewed,
   width
 }: {
@@ -35,12 +30,10 @@ function NewsStoryCard({
   item: NewsItem;
   now: Date;
   onPress: () => void;
-  size: StorySize;
   viewed: boolean;
   width: number;
 }) {
   const tokens = useTokens();
-  const large = size === "large";
   const age = formatNewsAge(item.publishedAt, now);
   const label = item.topline ?? ressortLabel(item.ressort);
 
@@ -58,19 +51,19 @@ function NewsStoryCard({
     >
       <View style={[styles.cardInner, viewed && styles.viewed]}>
         {/* Accent fill behind the photo, so the white text stays readable when a story has no image. */}
-        <NewsImage iconSize={large ? 32 : 24} style={[StyleSheet.absoluteFill, { backgroundColor: tokens.accent }]} uri={storyImage(item)} />
+        <NewsImage iconSize={32} style={[StyleSheet.absoluteFill, { backgroundColor: tokens.accent }]} uri={storyImage(item)} />
         {age ? (
           <View style={[styles.agePill, { backgroundColor: PILL }]}>
             <Text style={styles.ageText}>{age}</Text>
           </View>
         ) : null}
-        <View style={[styles.band, { backgroundColor: SCRIM }, !large && styles.bandSmall]}>
+        <View style={[styles.band, { backgroundColor: SCRIM }]}>
           {label ? (
-            <Text numberOfLines={1} style={[styles.label, !large && styles.labelSmall]}>
+            <Text numberOfLines={1} style={styles.label}>
               {label}
             </Text>
           ) : null}
-          <Text numberOfLines={large ? 4 : 3} style={[styles.title, !large && styles.titleSmall]}>
+          <Text numberOfLines={4} style={styles.title}>
             {item.title}
           </Text>
         </View>
@@ -86,21 +79,19 @@ function NewsStoryCard({
 export function NewsStoryRow({
   height: fixedHeight,
   items,
-  onOpen,
-  size = "large"
+  onOpen
 }: {
   /** Card height. Without it the height follows the width. The News screen passes the free space, so the cards fill the page. */
   height?: number;
   items: NewsItem[];
   onOpen: (item: NewsItem) => void;
-  size?: StorySize;
 }) {
   const { width: screenWidth } = useWindowDimensions();
   const viewed = useNewsViewedStore((state) => state.viewed);
   const now = new Date();
 
-  const width = Math.round(screenWidth * SIZES[size].width);
-  const height = Math.round(fixedHeight ?? width * SIZES[size].height);
+  const width = Math.round(screenWidth * CARD_WIDTH_SHARE);
+  const height = Math.round(fixedHeight ?? width * CARD_HEIGHT_RATIO);
 
   return (
     <FlatList
@@ -115,7 +106,6 @@ export function NewsStoryRow({
           item={item}
           now={now}
           onPress={() => onOpen(item)}
-          size={size}
           viewed={Boolean(viewed[item.id])}
           width={width}
         />
@@ -150,9 +140,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 0
   },
-  bandSmall: {
-    padding: 10
-  },
   bleed: {
     flexGrow: 0,
     marginHorizontal: -spacing.lg
@@ -171,9 +158,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     opacity: 0.8
   },
-  labelSmall: {
-    fontSize: 11
-  },
   pressed: {
     opacity: 0.85,
     transform: [{ scale: 0.98 }]
@@ -187,10 +171,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: fonts.bold,
     lineHeight: 21
-  },
-  titleSmall: {
-    fontSize: 13,
-    lineHeight: 17
   },
   viewed: {
     opacity: 0.6

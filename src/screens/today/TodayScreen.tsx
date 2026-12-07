@@ -1,44 +1,35 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Location from "expo-location";
-import { Alert, Pressable, View } from "react-native";
-import { ArrowUpDown, Check, RotateCcw } from "../../components/ui/icons";
-import { householdApi } from "../../api/household.api";
-import { transitApi } from "../../api/transit.api";
+import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWidget";
+import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
-import { sortHouseholdTasks } from "../../components/household/householdTask";
-import { TodayHouseholdCard } from "../../components/household/TodayHouseholdCard";
-import { TodayNotesCard } from "../../components/notes/TodayNotesCard";
-import { TodayBirthdayCard } from "../../components/birthdays/TodayBirthdayCard";
-import { TodayCanteenCard } from "../../components/canteen/TodayCanteenCard";
-import { TodayWeatherCard } from "../../components/weather/TodayWeatherCard";
-import { TODAY_STORY_LIMIT, TodayNewsCard } from "../../components/news/TodayNewsCard";
-import { TodayServerCard } from "../../components/server/TodayServerCard";
-import { TodayWatchlistCard } from "../../components/watchlist/TodayWatchlistCard";
+import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
 import { Screen } from "../../components/layout/Screen";
-import { TodayTodosCard } from "../../components/todos/TodayTodosCard";
+import { TodayNewsWidget } from "../../components/news/TodayNewsWidget";
+import { TodayNotesWidget } from "../../components/notes/TodayNotesWidget";
+import { TodayServerWidget } from "../../components/server/TodayServerWidget";
+import { TodayReorderList } from "../../components/today/TodayReorderList";
+import { TodayWidgetGrid } from "../../components/today/TodayWidget";
+import { TodayTodoCalendarCard } from "../../components/todos/TodayTodoCalendarCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
-import { WidgetEditFrame } from "../../components/today/WidgetEditFrame";
-import { TodayTransitCard } from "../../components/transit/TodayTransitCard";
+import { TodayTransitWidget } from "../../components/transit/TodayTransitWidget";
 import { DayHeader } from "../../components/ui/DayHeader";
 import { IconButton } from "../../components/ui/IconButton";
+import { ArrowUpDown, Check } from "../../components/ui/icons";
 import { StateView } from "../../components/ui/StateView";
-import { Text } from "../../components/ui/Text";
+import { TodayWatchlistWidget } from "../../components/watchlist/TodayWatchlistWidget";
+import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget";
 import { useBirthdays } from "../../hooks/useBirthdays";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useServerAccess } from "../../hooks/useServer";
+import { useTodayHousehold } from "../../hooks/useTodayHousehold";
+import { useTodayTransit } from "../../hooks/useTodayTransit";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
-import { useAuthStore } from "../../store/auth.store";
-import { HomeWidgetId, normalizeHomeWidgetOrder, useHomeLayoutStore } from "../../store/homeLayout.store";
-import { useTokens } from "../../theme/useTokens";
-import { HouseholdTask, TransitActiveConnection } from "../../types";
+import { useHomeLayoutStore } from "../../store/homeLayout.store";
+import { birthdaysSoon } from "../../utils/birthdays";
+import { HomeWidgetId, normalizeHomeWidgetOrder } from "../../utils/homeLayout";
 import { openNewsItem } from "../../utils/news";
-
-type Coordinates = {
-  latitude: number;
-  longitude: number;
-};
 
 /** Navigation of the Heute stack. Typed loosely on purpose until the stack param lists are shared. */
 type TodayNavigation = {
@@ -47,195 +38,79 @@ type TodayNavigation = {
 };
 
 const MINUTE_TICK_MS = 30_000;
-const TRANSIT_PREVIEW_COUNT = 2;
-const HOUSEHOLD_PREVIEW_COUNT = 3;
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "news", "watchlist", "server", "weather"];
 
-function departureTimestamp(connection: TransitActiveConnection) {
-  const value = connection.live?.realtimeDeparture ?? connection.live?.plannedDeparture ?? null;
-  const timestamp = value ? new Date(value).getTime() : Number.POSITIVE_INFINITY;
-  return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
-}
-
-function uniqueTasks(tasks: HouseholdTask[]) {
-  return tasks.filter((task, index, all) => all.findIndex((item) => item.id === task.id) === index);
-}
-
-const widgetLabels: Record<HomeWidgetId, string> = {
-  birthdays: "Geburtstage",
-  canteen: "Mensa",
-  household: "Haushalt",
-  news: "News",
-  notes: "Notizen",
-  server: "Server",
-  todos: "Todos",
-  transit: "Abfahrten",
-  watchlist: "Watchlist",
-  weather: "Wetter"
-};
-
+/**
+ * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
+ * for two weeks and colored widgets below it, which can be reordered.
+ */
 export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
-  const tokens = useTokens();
-  const token = useAuthStore((state) => state.accessToken) ?? "";
-  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
   const dashboard = useDashboardToday();
   const todos = useTodos();
   const birthdays = useBirthdays();
   const todoActions = useTodoActions();
-  const queryClient = useQueryClient();
-  const storedOrder = useHomeLayoutStore((state) => state.order);
-  const moveWidget = useHomeLayoutStore((state) => state.move);
-  const resetWidgetOrder = useHomeLayoutStore((state) => state.reset);
-  const serverAccess = useServerAccess();
-  const canSeeServer = serverAccess.data?.allowed === true;
-  // The server widget is owner only. For everyone else it is left out, also in edit mode.
-  const widgetOrder = useMemo(
-    () => normalizeHomeWidgetOrder(storedOrder).filter((id) => id !== "server" || canSeeServer),
-    [canSeeServer, storedOrder]
-  );
+  const transit = useTodayTransit();
+  const household = useTodayHousehold(dashboard.data?.household);
+  const layout = useHomeLayoutStore();
+  const canSeeServer = useServerAccess().data?.allowed === true;
+  // The server widget is owner only. For everyone else it is left out, also in reorder mode.
+  const order = useMemo(() => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "server" || canSeeServer), [canSeeServer, layout.order]);
   const [editing, setEditing] = useState(false);
-  const [selectedHouseholdTask, setSelectedHouseholdTask] = useState<HouseholdTask | null>(null);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
-  const [transitCoords, setTransitCoords] = useState<Coordinates | null>(null);
   const [, setMinuteTick] = useState(0);
+  const { readLocation } = transit;
 
   useEffect(() => {
     const interval = setInterval(() => setMinuteTick((tick) => tick + 1), MINUTE_TICK_MS);
-
     return () => clearInterval(interval);
   }, []);
 
-  const readTransitLocation = useCallback(async () => {
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status !== "granted") return null;
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const nextCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-      setTransitCoords(nextCoords);
-      return nextCoords;
-    } catch (error) {
-      // No location (GPS off, timeout) only costs the departures, it must never stop the rest of Heute.
-      console.warn("Standort konnte nicht gelesen werden", error);
-      return null;
-    }
-  }, []);
-
-  useEffect(() => {
-    void readTransitLocation();
-  }, [readTransitLocation]);
-
   useEffect(() => {
     return navigation.addListener("focus", () => {
-      void readTransitLocation();
+      void readLocation();
       queryClient.invalidateQueries({ queryKey: ["transit", "overview"] });
     });
-  }, [navigation, queryClient, readTransitLocation]);
-
-  const householdTasks = useQuery({
-    enabled: Boolean(token && userId),
-    queryFn: () => householdApi.list(token),
-    queryKey: ["household", userId]
-  });
-
-  const transitOverview = useQuery({
-    enabled: Boolean(token && userId && transitCoords),
-    queryFn: () => transitApi.overview(token, transitCoords ?? undefined),
-    queryKey: ["transit", "overview", "today", userId, transitCoords?.latitude, transitCoords?.longitude],
-    refetchInterval: 45_000
-  });
+  }, [navigation, queryClient, readLocation]);
 
   const refresh = useCallback(async () => {
     // The location is read in the background. Waiting for a GPS fix would keep the pull spinner open for long.
-    void readTransitLocation();
+    void readLocation();
     await Promise.all([
-      ...["dashboard", "todos", "household", "birthdays", "canteen", "news", "watchlist", "server", "weather"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: key === "dashboard" ? ["dashboard", "today"] : [key] })
-      ),
-      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] })
+      queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] }),
+      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] }),
+      ...REFRESH_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
     ]);
-  }, [queryClient, readTransitLocation]);
+  }, [queryClient, readLocation]);
 
-  const householdMutation = useMutation({
-    mutationFn: (task: HouseholdTask) => householdApi.complete(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: (updatedTask) => {
-      setSelectedHouseholdTask((current) => (current?.id === updatedTask.id ? updatedTask : current));
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-      queryClient.invalidateQueries({ queryKey: ["household"] });
-    }
-  });
-
-  const deleteHouseholdMutation = useMutation({
-    mutationFn: (task: HouseholdTask) => householdApi.remove(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", error instanceof Error ? error.message : "Fehler"),
-    onSuccess: () => {
-      setSelectedHouseholdTask(null);
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-      queryClient.invalidateQueries({ queryKey: ["household"] });
-    }
-  });
-
-  const now = new Date();
   const data = dashboard.data;
-  const fallbackTodos = useMemo(
-    () => [...(data?.todos.main ?? []), ...(data?.todos.side ?? []), ...(data?.todos.uniWork ?? [])],
-    [data]
-  );
+  const fallbackTodos = useMemo(() => [...(data?.todos.main ?? []), ...(data?.todos.side ?? []), ...(data?.todos.uniWork ?? [])], [data]);
   const todoList = todos.data ?? fallbackTodos;
   const selectedTodo = todoList.find((todo) => todo.id === selectedTodoId) ?? null;
-  const fallbackHousehold = data ? uniqueTasks([...data.household.overdue, ...data.household.dueToday]) : [];
-  const householdItems = sortHouseholdTasks(householdTasks.data?.length ? householdTasks.data : fallbackHousehold);
-  const activeTransitPlace = transitOverview.data?.places.find((place) => place.id === transitOverview.data?.activePlaceId) ?? null;
-  const transitDepartures = [...(activeTransitPlace?.connections ?? [])]
-    .sort((left, right) => departureTimestamp(left) - departureTimestamp(right))
-    .slice(0, TRANSIT_PREVIEW_COUNT);
+  const openTodo = (id: string) => setSelectedTodoId(id);
 
-  const widgets: Record<HomeWidgetId, ReactNode> = {
-    weather: <TodayWeatherCard onPress={() => navigation.navigate("Weather")} />,
-    transit: (
-      <TodayTransitCard
-        departures={transitDepartures}
-        emptyText={transitOverview.isLoading || !transitCoords ? "Standort wird gelesen" : "Kein Ort im Radius"}
-        onPress={() => navigation.navigate("Transit")}
-        placeName={activeTransitPlace?.name ?? null}
-      />
-    ),
-    todos: (
-      <TodayTodosCard
-        onDelete={(todo) => todoActions.confirmRemove(todo)}
-        onOpen={(todo) => setSelectedTodoId(todo.id)}
-        onShowAll={() => navigation.navigate("TodosList")}
-        onToggle={todoActions.toggle}
-        onTomorrow={todoActions.moveToTomorrow}
-        todos={todoList}
-      />
-    ),
-    birthdays: <TodayBirthdayCard birthdays={birthdays.data ?? []} onPress={() => navigation.navigate("Birthdays")} />,
-    canteen: <TodayCanteenCard onPress={() => navigation.navigate("Canteen")} />,
-    news: (
-      <TodayNewsCard
-        onOpenItem={(item) => openNewsItem(navigation, item)}
-        onOpenStory={(item) => navigation.navigate("NewsStories", { feed: "top", limit: TODAY_STORY_LIMIT, startId: item.id })}
-        onPress={() => navigation.navigate("News")}
-      />
-    ),
-    watchlist: <TodayWatchlistCard onPress={() => navigation.navigate("Watchlist")} />,
-    server: canSeeServer ? <TodayServerCard onPress={() => navigation.navigate("Server")} /> : null,
-    notes: <TodayNotesCard notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />,
-    household: (
-      <TodayHouseholdCard
-        loading={householdMutation.isPending}
-        onComplete={(task) => householdMutation.mutate(task)}
-        onOpen={setSelectedHouseholdTask}
+  const soonBirthdays = birthdaysSoon(birthdays.data ?? []);
+  const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
+  const widgets: Record<HomeWidgetId, () => ReactNode> = {
+    canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
+    household: () => (
+      <TodayHouseholdWidget
+        loading={household.completing}
+        onComplete={household.complete}
+        onOpen={household.select}
         onShowAll={() => navigation.navigate("Household")}
-        tasks={householdItems.slice(0, HOUSEHOLD_PREVIEW_COUNT)}
+        tasks={household.tasks}
       />
-    )
+    ),
+    news: () => <TodayNewsWidget onOpenItem={(item) => openNewsItem(navigation, item)} onShowAll={() => navigation.navigate("News")} />,
+    notes: () => (
+      <TodayNotesWidget notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
+    ),
+    server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
+    watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />
   };
 
-  if (dashboard.isLoading) {
-    return <StateView title="Dashboard wird geladen" type="loading" />;
-  }
-
+  if (dashboard.isLoading) return <StateView title="Dashboard wird geladen" type="loading" />;
   if (dashboard.isError) {
     return <StateView actionLabel="Erneut versuchen" message={dashboard.error.message} onAction={() => void dashboard.refetch()} title="Dashboard konnte nicht geladen werden" type="error" />;
   }
@@ -243,68 +118,63 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   return (
     <Screen onRefresh={refresh}>
       <DayHeader
-        action={
-          <IconButton
-            accessibilityLabel={editing ? "Bearbeiten beenden" : "Widgets anordnen"}
-            active={editing}
-            icon={editing ? Check : ArrowUpDown}
-            onPress={() => setEditing((value) => !value)}
-          />
-        }
-        date={now}
+        action={<IconButton accessibilityLabel={editing ? "Anordnen beenden" : "Widgets anordnen"} active={editing} icon={editing ? Check : ArrowUpDown} onPress={() => setEditing((value) => !value)} />}
+        date={new Date()}
       />
 
       {editing ? (
-        <View className="flex-row items-center justify-between gap-3 rounded-md bg-accent-soft px-4 py-2.5">
-          <Text className="flex-1" tone="accent" variant="bodyS">
-            Mit den Pfeilen die Reihenfolge ändern.
-          </Text>
-          <Pressable accessibilityRole="button" className="min-h-11 flex-row items-center gap-1" hitSlop={10} onPress={resetWidgetOrder}>
-            <RotateCcw color={tokens.accentText} size={14} />
-            <Text tone="accent" variant="labelS">
-              Zurücksetzen
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {widgetOrder.map((id, index) => (
-        <Fragment key={id}>
-          {editing ? (
-            <WidgetEditFrame
-              canMoveDown={index < widgetOrder.length - 1}
-              canMoveUp={index > 0}
-              label={widgetLabels[id]}
-              onMove={(direction) => moveWidget(id, direction, widgetOrder)}
-            >
-              {widgets[id]}
-            </WidgetEditFrame>
-          ) : (
-            widgets[id]
-          )}
-        </Fragment>
-      ))}
+        <TodayReorderList onMove={(id, direction) => layout.move(id, direction, order)} onReset={layout.reset} order={order} />
+      ) : (
+        <>
+          <TodayWeatherWidget onPress={() => navigation.navigate("Weather")} />
+          <TodayWidgetGrid>
+            <TodayTransitWidget
+              departures={transit.departures}
+              emptyText={transit.emptyText}
+              onPress={() => navigation.navigate("Transit")}
+              placeName={transit.placeName}
+              wide={!hasBirthday}
+            />
+            {hasBirthday ? <TodayBirthdayWidget onPress={() => navigation.navigate("Birthdays")} today={soonBirthdays.today} tomorrow={soonBirthdays.tomorrow} /> : null}
+          </TodayWidgetGrid>
+          <TodayTodoCalendarCard
+            creating={todoActions.creating}
+            onCreate={todoActions.create}
+            onDelete={(todo) => todoActions.confirmRemove(todo)}
+            onMoveToTomorrow={todoActions.moveToTomorrow}
+            onOpen={(todo) => openTodo(todo.id)}
+            onShowAll={() => navigation.navigate("TodosList")}
+            onToggle={todoActions.toggle}
+            todos={todoList}
+          />
+          <TodayWidgetGrid>
+            {order.map((id) => (
+              <Fragment key={id}>{widgets[id]()}</Fragment>
+            ))}
+          </TodayWidgetGrid>
+        </>
+      )}
 
       <TodoDetailSheet
         onClose={() => setSelectedTodoId(null)}
         onDelete={(todo) => todoActions.confirmRemove(todo, () => setSelectedTodoId(null))}
         onSave={(todo, form) => todoActions.update(todo, detailFormToUpdate(form))}
-        onTakeOver={(todo) => todoActions.takeOver(todo, (created) => setSelectedTodoId(created.id))}
+        onTakeOver={(todo) => todoActions.takeOver(todo, (created) => openTodo(created.id))}
         onToggle={todoActions.toggle}
         takingOver={todoActions.takingOver}
         todo={selectedTodo}
       />
 
       <HouseholdTaskDetailSheet
-        loading={householdMutation.isPending || deleteHouseholdMutation.isPending}
-        onClose={() => setSelectedHouseholdTask(null)}
-        onComplete={(task) => householdMutation.mutate(task)}
-        onDelete={(task) => deleteHouseholdMutation.mutate(task)}
+        loading={household.completing || household.removing}
+        onClose={() => household.select(null)}
+        onComplete={household.complete}
+        onDelete={household.remove}
         onEdit={(task) => {
-          setSelectedHouseholdTask(null);
+          household.select(null);
           navigation.navigate("Household", { editTaskId: task.id });
         }}
-        task={selectedHouseholdTask}
+        task={household.selected}
       />
     </Screen>
   );
