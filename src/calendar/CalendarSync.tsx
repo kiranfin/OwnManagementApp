@@ -5,7 +5,7 @@ import { todosApi } from "../api/todos.api";
 import { laneColor } from "../components/todos/lanes";
 import { useAuthStore } from "../store/auth.store";
 import { useCalendarSettingsStore } from "../store/calendar.store";
-import { useThemeColors } from "../store/theme.store";
+import { useTokens } from "../theme/useTokens";
 import { calendarSyncSupported, LaneColors, removeSyncedCalendars, syncTodosToCalendar } from "./deviceCalendar";
 
 // Sync runs one after another so quick successive edits can never create duplicate events.
@@ -23,7 +23,7 @@ export function CalendarSync() {
   const settingsReady = useCalendarSettingsStore((state) => state.hasHydrated);
   const importEnabled = useCalendarSettingsStore((state) => state.importEnabled);
   const queryClient = useQueryClient();
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const active = Boolean(calendarSyncSupported && settingsReady && syncEnabled && token && userId);
 
   const todos = useQuery({
@@ -34,9 +34,9 @@ export function CalendarSync() {
   const refetch = todos.refetch;
 
   const laneColors: LaneColors = {
-    MAIN: laneColor("MAIN", colors),
-    SIDE: laneColor("SIDE", colors),
-    UNI_WORK: laneColor("UNI_WORK", colors)
+    MAIN: laneColor("MAIN", tokens),
+    SIDE: laneColor("SIDE", tokens),
+    UNI_WORK: laneColor("UNI_WORK", tokens)
   };
   const colorKey = `${laneColors.MAIN}|${laneColors.SIDE}|${laneColors.UNI_WORK}`;
 

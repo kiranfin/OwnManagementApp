@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Screen } from "../../components/layout/Screen";
 import {
   Activity,
   Bus,
@@ -9,6 +10,7 @@ import {
   ListTodo,
   LucideIcon,
   Newspaper,
+  NotebookText,
   Server,
   ShoppingBasket,
   Sword,
@@ -16,72 +18,64 @@ import {
   Tv,
   Utensils
 } from "../../components/ui/icons";
-import { Screen } from "../../components/layout/Screen";
+import { IconTile } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StatusPill } from "../../components/ui/StatusPill";
-import { SectionTitle } from "../../components/ui/Typography";
+import { TagTone } from "../../components/ui/Tag";
+import { Text } from "../../components/ui/Text";
 import { useServerAccess } from "../../hooks/useServer";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing } from "../../theme/tokens";
 
 type Module = {
-  color: string;
   desc: string;
   icon: LucideIcon;
   id: string;
   label: string;
   /** Stack screen to open. Modules without a route are shown greyed out as "Bald verfügbar". */
   route?: string;
+  /** Identity color of the module tile. */
+  tone: TagTone;
   /** Only shown when the backend says this account is the owner (OWNER_EMAILS). */
   ownerOnly?: boolean;
 };
 
 const modules: Module[] = [
-  { id: "todos", label: "Todos", icon: ListTodo, color: "#6366F1", desc: "Lanes und Aufgaben", route: "TodosList" },
-  { id: "household", label: "Haushalt", icon: Home, color: "#10B981", desc: "Routinen und Aufgaben", route: "Household" },
-  { id: "shopping", label: "Einkauf", icon: ShoppingBasket, color: "#14B8A6", desc: "Listen nach Markt", route: "Shopping" },
-  { id: "watchlist", label: "Watchlist", icon: Tv, color: "#0EA5E9", desc: "Anime, Filme, Serien", route: "Watchlist" },
-  { id: "weather", label: "Wetter", icon: Cloud, color: "#06B6D4", desc: "Stündlich und UV", route: "Weather" },
-  { id: "bus", label: "Bus und Bahn", icon: Bus, color: "#6366F1", desc: "VVS Live", route: "Transit" },
-  { id: "randomizer", label: "Randomizer", icon: Dices, color: "#8B5CF6", desc: "Zufällig entscheiden", route: "Randomizer" },
-  { id: "birthdays", label: "Geburtstage", icon: Cake, color: "#F43F5E", desc: "Reminder", route: "Birthdays" },
-  { id: "kantine", label: "Kantine", icon: Utensils, color: "#F97316", desc: "Mensa Speiseplan", route: "Canteen" },
-  { id: "news", label: "News", icon: Newspaper, color: "#F59E0B", desc: "Tagesschau Kurzmeldungen", route: "News" },
-  { id: "server", label: "Server", icon: Server, color: "#6E6E85", desc: "Hetzner Status", route: "Server", ownerOnly: true },
-  { id: "coc", label: "Clash of Clans", icon: Sword, color: "#F59E0B", desc: "Clan Tracker" },
-  { id: "health", label: "Health", icon: Activity, color: "#F43F5E", desc: "Kalorien" },
-  { id: "tischtennis", label: "Tischtennis", icon: Trophy, color: "#10B981", desc: "Eigenes Backend" }
+  { id: "todos", label: "Todos", icon: ListTodo, tone: "blue", desc: "Lanes und Aufgaben", route: "TodosList" },
+  { id: "household", label: "Haushalt", icon: Home, tone: "green", desc: "Routinen und Aufgaben", route: "Household" },
+  { id: "shopping", label: "Einkauf", icon: ShoppingBasket, tone: "amber", desc: "Listen nach Markt", route: "Shopping" },
+  { id: "notes", label: "Notizen", icon: NotebookText, tone: "stone", desc: "Markdown mit Tags", route: "NotesList" },
+  { id: "watchlist", label: "Watchlist", icon: Tv, tone: "plum", desc: "Anime, Filme, Serien", route: "Watchlist" },
+  { id: "weather", label: "Wetter", icon: Cloud, tone: "blue", desc: "Stündlich und UV", route: "Weather" },
+  { id: "bus", label: "Bus und Bahn", icon: Bus, tone: "green", desc: "VVS Abfahrten", route: "Transit" },
+  { id: "birthdays", label: "Geburtstage", icon: Cake, tone: "red", desc: "Erinnerungen", route: "Birthdays" },
+  { id: "kantine", label: "Kantine", icon: Utensils, tone: "amber", desc: "Mensa Speiseplan", route: "Canteen" },
+  { id: "news", label: "News", icon: Newspaper, tone: "stone", desc: "Tagesschau Kurzmeldungen", route: "News" },
+  { id: "server", label: "Server", icon: Server, tone: "teal", desc: "Hetzner Status", route: "Server", ownerOnly: true },
+  { id: "randomizer", label: "Randomizer", icon: Dices, tone: "plum", desc: "Zufällig entscheiden", route: "Randomizer" },
+  { id: "health", label: "Health", icon: Activity, tone: "red", desc: "Kalorien" },
+  { id: "coc", label: "Clash of Clans", icon: Sword, tone: "amber", desc: "Clan Tracker" },
+  { id: "tischtennis", label: "Tischtennis", icon: Trophy, tone: "green", desc: "Eigenes Backend" }
 ];
 
-function ModuleCard({ module, onPress }: { module: Module; onPress?: () => void }) {
-  const colors = useThemeColors();
-  const Icon = module.icon;
+function ModuleTile({ module, onPress }: { module: Module; onPress?: () => void }) {
   const available = Boolean(onPress);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !available }}
+      className={`min-h-28 flex-1 gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "active:opacity-80" : "opacity-50"}`}
       disabled={!available}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.card, borderColor: colors.border },
-        !available && styles.cardUnavailable,
-        pressed && styles.pressed
-      ]}
     >
-      <View style={styles.cardTop}>
-        <View style={[styles.icon, { backgroundColor: `${module.color}1F` }]}>
-          <Icon color={module.color} size={20} />
-        </View>
+      <View className="flex-row items-start justify-between">
+        <IconTile icon={module.icon} size={40} tone={module.tone} />
         {!available ? <StatusPill label="Bald" /> : null}
       </View>
-      <View style={styles.cardText}>
-        <Text numberOfLines={1} style={[styles.cardTitle, { color: colors.text }]}>
+      <View>
+        <Text numberOfLines={1} variant="h6">
           {module.label}
         </Text>
-        <Text numberOfLines={1} style={[styles.cardMeta, { color: colors.muted }]}>
+        <Text numberOfLines={1} tone="muted" variant="bodyS">
           {module.desc}
         </Text>
       </View>
@@ -89,7 +83,39 @@ function ModuleCard({ module, onPress }: { module: Module; onPress?: () => void 
   );
 }
 
-export function MoreScreen({ navigation }: { navigation?: any }) {
+const COLUMNS = 2;
+
+/** Splits the modules into rows of two. Percent widths in a wrapping row collapsed to one column, so rows are explicit. */
+function toRows(items: Module[]): Module[][] {
+  const rows: Module[][] = [];
+  for (let index = 0; index < items.length; index += COLUMNS) {
+    rows.push(items.slice(index, index + COLUMNS));
+  }
+  return rows;
+}
+
+function ModuleGrid({ items, onOpen }: { items: Module[]; onOpen?: (route: string) => void }) {
+  return (
+    <View className="gap-3">
+      {toRows(items).map((row) => (
+        <View className="flex-row gap-3" key={row[0].id}>
+          {row.map((module) => (
+            <ModuleTile
+              key={module.id}
+              module={module}
+              onPress={onOpen && module.route ? () => onOpen(module.route ?? "") : undefined}
+            />
+          ))}
+          {row.length < COLUMNS ? <View className="flex-1" /> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+type MoreNavigation = { navigate(route: string): void };
+
+export function MoreScreen({ navigation }: { navigation: MoreNavigation }) {
   const serverAccess = useServerAccess();
   const visible = modules.filter((module) => !module.ownerOnly || serverAccess.data?.allowed);
   const available = visible.filter((module) => module.route);
@@ -99,71 +125,14 @@ export function MoreScreen({ navigation }: { navigation?: any }) {
     <Screen>
       <ScreenHeader title="Module" />
 
-      <View style={styles.grid}>
-        {available.map((module) => (
-          <ModuleCard key={module.id} module={module} onPress={() => navigation?.navigate(module.route)} />
-        ))}
-      </View>
+      <ModuleGrid items={available} onOpen={(route) => navigation.navigate(route)} />
 
-      <View style={styles.section}>
-        <SectionTitle>Bald verfügbar</SectionTitle>
-        <View style={styles.grid}>
-          {upcoming.map((module) => (
-            <ModuleCard key={module.id} module={module} />
-          ))}
-        </View>
+      <View className="gap-2">
+        <Text className="px-1" variant="h5">
+          Bald verfügbar
+        </Text>
+        <ModuleGrid items={upcoming} />
       </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    gap: 10,
-    minHeight: 112,
-    padding: 14,
-    width: "48%"
-  },
-  cardMeta: {
-    fontSize: 12,
-    fontWeight: "500"
-  },
-  cardText: {
-    gap: 2
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: "600"
-  },
-  cardTop: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  cardUnavailable: {
-    opacity: 0.5
-  },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.md,
-    justifyContent: "space-between"
-  },
-  icon: {
-    alignItems: "center",
-    borderRadius: 13,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  pressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }]
-  },
-  section: {
-    gap: spacing.sm,
-    marginTop: spacing.sm
-  }
-});

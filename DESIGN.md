@@ -1,84 +1,138 @@
 # Design System
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
-Mockup and design board: https://claude.ai/artifact/EYjpcS2sCw2zn9vWpwVtMv
+
+- Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
+- Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
+
+The look is a notebook: paper background, soft off-white surfaces with hairline borders, no shadows on cards,
+one accent color. The base library is HeroUI Native with Uniwind (Tailwind 4 for React Native).
+
+## Stack
+
+- HeroUI Native for Button, Switch and Skeleton (wrapped in `src/components/ui`). Everything else is
+  built from React Native primitives with `className`.
+- Uniwind only handles `className` on core React Native components (`View`, `Text`, `Pressable`,
+  `TextInput`, `ScrollView`, `Modal`, `Image`). Third party components need `withUniwind`
+  (see `ui/SafeArea.tsx`), otherwise the classes are silently ignored.
+- Font: Figtree (400, 500, 600, 700). Classes use `font-normal`, `font-medium`, `font-semibold`,
+  `font-bold`. Plain style objects use `fonts` from `src/theme/fonts.ts`. Never `fontWeight`.
 
 ## Tokens
 
-All values live in code, use them instead of hand picked numbers:
+`src/theme/palette.ts` holds the base tokens and the accent presets, `src/theme/accent.ts` derives accent colors for any hue and
+`src/theme/resolveTokens.ts` merges them (the one place that builds the full token set). `npm run theme:build` writes
+`src/theme/theme.generated.css` (the CSS variables of the default accent). At runtime
+`applyTheme` pushes the chosen accent and mode into Uniwind, so classes and `useTokens()` always agree.
+Never edit the generated file by hand.
 
-- Colors: `src/theme/colors.ts`, always read through `useThemeColors()`. Never hardcode hex colors in screens, except module identity colors (MoreScreen) and transit line colors.
-- Spacing, radius, typography: `src/theme/tokens.ts`.
+### Accent and background
 
-### Colors
+The accent is one of six presets (Tinte, Salbei, Mohn, Senf, Pflaume, Petrol) or any color from the picker behind "Weitere Farben" in Einstellungen
+(`customAccentTokens`: light mode uses the picked color, dark mode a lightened version; either is darkened or lightened further
+only until button text and accent text reach a contrast of 4.5). Every picked color tints them like a preset, only a pure gray (no hue) leaves them neutral. It changes more than the buttons:
+paper, sunken surfaces, lines and all ink colors take the hue of the accent
+(`resolveTokens` re-hues them, lightness stays as designed; the tint is matched by perceived chroma, so every hue is equally visible, red and blue included). Surfaces in light mode are a soft off-white (close to paper) so cards do not contrast too hard.
 
-| Token | Use |
-| --- | --- |
-| `background` | Screen background |
-| `card` | Cards, list groups, header buttons |
-| `input` | Inputs, inner tiles, inactive chips inside a card |
-| `border` | 1px card borders, dividers |
-| `text` / `textSoft` / `muted` | Primary text, secondary text, meta info |
-| `primary` / `accent` | Fills (buttons, FAB, switches). Comes from the accent color in Einstellungen |
-| `accentSoft` / `accentText` | Soft accent background and accent text/icons (lighter in dark mode) |
-| `success`, `warning`, `danger` + `*Soft` + `*Text` | Status. Fill color, soft background, readable text color |
+### Using colors
 
-Lane colors: Haupt = accent, Side = warning, Uni/Work = success (`components/todos/lanes.ts`).
+- In classes: `bg-paper`, `bg-surface`, `bg-surface-sunken`, `border-line`, `text-ink`, `text-ink-soft`,
+  `text-ink-muted`, `bg-accent`, `bg-accent-soft`, `text-accent-text`, `text-on-accent`, `bg-danger-soft`,
+  `text-danger-text`, `bg-tag-blue` and the other tag pairs. Prefer this.
+- In plain values (icon colors, SVG, animated colors): `useTokens()`.
+- No hex or rgba values in screens. Exceptions are listed in `src/theme/tokens.ts` (`overlay`: shadows, modal scrim,
+  white text on photos) and transit line colors in `src/utils/transit.ts`. Market colors in Einkauf are chosen by the user and live in `src/utils/shopping.ts`.
 
 ### Typography
 
-Only these six steps. 700 is the heaviest weight, never 800 or 900.
+Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 
-| Token | Size / weight | Use |
-| --- | --- | --- |
-| `display` | 28 / 700 | Large title on tab start screens |
-| `title` | 20 / 700 | Title on sub screens and bottom sheets |
-| `section` | 17 / 700 | Card and section headings |
-| `body` | 15 / 500 | Row titles, default text |
-| `meta` | 13 / 500 | Subtitles, meta info |
-| `overline` | 12 / 600 uppercase | Labels above groups (`SectionTitle`) |
-
-Small labels like chips, pills and buttons use 600.
+| Variant | Use |
+| --- | --- |
+| `numeral` | The big date on Heute, the temperature in Wetter |
+| `h1` | Large title on tab start screens |
+| `h2`, `h3` | Article title, sheet title and sub screen title |
+| `h4`, `h5`, `h6` | Card and section headings, row titles |
+| `bodyL`, `body`, `bodyS` | Reading text, default text, meta |
+| `caption` | Small labels, pills, counts |
+| `label`, `labelS` | Buttons, chips, field labels |
 
 ### Radius and spacing
 
-- Radius: `sm` 12 (inputs, buttons), `md` 16 (list groups, tiles), `lg` 20 (cards), `full` (chips, pills, round buttons). Bottom sheets use 28 at the top.
-- Spacing: 4, 8, 12, 16, 20, 24. Screen padding 16, gap between cards 12, between sections 16 to 24.
+- Radius: `xs` 6 (tags, checkboxes), `sm` 12 (inputs, buttons, tiles), `md` 16 (cards, list groups), `lg` 24 (sheets).
+  `rounded-full` for chips, pills and round buttons (`global.css` overrides the Tailwind default, because
+  `calc(infinity * 1px)` does not work in React Native).
+- Spacing: 4, 8, 12, 16, 20, 24. Screen padding 16, gap between blocks 16.
 - Touch targets at least 44px.
 
 ## Building blocks (`src/components/ui`)
 
-- `ScreenHeader`: the one header for every screen. Without `onBack` (tab start screens Heute, Module, Einstellungen) it shows the subtitle above a large title. With `onBack` (all sub screens) it shows back button, title, a short summary and optional actions on the right. Do not build custom headers, do not add colored icon squares next to titles.
-- `IconButton`: round 44px button for header actions. `active` tints the icon in the accent color (refresh running, search open).
-- `Chip` / `ChipRow`: filter chips. Active chip is filled with `text` color. Optional dot in the lane or status color, optional count.
-- `StatusPill`: small state label ("Heute", "1 Tag drüber", "Bald") with tones danger, warning, success, accent, neutral.
-- `Fab`: create button bottom right with plus icon and a short label ("Todo", "Aufgabe", "Ort", "Eintrag"). Every list module uses it.
-- `StateView`: the one loading, error and empty state. Loading and error fill the whole screen inside the safe area (nothing under the camera or status bar) with a soft round badge (spinner or alert icon), title and optional message. Empty is inline inside a `Screen`. Always use it for `isLoading` early returns, never a bare `ActivityIndicator`. Buttons that save show a white spinner and "Wird gespeichert" (`PrimaryButton` does this with `loading`).
-- `Card`, `PrimaryButton` (primary, secondary = soft accent, danger = soft red), `Field`, `BottomSheet`, `StateView`, `SectionTitle`.
-- `Chip` takes an optional `icon`, e.g. the GPS icon for the own location in Wetter.
+- `Screen` (`layout/Screen`): page on paper inside the safe area, scrolls, padding 16, gap 16. Use `SafeArea`
+  directly for screens with their own scroll container (pull to refresh).
+- `ScreenHeader`: the one header. Without `onBack` (Heute, Module, Einstellungen) subtitle above a large title.
+  With `onBack` back button (or `onClose` with an X for editors), title, short summary and optional actions.
+- `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
+- `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented`, `Tag`, `StatusPill`.
+- `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
+- `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
+  `SkeletonRows` for list screens while data loads.
+- `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
+  when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
+  are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
+- `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
+
+## Notes patterns (`src/components/notes`)
+
+- List: pinned notes first under "Angeheftet", then "Alle Notizen". One `NoteRow` per note (title, two lines of
+  plain text preview, tags and the date), long press opens pin and delete. Tag chips filter, the search icon opens a `SearchField`.
+- Tags are lowercase and get a stable `Tag` color from `tagTone`. The tag input turns text into chips with a comma or enter.
+- Detail and editor preview share `NoteBody`: markdown through `NoteMarkdown` (body-l 17/24, headings 18 to 22 semibold or bold,
+  tables on surface with line borders, inline code on sunken, links in accent text, rounded images) and real `Checkbox` rows for `- [ ]` items.
+  Ticking an item rewrites that one line and saves at once.
+- Heute widget `TodayNotesWidget`: up to three pinned notes with title and the start of their text (four lines for a single note, two for several). It is hidden
+  while no note is pinned and sits last in the default widget order.
+- Delete hides the note and shows a `Toast` with "Rückgängig" for five seconds. The backend can not restore, so the delete
+  request is sent only after that time (`noteDeletion.store`).
+
+## Heute (`src/components/today`)
+
+Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoome7tWRCSE6ZqFLp1hD).
+
+- `TodayWidget`: a colored widget, radius 24 (`rounded-lg`), padding 16, no border. Each module keeps its tag color:
+  Wetter blue, Bus und Bahn teal, Geburtstag red, Haushalt green, Mensa amber, Nachrichten stone, Watchlist plum,
+  Server dark (`bg-ink`), Notizen surface. Text and icons use the matching `-text` color (`todayWidgetText`).
+  Lists and dishes inside a widget sit on a `bg-surface` inset.
+- `TodayWidgetGrid` wraps widgets: `full` widgets take a row, `half` tiles (150 high) pair up. A half tile without a neighbour
+  grows to the full width, and widgets without data render nothing, so the page follows what is there today.
+- Fixed order: date, Wetter, Bus und Bahn next to Geburtstag, Todos calendar, then the movable widgets.
+  Wetter is about today: temperature now, feels like, today's high and low, a rain sentence for the next 12 hours and a strip of the coming hours ("Jetzt", "14 Uhr").
+  Next to a birthday (today or tomorrow) Bus und Bahn is a half tile with the next departure only. Without one it spans the row
+  and lists up to three departures as rows, so at least two whenever there are two.
+- Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
+- The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
 
 ## Animation
 
 - Keep it subtle: things fade or grow in when they appear (300 to 900 ms, ease out), loops are slow and small.
-- Use the native driver wherever possible (opacity, transform). Only SVG props like a stroke offset run on JS, and only once, never in a loop.
-- Every animation checks `useReducedMotion()` and stays still when the user turned on reduced motion in the system settings.
-- Weather: `components/weather/AnimatedWeatherIcon` for the big icons (Wetter hero, Heute card). Icons in lists (hours, days) stay static (`weatherIconForCode` with `isDay`, so nights get moon icons).
-
-## Tab bar
-
-Three tabs: Heute, Module, Einstellungen. The active tab gets a soft accent pill behind the icon.
+- Use the native driver wherever possible. Every animation checks `useReducedMotion()`.
+- Weather: `components/weather/AnimatedWeatherIcon` for the big icons. Icons in lists stay static.
 
 ## Language
 
-All visible text is German (Einstellungen, Notizen, Abmelden). Lane names Haupt, Side, Uni stay as they are.
+All visible text is German, "du", sentence case, no exclamation marks, dates in words ("Mi, 9. Dez.").
+Lane names Haupt, Side, Uni stay as they are.
 
 ## Decisions to keep
 
 These were decided on purpose, do not change them without asking:
 
-- The todo widget on Heute (`components/todos/TodayTodosCard.tsx`) keeps its current look and layout. Only shared colors flow into it.
-- The content of the Todos screen (lane filters, search, groups, rows, calendar view, everything in `components/todos`) keeps its current look. Only the header (`ScreenHeader`) and the create button (`Fab`) follow the design system there.
-- Module: modules that are not available yet stay in the same grid as the active ones, under "Bald verfügbar", greyed out (opacity 0.5) with a "Bald" pill. Not a list.
-- Watchlist: no tab switcher at the top. "Weiter schauen", "Demnächst" and the library are sections on one page, filtered by media chips.
-- Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited right in the row (Notion style). Checkboxes there are rounded squares, not circles.
+- Todos: calendar variant A, fixed row height, entries are cut off, no "+n".
+- Module: modules that are not available yet stay in the same two column grid under "Bald verfügbar",
+  at opacity 0.5 with a "Bald" pill. Not a list.
+- Watchlist: no tab switcher at the top. "Weiter schauen", "Demnächst" and the library are sections on one page,
+  filtered by media chips.
+- Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited
+  right in the row (Notion style). Checkboxes there are rounded squares, not circles.
+- Heute: variant E "Farbige Widgets" (colored widgets, not the fold list of variant D). Bus und Bahn takes the full width when nobody has a birthday,
+  Mensa and Nachrichten always show images.
 - Before larger UI changes, make a mockup first and get it approved.

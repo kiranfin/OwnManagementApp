@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
+import { View } from "react-native";
 import { daysInBirthdayMonth, MONTH_NAMES } from "../../utils/birthdays";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { Text } from "../ui/Text";
 import { Wheel } from "../todos/TimeWheelModal";
 
 const MIN_YEAR = 1900;
@@ -31,7 +33,6 @@ function formatDay(value: number) {
 
 /** Day / month / year wheels in a centered card. The year is optional ("Unbekannt"). */
 export function BirthdayWheelModal({ onClose, onConfirm, value, visible }: BirthdayWheelModalProps) {
-  const colors = useThemeColors();
   const [day, setDay] = useState(value.day);
   const [month, setMonth] = useState(value.month);
   const [year, setYear] = useState(value.year ?? UNKNOWN_YEAR);
@@ -54,119 +55,48 @@ export function BirthdayWheelModal({ onClose, onConfirm, value, visible }: Birth
   const clampedDay = Math.min(day, dayCount);
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
-      <View style={styles.root}>
-        <Pressable accessibilityLabel="Schließen" onPress={onClose} style={styles.backdrop} />
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Geburtstag</Text>
+    <Dialog className="w-[88%] gap-3.5" onClose={onClose} visible={visible}>
+      <Text className="text-center" variant="h5">
+        Geburtstag
+      </Text>
 
-          <View style={styles.labels}>
-            <Text style={[styles.label, { color: colors.muted, width: 60 }]}>Tag</Text>
-            <Text style={[styles.label, { color: colors.muted, width: 108 }]}>Monat</Text>
-            <Text style={[styles.label, { color: colors.muted, width: 96 }]}>Jahr</Text>
-          </View>
-
-          <View style={styles.wheels}>
-            {/* The key remounts the day wheel when the month length changes so its scroll position follows. */}
-            <Wheel
-              formatLabel={formatDay}
-              key={`day-${dayCount}`}
-              onChange={setDay}
-              value={clampedDay}
-              values={days}
-              width={60}
-            />
-            <Wheel formatLabel={formatMonth} onChange={setMonth} value={month} values={months} width={108} />
-            <Wheel formatLabel={formatYear} onChange={setYear} value={year} values={years} width={96} />
-          </View>
-
-          <Text style={[styles.hint, { color: colors.muted }]}>
-            Das Jahr ist optional. Ohne Jahr wird kein Alter angezeigt.
-          </Text>
-
-          <View style={[styles.footer, { borderColor: colors.border }]}>
-            <Pressable onPress={onClose} style={[styles.footerButton, { backgroundColor: colors.input }]}>
-              <Text style={[styles.footerText, { color: colors.muted }]}>Abbrechen</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                onConfirm({ day: clampedDay, month, year: year === UNKNOWN_YEAR ? null : year });
-                onClose();
-              }}
-              style={[styles.footerButton, { backgroundColor: colors.primary }]}
-            >
-              <Text style={[styles.footerText, { color: "#FFFFFF" }]}>Fertig</Text>
-            </Pressable>
-          </View>
-        </View>
+      <View className="flex-row justify-center gap-2">
+        <Text className="w-[60px] text-center uppercase" tone="muted" variant="caption">
+          Tag
+        </Text>
+        <Text className="w-[108px] text-center uppercase" tone="muted" variant="caption">
+          Monat
+        </Text>
+        <Text className="w-24 text-center uppercase" tone="muted" variant="caption">
+          Jahr
+        </Text>
       </View>
-    </Modal>
+
+      <View className="flex-row justify-center gap-2">
+        {/* The key remounts the day wheel when the month length changes so its scroll position follows. */}
+        <Wheel formatLabel={formatDay} key={`day-${dayCount}`} onChange={setDay} value={clampedDay} values={days} width={60} />
+        <Wheel formatLabel={formatMonth} onChange={setMonth} value={month} values={months} width={108} />
+        <Wheel formatLabel={formatYear} onChange={setYear} value={year} values={years} width={96} />
+      </View>
+
+      <Text className="text-center" tone="muted" variant="caption">
+        Das Jahr ist optional. Ohne Jahr wird kein Alter angezeigt.
+      </Text>
+
+      <View className="flex-row gap-2.5 border-t border-line pt-3">
+        <Button onPress={onClose} style={{ flex: 1 }} variant="outline">
+          Abbrechen
+        </Button>
+        <Button
+          onPress={() => {
+            onConfirm({ day: clampedDay, month, year: year === UNKNOWN_YEAR ? null : year });
+            onClose();
+          }}
+          style={{ flex: 1 }}
+        >
+          Fertig
+        </Button>
+      </View>
+    </Dialog>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
-  },
-  card: {
-    borderRadius: 24,
-    elevation: 10,
-    gap: 14,
-    padding: 16,
-    shadowColor: "#000000",
-    shadowOffset: { height: 12, width: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    width: "88%"
-  },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: 10,
-    paddingTop: 12
-  },
-  footerButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    flex: 1,
-    height: 44,
-    justifyContent: "center"
-  },
-  footerText: {
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  hint: {
-    fontSize: 12,
-    fontWeight: "500",
-    textAlign: "center"
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 0.7,
-    textAlign: "center",
-    textTransform: "uppercase"
-  },
-  labels: {
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center"
-  },
-  root: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center"
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: "700",
-    textAlign: "center"
-  },
-  wheels: {
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center"
-  }
-});

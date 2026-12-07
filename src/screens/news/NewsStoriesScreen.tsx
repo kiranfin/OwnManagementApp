@@ -5,16 +5,17 @@ import { NewsImage } from "../../components/news/NewsImage";
 import { X } from "../../components/ui/icons";
 import { useNewsFeed } from "../../hooks/useNews";
 import { useNewsViewedStore } from "../../store/news.store";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, touchTarget } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
+import { overlay, radius, spacing, touchTarget } from "../../theme/tokens";
 import { formatNewsAge, NewsStoriesParams, openNewsItem, ressortLabel, storyImage, storyItems } from "../../utils/news";
+import { fonts } from "../../theme/fonts";
 
 // The story is always dark, like a photo viewer, in light and dark mode.
-const BLACK = "#000000";
-const SCRIM = "rgba(0, 0, 0, 0.6)";
-const SCRIM_SOFT = "rgba(0, 0, 0, 0.35)";
-const WHITE = "#FFFFFF";
-const WHITE_SOFT = "rgba(255, 255, 255, 0.4)";
+const BLACK = overlay.black;
+const SCRIM = overlay.storyScrim;
+const SCRIM_SOFT = overlay.storyScrimSoft;
+const WHITE = overlay.onFill;
+const WHITE_SOFT = overlay.onFillSoft;
 
 /** How far or how fast the user has to swipe down to close. */
 const CLOSE_DISTANCE = 110;
@@ -22,12 +23,12 @@ const CLOSE_VELOCITY = 0.9;
 /** The left part of the screen goes back, the rest goes forward. */
 const BACK_SHARE = 0.3;
 
-export function NewsStoriesScreen({ navigation, route }: { navigation?: any; route: { params: NewsStoriesParams } }) {
-  const colors = useThemeColors();
+export function NewsStoriesScreen({ navigation, route }: { navigation?: { goBack(): void; navigate(route: string, params?: object): void }; route: { params: NewsStoriesParams } }) {
+  const tokens = useTokens();
   const insets = useSafeAreaInsets();
-  const { feed, limit, startId } = route.params;
+  const { feed, startId } = route.params;
   const news = useNewsFeed(feed);
-  const items = useMemo(() => storyItems(feed, news.data?.items ?? [], limit), [feed, limit, news.data]);
+  const items = useMemo(() => storyItems(feed, news.data?.items ?? []), [feed, news.data]);
   const markViewed = useNewsViewedStore((state) => state.markViewed);
 
   const [index, setIndex] = useState(() => Math.max(0, items.findIndex((item) => item.id === startId)));
@@ -87,7 +88,7 @@ export function NewsStoriesScreen({ navigation, route }: { navigation?: any; rou
   return (
     <Animated.View {...pan.panHandlers} style={[styles.screen, { transform: [{ translateY: drag }] }]}>
       <StatusBar barStyle="light-content" />
-      <NewsImage iconSize={48} style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary }]} uri={storyImage(item)} />
+      <NewsImage iconSize={48} style={[StyleSheet.absoluteFill, { backgroundColor: tokens.accent }]} uri={storyImage(item)} />
 
       {/* Tap zones cover the whole photo. The text above them ignores touches, only the button and close take them. */}
       <View style={styles.zones}>
@@ -103,7 +104,7 @@ export function NewsStoriesScreen({ navigation, route }: { navigation?: any; rou
         </View>
         <View style={styles.topRow}>
           <Text numberOfLines={1} style={styles.source}>
-            {age ? `tagesschau · ${age}` : "tagesschau"}
+            {age ? `tagesschau, ${age}` : "tagesschau"}
           </Text>
           <Pressable accessibilityLabel="Schließen" hitSlop={8} onPress={close} style={styles.closeButton}>
             <X color={WHITE} size={20} />
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: BLACK,
     fontSize: 15,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   closeButton: {
     alignItems: "center",
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   label: {
     color: WHITE,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     opacity: 0.8
   },
   loading: {
@@ -194,12 +195,12 @@ const styles = StyleSheet.create({
     color: WHITE,
     flex: 1,
     fontSize: 13,
-    fontWeight: "600"
+    fontFamily: fonts.semibold
   },
   summary: {
     color: WHITE,
     fontSize: 15,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     lineHeight: 21,
     opacity: 0.85
   },
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
   title: {
     color: WHITE,
     fontSize: 24,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     lineHeight: 30
   },
   top: {

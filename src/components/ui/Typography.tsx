@@ -1,38 +1,25 @@
 import { ReactNode } from "react";
-import { StyleSheet, Text } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { typography } from "../../theme/tokens";
+import { Text } from "./Text";
 
+/** Large screen title. Prefer `Text variant="h1"` in new code. */
 export function Title({ children }: { children: ReactNode }) {
-  const colors = useThemeColors();
-
-  return <Text style={[styles.title, { color: colors.text }]}>{children}</Text>;
+  return <Text variant="h1">{children}</Text>;
 }
 
+/** Small uppercase label above a group of rows or cards. */
 export function SectionTitle({ children }: { children: ReactNode }) {
-  const colors = useThemeColors();
-
-  return <Text style={[styles.section, { color: colors.muted }]}>{children}</Text>;
+  return (
+    <Text className="mx-1 mt-1 uppercase tracking-[0.7px]" tone="muted" variant="caption">
+      {children}
+    </Text>
+  );
 }
 
+/** Secondary meta text. */
 export function Muted({ children }: { children: ReactNode }) {
-  const colors = useThemeColors();
-
-  return <Text style={[styles.muted, { color: colors.muted }]}>{children}</Text>;
+  return (
+    <Text tone="muted" variant="bodyS">
+      {children}
+    </Text>
+  );
 }
-
-const styles = StyleSheet.create({
-  muted: {
-    ...typography.meta,
-    fontSize: 14,
-    lineHeight: 20
-  },
-  section: {
-    ...typography.overline,
-    marginHorizontal: 4,
-    marginTop: 4
-  },
-  title: {
-    ...typography.display
-  }
-});

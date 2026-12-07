@@ -1,12 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { WatchLookupResult, watchlistApi } from "../../api/watchlist.api";
 import { useAuthStore } from "../../store/auth.store";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
-import { mediaBadgeColors, mediaLabels } from "../../utils/watchlist";
-import { mediaIcons } from "./WatchCover";
+import { useTokens } from "../../theme/useTokens";
+import { mediaLabels } from "../../utils/watchlist";
+import { Text } from "../ui/Text";
+import { CoverImage, WatchCover } from "./WatchCover";
 
 /** Waits until typing pauses, so not every key press asks the backend. */
 const DEBOUNCE_MS = 450;
@@ -30,7 +30,7 @@ function useDebouncedValue(value: string, delay: number) {
  * Picking one fills in the form (type, genres, cover, release date, platform).
  */
 export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLookupResult) => void; query: string }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const term = useDebouncedValue(query.trim(), DEBOUNCE_MS);
   const [expanded, setExpanded] = useState(false);
@@ -55,16 +55,22 @@ export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLooku
   const waiting = results.isFetching || term !== query.trim();
 
   return (
-    <View style={[styles.box, { backgroundColor: colors.input }]}>
-      <View style={styles.header}>
-        <Text style={[styles.headerText, { color: colors.muted }]}>Online gefunden</Text>
-        {waiting ? <ActivityIndicator color={colors.muted} size="small" /> : null}
+    <View className="overflow-hidden rounded-md bg-surface-sunken">
+      <View className="min-h-9 flex-row items-center justify-between px-3">
+        <Text tone="muted" variant="caption">
+          Online gefunden
+        </Text>
+        {waiting ? <ActivityIndicator color={tokens.inkMuted} size="small" /> : null}
       </View>
 
       {results.isError && !list.length ? (
-        <Text style={[styles.message, { color: colors.muted }]}>Die Suche ist gerade nicht erreichbar. Du kannst den Eintrag trotzdem selbst ausfüllen.</Text>
+        <Text className="px-3 pb-3" tone="muted" variant="bodyS">
+          Die Suche ist gerade nicht erreichbar. Du kannst den Eintrag trotzdem selbst ausfüllen.
+        </Text>
       ) : results.isSuccess && !list.length && !waiting ? (
-        <Text style={[styles.message, { color: colors.muted }]}>Nichts gefunden. Du kannst den Eintrag trotzdem selbst ausfüllen.</Text>
+        <Text className="px-3 pb-3" tone="muted" variant="bodyS">
+          Nichts gefunden. Du kannst den Eintrag trotzdem selbst ausfüllen.
+        </Text>
       ) : null}
 
       {visible.map((result) => (
@@ -72,12 +78,8 @@ export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLooku
       ))}
 
       {hidden > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setExpanded(true)}
-          style={({ pressed }) => [styles.more, { borderTopColor: colors.border }, pressed && styles.pressed]}
-        >
-          <Text style={[styles.moreText, { color: colors.accentText }]}>{`Weitere ${hidden} anzeigen`}</Text>
+        <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center border-t border-line active:opacity-60" onPress={() => setExpanded(true)}>
+          <Text tone="accent" variant="labelS">{`Weitere ${hidden} anzeigen`}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -85,30 +87,27 @@ export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLooku
 }
 
 const LookupRow = memo(function LookupRow({ onPick, result }: { onPick: (result: WatchLookupResult) => void; result: WatchLookupResult }) {
-  const colors = useThemeColors();
-  const mediaColors = mediaBadgeColors[result.mediaType];
   const meta = [result.year ? String(result.year) : null, result.genres.slice(0, 3).join(", ") || null, result.platform].filter(Boolean).join(" · ");
 
   return (
     <Pressable
       accessibilityLabel={`${result.title}, ${mediaLabels[result.mediaType]}${result.year ? `, ${result.year}` : ""} übernehmen`}
       accessibilityRole="button"
+      className="min-h-[72px] flex-row items-center gap-3 border-t border-line px-3 py-2 active:opacity-60"
       onPress={() => onPick(result)}
-      style={({ pressed }) => [styles.row, { borderTopColor: colors.border }, pressed && styles.pressed]}
     >
       <LookupCover result={result} />
-      <View style={styles.rowText}>
-        <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text numberOfLines={1} variant="body">
           {result.title}
         </Text>
         {result.originalTitle ? (
-          <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
+          <Text numberOfLines={1} tone="muted" variant="bodyS">
             {result.originalTitle}
           </Text>
         ) : null}
-        <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
-          <Text style={[styles.type, { color: mediaColors.text }]}>{mediaLabels[result.mediaType]}</Text>
-          {meta ? ` · ${meta}` : ""}
+        <Text numberOfLines={1} tone="muted" variant="bodyS">
+          {[mediaLabels[result.mediaType], meta].filter(Boolean).join(" · ")}
         </Text>
       </View>
     </Pressable>
@@ -116,92 +115,9 @@ const LookupRow = memo(function LookupRow({ onPick, result }: { onPick: (result:
 });
 
 function LookupCover({ result }: { result: WatchLookupResult }) {
-  const colors = useThemeColors();
   const [failed, setFailed] = useState(false);
 
-  if (!result.coverUrl || failed) {
-    const Icon = mediaIcons[result.mediaType];
-    return (
-      <View style={[styles.cover, styles.placeholder, { backgroundColor: mediaBadgeColors[result.mediaType].background }]}>
-        <Icon color={mediaBadgeColors[result.mediaType].text} size={18} strokeWidth={2.1} />
-      </View>
-    );
-  }
+  if (!result.coverUrl || failed) return <WatchCover item={{ coverUrl: null, mediaType: result.mediaType }} size="thumb" />;
 
-  return (
-    <Image
-      onError={() => setFailed(true)}
-      resizeMethod="resize"
-      resizeMode="cover"
-      source={{ uri: result.coverUrl }}
-      style={[styles.cover, { backgroundColor: colors.card }]}
-    />
-  );
+  return <CoverImage className="h-14 w-10 rounded-xs bg-surface" coverUrl={result.coverUrl} onError={() => setFailed(true)} uri={result.coverUrl} />;
 }
-
-const styles = StyleSheet.create({
-  box: {
-    borderRadius: radius.md,
-    overflow: "hidden"
-  },
-  cover: {
-    borderRadius: 8,
-    height: 54,
-    width: 38
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 36,
-    paddingHorizontal: spacing.md
-  },
-  headerText: {
-    ...typography.overline
-  },
-  message: {
-    ...typography.meta,
-    paddingBottom: spacing.md,
-    paddingHorizontal: spacing.md
-  },
-  meta: {
-    ...typography.meta
-  },
-  more: {
-    alignItems: "center",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    justifyContent: "center",
-    minHeight: 44
-  },
-  moreText: {
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  placeholder: {
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  row: {
-    alignItems: "center",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 72,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
-  },
-  rowText: {
-    flex: 1,
-    gap: 2
-  },
-  title: {
-    ...typography.body,
-    fontWeight: "600"
-  },
-  type: {
-    fontWeight: "600"
-  }
-});

@@ -1,12 +1,14 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Clock, ListTodo, TextAlignStart, X } from "../ui/icons";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { Todo } from "../../types";
 import { formatRangeWithTimes } from "../../utils/todoRange";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
+import { Clock, ListTodo, TextAlignStart, X } from "../ui/icons";
+import { Text } from "../ui/Text";
 import { SourceBadge } from "./SourceBadge";
-import { todoSheetStyles } from "./TodoFormFields";
+import { todoSheetContent } from "./TodoFormFields";
 
 /**
  * Read-only detail view for entries that come from the device calendar. "Als Todo übernehmen" turns the
@@ -23,95 +25,49 @@ export function ExternalTodoSheet({
   takingOver?: boolean;
   todo: Todo;
 }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const when = formatRangeWithTimes(todo);
 
   return (
     <BottomSheet onClose={onClose}>
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
-        <View style={styles.topRow}>
+      <BottomSheetScrollView contentContainerStyle={todoSheetContent}>
+        <View className="flex-row items-center justify-between">
           {todo.source ? <SourceBadge source={todo.source} /> : <View />}
-          <Pressable
-            accessibilityLabel="Schließen"
-            accessibilityRole="button"
-            onPress={onClose}
-            style={[styles.closeButton, { backgroundColor: colors.input }]}
-          >
-            <X color={colors.textSoft} size={17} />
-          </Pressable>
+          <IconButton accessibilityLabel="Schließen" icon={X} onPress={onClose} tone="sunken" />
         </View>
 
-        <Text style={[styles.title, { color: colors.text }]}>{todo.title}</Text>
+        <Text variant="h3">{todo.title}</Text>
 
         {when ? (
-          <View style={styles.infoRow}>
-            <Clock color={colors.muted} size={16} strokeWidth={2.2} />
-            <Text style={[styles.infoText, { color: colors.textSoft }]}>{when}</Text>
+          <View className="flex-row items-start gap-2">
+            <Clock color={tokens.inkMuted} size={16} />
+            <Text className="flex-1" tone="soft" variant="body">
+              {when}
+            </Text>
           </View>
         ) : null}
 
         {todo.description ? (
-          <View style={styles.infoRow}>
-            <TextAlignStart color={colors.muted} size={16} strokeWidth={2.2} />
-            <Text style={[styles.infoText, { color: colors.textSoft }]}>{todo.description}</Text>
+          <View className="flex-row items-start gap-2">
+            <TextAlignStart color={tokens.inkMuted} size={16} />
+            <Text className="flex-1" tone="soft" variant="body">
+              {todo.description}
+            </Text>
           </View>
         ) : null}
 
-        <Text style={[styles.hint, { color: colors.muted }]}>
+        <Text tone="muted" variant="bodyS">
           {onTakeOver
             ? "Dieser Termin kommt aus deinem Samsung Kalender. Übernimm ihn als Todo, um Lane, Erinnerung und den Rest selbst zu setzen."
             : "Dieser Termin kommt aus deinem Samsung Kalender. Änderungen machst du dort."}
         </Text>
 
         {onTakeOver ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: takingOver, disabled: takingOver }}
-            disabled={takingOver}
-            onPress={() => onTakeOver(todo)}
-            style={[todoSheetStyles.bottomButton, { backgroundColor: colors.primary, opacity: takingOver ? 0.7 : 1 }]}
-          >
-            {takingOver ? <ActivityIndicator color="#FFFFFF" /> : <ListTodo color="#FFFFFF" size={18} strokeWidth={2.4} />}
-            <Text style={[todoSheetStyles.bottomButtonText, { color: "#FFFFFF" }]}>Als Todo übernehmen</Text>
-          </Pressable>
+          <Button block icon={ListTodo} loading={takingOver} onPress={() => onTakeOver(todo)}>
+            Als Todo übernehmen
+          </Button>
         ) : null}
       </BottomSheetScrollView>
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  closeButton: {
-    alignItems: "center",
-    borderRadius: radius.sm,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  content: {
-    gap: spacing.lg,
-    paddingBottom: spacing.xl,
-    paddingHorizontal: 20,
-    paddingTop: spacing.sm
-  },
-  hint: {
-    ...typography.meta
-  },
-  infoRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  infoText: {
-    ...typography.body,
-    flex: 1
-  },
-  title: {
-    ...typography.title
-  },
-  topRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  }
-});

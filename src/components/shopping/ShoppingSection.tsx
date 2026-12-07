@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, typography } from "../../theme/tokens";
+import { Pressable, TextInput, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { sectionCountLabel, sortItems } from "../../utils/shopping";
 import { ChevronDown, Plus, Trash2 } from "../ui/icons";
-import { ShoppingCheckboxPlaceholder } from "./ShoppingCheckbox";
+import { Text } from "../ui/Text";
 import { ShoppingRow } from "./ShoppingRow";
 
 type ShoppingSectionProps = {
   adding: boolean;
   collapsed: boolean;
+  /** Identity color of the market (chosen by the user, stored as hex). */
   color: string;
   editingId: string | null;
   list: ShoppingList;
@@ -46,39 +46,39 @@ export function ShoppingSection({
   onToggle,
   onToggleCollapse
 }: ShoppingSectionProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const empty = list.items.length === 0;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.header}>
+    <View className="rounded-md border border-line bg-surface py-1">
+      <View className="min-h-[52px] flex-row items-center px-1">
         <Pressable
           accessibilityLabel={`${list.name}, ${sectionCountLabel(list)}`}
           accessibilityRole="button"
           accessibilityState={{ expanded: !collapsed }}
+          className="min-h-11 min-w-0 flex-1 flex-row items-center active:opacity-60"
           onPress={() => onToggleCollapse(list)}
-          style={({ pressed }) => [styles.headerToggle, pressed && styles.pressed]}
         >
-          <View style={styles.chevron}>
-            <ChevronDown color={colors.muted} size={16} style={collapsed ? styles.chevronCollapsed : undefined} />
+          <View className="size-8 items-center justify-center">
+            <ChevronDown color={tokens.inkMuted} size={16} style={collapsed ? { transform: [{ rotate: "-90deg" }] } : undefined} />
           </View>
-          <View style={[styles.square, { backgroundColor: color }]} />
-          <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+          <View className="mr-2 size-2.5 rounded-[3px]" style={{ backgroundColor: color }} />
+          <Text numberOfLines={1} className="shrink" variant="h5">
             {list.name}
           </Text>
-          <Text numberOfLines={1} style={[styles.count, { color: colors.muted }]}>
+          <Text className="ml-1.5 min-w-0 flex-1" numberOfLines={1} tone="muted" variant="bodyS">
             {sectionCountLabel(list)}
           </Text>
         </Pressable>
         <Pressable
           accessibilityLabel={`${list.name} leeren`}
           accessibilityRole="button"
+          className={`size-11 items-center justify-center rounded-full active:opacity-60 ${empty ? "opacity-35" : ""}`}
           disabled={empty}
           hitSlop={4}
           onPress={() => onClear(list)}
-          style={({ pressed }) => [styles.trash, (pressed || empty) && styles.pressed, empty && styles.disabled]}
         >
-          <Trash2 color={colors.dangerText} size={18} />
+          <Trash2 color={tokens.dangerText} size={18} />
         </Pressable>
       </View>
 
@@ -101,15 +101,13 @@ export function ShoppingSection({
           {adding ? (
             <AddRow onAdd={(text) => onAdd(list, text)} onEnd={onEndAdd} />
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onStartAdd(list)}
-              style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-            >
-              <View style={styles.addIcon}>
-                <Plus color={colors.muted} size={18} />
+            <Pressable accessibilityRole="button" className="mx-1 min-h-11 flex-row items-center rounded-sm pl-0.5 active:opacity-60" onPress={() => onStartAdd(list)}>
+              <View className="size-11 items-center justify-center">
+                <Plus color={tokens.inkMuted} size={18} />
               </View>
-              <Text style={[styles.addLabel, { color: colors.muted }]}>Eintrag hinzufügen</Text>
+              <Text tone="muted" variant="body">
+                Eintrag hinzufügen
+              </Text>
             </Pressable>
           )}
         </View>
@@ -120,7 +118,7 @@ export function ShoppingSection({
 
 /** Stays open after Enter, so several items can be typed one after another. */
 function AddRow({ onAdd, onEnd }: { onAdd: (text: string) => void; onEnd: () => void }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [text, setText] = useState("");
 
   const submit = () => {
@@ -134,116 +132,24 @@ function AddRow({ onAdd, onEnd }: { onAdd: (text: string) => void; onEnd: () => 
   };
 
   return (
-    <View style={styles.addRow}>
-      <ShoppingCheckboxPlaceholder />
+    <View className="mx-1 min-h-12 flex-row items-center pl-0.5 pr-2">
+      <View className="size-11 items-center justify-center">
+        <View className="size-[22px] rounded-xs border-2 border-dashed border-line-strong opacity-60" />
+      </View>
       <TextInput
         accessibilityLabel="Neuer Eintrag"
         autoFocus
+        className="mx-1 h-10 min-w-0 flex-1 rounded-xs bg-surface-sunken px-2.5 text-base text-ink"
         maxLength={160}
         onBlur={end}
         onChangeText={setText}
         onSubmitEditing={submit}
         placeholder="Eintrag, z. B. 2x Milch"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={tokens.inkMuted}
         returnKeyType="next"
-        style={[styles.input, { backgroundColor: colors.input, color: colors.text }]}
         submitBehavior="submit"
         value={text}
       />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  addButton: {
-    alignItems: "center",
-    borderRadius: 10,
-    flexDirection: "row",
-    gap: 2,
-    marginHorizontal: 4,
-    minHeight: 44,
-    paddingHorizontal: 4
-  },
-  addIcon: {
-    alignItems: "center",
-    width: 40
-  },
-  addLabel: {
-    ...typography.body
-  },
-  addRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 2,
-    marginHorizontal: 4,
-    minHeight: 48,
-    paddingLeft: 4,
-    paddingRight: 8
-  },
-  card: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingVertical: 4
-  },
-  chevron: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 32
-  },
-  chevronCollapsed: {
-    transform: [{ rotate: "-90deg" }]
-  },
-  count: {
-    ...typography.meta,
-    flex: 1,
-    marginLeft: 6,
-    minWidth: 0
-  },
-  disabled: {
-    opacity: 0.35
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 52,
-    paddingLeft: 4,
-    paddingRight: 4
-  },
-  headerToggle: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    minHeight: 44,
-    minWidth: 0
-  },
-  input: {
-    ...typography.body,
-    borderRadius: 8,
-    flex: 1,
-    height: 40,
-    minWidth: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 0
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  square: {
-    borderRadius: 3,
-    height: 10,
-    marginRight: 8,
-    width: 10
-  },
-  title: {
-    ...typography.section,
-    flexShrink: 1
-  },
-  trash: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  }
-});

@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { View } from "react-native";
 import { CanteenMeal, CanteenNutrition, CanteenPriceGroup } from "../../types";
 import { formatCanteenDate, formatEuro, PRICE_GROUP_LABELS } from "../../utils/canteen";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
+import { IconButton } from "../ui/IconButton";
 import { X } from "../ui/icons";
+import { Tag } from "../ui/Tag";
+import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
 import { MealPhoto } from "./MealPhoto";
 import { MealTags } from "./MealTags";
@@ -37,85 +38,77 @@ function nutritionRows(nutrition: CanteenNutrition) {
 
 /** Details of one meal: photo, all three prices, allergens and nutrition. */
 export function CanteenMealSheet({ date, meal, onClose, priceGroup }: CanteenMealSheetProps) {
-  const colors = useThemeColors();
-
   if (!meal) return null;
 
-  const unit = meal.prices.unit ? ` / ${meal.prices.unit}` : "";
   const nutrition = meal.nutrition ? nutritionRows(meal.nutrition) : [];
-  const heading = [meal.subcategory ?? meal.category, formatCanteenDate(date)].join(" · ");
+  const heading = [meal.subcategory ?? meal.category, formatCanteenDate(date)].join(", ");
 
   return (
     <BottomSheet onClose={onClose} showHandle={false} visible>
-      <BottomSheetScrollView contentContainerStyle={styles.scroll}>
+      <BottomSheetScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <View>
-          <MealPhoto iconSize={36} style={styles.photo} uri={meal.imageUrl} />
-          <Pressable
-            accessibilityLabel="Schließen"
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={onClose}
-            style={[styles.close, { backgroundColor: colors.card }]}
-          >
-            <X color={colors.textSoft} size={16} />
-          </Pressable>
+          <MealPhoto className="h-[210px] w-full" iconSize={36} uri={meal.imageUrl} />
+          <View className="absolute right-3.5 top-3.5">
+            <IconButton accessibilityLabel="Schließen" icon={X} onPress={onClose} />
+          </View>
         </View>
 
-        <View style={styles.content}>
-          <View style={styles.titleBlock}>
-            <Text numberOfLines={1} style={[styles.overline, { color: colors.muted }]}>
+        <View className="gap-4 px-5 pt-4">
+          <View className="gap-1.5">
+            <Text numberOfLines={1} tone="muted" variant="caption">
               {heading}
             </Text>
-            <Text style={[styles.title, { color: colors.text }]}>{meal.name}</Text>
+            <Text variant="h3">{meal.name}</Text>
             <MealTags meal={meal} />
           </View>
 
-          <View style={styles.prices}>
+          <View className="flex-row gap-2">
             {PRICE_ORDER.map((group) => {
               const active = group === priceGroup;
               return (
-                <View
-                  key={group}
-                  style={[styles.priceTile, { backgroundColor: active ? colors.accentSoft : colors.input }]}
-                >
-                  <Text numberOfLines={1} style={[styles.priceLabel, { color: active ? colors.accentText : colors.muted }]}>
+                <View className={`flex-1 gap-0.5 rounded-sm px-3 py-2.5 ${active ? "bg-accent-soft" : "bg-surface-sunken"}`} key={group}>
+                  <Text numberOfLines={1} tone={active ? "accent" : "muted"} variant="caption">
                     {PRICE_GROUP_LABELS[group]}
                   </Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.priceValue, { color: colors.text }]}>
+                  <Text adjustsFontSizeToFit numberOfLines={1} tabular variant="h5">
                     {formatEuro(meal.prices[group])}
                   </Text>
                 </View>
               );
             })}
           </View>
-          {unit ? <Text style={[styles.meta, { color: colors.muted }]}>{`Preise je ${meal.prices.unit}`}</Text> : null}
+          {meal.prices.unit ? (
+            <Text className="-mt-2" tone="muted" variant="bodyS">{`Preise je ${meal.prices.unit}`}</Text>
+          ) : null}
 
           {meal.allergens.length || meal.additives.length ? (
-            <View style={styles.block}>
+            <View className="gap-2">
               <SectionTitle>Allergene und Zusatzstoffe</SectionTitle>
               {meal.allergens.length ? (
-                <View style={styles.chips}>
+                <View className="flex-row flex-wrap gap-1.5">
                   {meal.allergens.map((allergen) => (
-                    <Text key={allergen} style={[styles.allergen, { backgroundColor: colors.input, color: colors.textSoft }]}>
-                      {allergen}
-                    </Text>
+                    <Tag key={allergen} label={allergen} />
                   ))}
                 </View>
               ) : null}
               {meal.additives.length ? (
-                <Text style={[styles.meta, { color: colors.muted }]}>{`Mit ${meal.additives.join(", ")}`}</Text>
+                <Text tone="muted" variant="bodyS">{`Mit ${meal.additives.join(", ")}`}</Text>
               ) : null}
             </View>
           ) : null}
 
           {nutrition.length && meal.nutrition ? (
-            <View style={styles.block}>
+            <View className="gap-2">
               <SectionTitle>{`Nährwerte pro ${meal.nutrition.per}`}</SectionTitle>
-              <View style={[styles.nutrition, { backgroundColor: colors.input }]}>
+              <View className="flex-row flex-wrap gap-y-3 rounded-md bg-surface-sunken px-3.5 py-3">
                 {nutrition.map((row) => (
-                  <View key={row.label} style={styles.nutritionCell}>
-                    <Text style={[styles.nutritionValue, { color: colors.text }]}>{row.value}</Text>
-                    <Text style={[styles.nutritionLabel, { color: colors.muted }]}>{row.label}</Text>
+                  <View className="w-1/3 gap-px" key={row.label}>
+                    <Text tabular variant="h6">
+                      {row.value}
+                    </Text>
+                    <Text tone="muted" variant="caption">
+                      {row.label}
+                    </Text>
                   </View>
                 ))}
               </View>
@@ -126,95 +119,3 @@ export function CanteenMealSheet({ date, meal, onClose, priceGroup }: CanteenMea
     </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  allergen: {
-    borderRadius: radius.full,
-    fontSize: 13,
-    fontWeight: "600",
-    overflow: "hidden",
-    paddingHorizontal: spacing.md,
-    paddingVertical: 5
-  },
-  block: {
-    gap: spacing.sm
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6
-  },
-  close: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    height: 36,
-    justifyContent: "center",
-    position: "absolute",
-    right: 14,
-    top: 14,
-    width: 36
-  },
-  content: {
-    gap: spacing.lg,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg
-  },
-  meta: {
-    ...typography.meta,
-    marginTop: -spacing.sm
-  },
-  nutrition: {
-    borderRadius: radius.md,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 14,
-    paddingVertical: spacing.md,
-    rowGap: spacing.md
-  },
-  nutritionCell: {
-    gap: 1,
-    width: "33.33%"
-  },
-  nutritionLabel: {
-    fontSize: 12,
-    fontWeight: "500"
-  },
-  nutritionValue: {
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  overline: {
-    ...typography.overline
-  },
-  photo: {
-    height: 210,
-    width: "100%"
-  },
-  priceLabel: {
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  priceTile: {
-    borderRadius: 14,
-    flex: 1,
-    gap: 2,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10
-  },
-  priceValue: {
-    ...typography.section
-  },
-  prices: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  scroll: {
-    paddingBottom: 32
-  },
-  title: {
-    ...typography.title
-  },
-  titleBlock: {
-    gap: 6
-  }
-});

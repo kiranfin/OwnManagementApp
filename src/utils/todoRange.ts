@@ -70,16 +70,6 @@ export function startForDay(todo: Ranged, day: Date) {
   return value > first ? value : new Date(todo.startAt);
 }
 
-/** "Tag 2/3" position of a day inside the todo, e.g. { index: 2, total: 3 }. */
-export function dayPosition(todo: Ranged, day: Date) {
-  const first = firstDay(todo);
-  const last = lastDay(todo);
-  if (!first || !last) return null;
-  const total = Math.round((last.getTime() - first.getTime()) / DAY_MS) + 1;
-  const index = Math.round((startOfDay(day).getTime() - first.getTime()) / DAY_MS) + 1;
-  return { index, total };
-}
-
 /** "Sa, 7. Nov – Mo, 9. Nov" for multi-day todos, null otherwise. */
 export function formatDayRange(todo: Ranged) {
   const first = firstDay(todo);
@@ -97,4 +87,10 @@ export function formatRangeWithTimes(todo: Ranged & { allDay?: boolean }) {
     return `${formatDayLabel(todo.startAt)}, ${todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start}`;
   }
   return `${formatDayLabel(todo.startAt)}, ${formatClock(todo.startAt)} – ${formatDayLabel(todo.endAt)}, ${formatClock(todo.endAt)}`;
+}
+
+/** Open todos that can be completed here (device calendar entries left out) and how many of them are overdue. */
+export function openTodoCounts(todos: Pick<Todo, "endAt" | "source" | "startAt" | "status">[], now = new Date()) {
+  const open = todos.filter((todo) => todo.status === "OPEN" && !todo.source);
+  return { open: open.length, overdue: open.filter((todo) => isOverdue(todo, now)).length };
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
+import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, View } from "react-native";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { Text } from "../ui/Text";
 
 const ITEM_HEIGHT = 44;
 const VISIBLE_ITEMS = 5;
@@ -29,8 +31,7 @@ type WheelProps = {
   width?: number;
 };
 
-export function Wheel({ formatLabel = pad, onChange, values, value, width }: WheelProps) {
-  const colors = useThemeColors();
+export function Wheel({ formatLabel = pad, onChange, values, value, width = 84 }: WheelProps) {
   const scrollRef = useRef<ScrollView>(null);
   const initialIndex = Math.max(0, values.indexOf(value));
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -45,8 +46,8 @@ export function Wheel({ formatLabel = pad, onChange, values, value, width }: Whe
   };
 
   return (
-    <View style={[styles.wheel, width !== undefined && { width }]}>
-      <View pointerEvents="none" style={[styles.band, { backgroundColor: colors.input }]} />
+    <View style={{ height: WHEEL_HEIGHT, width }}>
+      <View className="absolute inset-x-0 rounded-sm bg-surface-sunken" pointerEvents="none" style={{ height: ITEM_HEIGHT, top: PADDING }} />
       <ScrollView
         contentContainerStyle={{ paddingVertical: PADDING }}
         decelerationRate="fast"
@@ -71,25 +72,22 @@ export function Wheel({ formatLabel = pad, onChange, values, value, width }: Whe
           return (
             <Pressable
               accessibilityLabel={formatLabel(item)}
+              className="items-center justify-center"
               key={item}
               onPress={() => {
                 scrollRef.current?.scrollTo({ animated: true, y: index * ITEM_HEIGHT });
                 setActiveIndex(index);
                 onChange(item);
               }}
-              style={styles.item}
+              style={{ height: ITEM_HEIGHT }}
             >
               <Text
                 adjustsFontSizeToFit
+                className={distance === 0 ? "text-[22px] font-bold" : "text-[22px] font-semibold"}
                 numberOfLines={1}
-                style={[
-                  styles.itemText,
-                  {
-                    color: distance === 0 ? colors.text : colors.muted,
-                    fontWeight: distance === 0 ? "800" : "600",
-                    opacity: distance === 0 ? 1 : distance === 1 ? 0.7 : 0.35
-                  }
-                ]}
+                style={{ opacity: distance === 0 ? 1 : distance === 1 ? 0.7 : 0.35 }}
+                tabular
+                tone={distance === 0 ? "ink" : "muted"}
               >
                 {formatLabel(item)}
               </Text>
@@ -114,7 +112,6 @@ type TimeWheelModalProps = {
 
 /** Hour/minute wheel picker (5-minute steps) in a centered card. */
 export function TimeWheelModal({ anchor, onClear, onClose, onConfirm, title, value, visible }: TimeWheelModalProps) {
-  const colors = useThemeColors();
   const fallback = anchor ? addMinutes(anchor, 60) : "09:00";
   const [hours, setHours] = useState(0);
   const [minutes, setMinutes] = useState(0);
@@ -144,55 +141,58 @@ export function TimeWheelModal({ anchor, onClear, onClose, onConfirm, title, val
     : [];
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
-      <View style={styles.root}>
-        <Pressable accessibilityLabel="Schließen" onPress={onClose} style={styles.backdrop} />
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+    <Dialog className="w-[84%] gap-4" onClose={onClose} visible={visible}>
+      <Text className="text-center" variant="h5">
+        {title}
+      </Text>
 
-          <View key={wheelKey} style={styles.wheels}>
-            <Wheel onChange={setHours} value={hours} values={HOURS} />
-            <Text style={[styles.colon, { color: colors.text }]}>:</Text>
-            <Wheel onChange={setMinutes} value={minutes} values={MINUTES} />
-          </View>
-
-          {shortcuts.length ? (
-            <View style={styles.shortcuts}>
-              {shortcuts.map((shortcut) => (
-                <Pressable
-                  key={shortcut.label}
-                  onPress={() => applyTime(addMinutes(anchor ?? "09:00", shortcut.minutes))}
-                  style={[styles.shortcut, { backgroundColor: colors.input }]}
-                >
-                  <Text style={[styles.shortcutText, { color: colors.textSoft }]}>{shortcut.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
-          <View style={[styles.footer, { borderColor: colors.border }]}>
-            <Pressable
-              onPress={() => {
-                if (onClear) onClear();
-                onClose();
-              }}
-              style={[styles.footerButton, { backgroundColor: colors.input }]}
-            >
-              <Text style={[styles.footerText, { color: colors.muted }]}>{onClear ? "Entfernen" : "Abbrechen"}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                onConfirm(`${pad(hours)}:${pad(minutes)}`);
-                onClose();
-              }}
-              style={[styles.footerButton, { backgroundColor: colors.primary }]}
-            >
-              <Text style={[styles.footerText, { color: "#FFFFFF" }]}>Fertig</Text>
-            </Pressable>
-          </View>
-        </View>
+      <View className="flex-row items-center justify-center gap-2" key={wheelKey}>
+        <Wheel onChange={setHours} value={hours} values={HOURS} />
+        <Text className="mb-1" variant="h3">
+          :
+        </Text>
+        <Wheel onChange={setMinutes} value={minutes} values={MINUTES} />
       </View>
-    </Modal>
+
+      {shortcuts.length ? (
+        <View className="flex-row gap-2">
+          {shortcuts.map((shortcut) => (
+            <Pressable
+              accessibilityRole="button"
+              className="h-11 flex-1 items-center justify-center rounded-sm bg-surface-sunken active:opacity-70"
+              key={shortcut.label}
+              onPress={() => applyTime(addMinutes(anchor ?? "09:00", shortcut.minutes))}
+            >
+              <Text tone="soft" variant="labelS">
+                {shortcut.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <View className="flex-row gap-2.5 border-t border-line pt-3">
+        <Button
+          onPress={() => {
+            if (onClear) onClear();
+            onClose();
+          }}
+          style={{ flex: 1 }}
+          variant="outline"
+        >
+          {onClear ? "Entfernen" : "Abbrechen"}
+        </Button>
+        <Button
+          onPress={() => {
+            onConfirm(`${pad(hours)}:${pad(minutes)}`);
+            onClose();
+          }}
+          style={{ flex: 1 }}
+        >
+          Fertig
+        </Button>
+      </View>
+    </Dialog>
   );
 }
 
@@ -201,95 +201,3 @@ function addMinutes(time: string, amount: number) {
   const total = (((hours * 60 + minutes + amount) % 1440) + 1440) % 1440;
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.36)"
-  },
-  band: {
-    borderRadius: 12,
-    height: ITEM_HEIGHT,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: PADDING
-  },
-  card: {
-    borderRadius: 24,
-    elevation: 10,
-    gap: 14,
-    padding: 16,
-    shadowColor: "#000000",
-    shadowOffset: { height: 12, width: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    width: "84%"
-  },
-  colon: {
-    fontSize: 24,
-    fontWeight: "800",
-    marginBottom: 4
-  },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: 10,
-    paddingTop: 12
-  },
-  footerButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    flex: 1,
-    height: 44,
-    justifyContent: "center"
-  },
-  footerText: {
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  item: {
-    alignItems: "center",
-    height: ITEM_HEIGHT,
-    justifyContent: "center"
-  },
-  itemText: {
-    fontSize: 22,
-    fontVariant: ["tabular-nums"]
-  },
-  root: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center"
-  },
-  shortcut: {
-    alignItems: "center",
-    borderRadius: 12,
-    flex: 1,
-    height: 38,
-    justifyContent: "center"
-  },
-  shortcutText: {
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  shortcuts: {
-    flexDirection: "row",
-    gap: 8
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: "800",
-    textAlign: "center"
-  },
-  wheel: {
-    height: WHEEL_HEIGHT,
-    width: 84
-  },
-  wheels: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center"
-  }
-});

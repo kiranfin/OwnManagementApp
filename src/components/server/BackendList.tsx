@@ -1,81 +1,82 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { AppColors } from "../../theme/colors";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { Pressable, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
+import type { Tokens } from "../../theme/palette";
 import { DiscoveredService, MonitoredService } from "../../types";
 import { formatPercent, serviceMeta, serviceStatus, SOURCE_LABEL } from "../../utils/server";
+import { Button } from "../ui/Button";
+import { IconTile } from "../ui/ListGroup";
 import { Search } from "../ui/icons";
 import { StatusPill, statusToneColors } from "../ui/StatusPill";
+import { Tag } from "../ui/Tag";
+import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
 
 const STRIP_LENGTH = 30;
 
-export function checkColor(state: "ok" | "slow" | "fail", colors: AppColors) {
-  if (state === "ok") return colors.success;
-  if (state === "slow") return colors.warning;
-  return colors.danger;
+export function checkColor(state: "ok" | "slow" | "fail", tokens: Tokens) {
+  if (state === "ok") return tokens.success;
+  if (state === "slow") return tokens.warning;
+  return tokens.danger;
 }
 
 /** Last 30 checks, oldest left. Missing checks (new backend) stay grey. */
 function CheckStrip({ service }: { service: MonitoredService }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const recent = service.recent.slice(-STRIP_LENGTH);
   const empty = Array.from({ length: STRIP_LENGTH - recent.length });
 
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.strip}>
+    <View accessibilityElementsHidden className="h-4 flex-row gap-0.5 pl-[22px]" importantForAccessibility="no-hide-descendants">
       {empty.map((_, index) => (
-        <View key={`empty-${index}`} style={[styles.stripBar, { backgroundColor: colors.input }]} />
+        <View className="flex-1 rounded-[2px] bg-surface-sunken" key={`empty-${index}`} />
       ))}
       {recent.map((check) => (
-        <View key={check.checkedAt} style={[styles.stripBar, { backgroundColor: checkColor(check.state, colors) }]} />
+        <View className="flex-1 rounded-[2px]" key={check.checkedAt} style={{ backgroundColor: checkColor(check.state, tokens) }} />
       ))}
     </View>
   );
 }
 
 export function BackendList({ onOpen, services }: { onOpen: (service: MonitoredService) => void; services: MonitoredService[] }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
 
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
+    <View className="gap-2">
+      <View className="flex-row items-baseline justify-between">
         <SectionTitle>Backends</SectionTitle>
-        <Text style={[styles.sectionHint, { color: colors.muted }]}>Letzte 30 min · Uptime 24 h</Text>
+        <Text className="mr-1" tone="muted" variant="caption">
+          Letzte 30 Minuten, Uptime 24 h
+        </Text>
       </View>
-      <View style={[styles.list, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View className="overflow-hidden rounded-md border border-line bg-surface px-3.5">
         {services.map((service, index) => {
           const status = serviceStatus(service);
-          const tone = statusToneColors(status.tone, colors);
+          const tone = statusToneColors(status.tone, tokens);
 
           return (
             <Pressable
               accessibilityLabel={`${service.name}, ${status.label}`}
               accessibilityRole="button"
+              className={`gap-2.5 py-3.5 active:opacity-70 ${index > 0 ? "border-t border-line" : ""}`}
               key={service.id}
               onPress={() => onOpen(service)}
-              style={({ pressed }) => [
-                styles.row,
-                index > 0 && { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-                pressed && styles.pressed
-              ]}
             >
-              <View style={styles.rowTop}>
-                <View style={[styles.dot, { backgroundColor: tone.fill }]} />
-                <View style={styles.rowText}>
-                  <View style={styles.nameLine}>
-                    <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
+              <View className="flex-row items-center gap-3">
+                <View className="size-2.5 rounded-full" style={{ backgroundColor: tone.fill }} />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <View className="flex-row items-center gap-2">
+                    <Text className="shrink" numberOfLines={1} variant="h6">
                       {service.name}
                     </Text>
-                    <Text style={[styles.source, { backgroundColor: colors.input, color: colors.textSoft }]}>{SOURCE_LABEL[service.source]}</Text>
+                    <Tag label={SOURCE_LABEL[service.source]} />
                   </View>
-                  <Text numberOfLines={1} style={[styles.meta, { color: service.status === "offline" ? colors.dangerText : colors.muted }]}>
+                  <Text numberOfLines={1} tone={service.status === "offline" ? "danger" : "muted"} variant="bodyS">
                     {serviceMeta(service)}
                   </Text>
                 </View>
-                <View style={styles.rowEnd}>
+                <View className="items-end gap-1">
                   <StatusPill label={status.label} tone={status.tone} />
-                  <Text style={[styles.uptime, { color: colors.muted }]}>
+                  <Text tabular tone="muted" variant="caption">
                     {service.uptime24h != null ? formatPercent(service.uptime24h, service.uptime24h === 100 ? 0 : 1) : "Neu"}
                   </Text>
                 </View>
@@ -96,42 +97,31 @@ type DiscoveredListProps = {
 };
 
 export function DiscoveredList({ items, onAdopt, onDismiss }: DiscoveredListProps) {
-  const colors = useThemeColors();
   if (!items.length) return null;
 
   return (
-    <View style={styles.section}>
-      <SectionTitle>{`Neu erkannt · ${items.length}`}</SectionTitle>
+    <View className="gap-2">
+      <SectionTitle>{`Neu erkannt, ${items.length}`}</SectionTitle>
       {items.map((item) => (
-        <View key={item.key} style={[styles.found, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.foundTop}>
-            <View style={[styles.foundIcon, { backgroundColor: colors.accentSoft }]}>
-              <Search color={colors.accentText} size={18} />
-            </View>
-            <View style={styles.rowText}>
-              <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
+        <View className="gap-3 rounded-md border border-line bg-surface p-3.5" key={item.key}>
+          <View className="flex-row items-center gap-3">
+            <IconTile icon={Search} round size={40} tone="accent" />
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text numberOfLines={1} variant="h6">
                 {item.name}
               </Text>
-              <Text numberOfLines={2} style={[styles.meta, { color: colors.muted }]}>
+              <Text numberOfLines={2} tone="muted" variant="bodyS">
                 {discoveredMeta(item)}
               </Text>
             </View>
           </View>
-          <View style={styles.foundActions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onAdopt(item)}
-              style={({ pressed }) => [styles.foundButton, { backgroundColor: colors.accentSoft }, pressed && styles.pressed]}
-            >
-              <Text style={[styles.foundButtonLabel, { color: colors.accentText }]}>Übernehmen</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onDismiss(item)}
-              style={({ pressed }) => [styles.foundButton, { backgroundColor: colors.input }, pressed && styles.pressed]}
-            >
-              <Text style={[styles.foundButtonLabel, { color: colors.textSoft }]}>Ignorieren</Text>
-            </Pressable>
+          <View className="flex-row gap-2">
+            <Button onPress={() => onAdopt(item)} style={{ flex: 1 }} variant="secondary">
+              Übernehmen
+            </Button>
+            <Button onPress={() => onDismiss(item)} style={{ flex: 1 }} variant="outline">
+              Ignorieren
+            </Button>
           </View>
         </View>
       ))}
@@ -140,122 +130,7 @@ export function DiscoveredList({ items, onAdopt, onDismiss }: DiscoveredListProp
 }
 
 export function discoveredMeta(item: DiscoveredService) {
-  const origin = item.via === "docker" ? `Docker · ${item.command ?? "Container"}` : item.command ?? "Prozess unbekannt";
+  const origin = item.via === "docker" ? `Docker, ${item.command ?? "Container"}` : item.command ?? "Prozess unbekannt";
   const health = item.healthPath ? `${item.healthPath} antwortet ${item.statusCode ?? 200}` : "Keine Health-Route gefunden";
-  return `Port ${item.port} · ${origin} · ${health}`;
+  return `Port ${item.port}, ${origin}, ${health}`;
 }
-
-const styles = StyleSheet.create({
-  dot: {
-    borderRadius: radius.full,
-    height: 10,
-    width: 10
-  },
-  found: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    gap: spacing.md,
-    padding: 14
-  },
-  foundActions: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  foundButton: {
-    alignItems: "center",
-    borderRadius: radius.sm,
-    flex: 1,
-    height: 44,
-    justifyContent: "center"
-  },
-  foundButtonLabel: {
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  foundIcon: {
-    alignItems: "center",
-    borderRadius: radius.full,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  foundTop: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  list: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: 14
-  },
-  meta: {
-    ...typography.meta
-  },
-  name: {
-    ...typography.body,
-    flexShrink: 1,
-    fontWeight: "600"
-  },
-  nameLine: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  pressed: {
-    opacity: 0.7
-  },
-  row: {
-    gap: 10,
-    paddingVertical: 14
-  },
-  rowEnd: {
-    alignItems: "flex-end",
-    gap: spacing.xs
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0
-  },
-  rowTop: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  section: {
-    gap: spacing.sm
-  },
-  sectionHeader: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  sectionHint: {
-    fontSize: 12,
-    fontWeight: "500",
-    marginRight: 4
-  },
-  source: {
-    borderRadius: radius.full,
-    fontSize: 11,
-    fontWeight: "600",
-    overflow: "hidden",
-    paddingHorizontal: 7,
-    paddingVertical: 2
-  },
-  strip: {
-    flexDirection: "row",
-    gap: 2,
-    height: 16,
-    paddingLeft: 22
-  },
-  stripBar: {
-    borderRadius: 2,
-    flex: 1
-  },
-  uptime: {
-    fontSize: 12,
-    fontWeight: "500"
-  }
-});

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
+import { useTokens } from "../../theme/useTokens";
 import { Newspaper } from "../ui/icons";
 
 type NewsImageProps = {
@@ -11,12 +11,12 @@ type NewsImageProps = {
 
 /** Teaser image of a headline. Shows a soft tile with a newspaper icon while loading, without an image or when it fails. */
 export function NewsImage({ iconSize = 20, style, uri }: NewsImageProps) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [failed, setFailed] = useState(false);
 
   return (
-    <View style={[styles.frame, { backgroundColor: colors.input }, style]}>
-      <Newspaper color={colors.muted} size={iconSize} style={styles.icon} />
+    <View style={[styles.frame, { backgroundColor: tokens.surfaceSunken }, style]}>
+      <Newspaper color={tokens.inkMuted} size={iconSize} style={styles.icon} />
       {uri && !failed ? (
         <Image
           accessibilityIgnoresInvertColors

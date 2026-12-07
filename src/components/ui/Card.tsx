@@ -1,49 +1,26 @@
 import { ReactNode } from "react";
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing } from "../../theme/tokens";
+import { Pressable, StyleProp, View, ViewStyle } from "react-native";
+import { twMerge } from "tailwind-merge";
 
 type CardProps = {
   children: ReactNode;
+  className?: string;
   onPress?: () => void;
+  /** Layout overrides (flex, margin). Colors and radius stay with the card. */
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, onPress, style }: CardProps) {
-  const colors = useThemeColors();
-  const cardStyle = [
-    styles.card,
-    {
-      backgroundColor: colors.card,
-      borderColor: colors.border
-    },
-    style
-  ];
+/** Surface with a hairline border. Radius 16, padding 16, no shadow. */
+export function Card({ children, className, onPress, style }: CardProps) {
+  const classes = twMerge("gap-3 rounded-md border border-line bg-surface p-4", className);
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [cardStyle, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" className={`${classes} active:opacity-80`} onPress={onPress} style={style}>
         {children}
       </Pressable>
     );
   }
 
-  return <View style={cardStyle}>{children}</View>;
+  return <View className={classes} style={style}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    gap: 10,
-    padding: spacing.lg,
-    shadowColor: "#12141F",
-    shadowOffset: { height: 4, width: 0 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12
-  },
-  pressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }]
-  }
-});

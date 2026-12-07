@@ -1,72 +1,61 @@
-import { useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
-import { Coins, Dices, RotateCcw, Sparkles } from "../../components/ui/icons";
+import { useRef, useState } from "react";
+import { Animated, Easing, Pressable, TextInput, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
+import { RandomizerResult } from "../../components/randomizer/RandomizerResult";
+import { Button } from "../../components/ui/Button";
+import { Coins, Dices, Plus, RotateCcw, X } from "../../components/ui/icons";
+import { IconButton } from "../../components/ui/IconButton";
+import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
-import { Card } from "../../components/ui/Card";
-import { Field } from "../../components/ui/Field";
-import { PrimaryButton } from "../../components/ui/PrimaryButton";
-import { Muted } from "../../components/ui/Typography";
-import { useThemeColors } from "../../store/theme.store";
+import { Segmented } from "../../components/ui/Segmented";
+import { StatusPill } from "../../components/ui/StatusPill";
+import { Text } from "../../components/ui/Text";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { useTokens } from "../../theme/useTokens";
 
 type RandomizerMode = "coin" | "choices";
 
-const defaultChoices = "Pizza\nSushi\nBurger\nPasta";
+const defaultChoices = ["Pizza", "Sushi", "Burger", "Pasta"];
+const MIN_CHOICES = 2;
 
-function parseChoices(value: string) {
-  return value
-    .split(/[\n,;]+/)
-    .map((choice) => choice.trim())
-    .filter(Boolean);
-}
+const modeOptions = [
+  { icon: Coins, label: "Münze", value: "coin" },
+  { icon: Dices, label: "Auswahl", value: "choices" }
+] as const;
 
-export function RandomizerScreen({ navigation }: { navigation?: any }) {
-  const colors = useThemeColors();
+export function RandomizerScreen({ navigation }: { navigation: { goBack(): void } }) {
+  const tokens = useTokens();
+  const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<RandomizerMode>("coin");
-  const [choicesText, setChoicesText] = useState(defaultChoices);
+  const [choices, setChoices] = useState(defaultChoices);
+  const [draft, setDraft] = useState("");
   const [result, setResult] = useState<string | null>(null);
   const [isRolling, setIsRolling] = useState(false);
   const spin = useRef(new Animated.Value(0)).current;
   const reveal = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(1)).current;
 
-  const choices = useMemo(() => parseChoices(choicesText), [choicesText]);
-  const canRoll = mode === "coin" || choices.length > 1;
-  const modeAccent = mode === "coin" ? "#F59E0B" : "#8B5CF6";
+  const canRoll = mode === "coin" || choices.length >= MIN_CHOICES;
 
-  const animatedResultStyle = {
-    opacity: reveal,
-    transform: [
-      {
-        rotateY: spin.interpolate({
-          inputRange: [0, 1],
-          outputRange: ["0deg", mode === "coin" ? "1080deg" : "720deg"]
-        })
-      },
-      {
-        rotateZ: spin.interpolate({
-          inputRange: [0, 1],
-          outputRange: mode === "coin" ? ["-4deg", "4deg"] : ["-10deg", "0deg"]
-        })
-      },
-      {
-        scale: Animated.multiply(
-          pulse,
-          spin.interpolate({
-            inputRange: [0, 0.62, 1],
-            outputRange: [0.96, 1.1, 1]
-          })
-        )
-      }
-    ]
+  const addChoice = () => {
+    const value = draft.trim();
+    if (!value) return;
+    setChoices((current) => [...current, value]);
+    setDraft("");
   };
 
   const roll = () => {
     if (!canRoll || isRolling) return;
 
-    const nextResult = mode === "coin" ? (Math.random() > 0.5 ? "Kopf" : "Zahl") : choices[Math.floor(Math.random() * choices.length)];
+    setResult(mode === "coin" ? (Math.random() > 0.5 ? "Kopf" : "Zahl") : choices[Math.floor(Math.random() * choices.length)]);
 
-    setResult(nextResult);
+    if (reducedMotion) {
+      spin.setValue(1);
+      reveal.setValue(1);
+      pulse.setValue(1);
+      return;
+    }
+
     setIsRolling(true);
     spin.setValue(0);
     reveal.setValue(0.2);
@@ -74,33 +63,11 @@ export function RandomizerScreen({ navigation }: { navigation?: any }) {
 
     Animated.sequence([
       Animated.parallel([
-        Animated.timing(spin, {
-          duration: mode === "coin" ? 1150 : 950,
-          easing: Easing.out(Easing.cubic),
-          toValue: 1,
-          useNativeDriver: true
-        }),
-        Animated.timing(reveal, {
-          duration: 260,
-          easing: Easing.out(Easing.quad),
-          toValue: 1,
-          useNativeDriver: true
-        })
+        Animated.timing(spin, { duration: mode === "coin" ? 1150 : 950, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }),
+        Animated.timing(reveal, { duration: 260, easing: Easing.out(Easing.quad), toValue: 1, useNativeDriver: true })
       ]),
-      Animated.sequence([
-        Animated.spring(pulse, {
-          friction: 4,
-          tension: 140,
-          toValue: 1.08,
-          useNativeDriver: true
-        }),
-        Animated.spring(pulse, {
-          friction: 5,
-          tension: 120,
-          toValue: 1,
-          useNativeDriver: true
-        })
-      ])
+      Animated.spring(pulse, { friction: 4, tension: 140, toValue: 1.08, useNativeDriver: true }),
+      Animated.spring(pulse, { friction: 5, tension: 120, toValue: 1, useNativeDriver: true })
     ]).start(() => setIsRolling(false));
   };
 
@@ -114,130 +81,71 @@ export function RandomizerScreen({ navigation }: { navigation?: any }) {
 
   return (
     <Screen>
-      <ScreenHeader onBack={() => navigation?.goBack()} subtitle="Münze oder Auswahl" title="Randomizer" />
+      <ScreenHeader onBack={() => navigation.goBack()} title="Randomizer" />
 
-      <View style={[styles.segmented, { backgroundColor: colors.input }]}>
-        <ModeButton active={mode === "coin"} color="#F59E0B" icon={<Coins color={mode === "coin" ? "#FFFFFF" : "#F59E0B"} size={18} />} label="Münze" onPress={() => setMode("coin")} />
-        <ModeButton active={mode === "choices"} color="#8B5CF6" icon={<Dices color={mode === "choices" ? "#FFFFFF" : "#8B5CF6"} size={18} />} label="Auswahl" onPress={() => setMode("choices")} />
-      </View>
+      <Segmented onChange={setMode} options={[...modeOptions]} value={mode} />
 
-      {mode === "choices" && (
-        <Card>
-          <Field label="Auswahlmöglichkeiten" multiline onChangeText={setChoicesText} placeholder="Optionen eintragen" value={choicesText} />
-          <Muted>{choices.length} Optionen erkannt</Muted>
-        </Card>
-      )}
+      <RandomizerResult choiceCount={choices.length} mode={mode} pulse={pulse} reveal={reveal} result={result} spin={spin} />
 
-      <Card style={styles.resultCard}>
-        <View style={[styles.resultGlow, { backgroundColor: `${modeAccent}18` }]} />
-        <Animated.View style={[styles.resultOrb, { backgroundColor: modeAccent }, animatedResultStyle]}>
-          {mode === "coin" ? <Coins color="#FFFFFF" size={44} /> : <Sparkles color="#FFFFFF" size={42} />}
-        </Animated.View>
-        <Text style={[styles.resultEyebrow, { color: colors.muted }]}>{result ? "Ergebnis" : mode === "coin" ? "Kopf oder Zahl" : "Bereit"}</Text>
-        <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.resultText, { color: colors.text }]}>
-          {result ?? (mode === "coin" ? "Münze werfen" : "Auswahl starten")}
-        </Text>
-      </Card>
+      {mode === "choices" ? (
+        <View className="gap-1.5">
+          <Text tone="soft" variant="labelS">
+            Auswahlmöglichkeiten
+          </Text>
+          <ListGroup>
+            {choices.map((choice, index) => (
+              <View className="min-h-14 flex-row items-center gap-3 px-4 py-1.5" key={`${choice}-${index}`}>
+                <Text className="flex-1" numberOfLines={1} variant="body">
+                  {choice}
+                </Text>
+                {choice === result ? <StatusPill label="Gewählt" tone="accent" /> : null}
+                <IconButton
+                  accessibilityLabel={`${choice} entfernen`}
+                  icon={X}
+                  onPress={() => setChoices((current) => current.filter((_, position) => position !== index))}
+                  size={18}
+                  tone="plain"
+                />
+              </View>
+            ))}
+            <View className="min-h-14 flex-row items-center gap-3 px-4">
+              <Plus color={tokens.inkMuted} size={20} />
+              <TextInput
+                accessibilityLabel="Option hinzufügen"
+                className="h-12 flex-1 text-base text-ink"
+                onChangeText={setDraft}
+                onSubmitEditing={addChoice}
+                placeholder="Option hinzufügen"
+                placeholderTextColor={tokens.inkMuted}
+                returnKeyType="done"
+                value={draft}
+              />
+            </View>
+          </ListGroup>
+          {!canRoll ? (
+            <Text tone="muted" variant="bodyS">
+              Mindestens zwei Optionen eintragen.
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
-      {!canRoll && <Muted>Mindestens zwei Optionen eintragen.</Muted>}
-
-      <View style={styles.actionRow}>
-        <PrimaryButton disabled={!canRoll} loading={isRolling} onPress={roll} style={styles.rollButton}>
-          {mode === "coin" ? "Münze werfen" : "Auslosen"}
-        </PrimaryButton>
-        <Pressable accessibilityRole="button" disabled={!result || isRolling} onPress={reset} style={({ pressed }) => [styles.resetButton, { backgroundColor: colors.input }, (pressed || !result || isRolling) && styles.resetButtonMuted]}>
-          <RotateCcw color={colors.primary} size={20} />
+      <View className="flex-row items-center gap-3">
+        <View className="flex-1">
+          <Button disabled={!canRoll} icon={mode === "coin" ? Coins : Dices} loading={isRolling} onPress={roll} block>
+            {mode === "coin" ? "Münze werfen" : "Auslosen"}
+          </Button>
+        </View>
+        <Pressable
+          accessibilityLabel="Zurücksetzen"
+          accessibilityRole="button"
+          className={`size-12 items-center justify-center rounded-sm bg-surface-sunken ${!result || isRolling ? "opacity-40" : ""}`}
+          disabled={!result || isRolling}
+          onPress={reset}
+        >
+          <RotateCcw color={tokens.accentText} size={20} />
         </Pressable>
       </View>
     </Screen>
   );
 }
-
-function ModeButton({ active, color, icon, label, onPress }: { active: boolean; color: string; icon: React.ReactNode; label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.modeButton, active && { backgroundColor: color }]}>
-      {icon}
-      <Text style={[styles.modeLabel, { color: active ? "#FFFFFF" : color }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  actionRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12
-  },
-  modeButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12
-  },
-  modeLabel: {
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  resetButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 48,
-    justifyContent: "center",
-    width: 52
-  },
-  resetButtonMuted: {
-    opacity: 0.55
-  },
-  resultCard: {
-    alignItems: "center",
-    minHeight: 260,
-    overflow: "hidden",
-    paddingVertical: 28
-  },
-  resultEyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    marginTop: 8,
-    textTransform: "uppercase"
-  },
-  resultGlow: {
-    borderRadius: 130,
-    height: 260,
-    position: "absolute",
-    top: -72,
-    width: 260
-  },
-  resultOrb: {
-    alignItems: "center",
-    borderRadius: 54,
-    height: 108,
-    justifyContent: "center",
-    marginBottom: 14,
-    shadowColor: "#0F172A",
-    shadowOffset: { height: 14, width: 0 },
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    width: 108
-  },
-  resultText: {
-    fontSize: 34,
-    fontWeight: "700",
-    lineHeight: 40,
-    maxWidth: "88%",
-    textAlign: "center"
-  },
-  rollButton: {
-    flex: 1
-  },
-  segmented: {
-    borderRadius: 18,
-    flexDirection: "row",
-    gap: 6,
-    padding: 6
-  }
-});

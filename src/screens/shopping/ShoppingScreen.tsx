@@ -1,22 +1,22 @@
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { ShoppingClearSheet } from "../../components/shopping/ShoppingClearSheet";
 import { ShoppingItemSheet } from "../../components/shopping/ShoppingItemSheet";
 import { ShoppingMarketsSheet } from "../../components/shopping/ShoppingMarketsSheet";
 import { ShoppingSection } from "../../components/shopping/ShoppingSection";
-import { UndoToast } from "../../components/shopping/UndoToast";
-import { ArrowUpDown, Plus } from "../../components/ui/icons";
+import { ArrowUpDown, Plus, RotateCcw, ShoppingBasket } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
+import { Text } from "../../components/ui/Text";
+import { Toast, ToastValue } from "../../components/ui/Toast";
 import { useShoppingActions, useShoppingLists } from "../../hooks/useShopping";
-import { useThemeColors } from "../../store/theme.store";
-import { radius, spacing, typography } from "../../theme/tokens";
+import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { marketColor, nextMarketColor, parseEntry } from "../../utils/shopping";
 
-type Undo = { id: number; items: ShoppingItem[]; listId: string; text: string };
+type Undo = ToastValue & { items: ShoppingItem[]; listId: string };
 
 function summary(lists: ShoppingList[]) {
   if (!lists.length) return "Noch keine Märkte";
@@ -24,9 +24,8 @@ function summary(lists: ShoppingList[]) {
   return `${open} offen in ${lists.length} ${lists.length === 1 ? "Markt" : "Märkten"}`;
 }
 
-/** Einkauf: one page, every market is its own section with its own items, like a Notion todo list. */
-export function ShoppingScreen({ navigation }: { navigation?: any }) {
-  const colors = useThemeColors();
+export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void } }) {
+  const tokens = useTokens();
   const query = useShoppingLists();
   const actions = useShoppingActions();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -39,7 +38,9 @@ export function ShoppingScreen({ navigation }: { navigation?: any }) {
   const [undo, setUndo] = useState<Undo | null>(null);
 
   if (query.isLoading) return <StateView title="Einkauf wird geladen" type="loading" />;
-  if (query.isError) return <StateView message={query.error.message} title="Einkauf konnte nicht geladen werden" type="error" />;
+  if (query.isError) {
+    return <StateView actionLabel="Erneut versuchen" message={query.error.message} onAction={() => query.refetch()} title="Einkauf konnte nicht geladen werden" type="error" />;
+  }
 
   const lists = query.data ?? [];
   const allItems = lists.flatMap((list) => list.items);
@@ -88,14 +89,8 @@ export function ShoppingScreen({ navigation }: { navigation?: any }) {
 
   return (
     <>
-      <Screen scroll={false}>
-        <View style={styles.root}>
-          <ScrollView
-            automaticallyAdjustKeyboardInsets
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
+      <View className="flex-1">
+        <Screen>
             <ScreenHeader
               actions={
                 <IconButton
@@ -139,7 +134,7 @@ export function ShoppingScreen({ navigation }: { navigation?: any }) {
                 />
               ))
             ) : (
-              <StateView message="Leg unten deinen ersten Markt an, zum Beispiel Lidl oder dm." title="Noch keine Märkte" />
+              <StateView icon={ShoppingBasket} message="Leg unten deinen ersten Markt an, zum Beispiel Lidl oder dm." title="Noch keine Märkte" />
             )}
 
             {addingMarket ? (
@@ -156,24 +151,29 @@ export function ShoppingScreen({ navigation }: { navigation?: any }) {
                   setAddingIn(null);
                   setAddingMarket(true);
                 }}
-                style={({ pressed }) => [styles.addMarket, { borderColor: colors.muted }, pressed && styles.pressed]}
+                className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed border-line-strong active:opacity-60"
               >
-                <Plus color={colors.textSoft} size={18} />
-                <Text style={[styles.addMarketText, { color: colors.textSoft }]}>Markt hinzufügen</Text>
+                <Plus color={tokens.inkSoft} size={18} />
+                <Text tone="soft" variant="label">
+                  Markt hinzufügen
+                </Text>
               </Pressable>
             )}
-          </ScrollView>
+        </Screen>
 
-          <UndoToast
-            onHide={() => setUndo(null)}
-            onUndo={() => {
+        <View className="absolute inset-x-4 bottom-0">
+          <Toast
+            actionIcon={RotateCcw}
+            actionLabel="Rückgängig"
+            onAction={() => {
               if (undo) actions.restoreItems(undo.listId, undo.items);
               setUndo(null);
             }}
+            onHide={() => setUndo(null)}
             toast={undo}
           />
         </View>
-      </Screen>
+      </View>
 
       <ShoppingClearSheet list={clearTarget} onClear={clear} onClose={() => setClearTarget(null)} />
 
@@ -206,7 +206,7 @@ export function ShoppingScreen({ navigation }: { navigation?: any }) {
 }
 
 function NewMarketRow({ color, onCreate, onEnd }: { color: string; onCreate: (name: string) => void; onEnd: () => void }) {
-  const colors = useThemeColors();
+  const tokens = useTokens();
   const [name, setName] = useState("");
   // Enter and the blur that follows both end the row, the market must only be created once.
   const done = useRef(false);
@@ -219,8 +219,8 @@ function NewMarketRow({ color, onCreate, onEnd }: { color: string; onCreate: (na
   };
 
   return (
-    <View style={[styles.newMarket, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={[styles.square, { backgroundColor: color }]} />
+    <View className="flex-row items-center gap-2.5 rounded-md border border-line bg-surface py-1.5 pl-4 pr-2">
+      <View className="size-2.5 rounded-[3px]" style={{ backgroundColor: color }} />
       <TextInput
         accessibilityLabel="Name vom neuen Markt"
         autoCapitalize="words"
@@ -230,60 +230,12 @@ function NewMarketRow({ color, onCreate, onEnd }: { color: string; onCreate: (na
         onChangeText={setName}
         onSubmitEditing={finish}
         placeholder="Neuer Markt, z. B. Edeka"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={tokens.inkMuted}
         returnKeyType="done"
-        style={[styles.newMarketInput, { color: colors.text }]}
+        className="h-11 min-w-0 flex-1 text-[17px] font-bold text-ink"
         value={name}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  addMarket: {
-    alignItems: "center",
-    borderRadius: radius.md,
-    borderStyle: "dashed",
-    borderWidth: 1.5,
-    flexDirection: "row",
-    gap: spacing.sm,
-    justifyContent: "center",
-    minHeight: 52
-  },
-  addMarketText: {
-    fontSize: 15,
-    fontWeight: "600"
-  },
-  content: {
-    gap: spacing.lg,
-    paddingBottom: 116
-  },
-  newMarket: {
-    alignItems: "center",
-    borderRadius: radius.md,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    paddingLeft: spacing.lg,
-    paddingRight: spacing.sm,
-    paddingVertical: 6
-  },
-  newMarketInput: {
-    ...typography.section,
-    flex: 1,
-    height: 44,
-    minWidth: 0,
-    paddingVertical: 0
-  },
-  pressed: {
-    opacity: 0.6
-  },
-  root: {
-    flex: 1
-  },
-  square: {
-    borderRadius: 3,
-    height: 10,
-    width: 10
-  }
-});
