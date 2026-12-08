@@ -76,6 +76,16 @@ describe("buildTransitView", () => {
     expect(view?.departures[0].clock).toBe("--:--");
   });
 
+  it("sums up the trip with arrival, travel time and changes", () => {
+    const direct = buildTransitView(overview([connection("direct", at(8, 14))], null), NOW);
+    expect(direct?.departures[0].trip).toBe("an 08:41, 27 Min, direkt");
+
+    const change = connection("change", at(8, 14));
+    if (change.live) Object.assign(change.live, { durationMinutes: null, interchanges: 2 });
+    expect(buildTransitView(overview([change], null), NOW)?.departures[0].trip).toBe("an 08:41, 2 Umstiege");
+    expect(buildTransitView(overview([connection("none", null)], null), NOW)?.departures[0].trip).toBe("");
+  });
+
   it("builds the leave card from the walking time of the place", () => {
     const view = buildTransitView(overview([connection("first", at(8, 14))], 5), NOW);
     expect(view?.leave).toEqual({ detail: "U12 um 08:14 ab Gleis 2, an 08:41", label: "Los in 7 Min" });

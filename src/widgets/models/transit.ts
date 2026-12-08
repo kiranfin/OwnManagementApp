@@ -15,6 +15,8 @@ export type DepartureView = {
   id: string;
   line: string;
   name: string;
+  /** "an 08:41, 27 Min, direkt": arrival, travel time and changes, empty without live data. */
+  trip: string;
 };
 
 export type LeaveView = {
@@ -30,6 +32,18 @@ export type TransitView = {
   place: string;
 };
 
+function changesText(interchanges: number) {
+  if (interchanges === 0) return "direkt";
+  return interchanges === 1 ? "1 Umstieg" : `${interchanges} Umstiege`;
+}
+
+function tripText(live: TransitActiveConnection["live"]) {
+  if (!live) return "";
+  const arrival = live.realtimeArrival ?? live.plannedArrival;
+  const parts = [arrival ? `an ${formatTime(arrival)}` : null, live.durationMinutes === null ? null : `${live.durationMinutes} Min`, changesText(live.interchanges)];
+  return parts.filter((part): part is string => part !== null).join(", ");
+}
+
 function departureView(connection: TransitActiveConnection): DepartureView {
   const live = connection.live;
   const departure = departureOf(connection);
@@ -42,7 +56,8 @@ function departureView(connection: TransitActiveConnection): DepartureView {
     direction: formatStopName(live?.direction ?? connection.destinationName),
     id: connection.id,
     line: lineLabel(live?.lineName, live?.productName),
-    name: connection.name
+    name: connection.name,
+    trip: tripText(live)
   };
 }
 

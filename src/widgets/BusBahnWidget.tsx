@@ -104,12 +104,19 @@ function Large({ colors, data, height, view }: { colors: WidgetColors; data: Bus
 /** Padding of the 4x2 card and the space the divider between its two columns takes (line plus margin). */
 const MEDIUM_PADDING = 16;
 const COLUMN_DIVIDER = 1 + 8 * 2;
+/** Height in dp a 4x2 column needs for the stop, line, clock and the trip line below, with some air between. */
+const MEDIUM_WITH_TRIP = 150;
+/** Opacity of the trip line: 70 percent, so it reads as a detail under the clock. */
+const TRIP_ALPHA = "B3";
 
 /**
  * One departure of the 4x2 at a fixed width. With `flex` the columns were measured as wrap content first and the rows
  * on top (stop, line and direction) collapsed to almost no width, only a sliver of the line pill was left.
+ * Stop and line on top, the clock in the middle and the trip at the bottom, spread over the height so a tall widget
+ * has no empty band in the middle.
  */
-function DepartureColumn({ colors, departure, width }: { colors: WidgetColors; departure: DepartureView; width: number }) {
+function DepartureColumn({ colors, departure, showTrip, width }: { colors: WidgetColors; departure: DepartureView; showTrip: boolean; width: number }) {
+  const trip = showTrip && departure.trip ? departure.trip : "";
   return (
     <Column style={{ height: "match_parent", justifyContent: "space-between", width }}>
       <Column style={{ width: "match_parent" }}>
@@ -133,23 +140,29 @@ function DepartureColumn({ colors, departure, width }: { colors: WidgetColors; d
         <Label color={colors.tealT} lineHeight={40} size={36} text={departure.clock} weight={700} />
         <Label color={colors.tealT} lineHeight={18} size={13} text={subLine(departure)} weight={600} />
       </Column>
+      {trip ? (
+        <Column style={{ width: "match_parent" }}>
+          <Label color={`${colors.tealT}${TRIP_ALPHA}` as HexColor} lineHeight={16} size={12} text={trip} weight={500} />
+        </Column>
+      ) : null}
     </Column>
   );
 }
 
-function Medium({ colors, view, width }: { colors: WidgetColors; view: TransitView; width: number }) {
+function Medium({ colors, height, view, width }: { colors: WidgetColors; height: number; view: TransitView; width: number }) {
   const [first, second] = view.departures;
   const divider = `${colors.tealT}${DIVIDER_ALPHA}` as HexColor;
   const inner = width - MEDIUM_PADDING * 2;
   const columnWidth = second ? Math.floor((inner - COLUMN_DIVIDER) / 2) : inner;
+  const showTrip = height - MEDIUM_PADDING * 2 >= MEDIUM_WITH_TRIP;
   return (
     <WidgetShell background={colors.teal} label="Bus und Bahn" link={LINK} padding={MEDIUM_PADDING}>
       <Row style={{ alignItems: "flex-start", height: "match_parent" }}>
-        {first ? <DepartureColumn colors={colors} departure={first} width={columnWidth} /> : null}
+        {first ? <DepartureColumn colors={colors} departure={first} showTrip={showTrip} width={columnWidth} /> : null}
         {second ? (
           <Row style={{ height: "match_parent", width: "wrap_content" }}>
             <Row style={{ backgroundColor: divider, height: "match_parent", marginHorizontal: 8, width: 1 }} />
-            <DepartureColumn colors={colors} departure={second} width={columnWidth} />
+            <DepartureColumn colors={colors} departure={second} showTrip={showTrip} width={columnWidth} />
           </Row>
         ) : null}
       </Row>
@@ -261,7 +274,7 @@ export const BusBahnWidget = defineWidget<BusBahnData>({
     if (!data.view) return <Unavailable colors={colors} text="Keine Verbindung" />;
     const size = widgetSize(width, height);
     if (size === "4x4") return <Large colors={colors} data={data} height={height} view={data.view} />;
-    if (size === "4x2") return <Medium colors={colors} view={data.view} width={width} />;
+    if (size === "4x2") return <Medium colors={colors} height={height} view={data.view} width={width} />;
     if (size === "4x1") return <Bar colors={colors} view={data.view} />;
     if (size === "2x2") return <Square colors={colors} view={data.view} />;
     return <Small colors={colors} view={data.view} />;
