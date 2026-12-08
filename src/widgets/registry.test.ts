@@ -3,7 +3,6 @@ import { WIDGET_NAMES } from "./registry";
 
 jest.mock("../components/ui/icons", () => ({}));
 jest.mock("react-native-android-widget", () => ({}));
-jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 jest.mock("expo-secure-store", () => ({}));
 jest.mock("expo-constants", () => ({ expoConfig: { scheme: "ownmanagement" } }));
 

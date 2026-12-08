@@ -2,7 +2,6 @@ import { queryClient } from "../offline/queryClient";
 import { readRecentTransit } from "./sources";
 
 jest.mock("../offline/queryPersister", () => ({ CACHE_MAX_AGE_MS: 1000, persistOptions: {} }));
-jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 
 const MINUTE = 60 * 1000;
 const START = new Date(2026, 11, 8, 8, 0).getTime();

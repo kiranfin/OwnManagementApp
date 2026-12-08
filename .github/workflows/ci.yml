@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and tests
+    runs-on: ubuntu-latest
+    env:
+      # Date tests and German formatting run in the zone the app is used in.
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Theme CSS matches the tokens
+        run: |
+          npm run theme:build
+          git diff --exit-code --ignore-cr-at-eol -- src/theme/theme.generated.css \
+            || (echo "::error::src/theme/theme.generated.css is out of date, run npm run theme:build" && exit 1)
+      - run: npm run test:ci

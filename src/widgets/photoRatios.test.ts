@@ -1,7 +1,6 @@
 import { Image } from "react-native";
 import { knownPhotoRatios, measurePhotoRatios } from "./photoRatios";
 
-jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 jest.mock("./widgetLog", () => ({ logWidget: jest.fn() }));
 
 const getSize = jest.spyOn(Image, "getSize");
