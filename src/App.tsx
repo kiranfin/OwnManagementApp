@@ -17,6 +17,7 @@ import { queryClient } from "./offline/queryClient";
 import { persistOptions } from "./offline/queryPersister";
 import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
+import { PushSync } from "./notifications/PushSync";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
 import { hydrateBackendStore } from "./store/backend.store";
@@ -59,6 +60,7 @@ export function App() {
           <ShoppingOutboxSync />
           <WidgetSync />
           <RootNavigator />
+          <PushSync />
         </PersistQueryClientProvider>
       </HeroUINativeProvider>
     </GestureHandlerRootView>

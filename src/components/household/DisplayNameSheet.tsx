@@ -14,7 +14,7 @@ type DisplayNameSheetProps = { onClose: () => void; visible: boolean };
 /** The name the other household member sees on shared routines and items. */
 export function DisplayNameSheet({ onClose, visible }: DisplayNameSheetProps) {
   const user = useAuthStore((state) => state.user);
-  const updateDisplayName = useAuthStore((state) => state.updateDisplayName);
+  const updateProfile = useAuthStore((state) => state.updateProfile);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -31,7 +31,7 @@ export function DisplayNameSheet({ onClose, visible }: DisplayNameSheetProps) {
 
     setSaving(true);
     try {
-      await updateDisplayName(trimmed);
+      await updateProfile({ displayName: trimmed });
       onClose();
     } catch (error) {
       Alert.alert("Name konnte nicht gespeichert werden", userErrorMessage(error));

@@ -2,6 +2,8 @@ export type User = {
   id: string;
   email: string;
   displayName: string | null;
+  /** Push messages about the other household member's changes. Missing counts as on. */
+  pushSharedEnabled?: boolean;
 };
 
 /** A person as the backend names them on shared entries. */

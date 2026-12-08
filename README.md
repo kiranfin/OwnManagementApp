@@ -21,6 +21,16 @@ In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur D
 ### Android homescreen widgets
 
 Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist and Notizen (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json`. They do not run in Expo Go.
+
+## Push for the shared household (Android)
+
+Two people in one household get push messages when the other one adds items, completes a routine or hands a routine over (backend 0.4.0 sends them). The switch is in Einstellungen, Benachrichtigungen, "Geteilter Haushalt". Set up once, by hand:
+
+1. Create a Firebase project with the Android apps `com.ownmanagement.app` and `com.ownmanagement.app.dev` and download `google-services.json` into the project root (or give it to EAS as the file variable `GOOGLE_SERVICES_JSON`). `app.config.js` picks it up when it exists. Without it the app cannot get a push token.
+2. Upload the FCM V1 service account key of that project to EAS: `eas credentials`, Android, "Google Service Account Key for Push Notifications (FCM V1)".
+3. Build a new dev build (`npm run android` or an EAS build). A push token can only be had on a real build, not in Expo Go.
+
+Until that is done the app logs "Push konnte nicht eingerichtet werden" and everything else works as before.
 Add them from the widget picker of the launcher. Einstellungen, "Widgets" (Android) shows a log of what the widgets did and redraws them all. In a dev build it also shows every widget in all five sizes with real data, so the layouts can be checked without placing them on the home screen.
 
 ## MVP Screens

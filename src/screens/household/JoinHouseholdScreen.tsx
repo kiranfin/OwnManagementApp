@@ -25,7 +25,7 @@ type JoinHouseholdScreenProps = NativeStackScreenProps<SettingsStackParamList, "
 export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenProps) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const user = useAuthStore((state) => state.user);
-  const updateDisplayName = useAuthStore((state) => state.updateDisplayName);
+  const updateProfile = useAuthStore((state) => state.updateProfile);
   const { household } = useHousehold();
   const { join } = useHouseholdActions();
   const input = useRef<TextInput>(null);
@@ -54,7 +54,7 @@ export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenPr
 
   const submit = async () => {
     try {
-      if (needsName) await updateDisplayName(name.trim());
+      if (needsName) await updateProfile({ displayName: name.trim() });
       await join.mutateAsync(code);
       navigation.popToTop();
     } catch (error) {

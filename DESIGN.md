@@ -129,6 +129,8 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
   (Ihr beide, Ich, the other person, Abwechselnd) instead of the segmented control of the canvas: four options plus names do not fit
   a segment on a phone. It only exists in a household of two. The edit sheet ends with "Verlauf" (three entries, "Alle anzeigen"
   opens the rest page by page).
+- Einstellungen, Benachrichtigungen has a "Geteilter Haushalt" row with a switch (`SharedPushRow`) in the module group, only in a household.
+  The messages use the Android channel "Geteilter Haushalt". Tapping one opens Einkauf or Haushalt.
 - The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
   which also has the copy action, so there is no own copy button.
 

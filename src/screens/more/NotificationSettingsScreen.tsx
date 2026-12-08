@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Bell, Cake, Home, ListTodo, Tv } from "../../components/ui/icons";
+import { SharedPushRow } from "../../components/household/SharedPushRow";
 import { Screen } from "../../components/layout/Screen";
 import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
@@ -12,6 +13,7 @@ import {
   getNotificationPermissionStatus,
   NotificationPermissionStatus
 } from "../../notifications/permissions";
+import { useHousehold } from "../../hooks/useHousehold";
 import { useNotificationSettingsStore } from "../../store/notification.store";
 
 function notificationStatusLabel(enabled: boolean, permissionStatus: NotificationPermissionStatus) {
@@ -54,6 +56,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
   const watchlistTime = useNotificationSettingsStore((state) => state.watchlistTime);
   const setWatchlistNotificationsEnabled = useNotificationSettingsStore((state) => state.setWatchlistEnabled);
   const setWatchlistTime = useNotificationSettingsStore((state) => state.setWatchlistTime);
+  const inHousehold = Boolean(useHousehold().household);
   const [permissionStatus, setPermissionStatus] = useState<NotificationPermissionStatus>("unknown");
   const [birthdayTimeOpen, setBirthdayTimeOpen] = useState(false);
   const [watchlistTimeOpen, setWatchlistTimeOpen] = useState(false);
@@ -196,6 +199,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
             subtitle="Neue Folgen und Starts"
             title="Watchlist"
           />
+          {inHousehold ? <SharedPushRow requestAccess={requestNotificationAccess} /> : null}
         </ListGroup>
       </View>
 

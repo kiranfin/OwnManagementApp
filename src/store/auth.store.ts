@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
 import { ApiError, setAuthRefreshHandler } from "../api/client";
+import { unregisterPush } from "../notifications/pushRegistration";
 import { clearOfflineData } from "../offline/clearOfflineData";
 import { AuthResponse, User } from "../types";
 import { getActiveBackendTarget } from "./backend.store";
@@ -39,8 +40,8 @@ type AuthState = {
   removeSavedAccount: (userId: string) => Promise<void>;
   showLogin: () => Promise<void>;
   switchAccount: (userId: string) => Promise<void>;
-  /** Saves the name the other household member sees and updates the cached user. */
-  updateDisplayName: (displayName: string) => Promise<void>;
+  /** Saves the display name and the shared push setting and updates the cached user. */
+  updateProfile: (input: { displayName?: string; pushSharedEnabled?: boolean }) => Promise<void>;
 };
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -236,6 +237,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const token = get().accessToken;
 
     if (token) {
+      // Best effort: offline, the token stays and the backend moves it to the next account that signs in on this device.
+      await unregisterPush(token).catch(() => undefined);
       await authApi.logout(token).catch(() => undefined);
     }
 
@@ -315,11 +318,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ accessToken: null, error: null, refreshToken: null, user: null });
   },
 
-  updateDisplayName: async (displayName) => {
+  updateProfile: async (input) => {
     const { accessToken, refreshToken, savedAccounts } = get();
     if (!accessToken) throw new Error("Nicht angemeldet");
 
-    const user = await authApi.updateMe(accessToken, { displayName });
+    const user = await authApi.updateMe(accessToken, input);
     // A refresh may have swapped the tokens while the request ran, so the newest ones are written back.
     const current = { accessToken: get().accessToken ?? accessToken, refreshToken: get().refreshToken ?? refreshToken ?? "", user };
     set({ savedAccounts: await persistAuth(current, savedAccounts), user });
