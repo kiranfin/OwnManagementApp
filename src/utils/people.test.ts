@@ -1,4 +1,4 @@
-import { completedByText, isForMe, personInitials, personName, relativeDayLabel } from "./people";
+import { completedByText, completionTimeText, isForMe, personInitials, personName, relativeDayLabel } from "./people";
 
 const me = { displayName: "Kiran", id: "u1" };
 const lea = { displayName: "Lea", id: "u2" };
@@ -23,6 +23,13 @@ describe("relativeDayLabel", () => {
     expect(relativeDayLabel(new Date(2026, 11, 8, 7).toISOString(), noon)).toBe("heute");
     expect(relativeDayLabel(new Date(2026, 11, 7, 22).toISOString(), noon)).toBe("gestern");
     expect(relativeDayLabel(new Date(2026, 11, 5, 9).toISOString(), noon)).toBe("vor 3 Tagen");
+  });
+});
+
+describe("completionTimeText", () => {
+  it("names today and yesterday with the clock time", () => {
+    expect(completionTimeText(new Date(2026, 11, 8, 7, 5).toISOString(), noon)).toBe("heute, 07:05");
+    expect(completionTimeText(new Date(2026, 11, 7, 18, 42).toISOString(), noon)).toBe("gestern, 18:42");
   });
 });
 

@@ -124,6 +124,11 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
   who are in a household. New entries are shared by default.
 - Einkauf and Haushalt ask for changes every 8 seconds while the screen is focused and the user is in a household (`useSharedPollInterval`).
   Einkauf pauses while own changes run or wait in the outbox. Heute keeps the normal refresh.
+- Who a routine is for sits as an `AssigneeChip` (sunken pill, initials in front) at the bottom of its tile, only in a household:
+  "Nur du" (lock), "Ihr beide", "Du" or the name, "Abwechselnd, jetzt du". "Zuständig" in the routine sheet is a row of chips
+  (Ihr beide, Ich, the other person, Abwechselnd) instead of the segmented control of the canvas: four options plus names do not fit
+  a segment on a phone. It only exists in a household of two. The edit sheet ends with "Verlauf" (three entries, "Alle anzeigen"
+  opens the rest page by page).
 - The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
   which also has the copy action, so there is no own copy button.
 

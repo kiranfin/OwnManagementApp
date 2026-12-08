@@ -297,6 +297,13 @@ export type HouseholdTask = {
   lastCompletedBy: PersonRef | null;
 };
 
+/** One entry of the history of a routine: who finished it and when. */
+export type HouseholdCompletion = {
+  id: string;
+  completedAt: string;
+  user: PersonRef | null;
+};
+
 export type Note = {
   id: string;
   title: string;

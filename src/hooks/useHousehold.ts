@@ -5,6 +5,8 @@ import { householdsApi } from "../api/households.api";
 import { useAuthStore } from "../store/auth.store";
 import { userErrorMessage } from "../utils/errors";
 
+const HOUSEHOLD_PAIR = 2;
+
 /** The household of the signed in user (null when there is none) and whether they own it. */
 export function useHousehold() {
   const token = useAuthStore((state) => state.accessToken);
@@ -20,6 +22,22 @@ export function useHousehold() {
   const me = household?.members.find((member) => member.id === userId);
 
   return { ...query, household, isOwner: me?.role === "OWNER" };
+}
+
+/** The household as the routine sheet needs it: whether there is one, the members and who the user is. */
+export function useHouseholdPeople() {
+  const userId = useAuthStore((state) => state.user?.id);
+  const { household } = useHousehold();
+  const members = household?.members ?? [];
+  const me = members.find((member) => member.id === userId);
+
+  return {
+    // The "Zuständig" choice only exists between two people.
+    canAssign: members.length === HOUSEHOLD_PAIR,
+    inHousehold: Boolean(household),
+    me: me ? { displayName: me.displayName, id: me.id } : null,
+    members
+  };
 }
 
 /** How often Einkauf and Haushalt ask the backend for changes of the other person while they are open. */

@@ -33,6 +33,15 @@ export function relativeDayLabel(value: string, now: Date = new Date()) {
   return new Date(value).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
 }
 
+/** "gestern, 18:42" or "29. Nov., 10:05", for the history of a routine. */
+export function completionTimeText(value: string, now: Date = new Date()) {
+  const at = new Date(value);
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  const day = days <= 0 ? "heute" : days === 1 ? "gestern" : at.toLocaleDateString("de-DE", { day: "numeric", month: "short" });
+  const time = `${`${at.getHours()}`.padStart(2, "0")}:${`${at.getMinutes()}`.padStart(2, "0")}`;
+  return `${day}, ${time}`;
+}
+
 /** "Erledigt von Lea, gestern", or null while nobody finished it. Own completions read "von dir". */
 export function completedByText(task: Pick<HouseholdTask, "lastCompletedAt" | "lastCompletedBy">, myId: string | undefined, now?: Date) {
   if (!task.lastCompletedBy || !task.lastCompletedAt) return null;

@@ -74,6 +74,7 @@ export { default as Laptop } from "lucide-react-native/icons/laptop";
 export { default as LayoutGrid } from "lucide-react-native/icons/layout-grid";
 export { default as Leaf } from "lucide-react-native/icons/leaf";
 export { default as Lightbulb } from "lucide-react-native/icons/lightbulb";
+export { default as Lock } from "lucide-react-native/icons/lock";
 export { default as List } from "lucide-react-native/icons/list";
 export { default as ListTodo } from "lucide-react-native/icons/list-todo";
 export { default as LocateFixed } from "lucide-react-native/icons/locate-fixed";

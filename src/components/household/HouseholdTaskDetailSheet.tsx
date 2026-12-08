@@ -7,6 +7,7 @@ import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Check, Pencil, Trash2 } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { assigneeLabel } from "./assignment";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { householdDueState, householdNextDueLabel, householdRecurrenceText, householdTimeLabel } from "./householdTask";
 
@@ -48,7 +49,12 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
             </Text>
             {task.shared ? (
               <Text tone="muted" variant="bodyS">
-                {completedBy ?? "Geteilt"}
+                {`Zuständig: ${assigneeLabel(task, myId).text}`}
+              </Text>
+            ) : null}
+            {task.shared && completedBy ? (
+              <Text tone="muted" variant="bodyS">
+                {completedBy}
               </Text>
             ) : null}
           </View>

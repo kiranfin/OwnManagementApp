@@ -6,7 +6,7 @@ import { CreateTaskSheet } from "../../components/household/CreateTaskSheet";
 import { normalizeHouseholdIcon } from "../../components/household/HouseholdIcon";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { HouseholdTaskTile } from "../../components/household/HouseholdTaskTile";
-import { firstDueIso, formFromTask, initialRoutineForm, RoutineForm } from "../../components/household/householdForm";
+import { assignmentBody, firstDueIso, formFromTask, initialRoutineForm, RoutineForm } from "../../components/household/householdForm";
 import { householdDueState, isHouseholdDue, sortHouseholdTasks } from "../../components/household/householdTask";
 import { Screen } from "../../components/layout/Screen";
 import { Chip, ChipRow } from "../../components/ui/Chip";
@@ -14,7 +14,7 @@ import { Fab } from "../../components/ui/Fab";
 import { Clock3 } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
-import { useHousehold, useSharedPollInterval } from "../../hooks/useHousehold";
+import { useHouseholdPeople, useSharedPollInterval } from "../../hooks/useHousehold";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
 import { userErrorMessage } from "../../utils/errors";
@@ -40,7 +40,8 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
-  const inHousehold = Boolean(useHousehold().household);
+  const people = useHouseholdPeople();
+  const { inHousehold } = people;
   const pollInterval = useSharedPollInterval();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<RoutineForm>(initialRoutineForm);
@@ -91,6 +92,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         nextDueAt: firstDueIso(form),
         recurrenceType: form.recurrenceType,
         shared: inHousehold ? form.shared : undefined,
+        ...assignmentBody(form, people.canAssign, people.me?.id),
         title: form.title.trim()
       }),
     onError: (error) => Alert.alert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
@@ -110,6 +112,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         recurrenceType: editForm.recurrenceType,
         // Only a change is sent, the backend lets just the creator make a shared routine private.
         shared: inHousehold && editForm.shared !== task.shared ? editForm.shared : undefined,
+        ...assignmentBody(editForm, people.canAssign, task.assignee?.id ?? people.me?.id),
         title: editForm.title.trim()
       }),
     onError: (error) => Alert.alert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
@@ -179,6 +182,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
                     loading={completeMutation.isPending}
                     onComplete={() => completeMutation.mutate(task)}
                     onOpen={() => setSelectedTask(task)}
+                    showPeople={inHousehold}
                     task={task}
                   />
                 ))}
@@ -199,6 +203,8 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         onChange={setForm}
         onClose={() => setCreateOpen(false)}
         onSubmit={() => createMutation.mutate()}
+        holder={people.me}
+        members={people.canAssign ? people.members : []}
         showShared={inHousehold}
         visible={createOpen}
       />
@@ -210,6 +216,9 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         onSubmit={() => {
           if (editingTask) updateMutation.mutate(editingTask);
         }}
+        historyTaskId={editingTask?.id}
+        holder={editingTask?.assignee ?? people.me}
+        members={people.canAssign ? people.members : []}
         showShared={inHousehold}
         sheetTitle="Routine bearbeiten"
         submitLabel="Änderungen speichern"
