@@ -42,6 +42,7 @@ export function BirthdayWheelModal({ onClose, onConfirm, value, visible }: Birth
     setDay(value.day);
     setMonth(value.month);
     setYear(value.year ?? UNKNOWN_YEAR);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the wheel starts from the value only when it opens, scrolling must not be reset
   }, [visible]);
 
   const years = useMemo(() => {

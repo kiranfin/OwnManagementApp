@@ -103,6 +103,7 @@ export function openNewsItem(navigation: { navigate: (screen: string, params: Ne
 export async function openNewsArticle(url: string) {
   try {
     // Required lazily: a static import would crash the whole app on builds without the native module.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy on purpose, see above
     const WebBrowser = require("expo-web-browser") as typeof import("expo-web-browser");
     await WebBrowser.openBrowserAsync(url, {
       dismissButtonStyle: "done",

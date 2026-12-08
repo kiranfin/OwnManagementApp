@@ -4,7 +4,7 @@ import { CreateTodoInput } from "../../api/todos.api";
 import { useTodoDayPopup } from "../../hooks/useTodoDayPopup";
 import { Todo } from "../../types";
 import { buildWeeks, groupTodosByDay, layoutWeekBars, startOfWeek } from "../../utils/calendarGrid";
-import { startOfDay, toIsoDate } from "../../utils/todoDates";
+import { parseIsoDate, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { openTodoCounts } from "../../utils/todoRange";
 import { Text } from "../ui/Text";
 import { TodoDayModal } from "./TodoDayModal";
@@ -34,7 +34,7 @@ export function TodayTodoCalendarCard({ creating, onCreate, onDelete, onMoveToTo
   const today = new Date();
   const todayKey = toIsoDate(today);
   // Keyed on the date, so the weeks are rebuilt once the day changes and not on every render.
-  const weeks = useMemo(() => buildWeeks("twoWeeks", startOfWeek(new Date())), [todayKey]);
+  const weeks = useMemo(() => buildWeeks("twoWeeks", startOfWeek(parseIsoDate(todayKey) ?? new Date())), [todayKey]);
   const byDay = useMemo(() => groupTodosByDay(todos), [todos]);
   const layouts = useMemo(() => weeks.map((week) => layoutWeekBars(week, todos)), [todos, weeks]);
   const counts = openTodoCounts(todos, today);

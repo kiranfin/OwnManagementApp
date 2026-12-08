@@ -4,7 +4,7 @@ import { CLICK_ACTIONS } from "./clickActions";
 import { fitRows, widgetSize } from "./layout";
 import { appLink } from "./links";
 import { fitMarkets, focusMarket, ITEM_ROW, MARKET_ROW, marketNames, MarketBlock, openItems, otherMarketsLine, shoppingTotals, totalsLine } from "./models/shopping";
-import { Column, Divider, Gap, Grow, Icon, Inset, Row, RoundButton } from "./parts/blocks";
+import { Column, Divider, Gap, Grow, Icon, Row, RoundButton } from "./parts/blocks";
 import { SquareCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
 import { StatusLine, WidgetShell } from "./parts/WidgetShell";

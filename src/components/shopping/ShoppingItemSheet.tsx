@@ -59,6 +59,7 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
     setAmount(parsed?.amount ?? null);
     setUnit(parsed?.unit ?? "Stück");
     setFreeQuantity(parsed ? null : item.quantity);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the sheet opens (or shows another entry), not on every refetch
   }, [visible, item?.id]);
 
   const step = quantityStep(unit);

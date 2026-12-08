@@ -19,9 +19,10 @@ Set `EXPO_PUBLIC_API_URL` in `.env` when the backend is not reachable at `http:/
 ```bash
 npm test           # unit and component tests (jest-expo + React Native Testing Library)
 npm run typecheck
+npm run lint       # ESLint, zero warnings allowed
 ```
 
-GitHub Actions runs both on every push to `main` and `dev` and on pull requests (`.github/workflows/ci.yml`).
+GitHub Actions runs all three on every push to `main` and `dev` and on pull requests (`.github/workflows/ci.yml`).
 
 ### Backend switch (dev builds only)
 

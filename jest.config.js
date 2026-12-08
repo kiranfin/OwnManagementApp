@@ -11,7 +11,7 @@ module.exports = {
   transform: {
     ...expoPreset.transform,
     // lucide-react-native publishes its single icon files as .mjs.
-    "\.mjs$": babelTransform
+    "[.]mjs$": babelTransform
   },
   transformIgnorePatterns: [
     expoPreset.transformIgnorePatterns[0].replace("(?!(", `(?!(${TRANSPILED_PACKAGES.join("|")}|`),

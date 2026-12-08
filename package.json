@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "theme:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-theme-css.mts",
     "test": "jest",
-    "test:ci": "jest --ci"
+    "test:ci": "jest --ci",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
@@ -65,6 +66,7 @@
     "@types/jest": "29.5.14",
     "@types/react": "~19.1.10",
     "eslint": "^9.30.0",
+    "eslint-config-expo": "~10.0.0",
     "jest": "~29.7.0",
     "jest-expo": "~54.0.18",
     "react-test-renderer": "19.1.0",

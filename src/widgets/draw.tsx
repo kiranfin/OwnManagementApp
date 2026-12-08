@@ -13,14 +13,18 @@ export type DrawMode = "cached" | "fresh";
 
 async function signedOut(): Promise<WidgetRenderer> {
   const colors = await loadWidgetColors();
-  return () => <SignedOutWidget colors={colors} />;
+  return function SignedOutRenderer() {
+    return <SignedOutWidget colors={colors} />;
+  };
 }
 
 /** A card with the name of the widget, drawn while nothing is saved yet so a new widget is never empty. */
 async function prepareLoading(name: WidgetName): Promise<WidgetRenderer> {
   const colors = await loadWidgetColors();
   const { link, title } = WIDGETS[name];
-  return () => <LoadingWidget colors={colors} link={link} title={title} />;
+  return function LoadingRenderer() {
+    return <LoadingWidget colors={colors} link={link} title={title} />;
+  };
 }
 
 /** The widget from what is saved on the device, or null when nothing is saved yet. Signed out it is the sign in card. */

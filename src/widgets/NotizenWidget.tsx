@@ -2,7 +2,7 @@ import { CLICK_ACTIONS } from "./clickActions";
 import { fitRows, widgetSize } from "./layout";
 import { appLink } from "./links";
 import { buildNotesView, NoteCard, NoteCheck, NotesWidgetView } from "./models/notes";
-import { Column, Divider, Gap, Grow, Icon, Pill, Row, RoundButton } from "./parts/blocks";
+import { Column, Gap, Grow, Icon, Pill, Row, RoundButton } from "./parts/blocks";
 import { SquareCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
 import { pillColors } from "./parts/tones";

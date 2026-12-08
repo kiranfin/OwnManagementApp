@@ -62,7 +62,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
 
   useLinkAction(params?.create ? params : null, () => setShowAdd(true));
 
-  const all = todos.data ?? [];
+  const all = useMemo(() => todos.data ?? [], [todos.data]);
   const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;
   // Entries from the device calendar are shown in the list but are not counted as open todos.
   const open = useMemo(() => all.filter((todo) => todo.status === "OPEN" && !todo.source), [all]);

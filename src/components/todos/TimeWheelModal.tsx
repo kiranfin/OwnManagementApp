@@ -123,6 +123,7 @@ export function TimeWheelModal({ anchor, onClear, onClose, onConfirm, title, val
     setHours(parsed.hours);
     setMinutes(Math.min(55, Math.round(parsed.minutes / 5) * 5));
     setWheelKey((key) => key + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the wheel starts from the value only when it opens, scrolling must not be reset
   }, [visible]);
 
   const applyTime = (time: string) => {

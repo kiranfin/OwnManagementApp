@@ -41,6 +41,7 @@ export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onR
     else setEditingId(null);
     setNewName("");
     setNewColor(nextMarketColor(lists));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the sheet opens (or shows another entry), not on every refetch
   }, [visible]);
 
   const move = (index: number, direction: -1 | 1) => {
