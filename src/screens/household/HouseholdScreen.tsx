@@ -14,6 +14,7 @@ import { Fab } from "../../components/ui/Fab";
 import { Clock3 } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
+import { useHousehold, useSharedPollInterval } from "../../hooks/useHousehold";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
 import { userErrorMessage } from "../../utils/errors";
@@ -39,6 +40,8 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
+  const inHousehold = Boolean(useHousehold().household);
+  const pollInterval = useSharedPollInterval();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<RoutineForm>(initialRoutineForm);
   const [editForm, setEditForm] = useState<RoutineForm>(initialRoutineForm);
@@ -54,7 +57,12 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
     return () => clearInterval(interval);
   }, []);
 
-  const tasks = useQuery({ enabled: Boolean(token && userId), queryFn: () => householdApi.list(token), queryKey: ["household", userId] });
+  const tasks = useQuery({
+    enabled: Boolean(token && userId),
+    queryFn: () => householdApi.list(token),
+    queryKey: ["household", userId],
+    refetchInterval: pollInterval
+  });
   const sortedTasks = useMemo(() => sortHouseholdTasks(tasks.data ?? []), [tasks.data]);
   const editTaskId = route?.params?.editTaskId;
 
@@ -82,6 +90,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         interval: form.recurrenceType === "CUSTOM_INTERVAL" ? Number(form.interval) : undefined,
         nextDueAt: firstDueIso(form),
         recurrenceType: form.recurrenceType,
+        shared: inHousehold ? form.shared : undefined,
         title: form.title.trim()
       }),
     onError: (error) => Alert.alert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
@@ -99,6 +108,8 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         interval: editForm.recurrenceType === "CUSTOM_INTERVAL" ? Number(editForm.interval) : null,
         nextDueAt: firstDueIso(editForm),
         recurrenceType: editForm.recurrenceType,
+        // Only a change is sent, the backend lets just the creator make a shared routine private.
+        shared: inHousehold && editForm.shared !== task.shared ? editForm.shared : undefined,
         title: editForm.title.trim()
       }),
     onError: (error) => Alert.alert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
@@ -188,6 +199,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         onChange={setForm}
         onClose={() => setCreateOpen(false)}
         onSubmit={() => createMutation.mutate()}
+        showShared={inHousehold}
         visible={createOpen}
       />
       <CreateTaskSheet
@@ -198,6 +210,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         onSubmit={() => {
           if (editingTask) updateMutation.mutate(editingTask);
         }}
+        showShared={inHousehold}
         sheetTitle="Routine bearbeiten"
         submitLabel="Änderungen speichern"
         visible={Boolean(editingTask)}

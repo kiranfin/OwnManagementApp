@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem } from "../../types";
 import { itemMeta } from "../../utils/shopping";
 import { Checkbox } from "../ui/Checkbox";
 import { SlidersHorizontal, Star } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { PersonBadge } from "../household/PersonBadge";
 
 type ShoppingRowProps = {
   editing: boolean;
@@ -22,6 +24,7 @@ type ShoppingRowProps = {
 /** One item. Tapping the text edits it right in the row, like a Notion todo. */
 export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onMark, onStartEdit, onToggle }: ShoppingRowProps) {
   const tokens = useTokens();
+  const myId = useAuthStore((auth) => auth.user?.id);
   const [text, setText] = useState(item.name);
   const committed = useRef(false);
 
@@ -45,6 +48,9 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
 
   const highlighted = item.marked && !item.checked;
   const meta = itemMeta(item);
+  // Who wrote it down (or ticked it off) when that was the other person. Own items carry no marker.
+  const other = item.checked ? item.checkedBy : item.createdBy;
+  const badge = other && other.id !== myId ? other : null;
 
   return (
     <View className={`mx-1 min-h-12 flex-row items-center rounded-sm pl-0.5 ${highlighted ? "bg-warning-soft" : ""}`}>
@@ -87,6 +93,7 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
               </Text>
             ) : null}
           </Pressable>
+          {badge ? <PersonBadge person={badge} /> : null}
           {!item.checked ? (
             <Pressable
               accessibilityLabel={item.marked ? `${item.name} nicht mehr markieren` : `${item.name} markieren`}

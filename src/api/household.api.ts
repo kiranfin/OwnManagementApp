@@ -8,6 +8,8 @@ export type CreateHouseholdInput = {
   recurrenceType: RecurrenceType;
   interval?: number;
   nextDueAt?: string;
+  /** Only sent inside a household. The backend makes the routine shared or private. */
+  shared?: boolean;
 };
 
 export type UpdateHouseholdInput = Omit<Partial<CreateHouseholdInput>, "interval"> & {

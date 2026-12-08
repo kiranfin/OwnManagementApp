@@ -7,25 +7,30 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { ArrowDown, ArrowUp, Pencil } from "../ui/icons";
+import { SharedSwitch } from "../household/SharedSwitch";
 import { Text } from "../ui/Text";
 
 type ShoppingMarketsSheetProps = {
   lists: ShoppingList[];
   onClose: () => void;
-  onCreate: (name: string, color: string) => void;
+  onCreate: (name: string, color: string, shared: boolean) => void;
   onRemove: (list: ShoppingList) => void;
   onReorder: (ids: string[]) => void;
-  onUpdate: (list: ShoppingList, patch: { color: string; name: string }) => void;
+  onUpdate: (list: ShoppingList, patch: { color: string; name: string; shared?: boolean }) => void;
+  /** Shows the "Geteilt" switch. True while the user is in a household. */
+  showShared: boolean;
   visible: boolean;
 };
 
 /** Order, rename, recolor, delete and add markets. The order is the order of the sections. */
-export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReorder, onUpdate, visible }: ShoppingMarketsSheetProps) {
+export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReorder, onUpdate, showShared, visible }: ShoppingMarketsSheetProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editColor, setEditColor] = useState<string>(marketColors[0]);
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState<string>(marketColors[0]);
+  const [editShared, setEditShared] = useState(false);
+  const [newShared, setNewShared] = useState(true);
 
   useEffect(() => {
     if (!visible) return;
@@ -46,6 +51,7 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
     setEditingId(list.id);
     setEditName(list.name);
     setEditColor(marketColor(list, index));
+    setEditShared(list.shared);
   };
 
   const saveEdit = (list: ShoppingList) => {
@@ -54,7 +60,8 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
       Alert.alert("Name fehlt", "Bitte gib einen Namen ein.");
       return;
     }
-    onUpdate(list, { color: editColor, name });
+    // The backend lets just the creator make a shared market private, so only a change is sent.
+    onUpdate(list, showShared && editShared !== list.shared ? { color: editColor, name, shared: editShared } : { color: editColor, name });
     setEditingId(null);
   };
 
@@ -80,7 +87,7 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
   const create = () => {
     const name = newName.trim();
     if (!name) return;
-    onCreate(name, newColor);
+    onCreate(name, newColor, newShared);
     setNewName("");
     setNewColor(nextMarketColor([...lists, { color: newColor } as ShoppingList]));
   };
@@ -120,6 +127,7 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
                     <View className="gap-3.5 px-3 pb-3.5">
                       <Field label="Name" maxLength={120} onChangeText={setEditName} returnKeyType="done" value={editName} />
                       <Swatches onPick={setEditColor} value={editColor} />
+                      {showShared ? <SharedSwitch onChange={setEditShared} subject="diesen Markt" value={editShared} /> : null}
                       <View className="flex-row gap-2">
                         <Button onPress={() => confirmRemove(list)} style={{ flex: 1 }} variant="danger-soft">
                           Löschen
@@ -147,6 +155,7 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
             value={newName}
           />
           <Swatches onPick={setNewColor} value={newColor} />
+          {showShared ? <SharedSwitch onChange={setNewShared} subject="diesen Markt" value={newShared} /> : null}
           <Button disabled={!newName.trim()} onPress={create} variant="secondary">
             Markt hinzufügen
           </Button>

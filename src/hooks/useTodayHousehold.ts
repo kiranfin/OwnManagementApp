@@ -6,6 +6,7 @@ import { sortHouseholdTasks } from "../components/household/householdTask";
 import { useAuthStore } from "../store/auth.store";
 import { HouseholdTask } from "../types";
 import { userErrorMessage } from "../utils/errors";
+import { isForMe } from "../utils/people";
 
 function uniqueTasks(tasks: HouseholdTask[]) {
   return tasks.filter((task, index, all) => all.findIndex((item) => item.id === task.id) === index);
@@ -59,6 +60,7 @@ export function useTodayHousehold(fallback: { dueToday: HouseholdTask[]; overdue
     removing: remove.isPending,
     select: setSelected,
     selected,
-    tasks: sortHouseholdTasks(tasks.data?.length ? tasks.data : fallbackTasks)
+    // Heute only shows what is for the user: assigned to them or to both.
+    tasks: sortHouseholdTasks((tasks.data?.length ? tasks.data : fallbackTasks).filter((task) => isForMe(task, userId)))
   };
 }

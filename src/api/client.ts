@@ -92,9 +92,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw await readError(response);
   }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
+  // The backend answers a `null` result (for example "no household yet") with an empty body, not with "null".
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }

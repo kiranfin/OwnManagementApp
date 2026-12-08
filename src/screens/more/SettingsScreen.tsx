@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
+import { DisplayNameSheet } from "../../components/household/DisplayNameSheet";
+import { HouseholdSettings } from "../../components/household/HouseholdSettings";
 import { AccentPicker } from "../../components/settings/AccentPicker";
 import { Bell, CalendarArrowDown, CalendarSync, Database, LayoutGrid, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
@@ -34,6 +37,7 @@ const modeOptions = [
 ] as const;
 
 export function SettingsScreen({ navigation }: { navigation: SettingsNavigation }) {
+  const [editingName, setEditingName] = useState(false);
   const logout = useAuthStore((state) => state.logout);
   const savedAccounts = useAuthStore((state) => state.savedAccounts);
   const showLogin = useAuthStore((state) => state.showLogin);
@@ -133,6 +137,8 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
         </ListGroup>
       </View>
 
+      <HouseholdSettings onEnterCode={() => navigation.navigate("JoinHousehold")} />
+
       <BackendSwitcher />
 
       <View className="gap-2">
@@ -140,11 +146,20 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
           Konto
         </Text>
         <ListGroup>
-          <ListRow icon={UserRound} iconTone="blue" subtitle={user?.email ?? "Nicht angemeldet"} title={user?.displayName ?? "DailyHub User"} />
+          <ListRow
+            chevron
+            icon={UserRound}
+            iconTone="blue"
+            onPress={() => setEditingName(true)}
+            subtitle={user?.email ?? "Nicht angemeldet"}
+            title={user?.displayName ?? "Name festlegen"}
+          />
           <ListRow chevron icon={UserRound} onPress={showLogin} title="Account wechseln" value={`${savedAccounts.length}`} />
           <ListRow destructive icon={LogOut} onPress={logout} title="Abmelden" />
         </ListGroup>
       </View>
+
+      <DisplayNameSheet onClose={() => setEditingName(false)} visible={editingName} />
     </Screen>
   );
 }

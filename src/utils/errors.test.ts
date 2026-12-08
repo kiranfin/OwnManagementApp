@@ -16,6 +16,13 @@ describe("errors", () => {
     expect(userErrorMessage(error)).toBe("Name ist zu lang");
   });
 
+  it("does not queue a refusal for a market that is no longer shared (403 and 404)", () => {
+    // The Einkauf outbox keeps only network errors. A shared market the user lost access to answers 403 or 404,
+    // and replaying such a change forever would block the outbox.
+    expect(isNetworkError(new ApiError("Forbidden", 403))).toBe(false);
+    expect(isNetworkError(new ApiError("Not Found", 404))).toBe(false);
+  });
+
   it("handles plain errors and unknown values", () => {
     expect(isNetworkError(new Error("boom"))).toBe(false);
     expect(userErrorMessage(new Error("boom"))).toBe("boom");

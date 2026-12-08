@@ -1,22 +1,32 @@
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
 import { Alert } from "react-native";
 import { ShoppingItemInput, ShoppingItemPatch, ShoppingListPatch, shoppingApi } from "../api/shopping.api";
+import { useSharedPollInterval } from "./useHousehold";
 import { mustQueueShoppingOp, queueShoppingOp } from "../offline/queueShopping";
 import { createTempId, ShoppingOp } from "../offline/shoppingOutbox";
 import { useAuthStore } from "../store/auth.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
-import { ShoppingItem, ShoppingList } from "../types";
+import { PersonRef, ShoppingItem, ShoppingList } from "../types";
 import { isNetworkError, userErrorMessage } from "../utils/errors";
 
-export function useShoppingLists() {
+/** Changes that are on their way to the backend right now, over all screens. */
+const runningChanges = { current: 0 };
+
+/**
+ * The market lists. With `poll` they are fetched again every few seconds while the screen is open in a household,
+ * so the other person's changes show up. Polling waits while own changes are running or queued: the answer would
+ * not contain them yet and would overwrite the optimistic state.
+ */
+export function useShoppingLists({ poll = false }: { poll?: boolean } = {}) {
   const token = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id);
+  const pollInterval = useSharedPollInterval();
 
   return useQuery({
     enabled: Boolean(token && userId),
     queryFn: () => shoppingApi.lists(token ?? ""),
-    queryKey: ["shopping-lists", userId]
+    queryKey: ["shopping-lists", userId],
+    refetchInterval: () => (poll && pollInterval && runningChanges.current === 0 && useShoppingOutboxStore.getState().ops.length === 0 ? pollInterval : false)
   });
 }
 
@@ -34,6 +44,12 @@ function mapItems(lists: ShoppingList[], fn: (items: ShoppingItem[], list: Shopp
   return lists.map((list) => ({ ...list, items: fn(list.items, list) }));
 }
 
+/** Who ticked an item off and when, for the optimistic copy. The backend sets the same fields. */
+function checkedFields(item: ShoppingItem, checked: boolean | undefined, me: PersonRef | null) {
+  if (checked === undefined || checked === item.checked) return {};
+  return checked ? { checkedAt: new Date().toISOString(), checkedBy: me } : { checkedAt: null, checkedBy: null };
+}
+
 /**
  * Every change is written into the cache right away, so ticking off and typing feel instant.
  * The list is fetched again once no change is running anymore, a failed change rolls back.
@@ -41,9 +57,10 @@ function mapItems(lists: ShoppingList[], fn: (items: ShoppingItem[], list: Shopp
  */
 export function useShoppingActions() {
   const token = useAuthStore((state) => state.accessToken) ?? "";
-  const userId = useAuthStore((state) => state.user?.id);
+  const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
+  const me: PersonRef | null = user ? { displayName: user.displayName?.trim() || user.email.split("@")[0], id: user.id } : null;
   const queryClient = useQueryClient();
-  const pending = useRef(0);
   const key = ["shopping-lists", userId];
 
   const read = () => queryClient.getQueryData<ShoppingList[]>(key) ?? [];
@@ -54,7 +71,7 @@ export function useShoppingActions() {
    * kept in the outbox. `op` is the queued form of the change, left out for changes that need a connection.
    */
   async function run<T>(errorTitle: string, change: (lists: ShoppingList[]) => ShoppingList[], request: () => Promise<T>, op?: ShoppingOp) {
-    pending.current += 1;
+    runningChanges.current += 1;
     await queryClient.cancelQueries({ queryKey: ["shopping-lists"] });
     const previous = read();
     write(change(previous));
@@ -74,9 +91,9 @@ export function useShoppingActions() {
       Alert.alert(errorTitle, userErrorMessage(error));
       return null;
     } finally {
-      pending.current -= 1;
+      runningChanges.current -= 1;
       // A refetch would overwrite changes that are still waiting in the outbox.
-      if (pending.current === 0 && useShoppingOutboxStore.getState().ops.length === 0) queryClient.invalidateQueries({ queryKey: ["shopping-lists"] });
+      if (runningChanges.current === 0 && useShoppingOutboxStore.getState().ops.length === 0) queryClient.invalidateQueries({ queryKey: ["shopping-lists"] });
     }
   }
 
@@ -84,7 +101,10 @@ export function useShoppingActions() {
     const tempId = createTempId();
     const temp: ShoppingItem = {
       checked: false,
+      checkedAt: null,
+      checkedBy: null,
       createdAt: new Date().toISOString(),
+      createdBy: me,
       id: tempId,
       marked: false,
       name: input.name,
@@ -106,7 +126,7 @@ export function useShoppingActions() {
     run(
       "Eintrag konnte nicht gespeichert werden",
       (lists) => {
-        const updated: ShoppingItem = { ...item, ...patch } as ShoppingItem;
+        const updated: ShoppingItem = { ...item, ...patch, ...checkedFields(item, patch.checked, me) } as ShoppingItem;
         const target = patch.shoppingListId ?? item.shoppingListId;
         return mapItems(lists, (items, list) => {
           const without = items.filter((entry) => entry.id !== item.id);
@@ -147,8 +167,8 @@ export function useShoppingActions() {
       { items: items.map(toInput), listId, type: "restore" }
     );
 
-  const createList = async (name: string, color: string) => {
-    const created = await run("Markt konnte nicht angelegt werden", (lists) => lists, () => shoppingApi.createList(token, { color, name }));
+  const createList = async (name: string, color: string, shared?: boolean) => {
+    const created = await run("Markt konnte nicht angelegt werden", (lists) => lists, () => shoppingApi.createList(token, { color, name, shared }));
     if (created && !read().some((list) => list.id === created.id)) write([...read(), created]);
     return created;
   };

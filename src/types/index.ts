@@ -4,6 +4,38 @@ export type User = {
   displayName: string | null;
 };
 
+/** A person as the backend names them on shared entries. */
+export type PersonRef = {
+  id: string;
+  displayName: string;
+};
+
+export type HouseholdMember = {
+  id: string;
+  displayName: string;
+  email: string;
+  role: "MEMBER" | "OWNER";
+};
+
+/** The household of the signed in user, at most two members. */
+export type Household = {
+  id: string;
+  members: HouseholdMember[];
+};
+
+/** A fresh invite code. The code is only returned once, the backend keeps a hash. */
+export type HouseholdInvite = {
+  code: string;
+  expiresAt: string;
+  link: string;
+};
+
+/** What a code shows before joining. */
+export type HouseholdInvitePreview = {
+  expiresAt: string;
+  inviterName: string;
+};
+
 export type AuthResponse = {
   accessToken: string;
   refreshToken: string;
@@ -255,6 +287,14 @@ export type HouseholdTask = {
   interval: number | null;
   nextDueAt: string | null;
   lastCompletedAt: string | null;
+  /** Null for a private routine, the household id for a shared one. */
+  householdId: string | null;
+  shared: boolean;
+  /** Who has to do it. Null means both. */
+  assignee: PersonRef | null;
+  /** Switches the assignee after each completion. */
+  rotate: boolean;
+  lastCompletedBy: PersonRef | null;
 };
 
 export type Note = {
@@ -287,6 +327,9 @@ export type ShoppingItem = {
   marked: boolean;
   shoppingListId: string;
   createdAt: string;
+  createdBy: PersonRef | null;
+  checkedBy: PersonRef | null;
+  checkedAt: string | null;
 };
 
 /** A market in the Einkauf module. Each one is its own section with its own items. */
@@ -296,6 +339,8 @@ export type ShoppingList = {
   /** #RRGGBB, null for markets created before colors existed. */
   color: string | null;
   position: number;
+  householdId: string | null;
+  shared: boolean;
   items: ShoppingItem[];
 };
 

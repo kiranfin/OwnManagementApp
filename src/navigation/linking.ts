@@ -30,7 +30,8 @@ export const linking: LinkingOptions<TabsParamList> = {
           Weather: "wetter"
         }
       },
-      Mehr: { initialRouteName: "MoreHome", screens: { Randomizer: "randomizer" } }
+      Mehr: { initialRouteName: "MoreHome", screens: { Randomizer: "randomizer" } },
+      Settings: { initialRouteName: "SettingsHome", screens: { JoinHousehold: "haushalt/beitreten/:code" } }
     }
   },
   prefixes: [`${appScheme}://`]

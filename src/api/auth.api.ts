@@ -15,6 +15,8 @@ export const authApi = {
   register: (input: RegisterInput) => apiRequest<AuthResponse>("/auth/register", { body: input, method: "POST" }),
   logout: (token: string) => apiRequest<{ success: true }>("/auth/logout", { method: "POST", token }),
   me: (token: string) => apiRequest<User>("/auth/me", { token }),
+  /** Sets the name the other household member sees. */
+  updateMe: (token: string, input: { displayName: string }) => apiRequest<User>("/auth/me", { body: input, method: "PATCH", token }),
   refresh: (refreshToken: string) =>
     apiRequest<AuthResponse>("/auth/refresh", { body: { refreshToken }, method: "POST", skipAuthRefresh: true })
 };

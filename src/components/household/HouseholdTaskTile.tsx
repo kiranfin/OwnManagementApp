@@ -1,7 +1,9 @@
 import { Pressable, View } from "react-native";
+import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask } from "../../types";
-import { Check, Repeat } from "../ui/icons";
+import { completedByText } from "../../utils/people";
+import { Check, Repeat, Users } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { householdDueState, householdRecurrenceText, householdTimeLabel } from "./householdTask";
@@ -16,11 +18,13 @@ type HouseholdTaskTileProps = {
 /** Square task card of the Haushalt grid: icon tile, round check, title, due text and recurrence. */
 export function HouseholdTaskTile({ loading, onComplete, onOpen, task }: HouseholdTaskTileProps) {
   const tokens = useTokens();
+  const myId = useAuthStore((auth) => auth.user?.id);
   const state = householdDueState(task);
   const done = state.kind === "doneToday";
   const overdue = state.kind === "overdue";
   const time = householdTimeLabel(task.nextDueAt);
   const recurrence = householdRecurrenceText(task);
+  const completedBy = task.shared ? completedByText(task, myId) : null;
 
   return (
     <Pressable
@@ -50,12 +54,18 @@ export function HouseholdTaskTile({ loading, onComplete, onOpen, task }: Househo
         <Text numberOfLines={1} tone={state.tone} variant="bodyS">
           {state.kind === "upcoming" && time ? `${state.label}, ${time}` : state.label}
         </Text>
+        {completedBy ? (
+          <Text numberOfLines={1} tone="muted" variant="caption">
+            {completedBy}
+          </Text>
+        ) : null}
       </View>
       <View className="mt-auto flex-row items-center gap-1">
         <Repeat color={tokens.inkMuted} size={14} />
-        <Text numberOfLines={1} tone="muted" variant="caption">
+        <Text className="flex-1" numberOfLines={1} tone="muted" variant="caption">
           {recurrence}
         </Text>
+        {task.shared ? <Users accessibilityLabel="Geteilt" color={tokens.inkMuted} size={14} /> : null}
       </View>
     </Pressable>
   );

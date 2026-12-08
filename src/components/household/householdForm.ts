@@ -7,6 +7,8 @@ export type RoutineForm = {
   icon: string;
   interval: string;
   recurrenceType: RecurrenceType;
+  /** Shared with the household. Only used while the user is in one. */
+  shared: boolean;
   /** "YYYY-MM-DD" of the first reminder, "" = next time the chosen clock time comes around. */
   startDate: string;
   time: string;
@@ -19,6 +21,8 @@ export const initialRoutineForm: RoutineForm = {
   icon: defaultHouseholdIcon,
   interval: "14",
   recurrenceType: "WEEKLY",
+  // New entries are shared by default while in a household.
+  shared: true,
   startDate: "",
   time: DEFAULT_ROUTINE_TIME,
   title: ""
@@ -99,6 +103,7 @@ export function formFromTask(task: HouseholdTask): RoutineForm {
     icon: task.icon?.trim() || defaultHouseholdIcon,
     interval: `${task.interval ?? BIWEEKLY_DAYS}`,
     recurrenceType: task.recurrenceType,
+    shared: task.shared,
     // Keeps the current due day, so editing a task does not pull its next date forward.
     startDate: due && !Number.isNaN(due.getTime()) ? toIsoDate(due) : "",
     time: timeFromDate(task.nextDueAt),

@@ -196,13 +196,13 @@ function DueSquare({ colors, data, height }: { colors: WidgetColors; data: Haush
 export const HaushaltWidget = defineWidget<HaushaltData>({
   fetch: async ({ session }) => {
     const result = await loadSource(householdSource(session.userId));
-    return { offline: result.offline, updatedAt: result.updatedAt, view: buildHouseholdView(result.data ?? []) };
+    return { offline: result.offline, updatedAt: result.updatedAt, view: buildHouseholdView(result.data ?? [], session.userId) };
   },
   link: LINK,
   queryRoots: ["household"],
   read: ({ session }) => {
     const result = readSource(householdSource(session.userId));
-    return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildHouseholdView(result.data) } : null;
+    return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildHouseholdView(result.data, session.userId) } : null;
   },
   title: "Haushalt",
   view: (data, { colors }, { height, width }) => {

@@ -1,5 +1,6 @@
 import { householdDaysUntil, householdDueState, householdRecurrenceText, sortHouseholdTasks } from "../../components/household/householdTask";
 import { HouseholdTask } from "../../types";
+import { isForMe } from "../../utils/people";
 import { WidgetIcon } from "../icons";
 
 /** How a due label is colored: red when overdue, amber today, plain otherwise. */
@@ -70,9 +71,9 @@ function rowFor(task: HouseholdTask): HouseholdRow {
   };
 }
 
-/** What the Haushalt widget shows: every routine with its due label and how many are still fine. */
-export function buildHouseholdView(tasks: HouseholdTask[]): HouseholdView {
-  const rows = sortHouseholdTasks(tasks).map(rowFor);
+/** What the Haushalt widget shows: the routines for the user with their due label and how many are still fine. */
+export function buildHouseholdView(tasks: HouseholdTask[], userId: string | undefined): HouseholdView {
+  const rows = sortHouseholdTasks(tasks.filter((task) => isForMe(task, userId))).map(rowFor);
   const dueCount = rows.filter((row) => row.due).length;
   return { dueCount, ok: rows.length - dueCount, rows, total: rows.length };
 }

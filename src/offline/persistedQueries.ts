@@ -5,6 +5,7 @@
 export const PERSISTED_QUERY_ROOTS = [
   "todos",
   "household",
+  "households",
   "shopping-lists",
   "notes",
   "birthdays",

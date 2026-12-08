@@ -39,6 +39,8 @@ type AuthState = {
   removeSavedAccount: (userId: string) => Promise<void>;
   showLogin: () => Promise<void>;
   switchAccount: (userId: string) => Promise<void>;
+  /** Saves the name the other household member sees and updates the cached user. */
+  updateDisplayName: (displayName: string) => Promise<void>;
 };
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -311,6 +313,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   showLogin: async () => {
     await clearPersistedActiveAuth();
     set({ accessToken: null, error: null, refreshToken: null, user: null });
+  },
+
+  updateDisplayName: async (displayName) => {
+    const { accessToken, refreshToken, savedAccounts } = get();
+    if (!accessToken) throw new Error("Nicht angemeldet");
+
+    const user = await authApi.updateMe(accessToken, { displayName });
+    // A refresh may have swapped the tokens while the request ran, so the newest ones are written back.
+    const current = { accessToken: get().accessToken ?? accessToken, refreshToken: get().refreshToken ?? refreshToken ?? "", user };
+    set({ savedAccounts: await persistAuth(current, savedAccounts), user });
   },
 
   switchAccount: async (userId) => {

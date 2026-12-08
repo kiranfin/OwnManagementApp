@@ -99,7 +99,7 @@ export function NotificationScheduler() {
 
       const requests = [
         ...(shouldScheduleTodos ? buildTodoRequests(todos.data ?? []) : []),
-        ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? []) : []),
+        ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? [], userId) : []),
         ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime) : []),
         ...(shouldScheduleWatchlist ? buildWatchlistRequests(watchlist.data ?? [], watchlistTime) : [])
       ];

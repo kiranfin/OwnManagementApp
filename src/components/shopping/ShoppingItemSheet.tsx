@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { ShoppingItemPatch } from "../../api/shopping.api";
+import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import {
@@ -12,6 +13,7 @@ import {
   quantityStep,
   quantityUnits
 } from "../../utils/shopping";
+import { personName } from "../../utils/people";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
@@ -37,6 +39,7 @@ function defaultAmount(unit: QuantityUnit) {
 /** Details of one item: name, quantity, note, market and the mark switch. */
 export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visible }: ShoppingItemSheetProps) {
   const tokens = useTokens();
+  const myId = useAuthStore((auth) => auth.user?.id);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [marked, setMarked] = useState(false);
@@ -154,6 +157,17 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
           </View>
           <Switch accessibilityLabel="Markieren" onChange={setMarked} value={marked} />
         </View>
+
+        {item?.createdBy || item?.checkedBy ? (
+          <View className="gap-0.5">
+            {item.createdBy ? (
+              <Text tone="muted" variant="bodyS">{`Hinzugefügt von ${personName(item.createdBy, myId)}`}</Text>
+            ) : null}
+            {item.checked && item.checkedBy ? (
+              <Text tone="muted" variant="bodyS">{`Abgehakt von ${personName(item.checkedBy, myId)}`}</Text>
+            ) : null}
+          </View>
+        ) : null}
 
         <View className="flex-row gap-2 pt-1">
           <Button onPress={() => item && onDelete(item)} style={{ flex: 1 }} variant="danger-soft">

@@ -3,7 +3,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { sectionCountLabel, sortItems } from "../../utils/shopping";
-import { ChevronDown, Plus, Trash2 } from "../ui/icons";
+import { ChevronDown, Plus, Trash2, Users } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { ShoppingRow } from "./ShoppingRow";
 
@@ -69,6 +69,7 @@ export function ShoppingSection({
           <Text className="ml-1.5 min-w-0 flex-1" numberOfLines={1} tone="muted" variant="bodyS">
             {sectionCountLabel(list)}
           </Text>
+          {list.shared ? <Users accessibilityLabel="Geteilt" color={tokens.inkMuted} size={16} /> : null}
         </Pressable>
         <Pressable
           accessibilityLabel={`${list.name} leeren`}

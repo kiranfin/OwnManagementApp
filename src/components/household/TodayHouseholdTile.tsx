@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Tokens } from "../../theme/palette";
 import { HouseholdTask } from "../../types";
-import { Check } from "../ui/icons";
+import { Check, Users } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { DueKind, householdDueState, householdRecurrenceText, householdTimeLabel } from "./householdTask";
@@ -65,12 +65,13 @@ export function TodayHouseholdTile({ loading, onComplete, onOpen, task }: TodayH
           {time ? `${recurrence}, ${time}` : recurrence}
         </Text>
       </View>
-      <View className="mt-auto items-start">
-        <View className={`max-w-full rounded-full px-2 py-0.5 ${style.bg}`}>
+      <View className="mt-auto flex-row items-center justify-between gap-1">
+        <View className={`shrink rounded-full px-2 py-0.5 ${style.bg}`}>
           <Text numberOfLines={1} tone={style.tone} variant="caption">
             {state.label}
           </Text>
         </View>
+        {task.shared ? <Users accessibilityLabel="Geteilt" color={tokens.inkMuted} size={14} /> : null}
       </View>
     </Pressable>
   );

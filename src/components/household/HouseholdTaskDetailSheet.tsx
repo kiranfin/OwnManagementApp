@@ -1,6 +1,8 @@
 import { View } from "react-native";
+import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask } from "../../types";
+import { completedByText } from "../../utils/people";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Check, Pencil, Trash2 } from "../ui/icons";
@@ -20,11 +22,13 @@ type HouseholdTaskDetailSheetProps = {
 /** Sheet for one routine: recurrence, next due date and the actions complete, edit and delete. */
 export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelete, onEdit, task }: HouseholdTaskDetailSheetProps) {
   const tokens = useTokens();
+  const myId = useAuthStore((auth) => auth.user?.id);
   if (!task) return null;
 
   const state = householdDueState(task);
   const done = state.kind === "doneToday";
   const time = householdTimeLabel(task.nextDueAt);
+  const completedBy = completedByText(task, myId);
   const recurrence = time ? `${householdRecurrenceText(task)}, ${time}` : householdRecurrenceText(task);
 
   return (
@@ -42,6 +46,11 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
             <Text tone={state.tone} variant="labelS">
               {state.label}
             </Text>
+            {task.shared ? (
+              <Text tone="muted" variant="bodyS">
+                {completedBy ?? "Geteilt"}
+              </Text>
+            ) : null}
           </View>
         </View>
 

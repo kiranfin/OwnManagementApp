@@ -20,6 +20,7 @@ import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
+import { JoinHouseholdScreen } from "../screens/household/JoinHouseholdScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
@@ -64,7 +65,8 @@ type MoreStackParamList = NoteRoutes & {
   WeatherLocations: undefined;
 };
 
-type SettingsStackParamList = {
+export type SettingsStackParamList = {
+  JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
   WidgetPreview: undefined;
@@ -137,6 +139,7 @@ function SettingsNavigator() {
   return (
     <SettingsStack.Navigator>
       <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="WidgetPreview" component={WidgetPreviewScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>

@@ -11,6 +11,7 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { Toast, ToastValue } from "../../components/ui/Toast";
+import { useHousehold } from "../../hooks/useHousehold";
 import { useShoppingActions, useShoppingLists } from "../../hooks/useShopping";
 import { useShoppingOutboxStore } from "../../store/shoppingOutbox.store";
 import { useTokens } from "../../theme/useTokens";
@@ -33,7 +34,8 @@ type ShoppingScreenProps = {
 
 export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const tokens = useTokens();
-  const query = useShoppingLists();
+  const query = useShoppingLists({ poll: true });
+  const inHousehold = Boolean(useHousehold().household);
   const actions = useShoppingActions();
   const notice = useShoppingOutboxStore((state) => state.notice);
   const dismissNotice = useShoppingOutboxStore((state) => state.dismissNotice);
@@ -99,8 +101,9 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
     showUndo(text, list.id, removed);
   };
 
-  const createMarket = async (name: string, color: string, openAdd: boolean) => {
-    const created = await actions.createList(name, color);
+  // New markets are shared by default while in a household. The sheet can switch that per market.
+  const createMarket = async (name: string, color: string, openAdd: boolean, shared: boolean = inHousehold) => {
+    const created = await actions.createList(name, color, inHousehold ? shared : undefined);
     if (created && openAdd) setAddingIn(created.id);
   };
 
@@ -215,10 +218,11 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
       <ShoppingMarketsSheet
         lists={lists}
         onClose={() => setMarketsOpen(false)}
-        onCreate={(name, color) => createMarket(name, color, false)}
+        onCreate={(name, color, shared) => createMarket(name, color, false, shared)}
         onRemove={(list) => actions.removeList(list.id)}
         onReorder={(ids) => actions.reorderLists(ids)}
         onUpdate={(list, patch) => actions.updateList(list.id, patch)}
+        showShared={inHousehold}
         visible={marketsOpen}
       />
     </>

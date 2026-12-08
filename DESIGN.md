@@ -4,6 +4,7 @@ Rules for how the app looks. New screens and changes follow these rules so the a
 
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
+- Geteilter Haushalt (settings, invite, join, shared routines and markets, push): https://claude.ai/artifact/T6Jv5DyyUFFW9nDWpYDdzB
 
 The look is a notebook: paper background, soft off-white surfaces with hairline borders, no shadows on cards,
 one accent color. The base library is HeroUI Native with Uniwind (Tailwind 4 for React Native).
@@ -110,6 +111,21 @@ Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoo
   and lists up to three departures as rows, so at least two whenever there are two.
 - Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
 - The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
+
+## Geteilter Haushalt (`src/components/household`)
+
+Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Haushalt) and markets (Einkauf).
+
+- Shared entries carry the `Users` icon: bottom right of a routine tile, behind the count in a market header. Private entries have no marker.
+- Who did it is written as "Erledigt von Lea, gestern" (own entries: "von dir", `completedByText`). In Einkauf the other person's
+  initials sit in a round `PersonBadge` (tag plum, 24) right of the entry: who wrote it down, or who ticked it off once it is checked.
+  Own entries have no badge. The item sheet says "Hinzugefügt von" and "Abgehakt von".
+- The "Geteilt" switch (`SharedSwitch`, sunken row with a `Users` tile) is in the routine and market sheets and only shown to people
+  who are in a household. New entries are shared by default.
+- Einkauf and Haushalt ask for changes every 8 seconds while the screen is focused and the user is in a household (`useSharedPollInterval`).
+  Einkauf pauses while own changes run or wait in the outbox. Heute keeps the normal refresh.
+- The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
+  which also has the copy action, so there is no own copy button.
 
 ## Homescreen widgets (`src/widgets`)
 

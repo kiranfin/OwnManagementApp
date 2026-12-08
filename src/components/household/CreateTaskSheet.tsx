@@ -19,6 +19,7 @@ import {
   timePresets
 } from "./householdForm";
 import { RoutineIconPicker } from "./RoutineIconPicker";
+import { SharedSwitch } from "./SharedSwitch";
 
 type CreateTaskSheetProps = {
   form: RoutineForm;
@@ -26,6 +27,8 @@ type CreateTaskSheetProps = {
   onChange: (form: RoutineForm) => void;
   onClose: () => void;
   onSubmit: () => void;
+  /** Shows the "Geteilt" switch. True while the user is in a household. */
+  showShared?: boolean;
   sheetTitle?: string;
   submitLabel?: string;
   visible: boolean;
@@ -74,6 +77,7 @@ export function CreateTaskSheet({
   onClose,
   onSubmit,
   sheetTitle = "Neue Routine",
+  showShared = false,
   submitLabel = "Routine anlegen",
   visible
 }: CreateTaskSheetProps) {
@@ -150,6 +154,8 @@ export function CreateTaskSheet({
             value={form.time}
           />
         </View>
+
+        {showShared ? <SharedSwitch onChange={(shared) => onChange({ ...form, shared })} subject="diese Routine" value={form.shared} /> : null}
 
         <Button block disabled={!canSubmit} loading={loading} onPress={onSubmit}>
           {submitLabel}

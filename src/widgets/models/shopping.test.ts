@@ -2,11 +2,24 @@ import { ShoppingItem, ShoppingList } from "../../types";
 import { fitMarkets, focusMarket, ITEM_ROW, MARKET_ROW, MORE_ROW, openItems, otherMarketsLine, shoppingTotals, totalsLine } from "./shopping";
 
 function item(id: string, patch: Partial<ShoppingItem> = {}): ShoppingItem {
-  return { checked: false, createdAt: "2026-12-01T00:00:00Z", id, marked: false, name: id, note: null, quantity: null, shoppingListId: "x", ...patch };
+  return {
+    checked: false,
+    checkedAt: null,
+    checkedBy: null,
+    createdAt: "2026-12-01T00:00:00Z",
+    createdBy: null,
+    id,
+    marked: false,
+    name: id,
+    note: null,
+    quantity: null,
+    shoppingListId: "x",
+    ...patch
+  };
 }
 
 function list(id: string, items: ShoppingItem[], color: string | null = null): ShoppingList {
-  return { color, id, items, name: id, position: 0 };
+  return { color, householdId: null, id, items, name: id, position: 0, shared: false };
 }
 
 const rewe = list("Rewe", [item("Bananen"), item("Spülmittel", { checked: true }), item("Geschenkpapier", { marked: true }), item("Hafermilch", { quantity: "2 Stück" })], "#10B981");
