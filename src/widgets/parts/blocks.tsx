@@ -2,6 +2,7 @@ import { FlexWidget, HexColor, SvgWidget } from "react-native-android-widget";
 import type { FlexWidgetStyle } from "react-native-android-widget";
 import { iconSvg, WidgetIcon } from "../icons";
 import { Label } from "./Label";
+import { cleanStyle } from "./style";
 
 type BlockProps = {
   children?: React.ReactNode;
@@ -14,7 +15,7 @@ type BlockProps = {
 /** A horizontal group, children centered on the cross axis like `flex items-center`. */
 export function Row({ children, style, ...click }: BlockProps) {
   return (
-    <FlexWidget style={{ alignItems: "center", flexDirection: "row", width: "match_parent", ...style }} accessibilityLabel={click.label} clickAction={click.clickAction} clickActionData={click.clickActionData}>
+    <FlexWidget style={cleanStyle({ alignItems: "center", flexDirection: "row", width: "match_parent", ...style })} accessibilityLabel={click.label} clickAction={click.clickAction} clickActionData={click.clickActionData}>
       {children}
     </FlexWidget>
   );
@@ -23,7 +24,7 @@ export function Row({ children, style, ...click }: BlockProps) {
 /** A vertical group. */
 export function Column({ children, style, ...click }: BlockProps) {
   return (
-    <FlexWidget style={{ flexDirection: "column", ...style }} accessibilityLabel={click.label} clickAction={click.clickAction} clickActionData={click.clickActionData}>
+    <FlexWidget style={cleanStyle({ flexDirection: "column", ...style })} accessibilityLabel={click.label} clickAction={click.clickAction} clickActionData={click.clickActionData}>
       {children}
     </FlexWidget>
   );
@@ -31,7 +32,7 @@ export function Column({ children, style, ...click }: BlockProps) {
 
 /** Takes the space that is left in its row or column, like `flex: 1`. */
 export function Grow({ children, style }: { children?: React.ReactNode; style?: FlexWidgetStyle }) {
-  return <FlexWidget style={{ flex: 1, ...style }}>{children}</FlexWidget>;
+  return <FlexWidget style={cleanStyle({ flex: 1, ...style })}>{children}</FlexWidget>;
 }
 
 /** Empty space of a fixed size. */
@@ -46,7 +47,7 @@ export function Divider({ color }: { color: HexColor }) {
 
 /** A tinted rounded box, the cards inside a widget. */
 export function Inset({ background, children, radius = 16, style }: { background: HexColor; children?: React.ReactNode; radius?: number; style?: FlexWidgetStyle }) {
-  return <FlexWidget style={{ backgroundColor: background, borderRadius: radius, width: "match_parent", ...style }}>{children}</FlexWidget>;
+  return <FlexWidget style={cleanStyle({ backgroundColor: background, borderRadius: radius, width: "match_parent", ...style })}>{children}</FlexWidget>;
 }
 
 /** A line or tag chip: full radius, 12sp semibold, as the `pill` of the canvas. */

@@ -121,7 +121,8 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
 - Text is Figtree (bundled TTFs, set through the plugin `fonts` option). Icons are Lucide shapes as SVG strings (`icons.ts`).
 - Widgets cannot count down, strike text through or animate. Bus und Bahn shows the departure clock as the big value and "in 6 Min" as the small line.
 - Pills, tag colors and status colors come from `parts/tones.ts` (`pillColors`), photos and covers from `parts/Photo.tsx` (a gray tile with an icon when there is no loadable link).
-- Drawing (`paint.ts`, `refresh.ts`): the layout is chosen from the size the widget has at the moment it is drawn, a new widget draws a loading card first, only the newest job of a widget draws, and an unchanged widget is not drawn again (it would flicker).
+- Drawing (`paint.ts`, `widgetTaskHandler.tsx`): draw first, load second, as in TTRTracker. Every system event (added, update, resize, tap) draws at once from what is saved (or the loading card), with the task's `renderWidget` and the size of the event; a resize stops there, added and update then load fresh data. Redraws from the app or after a load (`updates.ts`) read the size of each placed widget when they draw and skip a widget whose content did not change (it would flicker).
+- Blocks pass their styles through `parts/style.ts` (`cleanStyle`): the library reads style keys with `in`, so an undefined `paddingHorizontal` would reset the padding to 0.
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
   Check every size in Einstellungen, "Widgets" (Android, the preview of all sizes only in dev builds).

@@ -17,7 +17,11 @@ export function ensureCacheRestored() {
   restored ??= (async () => {
     if (queryClient.getQueryCache().getAll().length > 0) return;
     await persistQueryClientRestore({ ...persistOptions, queryClient });
-  })();
+  })().catch((error: unknown) => {
+    // A failed read must not stick for the rest of the process, the next widget event tries again.
+    restored = null;
+    throw error;
+  });
   return restored;
 }
 

@@ -4,6 +4,7 @@ import { appLink } from "../links";
 import { WIDGET_RADIUS, WidgetColors } from "../theme";
 import { Label } from "./Label";
 import { Column } from "./blocks";
+import { cleanStyle } from "./style";
 
 type WidgetShellProps = {
   background: HexColor;
@@ -27,7 +28,7 @@ export function WidgetShell({ background, children, label, link, padding, paddin
       accessibilityLabel={label}
       clickAction="OPEN_URI"
       clickActionData={{ uri: appLink(link) }}
-      style={{
+      style={cleanStyle({
         backgroundColor: background,
         borderRadius: WIDGET_RADIUS,
         flexDirection: "column",
@@ -40,7 +41,7 @@ export function WidgetShell({ background, children, label, link, padding, paddin
         paddingVertical,
         width: "match_parent",
         ...style
-      }}
+      })}
     >
       {children}
     </FlexWidget>

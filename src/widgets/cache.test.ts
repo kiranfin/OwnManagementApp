@@ -1,5 +1,6 @@
+import { persistQueryClientRestore } from "@tanstack/react-query-persist-client";
 import { queryClient } from "../offline/queryClient";
-import { loadFresh } from "./cache";
+import { ensureCacheRestored, loadFresh } from "./cache";
 
 jest.mock("@tanstack/react-query-persist-client", () => ({ persistQueryClientRestore: jest.fn(), persistQueryClientSave: jest.fn().mockResolvedValue(undefined) }));
 jest.mock("../offline/queryPersister", () => ({ CACHE_MAX_AGE_MS: 1000, persistOptions: {} }));
@@ -35,5 +36,15 @@ describe("loadFresh", () => {
     const pending = loadFresh(KEY, () => new Promise<string[]>(() => undefined));
     await jest.advanceTimersByTimeAsync(12_000);
     await expect(pending).resolves.toMatchObject({ data: ["saved"], offline: true });
+  });
+});
+
+describe("ensureCacheRestored", () => {
+  it("tries again after a failed read instead of failing for the rest of the process", async () => {
+    const restore = jest.mocked(persistQueryClientRestore);
+    restore.mockRejectedValueOnce(new Error("broken")).mockResolvedValueOnce(undefined);
+    await expect(ensureCacheRestored()).rejects.toThrow("broken");
+    await expect(ensureCacheRestored()).resolves.toBeUndefined();
+    expect(restore).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,25 +1,34 @@
 import { getWidgetInfo } from "react-native-android-widget";
-import { DrawMode, prepare, prepareFresh } from "./draw";
-import { beginJob, paintWidget } from "./paint";
+import { DrawMode, prepare } from "./draw";
+import { paintPlaced } from "./paint";
 import { WIDGET_NAMES, WidgetName } from "./registry";
 
-async function updateWidget(name: WidgetName, mode: DrawMode) {
-  const widgets = await getWidgetInfo(name);
-  if (!widgets.length) return;
+/** Fresh loads that are running, per widget kind. Several widgets of one kind get their own system update at once, they share one load. */
+const loading = new Map<WidgetName, Promise<void>>();
 
-  // Tickets first: whatever starts after this call takes over, even while the data of this one is still loading.
-  const jobs = widgets.map((widget) => ({ ticket: beginJob(widget.widgetId), widgetId: widget.widgetId }));
-  // Nothing saved yet: a widget that was never drawn (it was added while the app could not run its task) must not stay empty.
-  const renderer = (await prepare(name, mode)) ?? (await prepareFresh(name));
-  await Promise.all(jobs.map((job) => paintWidget({ ...job, renderer, widgetName: name })));
+async function updateWidget(name: WidgetName, mode: DrawMode) {
+  // No placed widget of this kind: nothing to load or draw.
+  if (!(await getWidgetInfo(name)).length) return;
+  await paintPlaced(name, await prepare(name, mode));
+}
+
+function updateOnce(name: WidgetName, mode: DrawMode) {
+  if (mode === "cached") return updateWidget(name, mode);
+  const running = loading.get(name);
+  if (running) return running;
+
+  const job = updateWidget(name, mode).finally(() => loading.delete(name));
+  loading.set(name, job);
+  return job;
 }
 
 /**
- * Redraws the widgets on the home screen from inside the app. A name without an added widget is skipped. A widget
- * whose content did not change is not drawn again. A failing widget is logged and never stops the others.
+ * Redraws the placed widgets of these kinds, each at the size it has when it is drawn. "cached" draws what is on the
+ * device, "fresh" loads from the backend first. A widget whose content did not change is not drawn again. A failing
+ * widget is logged and never stops the others.
  */
 export async function updateWidgets(names: readonly WidgetName[], mode: DrawMode) {
-  await Promise.all(names.map((name) => updateWidget(name, mode).catch((error: unknown) => console.warn(`Widget ${name} konnte nicht aktualisiert werden`, error))));
+  await Promise.all(names.map((name) => updateOnce(name, mode).catch((error: unknown) => console.warn(`Widget ${name} konnte nicht aktualisiert werden`, error))));
 }
 
 export const updateAllWidgets = (mode: DrawMode) => updateWidgets(WIDGET_NAMES, mode);

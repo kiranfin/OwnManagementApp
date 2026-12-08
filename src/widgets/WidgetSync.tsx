@@ -13,11 +13,16 @@ const DEBOUNCE_MS = 2000;
 function useCacheSync() {
   useEffect(() => {
     const pending = new Set<WidgetName>();
+    /** Data each query had at its last load. Structural sharing keeps the same object when nothing changed. */
+    const seen = new WeakMap<object, unknown>();
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
       // Only a finished load changes data. "fetch", "invalidate" and the like fire for every request and would redraw for nothing.
       if (event.type !== "updated" || event.action.type !== "success") return;
+      const data: unknown = event.query.state.data;
+      if (seen.get(event.query) === data) return;
+      seen.set(event.query, data);
       widgetsForQueryRoot(event.query.queryKey[0]).forEach((name) => pending.add(name));
       if (!pending.size || timer) return;
       timer = setTimeout(() => {
@@ -36,8 +41,9 @@ function useCacheSync() {
 }
 
 /**
- * Keeps the homescreen widgets current while the app lives: data changes (from the cache, no request), coming back to
- * the foreground, going to the background (loads fresh data for the widgets), theme and accent changes, and sign in or out.
+ * Keeps the homescreen widgets current while the app lives, like TTRTracker publishes its data: every load that changed
+ * data, coming back to the foreground, going to the background, theme and accent changes, and sign in or out. All from
+ * the cache, without a request.
  */
 function AndroidWidgetSync() {
   const userId = useAuthStore((state) => state.user?.id);
@@ -48,8 +54,8 @@ function AndroidWidgetSync() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "background") void updateAllWidgets("fresh");
-      if (state === "active") void updateAllWidgets("cached");
+      // The app holds the freshest data, the widgets get it on the way out and back. Loading happens in the system updates.
+      if (state === "background" || state === "active") void updateAllWidgets("cached");
     });
     return () => subscription.remove();
   }, []);
