@@ -5,11 +5,18 @@ import { Label } from "./parts/Label";
 import { Photo } from "./parts/Photo";
 import { pillColors } from "./parts/tones";
 import { StatusLine, WidgetShell } from "./parts/WidgetShell";
+import { knownPhotoRatios, measurePhotoRatios, PhotoRatios } from "./photoRatios";
 import { canteenSource, loadSource, readSource } from "./sources";
 import { WidgetColors } from "./theme";
 import { defineWidget } from "./types";
 
-type KantineData = { offline: boolean; updatedAt: number | null; view: CanteenWidgetView | null };
+type KantineData = { offline: boolean; ratios: PhotoRatios; updatedAt: number | null; view: CanteenWidgetView | null };
+
+/** Width divided by height Mensa photos usually have, until the real one is measured. */
+const DEFAULT_PHOTO_RATIO = 4 / 3;
+
+const ratioOf = (ratios: PhotoRatios, meal: MealView) => (meal.imageUrl ? ratios[meal.imageUrl] : undefined) ?? DEFAULT_PHOTO_RATIO;
+const photoUrls = (view: CanteenWidgetView | null) => view?.meals.map((meal) => meal.imageUrl) ?? [];
 
 const LINK = "kantine";
 
@@ -44,11 +51,11 @@ function Heading({ colors, data, view }: { colors: WidgetColors; data: KantineDa
 
 const ROW_HEIGHT = 66;
 
-function MealRow({ colors, meal }: { colors: WidgetColors; meal: MealView }) {
+function MealRow({ colors, meal, ratios }: { colors: WidgetColors; meal: MealView; ratios: PhotoRatios }) {
   const pill = meal.diet ? pillColors(colors, meal.diet.tone === "green" ? "green" : "plain") : null;
   return (
     <Row style={{ height: ROW_HEIGHT }}>
-      <Photo icon="utensils" colors={colors} height={52} radius={12} url={meal.imageUrl} width={52} />
+      <Photo icon="utensils" colors={colors} height={52} radius={12} ratio={ratioOf(ratios, meal)} url={meal.imageUrl} width={52} />
       <Gap width={12} />
       <Grow>
         <Label color={colors.ink} lineHeight={20} size={15} text={meal.name} weight={600} />
@@ -72,7 +79,7 @@ function Large({ colors, data, height, view }: { colors: WidgetColors; data: Kan
       <Inset background={colors.surface} style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 4 }}>
         {meals.map((meal, index) => (
           <Column key={meal.id} style={{ width: "match_parent" }}>
-            <MealRow colors={colors} meal={meal} />
+            <MealRow colors={colors} meal={meal} ratios={data.ratios} />
             {index < meals.length - 1 ? <Divider color={colors.line} /> : null}
           </Column>
         ))}
@@ -88,10 +95,10 @@ const CARD_TEXT = 54;
 const TWO_CARDS_PADDING = 14;
 const TWO_CARDS_HEADING = 20 + 8;
 
-function MealCard({ colors, meal, photoHeight, width }: { colors: WidgetColors; meal: MealView; photoHeight: number; width: number }) {
+function MealCard({ colors, meal, photoHeight, ratio, width }: { colors: WidgetColors; meal: MealView; photoHeight: number; ratio: number; width: number }) {
   return (
     <Inset background={colors.surface} radius={14} style={{ flexDirection: "column", overflow: "hidden", width }}>
-      <Photo icon="utensils" colors={colors} height={photoHeight} radius={0} url={meal.imageUrl} width={width} />
+      <Photo icon="utensils" colors={colors} height={photoHeight} radius={0} ratio={ratio} url={meal.imageUrl} width={width} />
       <Column style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
         <Label color={colors.ink} lineHeight={20} size={14} text={meal.name} weight={600} />
         <Label color={colors.muted} lineHeight={18} size={13} text={withDiet(meal)} weight={600} />
@@ -101,7 +108,7 @@ function MealCard({ colors, meal, photoHeight, width }: { colors: WidgetColors; 
 }
 
 /** 4x2: two meal cards whose photos take the height that is there, so a taller widget (5x2 on Samsung) has no gap at the bottom. */
-function TwoCards({ colors, height, view, width }: { colors: WidgetColors; height: number; view: CanteenWidgetView; width: number }) {
+function TwoCards({ colors, height, ratios, view, width }: { colors: WidgetColors; height: number; ratios: PhotoRatios; view: CanteenWidgetView; width: number }) {
   const cardWidth = Math.floor((width - TWO_CARDS_PADDING * 2 - 8) / 2);
   const photoHeight = Math.max(MIN_CARD_PHOTO, height - TWO_CARDS_PADDING * 2 - TWO_CARDS_HEADING - CARD_TEXT);
   const meals = view.meals.slice(0, 2);
@@ -117,7 +124,7 @@ function TwoCards({ colors, height, view, width }: { colors: WidgetColors; heigh
       <Row style={{ alignItems: "flex-start" }}>
         {meals.map((meal, index) => (
           <Row key={meal.id} style={{ marginLeft: index ? 8 : 0, width: "wrap_content" }}>
-            <MealCard colors={colors} meal={meal} photoHeight={photoHeight} width={cardWidth} />
+            <MealCard colors={colors} meal={meal} photoHeight={photoHeight} ratio={ratioOf(ratios, meal)} width={cardWidth} />
           </Row>
         ))}
       </Row>
@@ -125,12 +132,12 @@ function TwoCards({ colors, height, view, width }: { colors: WidgetColors; heigh
   );
 }
 
-function MainBar({ colors, view }: { colors: WidgetColors; view: CanteenWidgetView }) {
+function MainBar({ colors, ratios, view }: { colors: WidgetColors; ratios: PhotoRatios; view: CanteenWidgetView }) {
   const [meal] = view.meals;
   return (
     <WidgetShell background={colors.amber} label="Kantine" link={LINK} paddingLeft={14} paddingRight={18} style={{ justifyContent: "center" }}>
       <Row>
-        <Photo icon="utensils" background={colors.surface} colors={colors} height={64} radius={14} url={meal.imageUrl} width={64} />
+        <Photo icon="utensils" background={colors.surface} colors={colors} height={64} radius={14} ratio={ratioOf(ratios, meal)} url={meal.imageUrl} width={64} />
         <Gap width={12} />
         <Grow>
           <Label color={colors.amberT} lineHeight={22} size={16} text={meal.name} weight={600} />
@@ -158,12 +165,12 @@ function NameAndPrice({ colors, view }: { colors: WidgetColors; view: CanteenWid
   );
 }
 
-function PhotoSquare({ colors, height, view, width }: { colors: WidgetColors; height: number; view: CanteenWidgetView; width: number }) {
+function PhotoSquare({ colors, height, ratios, view, width }: { colors: WidgetColors; height: number; ratios: PhotoRatios; view: CanteenWidgetView; width: number }) {
   const [meal] = view.meals;
   const text = 20 + 18 + 8 + 4;
   return (
     <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={10}>
-      <Photo icon="utensils" background={colors.surface} colors={colors} height={height - 20 - text} radius={16} url={meal.imageUrl} width={width - 20} />
+      <Photo icon="utensils" background={colors.surface} colors={colors} height={height - 20 - text} radius={16} ratio={ratioOf(ratios, meal)} url={meal.imageUrl} width={width - 20} />
       <Gap height={8} />
       <Column style={{ paddingHorizontal: 6 }}>
         <Label color={colors.amberT} lineHeight={20} size={15} text={meal.name} weight={700} />
@@ -178,14 +185,17 @@ export const KantineWidget = defineWidget<KantineData>({
   fetch: async ({ now }) => {
     const source = await canteenSource(now);
     const result = await loadSource(source);
-    return { offline: result.offline, updatedAt: result.updatedAt, view: buildCanteenView(result.data?.day ?? null, source.priceGroup, now) };
+    const view = buildCanteenView(result.data?.day ?? null, source.priceGroup, now);
+    return { offline: result.offline, ratios: await measurePhotoRatios(photoUrls(view)), updatedAt: result.updatedAt, view };
   },
   link: LINK,
   queryRoots: ["canteen"],
   read: async ({ now }) => {
     const source = await canteenSource(now);
     const result = readSource(source);
-    return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildCanteenView(result.data.day, source.priceGroup, now) } : null;
+    if (!result.data) return null;
+    const view = buildCanteenView(result.data.day, source.priceGroup, now);
+    return { offline: false, ratios: await knownPhotoRatios(photoUrls(view)), updatedAt: result.updatedAt, view };
   },
   title: "Kantine",
   view: (data, { colors }, { height, width }) => {
@@ -193,9 +203,9 @@ export const KantineWidget = defineWidget<KantineData>({
     const { view } = data;
     if (!view) return <Empty colors={colors} />;
     if (size === "4x4") return <Large colors={colors} data={data} height={height} view={view} />;
-    if (size === "4x2") return <TwoCards colors={colors} height={height} view={view} width={width} />;
-    if (size === "4x1") return <MainBar colors={colors} view={view} />;
-    if (size === "2x2") return <PhotoSquare colors={colors} height={height} view={view} width={width} />;
+    if (size === "4x2") return <TwoCards colors={colors} height={height} ratios={data.ratios} view={view} width={width} />;
+    if (size === "4x1") return <MainBar colors={colors} ratios={data.ratios} view={view} />;
+    if (size === "2x2") return <PhotoSquare colors={colors} height={height} ratios={data.ratios} view={view} width={width} />;
     return <NameAndPrice colors={colors} view={view} />;
   }
 });

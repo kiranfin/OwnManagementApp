@@ -1,7 +1,7 @@
 import { CLICK_ACTIONS } from "./clickActions";
 import { fitRows, widgetSize } from "./layout";
 import { appLink } from "./links";
-import { calendarCounts, calendarWeeks, monthName, nextTodo, nextTodoLine, overdueLabel, todayCounts, todayTodos } from "./models/todos";
+import { calendarCounts, calendarWeeks, monthName, nextTodo, nextTodoLine, overdueLabel, todayCounts, todayTodos, weeksThatFit } from "./models/todos";
 import { Column, Divider, Gap, Grow, Row, RoundButton } from "./parts/blocks";
 import { RoundCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
@@ -37,9 +37,16 @@ function Heading({ colors, data, now, title }: { colors: WidgetColors; data: Tod
   );
 }
 
-function TwoWeeks({ colors, data, height, now }: { colors: WidgetColors; data: TodosData; height: number; now: Date }) {
-  const rowHeight = Math.floor((height - 24 - 44 - 16 - 12) / 2);
-  const weeks = calendarWeeks(data.todos, 2, rowHeight, now);
+/** Padding, heading, gap and weekday labels above the weeks, and the 4dp gap above each week. */
+const CALENDAR_CHROME = 24 + 44 + 4 + 16;
+const WEEK_GAP = 4;
+
+/** Three rows and more: the month calendar with 2, 3 or 4 weeks, as many as fit readably. */
+function Weeks({ colors, data, height, now }: { colors: WidgetColors; data: TodosData; height: number; now: Date }) {
+  const available = height - CALENDAR_CHROME;
+  const count = weeksThatFit(available);
+  const rowHeight = Math.floor(available / count) - WEEK_GAP;
+  const weeks = calendarWeeks(data.todos, count, rowHeight, now);
   return (
     <WidgetShell background={colors.surface} label="Todos" link={LINK} padding={12}>
       <Heading colors={colors} data={data} now={now} title={monthName(now).replace(/^./, (letter) => letter.toUpperCase())} />
@@ -127,7 +134,7 @@ function TodayList({ colors, data, height, now }: { colors: WidgetColors; data: 
   );
 }
 
-/** The Todos widget: two week calendar, this week, the next todo, today's list. */
+/** The Todos widget: calendar of 2 to 4 weeks, this week, the next todo, today's list. */
 export const TodosWidget = defineWidget<TodosData>({
   fetch: async ({ session }) => {
     const result = await loadSource(todosSource(session.userId));
@@ -142,7 +149,7 @@ export const TodosWidget = defineWidget<TodosData>({
   title: "Todos",
   view: (data, { colors, now }, { height, width }) => {
     const size = widgetSize(width, height);
-    if (size === "4x4") return <TwoWeeks colors={colors} data={data} height={height} now={now} />;
+    if (size === "4x4") return <Weeks colors={colors} data={data} height={height} now={now} />;
     if (size === "4x2") return <ThisWeek colors={colors} data={data} height={height} now={now} />;
     if (size === "4x1") return <NextBar colors={colors} data={data} now={now} />;
     if (size === "2x2") return <TodayList colors={colors} data={data} height={height} now={now} />;

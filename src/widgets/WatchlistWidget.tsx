@@ -15,6 +15,8 @@ type WatchlistData = { offline: boolean; updatedAt: number | null; view: Watchli
 
 const LINK = "watchlist";
 const COVER_RATIO = 64 / 44;
+/** Width divided by height of a series poster, the format covers come in. */
+const POSTER_RATIO = 2 / 3;
 
 function WatchedButton({ colors, onCard, row }: { colors: WidgetColors; onCard?: boolean; row: ContinueRow }) {
   return (
@@ -64,7 +66,7 @@ const ROW_HEIGHT = 78;
 function ContinueLine({ colors, row }: { colors: WidgetColors; row: ContinueRow }) {
   return (
     <Row style={{ height: ROW_HEIGHT }}>
-      <Photo colors={colors} height={64} icon="tv" radius={8} url={row.coverUrl} width={44} />
+      <Photo ratio={POSTER_RATIO} colors={colors} height={64} icon="tv" radius={8} url={row.coverUrl} width={44} />
       <Gap width={12} />
       <Grow>
         <Row style={{ width: "wrap_content" }}>
@@ -156,7 +158,7 @@ function Large({ colors, data, height }: { colors: WidgetColors; data: Watchlist
 function CoverColumn({ colors, height, row, width }: { colors: WidgetColors; height: number; row: ContinueRow; width: number }) {
   return (
     <Row style={{ alignItems: "flex-start", flex: 1, height, width: "wrap_content" }}>
-      <Photo background={colors.surface} colors={colors} height={height} icon="tv" radius={12} url={row.coverUrl} width={width} />
+      <Photo ratio={POSTER_RATIO} background={colors.surface} colors={colors} height={height} icon="tv" radius={12} url={row.coverUrl} width={width} />
       <Gap width={10} />
       <Grow style={{ height }}>
         {row.isNew ? <Pill background={colors.surface} color={colors.plumT} text="Neu heute" /> : null}
@@ -189,7 +191,7 @@ function NextBar({ colors, row }: { colors: WidgetColors; row: ContinueRow }) {
   return (
     <WidgetShell background={colors.plum} label="Watchlist" link={LINK} paddingHorizontal={12} style={{ justifyContent: "center" }}>
       <Row>
-        <Photo background={colors.surface} colors={colors} height={68} icon="tv" radius={8} url={row.coverUrl} width={Math.round(68 / COVER_RATIO)} />
+        <Photo ratio={POSTER_RATIO} background={colors.surface} colors={colors} height={68} icon="tv" radius={8} url={row.coverUrl} width={Math.round(68 / COVER_RATIO)} />
         <Gap width={12} />
         <Grow>
           <Label color={colors.plumT} lineHeight={22} size={16} text={`${row.title}, ${row.episodeLabel}`} weight={600} />
@@ -220,7 +222,7 @@ function CoverSquare({ colors, height, row }: { colors: WidgetColors; height: nu
   return (
     <WidgetShell background={colors.plum} label="Watchlist" link={LINK} padding={12}>
       <Row style={{ alignItems: "flex-start" }}>
-        <Photo background={colors.surface} colors={colors} height={height - 24} icon="tv" radius={12} url={row.coverUrl} width={66} />
+        <Photo ratio={POSTER_RATIO} background={colors.surface} colors={colors} height={height - 24} icon="tv" radius={12} url={row.coverUrl} width={66} />
         <Gap width={10} />
         <Grow style={{ height: height - 24 }}>
           <Label color={colors.plumT} lineHeight={16} size={12} text={row.isNew ? "Neu heute" : "Weiter schauen"} weight={600} />

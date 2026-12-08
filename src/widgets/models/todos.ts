@@ -1,6 +1,6 @@
 import { PriorityLane, Todo } from "../../types";
-import { buildWeeks, groupTodosByDay, startOfWeek } from "../../utils/calendarGrid";
-import { dayDiff, formatClock, startOfDay, toIsoDate } from "../../utils/todoDates";
+import { groupTodosByDay, startOfWeek } from "../../utils/calendarGrid";
+import { addDays, dayDiff, formatClock, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { coversDay, isOverdue, openTodoCounts, startForDay } from "../../utils/todoRange";
 
 /** Todos that can be ticked in a widget: open ones of the backend. Entries of the device calendar are not shown. */
@@ -84,13 +84,27 @@ export function chipsThatFit(rowHeight: number) {
   return Math.max(0, Math.floor((free + CHIP_GAP) / (CHIP_HEIGHT + CHIP_GAP)));
 }
 
+/** Weeks the calendar widget shows at most, from the current one on. */
+export const MAX_CALENDAR_WEEKS = 4;
+/** A week row lower than this is too cramped to read: a taller widget gets one more week only when it has this much. */
+export const MIN_WEEK_ROW_HEIGHT = 95;
+
+/**
+ * How many weeks fit into `available` dp: 2 at least (the calendar layout starts at three rows), one more for every
+ * `MIN_WEEK_ROW_HEIGHT`, at most 4. On a 5x3 that is 2 weeks, 5x4 3 weeks, 5x5 4 weeks.
+ */
+export function weeksThatFit(available: number) {
+  return Math.min(MAX_CALENDAR_WEEKS, Math.max(2, Math.floor(available / MIN_WEEK_ROW_HEIGHT)));
+}
+
 /** The weeks of the calendar widgets: Monday first, `weekCount` rows, chips cut to what fits `rowHeight`. */
-export function calendarWeeks(todos: Todo[], weekCount: 1 | 2, rowHeight: number, now: Date): DayCell[][] {
+export function calendarWeeks(todos: Todo[], weekCount: number, rowHeight: number, now: Date): DayCell[][] {
   const open = todos.filter((todo) => todo.status === "OPEN" && todo.startAt);
   const byDay = groupTodosByDay(open);
   const limit = chipsThatFit(rowHeight);
   const today = startOfDay(now);
-  const weeks = buildWeeks("twoWeeks", startOfWeek(now)).slice(0, weekCount);
+  const first = startOfWeek(now);
+  const weeks = Array.from({ length: weekCount }, (_, week) => Array.from({ length: 7 }, (_, day) => addDays(first, week * 7 + day)));
 
   return weeks.map((week) =>
     week.map((date, index) => ({

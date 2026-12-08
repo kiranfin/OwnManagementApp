@@ -1,5 +1,5 @@
 import { Todo } from "../../types";
-import { calendarWeeks, chipsThatFit, chipTone, countLine, nextTodo, nextTodoLine, overdueLabel, todayCounts, todayTodos } from "./todos";
+import { calendarWeeks, chipsThatFit, weeksThatFit, chipTone, countLine, nextTodo, nextTodoLine, overdueLabel, todayCounts, todayTodos } from "./todos";
 
 // Monday 7 December 2026, noon.
 const NOW = new Date(2026, 11, 7, 12, 0);
@@ -80,6 +80,18 @@ describe("calendarWeeks", () => {
   it("returns the asked number of weeks", () => {
     expect(calendarWeeks([], 1, 120, NOW)).toHaveLength(1);
     expect(calendarWeeks([], 2, 152, NOW)).toHaveLength(2);
+    const four = calendarWeeks([], 4, 100, NOW);
+    expect(four).toHaveLength(4);
+    expect(four[3][0].number).toBe(28);
+  });
+
+  it("fits 2 weeks on three rows, 3 on four and 4 on five rows", () => {
+    // Heights about 300, 404 and 508dp minus the heading and weekday labels.
+    expect(weeksThatFit(300 - 88)).toBe(2);
+    expect(weeksThatFit(404 - 88)).toBe(3);
+    expect(weeksThatFit(508 - 88)).toBe(4);
+    expect(weeksThatFit(900)).toBe(4);
+    expect(weeksThatFit(150)).toBe(2);
   });
 
   it("cuts chips off at the row height without a +n marker", () => {
