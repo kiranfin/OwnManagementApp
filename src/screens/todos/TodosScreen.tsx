@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
@@ -19,6 +19,7 @@ import { Segmented } from "../../components/ui/Segmented";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useTodoActions } from "../../hooks/useTodoActions";
+import { useLinkAction } from "../../hooks/useLinkAction";
 import { useTodos } from "../../hooks/useTodos";
 import { Todo } from "../../types";
 import { coversDay, isOverdue } from "../../utils/todoRange";
@@ -59,9 +60,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const params = route?.params;
 
-  useEffect(() => {
-    if (params?.create) setShowAdd(true);
-  }, [params]);
+  useLinkAction(params?.create ? params : null, () => setShowAdd(true));
 
   const all = todos.data ?? [];
   const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;
