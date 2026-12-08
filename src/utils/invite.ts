@@ -3,14 +3,14 @@ const INVITE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export const INVITE_CODE_LENGTH = 6;
 
-const INVITE_PATH = /haushalt\/beitreten\/([^/?#\s]+)/i;
+const INVITE_PATH = /\/join\/([^/?#\s]+)/i;
 
 /** What the user typed or pasted as a code: upper case, only letters and digits of the alphabet, at most 6. */
 export function normalizeInviteCode(text: string) {
   return [...text.toUpperCase()].filter((char) => INVITE_CODE_ALPHABET.includes(char)).slice(0, INVITE_CODE_LENGTH).join("");
 }
 
-/** The code of a link like `ownmanagement://haushalt/beitreten/ABC234`, or null for any other URL. */
+/** The code of a link like `ownmanagement://join/ABC234` or `https://host/join/ABC234`, or null for any other URL. */
 export function parseInviteCode(url: string | null) {
   const match = url ? INVITE_PATH.exec(url) : null;
   const code = match ? normalizeInviteCode(match[1]) : "";

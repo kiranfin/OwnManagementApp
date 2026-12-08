@@ -9,21 +9,22 @@ describe("normalizeInviteCode", () => {
 
 describe("parseInviteCode", () => {
   it("reads the code of an invite link", () => {
-    expect(parseInviteCode("ownmanagement://haushalt/beitreten/abc234")).toBe("ABC234");
-    expect(parseInviteCode("ownmanagement-dev://haushalt/beitreten/K7M2PX?x=1")).toBe("K7M2PX");
+    expect(parseInviteCode("ownmanagement://join/abc234")).toBe("ABC234");
+    expect(parseInviteCode("ownmanagement-dev://join/K7M2PX?x=1")).toBe("K7M2PX");
+    expect(parseInviteCode("https://example.com/join/K7M2PX")).toBe("K7M2PX");
   });
 
   it("ignores other links and incomplete codes", () => {
     expect(parseInviteCode(null)).toBeNull();
     expect(parseInviteCode("ownmanagement://haushalt")).toBeNull();
-    expect(parseInviteCode("ownmanagement://haushalt/beitreten/ABC")).toBeNull();
+    expect(parseInviteCode("ownmanagement://join/ABC")).toBeNull();
   });
 });
 
 describe("inviteShareText", () => {
   it("carries the code and the link", () => {
-    expect(inviteShareText("ABC234", "ownmanagement://haushalt/beitreten/ABC234")).toBe(
-      "Komm in meinen Haushalt in OwnManagement: Code ABC234 oder ownmanagement://haushalt/beitreten/ABC234"
+    expect(inviteShareText("ABC234", "https://example.com/join/ABC234")).toBe(
+      "Komm in meinen Haushalt in OwnManagement: Code ABC234 oder https://example.com/join/ABC234"
     );
   });
 });
