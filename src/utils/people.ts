@@ -42,12 +42,6 @@ export function completionTimeText(value: string, now: Date = new Date()) {
   return `${day}, ${time}`;
 }
 
-/** "Erledigt von Lea, gestern", or null while nobody finished it. Own completions read "von dir". */
-export function completedByText(task: Pick<HouseholdTask, "lastCompletedAt" | "lastCompletedBy">, myId: string | undefined, now?: Date) {
-  if (!task.lastCompletedBy || !task.lastCompletedAt) return null;
-  return `Erledigt von ${personName(task.lastCompletedBy, myId)}, ${relativeDayLabel(task.lastCompletedAt, now)}`;
-}
-
 /** True when the routine is for the signed in user: assigned to them or to both. */
 export function isForMe(task: Pick<HouseholdTask, "assignee">, myId: string | undefined) {
   return task.assignee === null || task.assignee.id === myId;

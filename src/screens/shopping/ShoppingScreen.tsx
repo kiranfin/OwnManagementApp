@@ -45,6 +45,8 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const [detail, setDetail] = useState<{ id: string | null; open: boolean }>({ id: null, open: false });
   const [clearTarget, setClearTarget] = useState<ShoppingList | null>(null);
   const [marketsOpen, setMarketsOpen] = useState(false);
+  /** Market the sheet opens in edit mode, null when it opens from the header. */
+  const [marketsEditId, setMarketsEditId] = useState<string | null>(null);
   const [addingMarket, setAddingMarket] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null);
   const params = route?.params;
@@ -119,7 +121,10 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
                   accessibilityLabel="Märkte bearbeiten"
                   disabled={!lists.length}
                   icon={ArrowUpDown}
-                  onPress={() => setMarketsOpen(true)}
+                  onPress={() => {
+                    setMarketsEditId(null);
+                    setMarketsOpen(true);
+                  }}
                 />
               }
               onBack={() => navigation?.goBack()}
@@ -140,6 +145,10 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
                   onClear={setClearTarget}
                   onCommit={commitEdit}
                   onDetails={(item) => setDetail({ id: item.id, open: true })}
+                  onEdit={(target) => {
+                    setMarketsEditId(target.id);
+                    setMarketsOpen(true);
+                  }}
                   onEndAdd={() => setAddingIn((current) => (current === list.id ? null : current))}
                   onEndEdit={() => setEditingId(null)}
                   onMark={(item) => actions.updateItem(item, { marked: !item.marked })}
@@ -216,6 +225,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
       />
 
       <ShoppingMarketsSheet
+        editListId={marketsEditId}
         lists={lists}
         onClose={() => setMarketsOpen(false)}
         onCreate={(name, color, shared) => createMarket(name, color, false, shared)}

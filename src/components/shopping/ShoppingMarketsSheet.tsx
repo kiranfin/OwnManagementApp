@@ -11,6 +11,8 @@ import { SharedSwitch } from "../household/SharedSwitch";
 import { Text } from "../ui/Text";
 
 type ShoppingMarketsSheetProps = {
+  /** Market that opens straight in edit mode (pencil in its section header). */
+  editListId?: string | null;
   lists: ShoppingList[];
   onClose: () => void;
   onCreate: (name: string, color: string, shared: boolean) => void;
@@ -23,7 +25,7 @@ type ShoppingMarketsSheetProps = {
 };
 
 /** Order, rename, recolor, delete and add markets. The order is the order of the sections. */
-export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReorder, onUpdate, showShared, visible }: ShoppingMarketsSheetProps) {
+export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onRemove, onReorder, onUpdate, showShared, visible }: ShoppingMarketsSheetProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editColor, setEditColor] = useState<string>(marketColors[0]);
@@ -34,7 +36,9 @@ export function ShoppingMarketsSheet({ lists, onClose, onCreate, onRemove, onReo
 
   useEffect(() => {
     if (!visible) return;
-    setEditingId(null);
+    const index = lists.findIndex((list) => list.id === editListId);
+    if (index >= 0) startEdit(lists[index], index);
+    else setEditingId(null);
     setNewName("");
     setNewColor(nextMarketColor(lists));
   }, [visible]);

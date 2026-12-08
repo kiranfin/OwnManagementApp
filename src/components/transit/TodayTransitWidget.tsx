@@ -44,24 +44,27 @@ function departureInfo(connection: TransitActiveConnection, fallbackColor: strin
   };
 }
 
-/** First row: the icon and the name the user gave the connection. The name wraps instead of being cut off. */
+/** First row: the icon and the name the user gave the connection. One line, so the rows below start at the same height. */
 function ConnectionName({ departure, small }: { departure: Departure; small?: boolean }) {
   const tokens = useTokens();
 
   return (
     <View className="flex-row items-center gap-2">
       <TransitIcon color={tokens.ink} icon={departure.icon} size={ICON_SIZE} />
-      <Text className={`min-w-0 flex-1 ${todayWidgetText[TONE]}`} numberOfLines={2} variant={small ? "bodyS" : "labelS"}>
+      <Text className={`min-w-0 flex-1 ${todayWidgetText[TONE]}`} numberOfLines={1} variant={small ? "bodyS" : "labelS"}>
         {departure.name}
       </Text>
     </View>
   );
 }
 
-/** Second row: the line badge and the direction of the line. */
+/**
+ * Second row: the line badge and the direction of the line. The row always has the height of two text lines (2 x 18px
+ * line height), so a one line and a two line direction put the minutes below at the same place.
+ */
 function LineAndDirection({ departure, small }: { departure: Departure; small?: boolean }) {
   return (
-    <View className="flex-row items-center gap-2">
+    <View className="h-9 flex-row items-center gap-2">
       <TransitLineBadge color={departure.color} line={departure.line} small />
       <Text className={`min-w-0 flex-1 ${todayWidgetText[TONE]}`} numberOfLines={2} variant={small ? "bodyS" : "labelS"}>
         {departure.direction}

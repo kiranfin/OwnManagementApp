@@ -9,7 +9,6 @@ import { HouseholdTaskTile } from "../../components/household/HouseholdTaskTile"
 import { assignmentBody, firstDueIso, formFromTask, initialRoutineForm, RoutineForm } from "../../components/household/householdForm";
 import { householdDueState, isHouseholdDue, sortHouseholdTasks } from "../../components/household/householdTask";
 import { Screen } from "../../components/layout/Screen";
-import { Chip, ChipRow } from "../../components/ui/Chip";
 import { Fab } from "../../components/ui/Fab";
 import { Clock3 } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
@@ -19,23 +18,16 @@ import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
 import { userErrorMessage } from "../../utils/errors";
 
-type Filter = "ALL" | "DUE" | "DONE";
-
-const COLUMNS = 2;
 const REFRESH_MS = 30_000;
-
-function toRows(tasks: HouseholdTask[]) {
-  const rows: HouseholdTask[][] = [];
-  for (let index = 0; index < tasks.length; index += COLUMNS) rows.push(tasks.slice(index, index + COLUMNS));
-  return rows;
-}
+/** Space between the tiles, matches `gap-3`. */
+const GRID_GAP = 12;
 
 type HouseholdScreenProps = {
   navigation?: { goBack(): void };
   route?: { params?: { editTaskId?: string } };
 };
 
-/** Haushalt: routines as a two column grid with filter chips, create and edit sheets. */
+/** Haushalt: routines as a two column grid of status tinted tiles, create and edit sheets. */
 export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
@@ -49,8 +41,10 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   const [editingTask, setEditingTask] = useState<HouseholdTask | null>(null);
   const [handledEditTaskId, setHandledEditTaskId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<HouseholdTask | null>(null);
-  const [filter, setFilter] = useState<Filter>("ALL");
   const [, setMinuteTick] = useState(0);
+  // Tiles get an exact half of the measured width, so a lone tile in the last row is as wide as the others.
+  const [gridWidth, setGridWidth] = useState(0);
+  const tileWidth = gridWidth > 0 ? (gridWidth - GRID_GAP) / 2 : undefined;
 
   // Due states depend on the clock, so the grid re-renders now and then.
   useEffect(() => {
@@ -148,47 +142,34 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
 
   const dueCount = sortedTasks.filter(isHouseholdDue).length;
   const doneCount = sortedTasks.filter((task) => householdDueState(task).kind === "doneToday").length;
-  const visibleTasks = sortedTasks.filter((task) => {
-    if (filter === "ALL") return true;
-    return filter === "DUE" ? isHouseholdDue(task) : householdDueState(task).kind === "doneToday";
-  });
+  const summary = [dueCount > 0 ? `${dueCount} fällig` : null, doneCount > 0 ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
 
   return (
     <View className="flex-1">
       <Screen fab>
         <ScreenHeader
           onBack={() => navigation?.goBack()}
-          subtitle={`${sortedTasks.length} ${sortedTasks.length === 1 ? "Routine" : "Routinen"}, ${dueCount} fällig`}
+          subtitle={summary || "Nichts fällig"}
           title="Haushalt"
         />
 
-        <ChipRow>
-          <Chip active={filter === "ALL"} label="Alle" onPress={() => setFilter("ALL")} />
-          <Chip active={filter === "DUE"} count={dueCount} label="Fällig" onPress={() => setFilter("DUE")} />
-          <Chip active={filter === "DONE"} count={doneCount} label="Erledigt" onPress={() => setFilter("DONE")} />
-        </ChipRow>
-
         {sortedTasks.length === 0 ? (
           <StateView actionLabel="Routine anlegen" icon={Clock3} message="Lege eine Aufgabe an und hake sie im Raster ab." onAction={() => setCreateOpen(true)} title="Noch keine Routinen" />
-        ) : visibleTasks.length === 0 ? (
-          <StateView icon={Clock3} title={filter === "DUE" ? "Nichts fällig" : "Heute noch nichts erledigt"} />
         ) : (
-          <View className="gap-3">
-            {toRows(visibleTasks).map((row) => (
-              <View className="flex-row gap-3" key={row[0].id}>
-                {row.map((task) => (
-                  <HouseholdTaskTile
-                    key={task.id}
-                    loading={completeMutation.isPending}
-                    onComplete={() => completeMutation.mutate(task)}
-                    onOpen={() => setSelectedTask(task)}
-                    showPeople={inHousehold}
-                    task={task}
-                  />
-                ))}
-                {row.length < COLUMNS ? <View className="flex-1" /> : null}
-              </View>
-            ))}
+          <View className="flex-row flex-wrap gap-3" onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
+            {tileWidth
+              ? sortedTasks.map((task) => (
+                  <View key={task.id} style={{ width: tileWidth }}>
+                    <HouseholdTaskTile
+                      loading={completeMutation.isPending}
+                      onComplete={() => completeMutation.mutate(task)}
+                      onOpen={() => setSelectedTask(task)}
+                      showPeople={inHousehold}
+                      task={task}
+                    />
+                  </View>
+                ))
+              : null}
           </View>
         )}
       </Screen>

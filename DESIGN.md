@@ -5,6 +5,7 @@ Rules for how the app looks. New screens and changes follow these rules so the a
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
 - Geteilter Haushalt (settings, invite, join, shared routines and markets, push): https://claude.ai/artifact/T6Jv5DyyUFFW9nDWpYDdzB
+- Haushalt Redesign (tile D and sheet A were chosen): https://claude.ai/artifact/P7EYiwY6TNw6m8uwRyQcZq
 
 The look is a notebook: paper background, soft off-white surfaces with hairline borders, no shadows on cards,
 one accent color. The base library is HeroUI Native with Uniwind (Tailwind 4 for React Native).
@@ -116,16 +117,22 @@ Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoo
 
 Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Haushalt) and markets (Einkauf).
 
-- Shared entries carry the `Users` icon: bottom right of a routine tile, behind the count in a market header. Private entries have no marker.
-- Who did it is written as "Erledigt von Lea, gestern" (own entries: "von dir", `completedByText`). In Einkauf the other person's
+- Shared markets carry the `Users` icon behind the count in their header. Private entries have no marker.
+- In Einkauf the other person's
   initials sit in a round `PersonBadge` (tag plum, 24) right of the entry: who wrote it down, or who ticked it off once it is checked.
   Own entries have no badge. The item sheet says "Hinzugefügt von" and "Abgehakt von".
 - The "Geteilt" switch (`SharedSwitch`, sunken row with a `Users` tile) is in the routine and market sheets and only shown to people
   who are in a household. New entries are shared by default.
 - Einkauf and Haushalt ask for changes every 8 seconds while the screen is focused and the user is in a household (`useSharedPollInterval`).
   Einkauf pauses while own changes run or wait in the outbox. Heute keeps the normal refresh.
-- Who a routine is for sits as an `AssigneeChip` (sunken pill, initials in front) at the bottom of its tile, only in a household:
-  "Nur du" (lock), "Ihr beide", "Du" or the name, "Abwechselnd, jetzt du". "Zuständig" in the routine sheet is a row of chips
+- Haushalt tiles (variant D of the Haushalt Redesign canvas): icon, round check, title and one status line, nothing else.
+  The tile is tinted by its status (`householdStatusTone`): red overdue, orange due today, green upcoming, neutral when not planned.
+  Done today is transparent with a light green outline, green icon tile, green check and green status. The grid gives every tile
+  exactly half the measured width, so a lone tile in the last row is not wider. The icon tile is 48 with a 26 icon. In a household a `PersonBadge` sits on the corner of the icon: whose turn it is,
+  or who finished it today. Both and private routines have no badge. No filter chips, the header says "2 fällig, 1 erledigt".
+- The detail sheet (variant A) has no inner box: icon in the status color, title, Bearbeiten (pencil) and Löschen (trash, asks first)
+  as icons in the header. The status is the large line ("2 Tage drüber"), the date under it, then quiet rows (Wiederholung, Zuständig, Zuletzt)
+  and one "Erledigt" button. "Zuständig" in the routine sheet is a row of chips
   (Ihr beide, Ich, the other person, Abwechselnd) instead of the segmented control of the canvas: four options plus names do not fit
   a segment on a phone. It only exists in a household of two. The edit sheet ends with "Verlauf" (three entries, "Alle anzeigen"
   opens the rest page by page).
@@ -174,6 +181,7 @@ These were decided on purpose, do not change them without asking:
   filtered by media chips.
 - Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited
   right in the row (Notion style). Checkboxes there are rounded squares, not circles.
+- Einkauf section header: a pencil (opens "Märkte" with that market in edit mode) sits left of the trash (clears the market).
 - Heute: variant E "Farbige Widgets" (colored widgets, not the fold list of variant D). Bus und Bahn takes the full width when nobody has a birthday,
   Mensa and Nachrichten always show images.
 - Before larger UI changes, make a mockup first and get it approved.
