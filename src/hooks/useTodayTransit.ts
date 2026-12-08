@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { transitApi } from "../api/transit.api";
 import { useAuthStore } from "../store/auth.store";
 import { TransitActiveConnection } from "../types";
+import { saveLastLocation } from "../widgets/lastLocation";
 
 type Coordinates = { latitude: number; longitude: number };
 
@@ -31,7 +32,9 @@ export function useTodayTransit() {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== "granted") return;
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+      const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      setCoords(next);
+      void saveLastLocation(next);
     } catch (error) {
       // No location (GPS off, timeout) only costs the departures, it must never stop the rest of Heute.
       console.warn("Standort konnte nicht gelesen werden", error);
@@ -56,6 +59,7 @@ export function useTodayTransit() {
     departures,
     emptyText: overview.isLoading || !coords ? "Standort wird gelesen" : "Kein Ort im Radius",
     placeName: place?.name ?? null,
+    walkMinutes: place?.walkMinutes ?? null,
     readLocation
   };
 }

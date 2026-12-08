@@ -5,13 +5,11 @@ import { householdApi } from "../api/household.api";
 import { sortHouseholdTasks } from "../components/household/householdTask";
 import { useAuthStore } from "../store/auth.store";
 import { HouseholdTask } from "../types";
+import { userErrorMessage } from "../utils/errors";
+import { isForMe } from "../utils/people";
 
 function uniqueTasks(tasks: HouseholdTask[]) {
   return tasks.filter((task, index, all) => all.findIndex((item) => item.id === task.id) === index);
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Fehler";
 }
 
 /**
@@ -37,7 +35,7 @@ export function useTodayHousehold(fallback: { dueToday: HouseholdTask[]; overdue
 
   const complete = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.complete(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", errorMessage(error)),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", userErrorMessage(error)),
     onSuccess: (updated) => {
       setSelected((current) => (current?.id === updated.id ? updated : current));
       refresh();
@@ -46,7 +44,7 @@ export function useTodayHousehold(fallback: { dueToday: HouseholdTask[]; overdue
 
   const remove = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.remove(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", errorMessage(error)),
+    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", userErrorMessage(error)),
     onSuccess: () => {
       setSelected(null);
       refresh();
@@ -62,6 +60,7 @@ export function useTodayHousehold(fallback: { dueToday: HouseholdTask[]; overdue
     removing: remove.isPending,
     select: setSelected,
     selected,
-    tasks: sortHouseholdTasks(tasks.data?.length ? tasks.data : fallbackTasks)
+    // Heute only shows what is for the user: assigned to them or to both.
+    tasks: sortHouseholdTasks((tasks.data?.length ? tasks.data : fallbackTasks).filter((task) => isForMe(task, userId)))
   };
 }

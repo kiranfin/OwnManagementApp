@@ -24,9 +24,9 @@ function parseDate(value: string | null) {
 }
 
 /** Whole days from today to the date. Negative = in the past. */
-export function householdDaysUntil(date: string | null) {
+export function householdDaysUntil(date: string | null, now: Date = new Date()) {
   if (!date) return null;
-  return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / DAY_MS);
+  return Math.round((startOfDay(date).getTime() - startOfDay(now).getTime()) / DAY_MS);
 }
 
 export function householdTimeLabel(nextDueAt: string | null) {
@@ -45,22 +45,21 @@ export function householdRecurrenceText(task: Pick<HouseholdTask, "interval" | "
 }
 
 /** Where a task stands: overdue, due today, upcoming or done today (completed and scheduled ahead). */
-export function householdDueState(task: HouseholdTask): DueState {
+export function householdDueState(task: HouseholdTask, now: Date = new Date()): DueState {
   const due = parseDate(task.nextDueAt);
-  const days = householdDaysUntil(task.nextDueAt);
+  const days = householdDaysUntil(task.nextDueAt, now);
   if (!due || days === null) return { kind: "open", label: "Offen", tone: "muted" };
 
   if (days < 0) {
     const count = Math.abs(days);
     return { kind: "overdue", label: `${count} ${count === 1 ? "Tag" : "Tage"} drüber`, tone: "danger" };
   }
-  if (due <= new Date() || days === 0) {
-    const completed = task.lastCompletedAt ? startOfDay(task.lastCompletedAt).getTime() === startOfDay(new Date()).getTime() : false;
-    if (completed && due > new Date()) return { kind: "doneToday", label: "Erledigt heute", tone: "success" };
+  const completedToday = task.lastCompletedAt ? startOfDay(task.lastCompletedAt).getTime() === startOfDay(now).getTime() : false;
+  if (due <= now || days === 0) {
+    if (completedToday && due > now) return { kind: "doneToday", label: "Erledigt heute", tone: "success" };
     return { kind: "due", label: "Heute fällig", tone: "accent" };
   }
 
-  const completedToday = task.lastCompletedAt ? startOfDay(task.lastCompletedAt).getTime() === startOfDay(new Date()).getTime() : false;
   if (completedToday) return { kind: "doneToday", label: "Erledigt heute", tone: "success" };
   return { kind: "upcoming", label: days === 1 ? "Morgen" : `in ${days} Tagen`, tone: "muted" };
 }
@@ -80,10 +79,37 @@ export function sortHouseholdTasks(tasks: HouseholdTask[]) {
   });
 }
 
-/** "Mi, 9. Dez., 17:30" for the detail sheet. */
-export function householdNextDueLabel(task: HouseholdTask) {
+/** Color family of a routine on its tile and in its sheet: red overdue, orange due today, green upcoming, neutral otherwise. */
+export type HouseholdStatusTone = "danger" | "warning" | "success" | "neutral";
+
+export function householdStatusTone(kind: DueKind): HouseholdStatusTone {
+  if (kind === "overdue") return "danger";
+  if (kind === "due") return "warning";
+  if (kind === "upcoming") return "success";
+  return "neutral";
+}
+
+/** The one status line of a tile: "2 Tage drüber", "Heute, 18:00", "Morgen, 09:30", "Erledigt heute". */
+export function householdTileStatus(task: HouseholdTask, now: Date = new Date()) {
+  const state = householdDueState(task, now);
+  const time = householdTimeLabel(task.nextDueAt);
+  if (state.kind === "due") return time ? `Heute, ${time}` : state.label;
+  if (state.kind === "upcoming") return time ? `${state.label}, ${time}` : state.label;
+  return state.label;
+}
+
+/** The large line of the detail sheet: the status with a capital letter ("In 3 Tagen"). */
+export function householdSheetHeadline(state: DueState) {
+  return state.label.charAt(0).toUpperCase() + state.label.slice(1);
+}
+
+/** The line under the headline: "War fällig am Sonntag, 6. Dezember", "Mittwoch, 9. Dezember, 18:00". */
+export function householdSheetDateLine(task: HouseholdTask, now: Date = new Date()) {
   const date = parseDate(task.nextDueAt);
   if (!date) return "Noch nicht geplant";
-  const day = date.toLocaleDateString("de-DE", { day: "numeric", month: "long" });
+  const day = date.toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
+  const kind = householdDueState(task, now).kind;
+  if (kind === "overdue") return `War fällig am ${day}`;
+  if (kind === "doneToday") return `Wieder fällig am ${day}`;
   return `${day}, ${householdTimeLabel(task.nextDueAt)}`;
 }

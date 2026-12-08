@@ -19,6 +19,7 @@ import { Segmented } from "../../components/ui/Segmented";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useTodoActions } from "../../hooks/useTodoActions";
+import { useLinkAction } from "../../hooks/useLinkAction";
 import { useTodos } from "../../hooks/useTodos";
 import { Todo } from "../../types";
 import { coversDay, isOverdue } from "../../utils/todoRange";
@@ -40,8 +41,14 @@ function GroupTitle({ count, label, tone = "ink" }: { count: number; label: stri
   );
 }
 
+type TodosScreenProps = {
+  navigation?: { goBack(): void };
+  /** `create` opens the create sheet right away, the widget's add button links here. */
+  route?: { params?: { create?: boolean } };
+};
+
 /** Todos: list grouped by day or the month calendar, lane filter, search and a create button. */
-export function TodosScreen({ navigation }: { navigation?: { goBack(): void } }) {
+export function TodosScreen({ navigation, route }: TodosScreenProps) {
   const todos = useTodos();
   const actions = useTodoActions();
   const [lane, setLane] = useState<LaneFilter>("ALL");
@@ -51,8 +58,11 @@ export function TodosScreen({ navigation }: { navigation?: { goBack(): void } })
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const params = route?.params;
 
-  const all = todos.data ?? [];
+  useLinkAction(params?.create ? params : null, () => setShowAdd(true));
+
+  const all = useMemo(() => todos.data ?? [], [todos.data]);
   const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;
   // Entries from the device calendar are shown in the list but are not counted as open todos.
   const open = useMemo(() => all.filter((todo) => todo.status === "OPEN" && !todo.source), [all]);

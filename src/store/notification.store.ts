@@ -16,6 +16,11 @@ type NotificationSettingsState = {
   setHouseholdEnabled: (enabled: boolean) => void;
   setTodosEnabled: (enabled: boolean) => void;
   todosEnabled: boolean;
+  watchlistEnabled: boolean;
+  setWatchlistEnabled: (enabled: boolean) => void;
+  setWatchlistTime: (time: string) => void;
+  /** Time of day for Watchlist release reminders, "HH:mm". */
+  watchlistTime: string;
 };
 
 const storage = {
@@ -38,7 +43,11 @@ export const useNotificationSettingsStore = create<NotificationSettingsState>()(
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       setHouseholdEnabled: (householdEnabled) => set({ householdEnabled }),
       setTodosEnabled: (todosEnabled) => set({ todosEnabled }),
-      todosEnabled: true
+      setWatchlistEnabled: (watchlistEnabled) => set({ watchlistEnabled }),
+      setWatchlistTime: (watchlistTime) => set({ watchlistTime }),
+      todosEnabled: true,
+      watchlistEnabled: true,
+      watchlistTime: "18:00"
     }),
     {
       name: "notification-settings",
@@ -50,7 +59,9 @@ export const useNotificationSettingsStore = create<NotificationSettingsState>()(
         birthdayTime: state.birthdayTime,
         enabled: state.enabled,
         householdEnabled: state.householdEnabled,
-        todosEnabled: state.todosEnabled
+        todosEnabled: state.todosEnabled,
+        watchlistEnabled: state.watchlistEnabled,
+        watchlistTime: state.watchlistTime
       }),
       storage: createJSONStorage(() => storage)
     }

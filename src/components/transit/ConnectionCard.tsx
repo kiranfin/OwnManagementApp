@@ -6,6 +6,7 @@ import { Card } from "../ui/Card";
 import { ChevronRight } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
+import { LeaveTimeRow } from "./LeaveTimeRow";
 import { LegTimeline, TransitIcon } from "./TransitBits";
 
 type ConnectionCardProps = {
@@ -13,10 +14,12 @@ type ConnectionCardProps = {
   /** Small accent label above the name, for example "Nächste Verbindung". */
   label?: string;
   onPress: () => void;
+  /** Minutes to walk to the stop, shown as "Losgehen um ..." when set. */
+  walkMinutes: number | null;
 };
 
 /** One connection of the selected place, fully expanded: times, delay and the stops of the journey. */
-export function ConnectionCard({ connection, label, onPress }: ConnectionCardProps) {
+export function ConnectionCard({ connection, label, onPress, walkMinutes }: ConnectionCardProps) {
   const tokens = useTokens();
   const live = connection.live;
   const delay = live?.delayMinutes ?? null;
@@ -70,6 +73,7 @@ export function ConnectionCard({ connection, label, onPress }: ConnectionCardPro
               </Text>
             </View>
           </View>
+          <LeaveTimeRow departure={live.realtimeDeparture ?? live.plannedDeparture} walkMinutes={walkMinutes} />
           {live.legs.length ? <LegTimeline legs={live.legs} /> : null}
         </>
       ) : (

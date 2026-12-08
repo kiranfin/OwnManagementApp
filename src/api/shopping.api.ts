@@ -22,11 +22,13 @@ export type ShoppingItemPatch = {
 export type ShoppingListPatch = {
   color?: string;
   name?: string;
+  /** Switches between private and shared. Only the creator may make a shared market private. */
+  shared?: boolean;
 };
 
 export const shoppingApi = {
   lists: (token: string) => apiRequest<ShoppingList[]>("/shopping-lists", { token }),
-  createList: (token: string, input: { color?: string; name: string }) =>
+  createList: (token: string, input: { color?: string; name: string; shared?: boolean }) =>
     apiRequest<ShoppingList>("/shopping-lists", { body: input, method: "POST", token }),
   updateList: (token: string, id: string, patch: ShoppingListPatch) =>
     apiRequest<ShoppingList>(`/shopping-lists/${id}`, { body: patch, method: "PATCH", token }),

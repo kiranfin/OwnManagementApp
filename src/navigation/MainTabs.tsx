@@ -1,4 +1,5 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import type { NavigatorScreenParams } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TabBar } from "../components/ui/TabBar";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
@@ -14,10 +15,12 @@ import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
+import { WidgetPreviewScreen } from "../screens/more/WidgetPreviewScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
+import { JoinHouseholdScreen } from "../screens/household/JoinHouseholdScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
@@ -29,7 +32,7 @@ import { NoteRoutes } from "./noteRoutes";
 const Tabs = createBottomTabNavigator();
 type TodayStackParamList = NoteRoutes & {
   TodayHome: undefined;
-  TodosList: undefined;
+  TodosList: { create?: boolean } | undefined;
   Birthdays: undefined;
   Canteen: undefined;
   Household: { editTaskId?: string } | undefined;
@@ -37,7 +40,7 @@ type TodayStackParamList = NoteRoutes & {
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
   Server: undefined;
-  Shopping: undefined;
+  Shopping: { create?: boolean; market?: string } | undefined;
   Transit: undefined;
   Watchlist: undefined;
   Weather: undefined;
@@ -50,21 +53,30 @@ type MoreStackParamList = NoteRoutes & {
   Server: undefined;
   Birthdays: undefined;
   Canteen: undefined;
-  TodosList: undefined;
+  TodosList: { create?: boolean } | undefined;
   Household: { editTaskId?: string } | undefined;
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
-  Shopping: undefined;
+  Shopping: { create?: boolean; market?: string } | undefined;
   Watchlist: undefined;
   Transit: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
 };
 
-type SettingsStackParamList = {
+export type SettingsStackParamList = {
+  JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
+  WidgetPreview: undefined;
+};
+
+/** The tabs and the screens of the stacks inside them, used by the deep link config. */
+export type TabsParamList = {
+  Heute: NavigatorScreenParams<TodayStackParamList>;
+  Mehr: NavigatorScreenParams<MoreStackParamList>;
+  Settings: NavigatorScreenParams<SettingsStackParamList>;
 };
 
 /** Stories cover the whole screen, tab bar included. The swipe down to close is done in the screen itself. */
@@ -127,7 +139,9 @@ function SettingsNavigator() {
   return (
     <SettingsStack.Navigator>
       <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="WidgetPreview" component={WidgetPreviewScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>
   );
 }

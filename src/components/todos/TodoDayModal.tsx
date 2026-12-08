@@ -84,9 +84,10 @@ export function TodoDayModal({
   const [draft, setDraft] = useState("");
 
   // A fresh day starts with an empty quick-add line.
+  const dayTime = day?.getTime();
   useEffect(() => {
     if (visible) setDraft("");
-  }, [visible, day?.getTime()]);
+  }, [visible, dayTime]);
 
   if (!day) return null;
 

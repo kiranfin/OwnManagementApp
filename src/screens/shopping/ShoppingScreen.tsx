@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { ShoppingClearSheet } from "../../components/shopping/ShoppingClearSheet";
@@ -11,7 +11,9 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { Toast, ToastValue } from "../../components/ui/Toast";
+import { useHousehold } from "../../hooks/useHousehold";
 import { useShoppingActions, useShoppingLists } from "../../hooks/useShopping";
+import { useShoppingOutboxStore } from "../../store/shoppingOutbox.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { marketColor, nextMarketColor, parseEntry } from "../../utils/shopping";
@@ -24,18 +26,39 @@ function summary(lists: ShoppingList[]) {
   return `${open} offen in ${lists.length} ${lists.length === 1 ? "Markt" : "Märkten"}`;
 }
 
-export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void } }) {
+type ShoppingScreenProps = {
+  navigation?: { goBack(): void };
+  /** `create` starts a new entry right away, in the market `market` or else the first one (the widget's add button). */
+  route?: { params?: { create?: boolean; market?: string } };
+};
+
+export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const tokens = useTokens();
-  const query = useShoppingLists();
+  const query = useShoppingLists({ poll: true });
+  const inHousehold = Boolean(useHousehold().household);
   const actions = useShoppingActions();
+  const notice = useShoppingOutboxStore((state) => state.notice);
+  const dismissNotice = useShoppingOutboxStore((state) => state.dismissNotice);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [addingIn, setAddingIn] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ id: string | null; open: boolean }>({ id: null, open: false });
   const [clearTarget, setClearTarget] = useState<ShoppingList | null>(null);
   const [marketsOpen, setMarketsOpen] = useState(false);
+  /** Market the sheet opens in edit mode, null when it opens from the header. */
+  const [marketsEditId, setMarketsEditId] = useState<string | null>(null);
   const [addingMarket, setAddingMarket] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null);
+  const params = route?.params;
+  const handledParams = useRef<typeof params>(undefined);
+
+  // The link may arrive before the lists are loaded, so the entry starts once they are there, once per link.
+  useEffect(() => {
+    if (!params?.create || !query.data?.length || handledParams.current === params) return;
+    handledParams.current = params;
+    const target = query.data.find((list) => list.id === params.market) ?? query.data[0];
+    setAddingIn(target.id);
+  }, [params, query.data]);
 
   if (query.isLoading) return <StateView title="Einkauf wird geladen" type="loading" />;
   if (query.isError) {
@@ -80,8 +103,9 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
     showUndo(text, list.id, removed);
   };
 
-  const createMarket = async (name: string, color: string, openAdd: boolean) => {
-    const created = await actions.createList(name, color);
+  // New markets are shared by default while in a household. The sheet can switch that per market.
+  const createMarket = async (name: string, color: string, openAdd: boolean, shared: boolean = inHousehold) => {
+    const created = await actions.createList(name, color, inHousehold ? shared : undefined);
     if (created && openAdd) setAddingIn(created.id);
   };
 
@@ -97,7 +121,10 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
                   accessibilityLabel="Märkte bearbeiten"
                   disabled={!lists.length}
                   icon={ArrowUpDown}
-                  onPress={() => setMarketsOpen(true)}
+                  onPress={() => {
+                    setMarketsEditId(null);
+                    setMarketsOpen(true);
+                  }}
                 />
               }
               onBack={() => navigation?.goBack()}
@@ -118,6 +145,10 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
                   onClear={setClearTarget}
                   onCommit={commitEdit}
                   onDetails={(item) => setDetail({ id: item.id, open: true })}
+                  onEdit={(target) => {
+                    setMarketsEditId(target.id);
+                    setMarketsOpen(true);
+                  }}
                   onEndAdd={() => setAddingIn((current) => (current === list.id ? null : current))}
                   onEndEdit={() => setEditingId(null)}
                   onMark={(item) => actions.updateItem(item, { marked: !item.marked })}
@@ -172,6 +203,7 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
             onHide={() => setUndo(null)}
             toast={undo}
           />
+          <Toast onHide={dismissNotice} toast={undo ? null : notice} />
         </View>
       </View>
 
@@ -193,12 +225,14 @@ export function ShoppingScreen({ navigation }: { navigation?: { goBack(): void }
       />
 
       <ShoppingMarketsSheet
+        editListId={marketsEditId}
         lists={lists}
         onClose={() => setMarketsOpen(false)}
-        onCreate={(name, color) => createMarket(name, color, false)}
+        onCreate={(name, color, shared) => createMarket(name, color, false, shared)}
         onRemove={(list) => actions.removeList(list.id)}
         onReorder={(ids) => actions.reorderLists(ids)}
         onUpdate={(list, patch) => actions.updateList(list.id, patch)}
+        showShared={inHousehold}
         visible={marketsOpen}
       />
     </>

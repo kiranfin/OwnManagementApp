@@ -46,6 +46,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
     setName(birthday?.name ?? "");
     setNote(birthday?.note ?? "");
     setDate(birthday ? { day: birthday.day, month: birthday.month, year: birthday.year } : defaultDate());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the sheet opens (or shows another entry), not on every refetch
   }, [visible, birthday?.id]);
 
   const trimmedName = name.trim();

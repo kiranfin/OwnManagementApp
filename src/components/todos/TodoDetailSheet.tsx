@@ -45,6 +45,7 @@ export function TodoDetailSheet({
     const next = todo ? todoToForm(todo) : null;
     initialForm.current = next;
     setForm(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see the comment above, the todo object changes on every refetch
   }, [todo?.id]);
 
   if (!todo || !form) return null;

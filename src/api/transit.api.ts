@@ -7,6 +7,8 @@ export type CreateTransitPlaceInput = {
   latitude: number;
   longitude: number;
   radiusKm?: number;
+  /** Minutes to walk to the stops, null clears the value. */
+  walkMinutes?: number | null;
 };
 
 export type CreateTransitConnectionInput = {

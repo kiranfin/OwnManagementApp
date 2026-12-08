@@ -1,9 +1,12 @@
-import { Alert, View } from "react-native";
+import { useState } from "react";
+import { Alert, Platform, View } from "react-native";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
+import { DisplayNameSheet } from "../../components/household/DisplayNameSheet";
+import { HouseholdSettings } from "../../components/household/HouseholdSettings";
 import { AccentPicker } from "../../components/settings/AccentPicker";
-import { Bell, CalendarArrowDown, CalendarSync, Database, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
+import { Bell, CalendarArrowDown, CalendarSync, Database, LayoutGrid, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
@@ -25,12 +28,16 @@ function notificationSummary(enabled: boolean, todosEnabled: boolean, householdE
   return "Keine Module";
 }
 
+/** The widget screen (log, redraw, dev preview) needs the Android widget module. */
+const showWidgets = Platform.OS === "android";
+
 const modeOptions = [
   { icon: Sun, label: "Hell", value: "light" },
   { icon: Moon, label: "Dunkel", value: "dark" }
 ] as const;
 
 export function SettingsScreen({ navigation }: { navigation: SettingsNavigation }) {
+  const [editingName, setEditingName] = useState(false);
   const logout = useAuthStore((state) => state.logout);
   const savedAccounts = useAuthStore((state) => state.savedAccounts);
   const showLogin = useAuthStore((state) => state.showLogin);
@@ -126,8 +133,11 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
             />
           ) : null}
           <ListRow icon={Database} title="API" value={getApiUrl()} />
+          {showWidgets ? <ListRow chevron icon={LayoutGrid} onPress={() => navigation.navigate("WidgetPreview")} subtitle="Protokoll und neu zeichnen" title="Widgets" /> : null}
         </ListGroup>
       </View>
+
+      <HouseholdSettings onEnterCode={() => navigation.navigate("JoinHousehold")} />
 
       <BackendSwitcher />
 
@@ -136,11 +146,20 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
           Konto
         </Text>
         <ListGroup>
-          <ListRow icon={UserRound} iconTone="blue" subtitle={user?.email ?? "Nicht angemeldet"} title={user?.displayName ?? "DailyHub User"} />
+          <ListRow
+            chevron
+            icon={UserRound}
+            iconTone="blue"
+            onPress={() => setEditingName(true)}
+            subtitle={user?.email ?? "Nicht angemeldet"}
+            title={user?.displayName ?? "Name festlegen"}
+          />
           <ListRow chevron icon={UserRound} onPress={showLogin} title="Account wechseln" value={`${savedAccounts.length}`} />
           <ListRow destructive icon={LogOut} onPress={logout} title="Abmelden" />
         </ListGroup>
       </View>
+
+      <DisplayNameSheet onClose={() => setEditingName(false)} visible={editingName} />
     </Screen>
   );
 }

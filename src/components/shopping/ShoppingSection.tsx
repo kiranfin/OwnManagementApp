@@ -3,7 +3,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { sectionCountLabel, sortItems } from "../../utils/shopping";
-import { ChevronDown, Plus, Trash2 } from "../ui/icons";
+import { ChevronDown, Pencil, Plus, Trash2, Users } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { ShoppingRow } from "./ShoppingRow";
 
@@ -18,6 +18,8 @@ type ShoppingSectionProps = {
   onClear: (list: ShoppingList) => void;
   onCommit: (item: ShoppingItem, text: string) => void;
   onDetails: (item: ShoppingItem) => void;
+  /** Opens the market sheet with this market ready to rename and recolor. */
+  onEdit: (list: ShoppingList) => void;
   onEndAdd: () => void;
   onEndEdit: () => void;
   onMark: (item: ShoppingItem) => void;
@@ -27,7 +29,7 @@ type ShoppingSectionProps = {
   onToggleCollapse: (list: ShoppingList) => void;
 };
 
-/** One market: header with collapse and clear, its items, and an add row at the bottom. */
+/** One market: header with collapse, edit and clear, its items, and an add row at the bottom. */
 export function ShoppingSection({
   adding,
   collapsed,
@@ -38,6 +40,7 @@ export function ShoppingSection({
   onClear,
   onCommit,
   onDetails,
+  onEdit,
   onEndAdd,
   onEndEdit,
   onMark,
@@ -69,6 +72,16 @@ export function ShoppingSection({
           <Text className="ml-1.5 min-w-0 flex-1" numberOfLines={1} tone="muted" variant="bodyS">
             {sectionCountLabel(list)}
           </Text>
+          {list.shared ? <Users accessibilityLabel="Geteilt" color={tokens.inkMuted} size={16} /> : null}
+        </Pressable>
+        <Pressable
+          accessibilityLabel={`${list.name} bearbeiten`}
+          accessibilityRole="button"
+          className="size-11 items-center justify-center rounded-full active:opacity-60"
+          hitSlop={4}
+          onPress={() => onEdit(list)}
+        >
+          <Pencil color={tokens.inkSoft} size={18} />
         </Pressable>
         <Pressable
           accessibilityLabel={`${list.name} leeren`}

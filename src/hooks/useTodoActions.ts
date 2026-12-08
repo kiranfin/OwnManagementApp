@@ -3,13 +3,10 @@ import { Alert } from "react-native";
 import { CreateTodoInput, todosApi, UpdateTodoInput } from "../api/todos.api";
 import { useAuthStore } from "../store/auth.store";
 import { Todo } from "../types";
+import { userErrorMessage } from "../utils/errors";
 import { localDateTimeWithOffset, shiftTodoToTomorrow } from "../utils/todoDates";
 
 type Snapshot = { previousTodos?: Todo[] };
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Fehler";
-}
 
 /**
  * All todo mutations shared by Home and the todo list. Updates the ["todos", userId] cache
@@ -47,7 +44,7 @@ export function useTodoActions() {
     mutationFn: (todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
     onError: (error, _todo, context) => {
       rollback(context);
-      Alert.alert("Todo konnte nicht aktualisiert werden", errorMessage(error));
+      Alert.alert("Todo konnte nicht aktualisiert werden", userErrorMessage(error));
     },
     onMutate: (todo) => {
       const status = todo.status === "DONE" ? "OPEN" : "DONE";
@@ -61,7 +58,7 @@ export function useTodoActions() {
     mutationFn: ({ input, todo }) => todosApi.update(token, todo.id, input),
     onError: (error, _vars, context) => {
       rollback(context);
-      Alert.alert("Todo konnte nicht gespeichert werden", errorMessage(error));
+      Alert.alert("Todo konnte nicht gespeichert werden", userErrorMessage(error));
     },
     onMutate: ({ input, todo }) =>
       patchCache(todo.id, (item) => ({
@@ -81,7 +78,7 @@ export function useTodoActions() {
     mutationFn: (todo) => todosApi.remove(token, todo.id),
     onError: (error, _todo, context) => {
       rollback(context);
-      Alert.alert("Todo konnte nicht gelöscht werden", errorMessage(error));
+      Alert.alert("Todo konnte nicht gelöscht werden", userErrorMessage(error));
     },
     onMutate: (todo) => patchCache(todo.id, () => null),
     onSettled: refresh
@@ -89,7 +86,7 @@ export function useTodoActions() {
 
   const create = useMutation<Todo, Error, CreateTodoInput>({
     mutationFn: (input) => todosApi.create(token, input),
-    onError: (error) => Alert.alert("Todo konnte nicht erstellt werden", errorMessage(error)),
+    onError: (error) => Alert.alert("Todo konnte nicht erstellt werden", userErrorMessage(error)),
     onSettled: refresh
   });
 
@@ -105,7 +102,7 @@ export function useTodoActions() {
         startAt: todo.startAt ? localDateTimeWithOffset(new Date(todo.startAt)) : undefined,
         title: todo.title
       }),
-    onError: (error) => Alert.alert("Termin konnte nicht übernommen werden", errorMessage(error)),
+    onError: (error) => Alert.alert("Termin konnte nicht übernommen werden", userErrorMessage(error)),
     onSettled: refresh,
     onSuccess: (created) =>
       queryClient.setQueryData<Todo[]>(queryKey, (current) =>

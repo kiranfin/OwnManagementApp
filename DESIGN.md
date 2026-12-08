@@ -4,6 +4,8 @@ Rules for how the app looks. New screens and changes follow these rules so the a
 
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
+- Geteilter Haushalt (settings, invite, join, shared routines and markets, push): https://claude.ai/artifact/T6Jv5DyyUFFW9nDWpYDdzB
+- Haushalt Redesign (tile D and sheet A were chosen): https://claude.ai/artifact/P7EYiwY6TNw6m8uwRyQcZq
 
 The look is a notebook: paper background, soft off-white surfaces with hairline borders, no shadows on cards,
 one accent color. The base library is HeroUI Native with Uniwind (Tailwind 4 for React Native).
@@ -111,6 +113,52 @@ Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoo
 - Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
 - The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
 
+## Geteilter Haushalt (`src/components/household`)
+
+Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Haushalt) and markets (Einkauf).
+
+- Shared markets carry the `Users` icon behind the count in their header. Private entries have no marker.
+- In Einkauf the other person's
+  initials sit in a round `PersonBadge` (tag plum, 24) right of the entry: who wrote it down, or who ticked it off once it is checked.
+  Own entries have no badge. The item sheet says "Hinzugefügt von" and "Abgehakt von".
+- The "Geteilt" switch (`SharedSwitch`, sunken row with a `Users` tile) is in the routine and market sheets and only shown to people
+  who are in a household. New entries are shared by default.
+- Einkauf and Haushalt ask for changes every 8 seconds while the screen is focused and the user is in a household (`useSharedPollInterval`).
+  Einkauf pauses while own changes run or wait in the outbox. Heute keeps the normal refresh.
+- Haushalt tiles (variant D of the Haushalt Redesign canvas): icon, round check, title and one status line, nothing else.
+  The tile is tinted by its status (`householdStatusTone`): red overdue, orange due today, green upcoming, neutral when not planned.
+  Done today is transparent with a light green outline, green icon tile, green check and green status. The grid gives every tile
+  exactly half the measured width, so a lone tile in the last row is not wider. The icon tile is 48 with a 26 icon. In a household a `PersonBadge` sits on the corner of the icon: whose turn it is,
+  or who finished it today. Both and private routines have no badge. No filter chips, the header says "2 fällig, 1 erledigt".
+- The detail sheet (variant A) has no inner box: icon in the status color, title, Bearbeiten (pencil) and Löschen (trash, asks first)
+  as icons in the header. The status is the large line ("2 Tage drüber"), the date under it, then quiet rows (Wiederholung, Zuständig, Zuletzt)
+  and one "Erledigt" button. "Zuständig" in the routine sheet is a row of chips
+  (Ihr beide, Ich, the other person, Abwechselnd) instead of the segmented control of the canvas: four options plus names do not fit
+  a segment on a phone. It only exists in a household of two. The edit sheet ends with "Verlauf" (three entries, "Alle anzeigen"
+  opens the rest page by page).
+- Einstellungen, Benachrichtigungen has a "Geteilter Haushalt" row with a switch (`SharedPushRow`) in the module group, only in a household.
+  The messages use the Android channel "Geteilter Haushalt". Tapping one opens Einkauf or Haushalt.
+- The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
+  which also has the copy action, so there is no own copy button.
+
+## Homescreen widgets (`src/widgets`)
+
+Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.ai/artifact/TPoPALx5P4tpKcmjGtpHJF).
+
+- One picker entry per module. The widget picks its layout (2x1, 2x2, 4x1, 4x2, 4x4) from the size the launcher gives it (`layout.ts`); a 2x4 uses the 2x2 layout with more rows.
+- Same look as the Heute widgets: radius 24, module tag colors, `-text` colors on colored cards, lists on a surface inset.
+  Colors come from `theme.ts` (`widgetColors` resolves the in-app tokens to hex), never hardcoded in a widget. Widgets follow the theme chosen in the app, not the system setting.
+- Text is Figtree (bundled TTFs, set through the plugin `fonts` option). Icons are Lucide shapes as SVG strings (`icons.ts`).
+- Widgets cannot count down, strike text through or animate. Bus und Bahn shows the departure clock as the big value and "in 6 Min" as the small line.
+- Pills, tag colors and status colors come from `parts/tones.ts` (`pillColors`), photos and covers from `parts/Photo.tsx` (a gray tile with an icon when there is no loadable link). A photo needs its real width to height ratio: the library squashes a picture to the size it is given, so `Photo` loads it at a covering size and clips it. Mensa photos are measured once (`photoRatios.ts`), covers use 2:3.
+- Todos calendar (three rows and more): 2, 3 or 4 weeks, one more week for every 95dp of height (`weeksThatFit`), so 5x3 shows 2, 5x4 3 and 5x5 4 weeks.
+- Drawing (`paint.ts`, `widgetTaskHandler.tsx`): draw first, load second, as in TTRTracker. Every system event (added, update, resize, tap) draws at once from what is saved (or the loading card), with the task's `renderWidget` and the size of the event; a resize stops there, added and update then load fresh data. Redraws from the app or after a load (`updates.ts`) read the size of each placed widget when they draw and skip a widget whose content did not change (it would flicker).
+- A widget reads the same cache the app fills: use the app's query keys, or `readNewest` with a key prefix when screens ask with other parameters (weather hours), so the widget has data as soon as the app showed it once.
+- Blocks pass their styles through `parts/style.ts` (`cleanStyle`): the library reads style keys with `in`, so an undefined `paddingHorizontal` would reset the padding to 0.
+- Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
+- Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
+  Check every size in Einstellungen, "Widgets" (Android, the preview of all sizes only in dev builds).
+
 ## Animation
 
 - Keep it subtle: things fade or grow in when they appear (300 to 900 ms, ease out), loops are slow and small.
@@ -133,6 +181,7 @@ These were decided on purpose, do not change them without asking:
   filtered by media chips.
 - Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited
   right in the row (Notion style). Checkboxes there are rounded squares, not circles.
+- Einkauf section header: a pencil (opens "Märkte" with that market in edit mode) sits left of the trash (clears the market).
 - Heute: variant E "Farbige Widgets" (colored widgets, not the fold list of variant D). Bus und Bahn takes the full width when nobody has a birthday,
   Mensa and Nachrichten always show images.
 - Before larger UI changes, make a mockup first and get it approved.

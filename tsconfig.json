@@ -7,5 +7,5 @@
     "allowImportingTsExtensions": true,
     "types": ["react", "jest"]
   },
-  "include": ["src"]
+  "include": ["src", "jest.setup.ts"]
 }

@@ -2,6 +2,8 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
 import { ApiError, setAuthRefreshHandler } from "../api/client";
+import { unregisterPush } from "../notifications/pushRegistration";
+import { clearOfflineData } from "../offline/clearOfflineData";
 import { AuthResponse, User } from "../types";
 import { getActiveBackendTarget } from "./backend.store";
 
@@ -38,6 +40,8 @@ type AuthState = {
   removeSavedAccount: (userId: string) => Promise<void>;
   showLogin: () => Promise<void>;
   switchAccount: (userId: string) => Promise<void>;
+  /** Saves the display name and the shared push setting and updates the cached user. */
+  updateProfile: (input: { displayName?: string; pushSharedEnabled?: boolean }) => Promise<void>;
 };
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -120,6 +124,30 @@ function isUnauthorized(error: unknown) {
   return error instanceof ApiError && error.status === 401;
 }
 
+/**
+ * Reads the saved accounts and the active session from SecureStore into the store, without any network call.
+ * `bootstrap` starts with it, and the homescreen widgets use it on their own while the app is closed.
+ */
+export async function restoreStoredSession() {
+  const [savedAccounts, activeUserId, legacyAccessToken, legacyRefreshToken] = await Promise.all([
+    readSavedAccounts(),
+    SecureStore.getItemAsync(ACTIVE_USER_ID_KEY()),
+    SecureStore.getItemAsync(ACCESS_TOKEN_KEY()),
+    SecureStore.getItemAsync(REFRESH_TOKEN_KEY())
+  ]);
+
+  const activeAccount = activeUserId ? savedAccounts.find((account) => account.user.id === activeUserId) ?? null : null;
+
+  const session = {
+    accessToken: activeAccount?.accessToken ?? legacyAccessToken,
+    refreshToken: activeAccount?.refreshToken ?? legacyRefreshToken,
+    user: activeAccount?.user ?? null
+  };
+
+  useAuthStore.setState({ ...session, savedAccounts });
+  return session;
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   error: null,
@@ -129,21 +157,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
 
   bootstrap: async () => {
-    const [savedAccounts, activeUserId, legacyAccessToken, legacyRefreshToken] = await Promise.all([
-      readSavedAccounts(),
-      SecureStore.getItemAsync(ACTIVE_USER_ID_KEY()),
-      SecureStore.getItemAsync(ACCESS_TOKEN_KEY()),
-      SecureStore.getItemAsync(REFRESH_TOKEN_KEY())
-    ]);
-
-    const activeAccount =
-      activeUserId ? savedAccounts.find((account) => account.user.id === activeUserId) ?? null : null;
-
-    const accessToken = activeAccount?.accessToken ?? legacyAccessToken;
-    const refreshToken = activeAccount?.refreshToken ?? legacyRefreshToken;
-    const user = activeAccount?.user ?? null;
-
-    set({ accessToken, refreshToken, savedAccounts, user });
+    const { accessToken, refreshToken, user } = await restoreStoredSession();
 
     if (!refreshToken) {
       return;
@@ -223,8 +237,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const token = get().accessToken;
 
     if (token) {
+      // Best effort: offline, the token stays and the backend moves it to the next account that signs in on this device.
+      await unregisterPush(token).catch(() => undefined);
       await authApi.logout(token).catch(() => undefined);
     }
+
+    await clearOfflineData();
 
     if (currentUserId) {
       const remainingAccounts = get().savedAccounts.filter((account) => account.user.id !== currentUserId);
@@ -274,6 +292,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   removeSavedAccount: async (userId) => {
+    await clearOfflineData();
     const remainingAccounts = get().savedAccounts.filter((account) => account.user.id !== userId);
     const nextAccount = remainingAccounts[0] ?? null;
 
@@ -297,6 +316,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   showLogin: async () => {
     await clearPersistedActiveAuth();
     set({ accessToken: null, error: null, refreshToken: null, user: null });
+  },
+
+  updateProfile: async (input) => {
+    const { accessToken, refreshToken, savedAccounts } = get();
+    if (!accessToken) throw new Error("Nicht angemeldet");
+
+    const user = await authApi.updateMe(accessToken, input);
+    // A refresh may have swapped the tokens while the request ran, so the newest ones are written back.
+    const current = { accessToken: get().accessToken ?? accessToken, refreshToken: get().refreshToken ?? refreshToken ?? "", user };
+    set({ savedAccounts: await persistAuth(current, savedAccounts), user });
   },
 
   switchAccount: async (userId) => {

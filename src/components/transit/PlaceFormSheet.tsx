@@ -6,6 +6,7 @@ import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { LocateFixed } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { isValidWalkInput } from "../../utils/leaveTime";
 import { NameRow, StopSearchField } from "./StopSearchField";
 import { PlaceForm } from "./transitForms";
 
@@ -32,13 +33,23 @@ function defaultHint(form: PlaceForm, hasCoords: boolean) {
 /** Create and edit sheet of a place: name, symbol, radius and the center (a stop or the own position). */
 export function PlaceFormSheet({ form, hasCoords, hintText, loading, onChange, onClose, onSubmit, results, submitLabel, title, visible }: PlaceFormSheetProps) {
   const tokens = useTokens();
-  const canSubmit = form.name.trim().length > 0 && Number(form.radiusKm) > 0;
+  const walkValid = isValidWalkInput(form.walkMinutes);
+  const canSubmit = form.name.trim().length > 0 && Number(form.radiusKm) > 0 && walkValid;
 
   return (
     <BottomSheet onClose={onClose} title={title} visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 24, paddingHorizontal: 20 }}>
         <NameRow icon={form.icon} name={form.name} namePlaceholder="z.B. Universität Stuttgart" onChangeIcon={(icon) => onChange({ ...form, icon })} onChangeName={(name) => onChange({ ...form, name })} />
         <Field keyboardType="decimal-pad" label="Radius in km" onChangeText={(radiusKm) => onChange({ ...form, radiusKm: radiusKm.replace(",", ".") })} placeholder="1.5" value={form.radiusKm} />
+        <Field
+          error={walkValid ? undefined : "Bitte eine ganze Zahl von 0 bis 120 eingeben."}
+          helper="Damit siehst du bei jeder Verbindung, wann du losgehen musst. Leer lassen, wenn nichts angezeigt werden soll."
+          keyboardType="number-pad"
+          label="Weg zur Haltestelle in Min"
+          onChangeText={(walkMinutes) => onChange({ ...form, walkMinutes })}
+          placeholder="8"
+          value={form.walkMinutes}
+        />
         <StopSearchField
           label="Mittelpunkt"
           onChange={(centerQuery) => onChange({ ...form, centerQuery, centerStop: null })}

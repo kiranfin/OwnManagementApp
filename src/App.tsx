@@ -4,7 +4,7 @@ import { Figtree_400Regular } from "@expo-google-fonts/figtree/400Regular";
 import { Figtree_500Medium } from "@expo-google-fonts/figtree/500Medium";
 import { Figtree_600SemiBold } from "@expo-google-fonts/figtree/600SemiBold";
 import { Figtree_700Bold } from "@expo-google-fonts/figtree/700Bold";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import { HeroUINativeProvider } from "heroui-native";
 import { useEffect, useState } from "react";
@@ -12,21 +12,20 @@ import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CalendarSync } from "./calendar/CalendarSync";
 import { StateView } from "./components/ui/StateView";
+import { setupOnlineManager } from "./offline/network";
+import { queryClient } from "./offline/queryClient";
+import { persistOptions } from "./offline/queryPersister";
+import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
+import { PushSync } from "./notifications/PushSync";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
 import { hydrateBackendStore } from "./store/backend.store";
 import { useThemeStore } from "./store/theme.store";
 import { useTokens } from "./theme/useTokens";
+import { WidgetSync } from "./widgets/WidgetSync";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 15_000
-    }
-  }
-});
+setupOnlineManager();
 
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
@@ -54,12 +53,15 @@ export function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <HeroUINativeProvider>
-        <QueryClientProvider client={queryClient}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
           <NotificationScheduler />
           <CalendarSync />
+          <ShoppingOutboxSync />
+          <WidgetSync />
           <RootNavigator />
-        </QueryClientProvider>
+          <PushSync />
+        </PersistQueryClientProvider>
       </HeroUINativeProvider>
     </GestureHandlerRootView>
   );

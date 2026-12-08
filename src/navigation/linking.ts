@@ -1,0 +1,38 @@
+import type { LinkingOptions } from "@react-navigation/native";
+import { appScheme } from "../widgets/links";
+import type { TabsParamList } from "./MainTabs";
+
+/** Reads `?create=1` (open the create form right away) from a link, the widgets use it for their "add" buttons. */
+const parseCreate = (value: string) => value === "1";
+
+/**
+ * Deep links of the app, used by the homescreen widgets (`ownmanagement://todos`). Every module opens inside the
+ * Heute tab, so back always returns to the dashboard.
+ */
+export const linking: LinkingOptions<TabsParamList> = {
+  config: {
+    screens: {
+      Heute: {
+        initialRouteName: "TodayHome",
+        screens: {
+          Birthdays: "geburtstage",
+          Canteen: "kantine",
+          Household: "haushalt",
+          News: "news",
+          NoteEditor: "notizen/neu",
+          NotesList: "notizen",
+          Server: "server",
+          Shopping: { parse: { create: parseCreate, market: String }, path: "einkauf" },
+          TodayHome: "heute",
+          TodosList: { parse: { create: parseCreate }, path: "todos" },
+          Transit: "bus",
+          Watchlist: "watchlist",
+          Weather: "wetter"
+        }
+      },
+      Mehr: { initialRouteName: "MoreHome", screens: { Randomizer: "randomizer" } },
+      Settings: { initialRouteName: "SettingsHome", screens: { JoinHousehold: "join/:code" } }
+    }
+  },
+  prefixes: [`${appScheme}://`]
+};

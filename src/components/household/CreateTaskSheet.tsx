@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
+import { HouseholdMember, PersonRef } from "../../types";
 import { addDays, formatDayLabel, parseIsoDate, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { CalendarModal } from "../todos/CalendarModal";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
@@ -19,6 +20,12 @@ import {
   timePresets
 } from "./householdForm";
 import { RoutineIconPicker } from "./RoutineIconPicker";
+import { AssignmentField } from "./AssignmentField";
+import { CompletionHistory } from "./CompletionHistory";
+import { SharedSwitch } from "./SharedSwitch";
+
+/** A routine can be assigned to one of two people, so the choice only exists in a household of two. */
+const MEMBERS_TO_CHOOSE = 2;
 
 type CreateTaskSheetProps = {
   form: RoutineForm;
@@ -26,6 +33,14 @@ type CreateTaskSheetProps = {
   onChange: (form: RoutineForm) => void;
   onClose: () => void;
   onSubmit: () => void;
+  /** The task being edited, for its history. Left out when creating. */
+  historyTaskId?: string;
+  /** Who has the turn now, for the hint of Abwechselnd. */
+  holder?: PersonRef | null;
+  /** The two household members, which turns on the "Zuständig" choice. Empty when there is nobody to choose. */
+  members?: HouseholdMember[];
+  /** Shows the "Geteilt" switch. True while the user is in a household. */
+  showShared?: boolean;
   sheetTitle?: string;
   submitLabel?: string;
   visible: boolean;
@@ -74,6 +89,10 @@ export function CreateTaskSheet({
   onClose,
   onSubmit,
   sheetTitle = "Neue Routine",
+  historyTaskId,
+  holder = null,
+  members = [],
+  showShared = false,
   submitLabel = "Routine anlegen",
   visible
 }: CreateTaskSheetProps) {
@@ -150,6 +169,14 @@ export function CreateTaskSheet({
             value={form.time}
           />
         </View>
+
+        {showShared ? <SharedSwitch onChange={(shared) => onChange({ ...form, shared })} subject="diese Routine" value={form.shared} /> : null}
+
+        {showShared && form.shared && members.length === MEMBERS_TO_CHOOSE ? (
+          <AssignmentField holder={holder} members={members} onChange={(assignment) => onChange({ ...form, assignment })} value={form.assignment} />
+        ) : null}
+
+        {historyTaskId ? <CompletionHistory taskId={historyTaskId} /> : null}
 
         <Button block disabled={!canSubmit} loading={loading} onPress={onSubmit}>
           {submitLabel}

@@ -1,12 +1,17 @@
 import { HouseholdTask, RecurrenceType } from "../../types";
 import { combineDateTime, toIsoDate } from "../../utils/todoDates";
+import { ASSIGN_BOTH, assignmentFields, assignmentOf } from "./assignment";
 import { defaultHouseholdIcon } from "./HouseholdIcon";
 
 /** Form state of the routine sheet (create and edit). */
 export type RoutineForm = {
+  /** "Zuständig": both, abwechselnd or the id of one member (see `assignment.ts`). */
+  assignment: string;
   icon: string;
   interval: string;
   recurrenceType: RecurrenceType;
+  /** Shared with the household. Only used while the user is in one. */
+  shared: boolean;
   /** "YYYY-MM-DD" of the first reminder, "" = next time the chosen clock time comes around. */
   startDate: string;
   time: string;
@@ -16,9 +21,12 @@ export type RoutineForm = {
 export const DEFAULT_ROUTINE_TIME = "08:00";
 
 export const initialRoutineForm: RoutineForm = {
+  assignment: ASSIGN_BOTH,
   icon: defaultHouseholdIcon,
   interval: "14",
   recurrenceType: "WEEKLY",
+  // New entries are shared by default while in a household.
+  shared: true,
   startDate: "",
   time: DEFAULT_ROUTINE_TIME,
   title: ""
@@ -93,12 +101,22 @@ function timeFromDate(value: string | null) {
   return `${`${date.getHours()}`.padStart(2, "0")}:${`${date.getMinutes()}`.padStart(2, "0")}`;
 }
 
+/**
+ * The assignment fields to send. Empty while the routine is private or there is nobody to choose between (`active`
+ * false), so the backend keeps what it has. `holderId` starts Abwechselnd: the current assignee, else the user.
+ */
+export function assignmentBody(form: RoutineForm, active: boolean, holderId: string | undefined) {
+  return active && form.shared ? assignmentFields(form.assignment, holderId) : {};
+}
+
 export function formFromTask(task: HouseholdTask): RoutineForm {
   const due = task.nextDueAt ? new Date(task.nextDueAt) : null;
   return {
+    assignment: assignmentOf(task),
     icon: task.icon?.trim() || defaultHouseholdIcon,
     interval: `${task.interval ?? BIWEEKLY_DAYS}`,
     recurrenceType: task.recurrenceType,
+    shared: task.shared,
     // Keeps the current due day, so editing a task does not pull its next date forward.
     startDate: due && !Number.isNaN(due.getTime()) ? toIsoDate(due) : "",
     time: timeFromDate(task.nextDueAt),
