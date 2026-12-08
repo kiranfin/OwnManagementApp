@@ -6,7 +6,7 @@ import { Column, Divider, Gap, Grow, Icon, Inset, Pill, Row } from "./parts/bloc
 import { RoundCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
 import { StatusLine, WidgetShell } from "./parts/WidgetShell";
-import { birthdaysSource, combineCached, dashboardSource, loadSource, readSource, todosSource, transitSource } from "./sources";
+import { birthdaysSource, combineCached, dashboardSource, loadSource, readRecentTransit, readSource, todosSource, transitSource } from "./sources";
 import { WidgetColors } from "./theme";
 import { defineWidget, WidgetContext } from "./types";
 import { weatherWidgetIcon } from "./icons";
@@ -221,7 +221,7 @@ async function readData({ now, session }: WidgetContext) {
     birthdays: readSource(birthdaysSource(session.userId)),
     dashboard: readSource(dashboardSource(session.userId)),
     todos: readSource(todosSource(session.userId)),
-    transit: readSource(await transitSource(session.userId))
+    transit: readRecentTransit(session.userId, now)
   };
   if (!parts.todos.data && !parts.dashboard.data) return null;
   const meta = combineCached([parts.todos, parts.dashboard]);
@@ -243,7 +243,7 @@ export const HeuteWidget = defineWidget<HeuteData>({
     return { offline: meta.offline, updatedAt: meta.updatedAt, view: buildHeuteView({ birthdays: birthdays.data, dashboard: dashboard.data, todos: todos.data, transit: departures.data }, now) };
   },
   link: LINK,
-  queryRoots: ["todos", "dashboard", "birthdays", "household"],
+  queryRoots: ["todos", "dashboard", "birthdays", "household", "transit"],
   read: readData,
   title: "Heute",
   view: (data, { colors }, size) => <HeuteLayout colors={colors} data={data} height={size.height} width={size.width} />

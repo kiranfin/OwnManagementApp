@@ -32,6 +32,22 @@ export function readCached<T>(key: QueryKey): Cached<T> {
 }
 
 /**
+ * The newest cached data among the queries whose key starts with `prefix` and passes `accept`, without a request.
+ * Lets a widget show what any screen of the app loaded, even when the screen asked with other parameters.
+ */
+export function readNewest<T>(prefix: QueryKey, accept: (key: QueryKey) => boolean = () => true): Cached<T> {
+  const newest = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: prefix })
+    .filter((query) => query.state.data !== undefined && accept(query.queryKey))
+    .reduce<Cached<T> | null>((best, query) => {
+      const updatedAt = query.state.dataUpdatedAt || null;
+      return best && (best.updatedAt ?? 0) >= (updatedAt ?? 0) ? best : { data: query.state.data as T, offline: false, updatedAt };
+    }, null);
+  return newest ?? { data: undefined, offline: false, updatedAt: null };
+}
+
+/**
  * Longest a widget waits for the backend. The system stops the background task after 30 seconds, and a widget that
  * has not been drawn by then stays empty, so a slow backend must end in the cached data instead.
  */

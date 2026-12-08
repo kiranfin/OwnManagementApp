@@ -5,7 +5,7 @@ import { DayView, HourView, WeatherView, buildWeatherView } from "./models/weath
 import { Column, Gap, Grow, Icon, Inset, Row } from "./parts/blocks";
 import { Label } from "./parts/Label";
 import { StatusLine, WidgetShell } from "./parts/WidgetShell";
-import { loadSource, readSource, weatherSource } from "./sources";
+import { loadSource, weatherSource } from "./sources";
 import { WidgetColors } from "./theme";
 import { defineWidget } from "./types";
 
@@ -175,7 +175,7 @@ export const WetterWidget = defineWidget<WetterData>({
   queryRoots: ["weather"],
   read: async ({ now, session }) => {
     const source = await weatherSource(session.userId);
-    const result = readSource(source);
+    const result = source.read();
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildWeatherView(result.data, source.place, now) } : null;
   },
   title: "Wetter",

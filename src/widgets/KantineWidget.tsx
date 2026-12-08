@@ -81,12 +81,17 @@ function Large({ colors, data, height, view }: { colors: WidgetColors; data: Kan
   );
 }
 
-const CARD_PHOTO = 80;
+/** Smallest photo of a meal card, for a short widget. */
+const MIN_CARD_PHOTO = 60;
+/** Name and price under the photo: padding 8 + 20 + 18 + padding 8. */
+const CARD_TEXT = 54;
+const TWO_CARDS_PADDING = 14;
+const TWO_CARDS_HEADING = 20 + 8;
 
-function MealCard({ colors, meal, width }: { colors: WidgetColors; meal: MealView; width: number }) {
+function MealCard({ colors, meal, photoHeight, width }: { colors: WidgetColors; meal: MealView; photoHeight: number; width: number }) {
   return (
     <Inset background={colors.surface} radius={14} style={{ flexDirection: "column", overflow: "hidden", width }}>
-      <Photo icon="utensils" colors={colors} height={CARD_PHOTO} radius={0} url={meal.imageUrl} width={width} />
+      <Photo icon="utensils" colors={colors} height={photoHeight} radius={0} url={meal.imageUrl} width={width} />
       <Column style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
         <Label color={colors.ink} lineHeight={20} size={14} text={meal.name} weight={600} />
         <Label color={colors.muted} lineHeight={18} size={13} text={withDiet(meal)} weight={600} />
@@ -95,11 +100,13 @@ function MealCard({ colors, meal, width }: { colors: WidgetColors; meal: MealVie
   );
 }
 
-function TwoCards({ colors, view, width }: { colors: WidgetColors; view: CanteenWidgetView; width: number }) {
-  const cardWidth = Math.floor((width - 28 - 8) / 2);
+/** 4x2: two meal cards whose photos take the height that is there, so a taller widget (5x2 on Samsung) has no gap at the bottom. */
+function TwoCards({ colors, height, view, width }: { colors: WidgetColors; height: number; view: CanteenWidgetView; width: number }) {
+  const cardWidth = Math.floor((width - TWO_CARDS_PADDING * 2 - 8) / 2);
+  const photoHeight = Math.max(MIN_CARD_PHOTO, height - TWO_CARDS_PADDING * 2 - TWO_CARDS_HEADING - CARD_TEXT);
   const meals = view.meals.slice(0, 2);
   return (
-    <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={14}>
+    <WidgetShell background={colors.amber} label="Kantine" link={LINK} padding={TWO_CARDS_PADDING}>
       <Row style={{ height: 20, paddingHorizontal: 4 }}>
         <Grow>
           <Label color={colors.amberT} lineHeight={20} size={15} text={view.place} weight={600} />
@@ -110,7 +117,7 @@ function TwoCards({ colors, view, width }: { colors: WidgetColors; view: Canteen
       <Row style={{ alignItems: "flex-start" }}>
         {meals.map((meal, index) => (
           <Row key={meal.id} style={{ marginLeft: index ? 8 : 0, width: "wrap_content" }}>
-            <MealCard colors={colors} meal={meal} width={cardWidth} />
+            <MealCard colors={colors} meal={meal} photoHeight={photoHeight} width={cardWidth} />
           </Row>
         ))}
       </Row>
@@ -186,7 +193,7 @@ export const KantineWidget = defineWidget<KantineData>({
     const { view } = data;
     if (!view) return <Empty colors={colors} />;
     if (size === "4x4") return <Large colors={colors} data={data} height={height} view={view} />;
-    if (size === "4x2") return <TwoCards colors={colors} view={view} width={width} />;
+    if (size === "4x2") return <TwoCards colors={colors} height={height} view={view} width={width} />;
     if (size === "4x1") return <MainBar colors={colors} view={view} />;
     if (size === "2x2") return <PhotoSquare colors={colors} height={height} view={view} width={width} />;
     return <NameAndPrice colors={colors} view={view} />;

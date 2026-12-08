@@ -14,7 +14,7 @@ import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
 import { Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, ShoppingList, TodayDashboard, Todo, TransitOverview, WatchItem, WeatherForecast } from "../types";
 import { defaultCanteenDate } from "../utils/canteen";
-import { Cached, loadFresh, readCached } from "./cache";
+import { Cached, loadFresh, readCached, readNewest } from "./cache";
 import { readLastLocation } from "./lastLocation";
 import { currentToken } from "./session";
 
@@ -71,18 +71,37 @@ export const shoppingSource = (userId: string): Source<ShoppingList[]> => {
   };
 };
 
-/** Hours of forecast the app asks for by default, so the widget shares that cache entry. */
-const FORECAST_HOURS = 48;
+/** Hours of forecast the Heute card asks for, so a widget load and the app share one cache entry. The widget shows 6. */
+const FORECAST_HOURS = 24;
 
-/** The forecast of the location chosen in the weather module. The settings are read from the device first. */
-export async function weatherSource(userId: string): Promise<Source<WeatherForecast> & { place: string }> {
+/**
+ * The forecast of the location chosen in the weather module. The settings are read from the device first. `read`
+ * takes the newest forecast of that location any screen loaded (Heute asks for 24 hours, Wetter for 72), so the
+ * widget has data as soon as the app showed the weather once.
+ */
+export async function weatherSource(userId: string): Promise<Source<WeatherForecast> & { place: string; read: () => Cached<WeatherForecast> }> {
   await useWeatherSettingsStore.persist.rehydrate();
   const location = selectActiveWeatherLocation(useWeatherSettingsStore.getState());
+  const place: QueryKey = ["weather", "forecast", userId, location.latitude, location.longitude];
   return {
     fetch: () => weatherApi.forecast(currentToken(), { forecastHours: FORECAST_HOURS, label: location.label, latitude: location.latitude, longitude: location.longitude }),
-    key: ["weather", "forecast", userId, location.latitude, location.longitude, FORECAST_HOURS],
-    place: location.name
+    key: [...place, FORECAST_HOURS],
+    place: location.name,
+    read: () => readNewest<WeatherForecast>(place)
   };
+}
+
+/** How old departures in memory may be to be drawn without a request. The app polls every 45 seconds while it is open. */
+const TRANSIT_MAX_AGE_MS = 10 * 60 * 1000;
+
+/**
+ * Departures the app (Heute, Bus und Bahn) or the widget loaded in the last minutes. Only in memory, never on the
+ * device, and nothing older than `TRANSIT_MAX_AGE_MS`: a stale departure is worse than none.
+ */
+export function readRecentTransit(userId: string, now: Date): Cached<TransitOverview> {
+  const recent = readNewest<TransitOverview>(["transit", "overview"], (key) => key.includes(userId));
+  const fresh = recent.updatedAt !== null && now.getTime() - recent.updatedAt <= TRANSIT_MAX_AGE_MS;
+  return fresh ? recent : { data: undefined, offline: false, updatedAt: null };
 }
 
 /** Departures near the last position the app read. Never saved on the device, a stale departure is worse than none. */

@@ -51,7 +51,7 @@ async function handleClick(action: string | undefined, data: Record<string, unkn
 /**
  * Entry of every widget event, also when the app is closed. Like the TTRTracker widgets it draws first and loads
  * second: the widget is drawn right away from what is saved, with the size of the event, so a new or resized widget
- * never waits for the network. A resize stops there. A new widget and the periodic update then load fresh data,
+ * never waits for the network. A resize stops there when there was saved data. A new widget and the periodic update then load fresh data,
  * which redraws every widget of the kind at the size it has by then.
  */
 export async function widgetTaskHandler({ clickAction, clickActionData, renderWidget, widgetAction, widgetInfo }: WidgetTaskHandlerProps) {
@@ -62,15 +62,24 @@ export async function widgetTaskHandler({ clickAction, clickActionData, renderWi
     return;
   }
   if (!isWidgetName(widgetName)) return;
-  const redraw = async () => paintForEvent(renderWidget, widgetInfo, await prepareShown(widgetName));
+  /** Draws from what is saved, true when there was saved data (false: the loading card). */
+  const drawShown = async () => {
+    const shown = await prepareShown(widgetName);
+    paintForEvent(renderWidget, widgetInfo, shown.renderer);
+    return shown.saved;
+  };
+  const redraw = async () => {
+    await drawShown();
+  };
 
   try {
     if (widgetAction === "WIDGET_CLICK") {
       await handleClick(clickAction, clickActionData ?? {}, widgetName, redraw);
       return;
     }
-    await redraw();
-    if (widgetAction !== "WIDGET_RESIZED") await updateWidgets([widgetName], "fresh");
+    const saved = await drawShown();
+    // A resize only needs the new layout, unless there was nothing saved to lay out (only the loading card).
+    if (widgetAction !== "WIDGET_RESIZED" || !saved) await updateWidgets([widgetName], "fresh");
   } catch (error) {
     console.error(`Widget ${widgetName} konnte nicht gezeichnet werden`, error);
     logWidget(`${widgetName} ${widgetId} Fehler`, error);

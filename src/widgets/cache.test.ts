@@ -1,6 +1,6 @@
 import { persistQueryClientRestore } from "@tanstack/react-query-persist-client";
 import { queryClient } from "../offline/queryClient";
-import { ensureCacheRestored, loadFresh } from "./cache";
+import { ensureCacheRestored, loadFresh, readNewest } from "./cache";
 
 jest.mock("@tanstack/react-query-persist-client", () => ({ persistQueryClientRestore: jest.fn(), persistQueryClientSave: jest.fn().mockResolvedValue(undefined) }));
 jest.mock("../offline/queryPersister", () => ({ CACHE_MAX_AGE_MS: 1000, persistOptions: {} }));
@@ -46,5 +46,21 @@ describe("ensureCacheRestored", () => {
     await expect(ensureCacheRestored()).rejects.toThrow("broken");
     await expect(ensureCacheRestored()).resolves.toBeUndefined();
     expect(restore).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("readNewest", () => {
+  it("takes the newest data under the prefix, whichever parameters the screen used", () => {
+    jest.useFakeTimers().setSystemTime(1000);
+    queryClient.setQueryData(["weather", "forecast", "u1", 1, 2, 72], "wetter screen");
+    jest.setSystemTime(2000);
+    queryClient.setQueryData(["weather", "forecast", "u1", 1, 2, 24], "heute");
+    queryClient.setQueryData(["weather", "forecast", "u1", 9, 9, 24], "other place");
+    expect(readNewest(["weather", "forecast", "u1", 1, 2])).toEqual({ data: "heute", offline: false, updatedAt: 2000 });
+  });
+
+  it("skips keys that are not accepted and is empty without a match", () => {
+    queryClient.setQueryData(["transit", "overview", "u2"], "someone else");
+    expect(readNewest(["transit", "overview"], (key) => key.includes("u1")).data).toBeUndefined();
   });
 });

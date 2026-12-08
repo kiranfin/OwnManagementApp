@@ -22,7 +22,7 @@ function event(widgetAction: WidgetTaskHandlerProps["widgetAction"], extra: Part
 beforeEach(() => {
   jest.clearAllMocks();
   order.length = 0;
-  jest.mocked(prepareShown).mockResolvedValue(saved);
+  jest.mocked(prepareShown).mockResolvedValue({ renderer: saved, saved: true });
   jest.mocked(paintForEvent).mockImplementation(() => void order.push("draw"));
   jest.mocked(updateWidgets).mockImplementation(async (_names, mode) => void order.push(mode));
 });
@@ -33,6 +33,12 @@ describe("widgetTaskHandler", () => {
     await widgetTaskHandler(props);
     expect(paintForEvent).toHaveBeenCalledWith(props.renderWidget, props.widgetInfo, saved);
     expect(updateWidgets).not.toHaveBeenCalled();
+  });
+
+  it("loads a resized widget that had nothing saved, it must not stay on the loading card", async () => {
+    jest.mocked(prepareShown).mockResolvedValue({ renderer: saved, saved: false });
+    await widgetTaskHandler(event("WIDGET_RESIZED"));
+    expect(order).toEqual(["draw", "fresh"]);
   });
 
   it.each(["WIDGET_ADDED", "WIDGET_UPDATE"] as const)("draws first and loads fresh data afterwards on %s", async (action) => {

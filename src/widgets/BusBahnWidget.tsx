@@ -5,7 +5,7 @@ import { buildTransitView, DepartureView, TransitView } from "./models/transit";
 import { Column, Divider, Gap, Grow, Icon, Inset, Pill, Row, RoundButton } from "./parts/blocks";
 import { Label } from "./parts/Label";
 import { WidgetShell } from "./parts/WidgetShell";
-import { loadSource, transitSource } from "./sources";
+import { loadSource, readRecentTransit, transitSource } from "./sources";
 import { WidgetColors } from "./theme";
 import { defineWidget } from "./types";
 
@@ -239,10 +239,13 @@ export const BusBahnWidget = defineWidget<BusBahnData>({
     const result = await loadSource(await transitSource(session.userId));
     return { updatedAt: result.data ? new Date(result.data.generatedAt).getTime() : null, view: result.data ? buildTransitView(result.data, now) : null };
   },
-  // Departures are not kept on the device, so a redraw from the cache has nothing to show.
   link: LINK,
-  queryRoots: [],
-  read: () => null,
+  queryRoots: ["transit"],
+  // Only departures of the last minutes from memory (the app's own loads count too), else the widget loads.
+  read: ({ now, session }) => {
+    const recent = readRecentTransit(session.userId, now);
+    return recent.data ? { updatedAt: new Date(recent.data.generatedAt).getTime(), view: buildTransitView(recent.data, now) } : null;
+  },
   title: "Bus und Bahn",
   view: (data, { colors }, { height, width }) => {
     if (!data.view) return <Unavailable colors={colors} text="Keine Verbindung" />;
