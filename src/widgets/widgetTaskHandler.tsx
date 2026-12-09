@@ -1,5 +1,5 @@
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
-import { tickEpisode, tickHousehold, tickNoteItem, tickShoppingItem, tickTodo } from "./actions";
+import { addWaterGlass, tickEpisode, tickHousehold, tickNoteItem, tickShoppingItem, tickTodo } from "./actions";
 import { CLICK_ACTIONS } from "./clickActions";
 import { prepareShown } from "./draw";
 import { loadWidgetContext } from "./environment";
@@ -13,6 +13,7 @@ type Redraw = () => Promise<void>;
 
 /** Query root of the data a tap changes, so the other widgets that show it are redrawn too. */
 const ACTION_ROOTS: Record<string, string> = {
+  [CLICK_ACTIONS.addWater]: "nutrition",
   [CLICK_ACTIONS.tickEpisode]: "watchlist",
   [CLICK_ACTIONS.tickHousehold]: "household",
   [CLICK_ACTIONS.tickNoteItem]: "notes",
@@ -28,6 +29,7 @@ async function runAction(action: string, data: Record<string, unknown>, redraw: 
   const line = typeof data.line === "number" ? data.line : null;
   const { userId } = context.session;
 
+  if (action === CLICK_ACTIONS.addWater) await addWaterGlass(userId, redraw);
   if (action === CLICK_ACTIONS.tickTodo) await tickTodo(userId, id, redraw);
   if (action === CLICK_ACTIONS.tickShoppingItem) await tickShoppingItem(userId, id, redraw);
   if (action === CLICK_ACTIONS.tickHousehold) await tickHousehold(userId, id, redraw);

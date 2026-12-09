@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TabBar } from "../components/ui/TabBar";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
 import { CanteenScreen } from "../screens/canteen/CanteenScreen";
+import { HealthRemindersScreen } from "../screens/health/HealthRemindersScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
@@ -27,10 +28,12 @@ import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScree
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
 import { useTokens } from "../theme/useTokens";
+import { healthScreens } from "./healthScreens";
+import { HealthRoutes } from "./healthRoutes";
 import { NoteRoutes } from "./noteRoutes";
 
 const Tabs = createBottomTabNavigator();
-type TodayStackParamList = NoteRoutes & {
+type TodayStackParamList = NoteRoutes & HealthRoutes & {
   TodayHome: undefined;
   TodosList: { create?: boolean } | undefined;
   Birthdays: undefined;
@@ -47,7 +50,7 @@ type TodayStackParamList = NoteRoutes & {
   WeatherLocations: undefined;
 };
 
-type MoreStackParamList = NoteRoutes & {
+type MoreStackParamList = NoteRoutes & HealthRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
@@ -66,6 +69,7 @@ type MoreStackParamList = NoteRoutes & {
 };
 
 export type SettingsStackParamList = {
+  HealthReminders: undefined;
   JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
@@ -106,6 +110,9 @@ function TodayNavigator() {
       <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
+      {healthScreens.map((screen) => (
+        <TodayStack.Screen component={screen.component} key={screen.name} name={screen.name} options={{ headerShown: false }} />
+      ))}
     </TodayStack.Navigator>
   );
 }
@@ -131,6 +138,9 @@ function MoreNavigator() {
       <MoreStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
+      {healthScreens.map((screen) => (
+        <MoreStack.Screen component={screen.component} key={screen.name} name={screen.name} options={{ headerShown: false }} />
+      ))}
     </MoreStack.Navigator>
   );
 }
@@ -142,6 +152,7 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="WidgetPreview" component={WidgetPreviewScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>
   );
 }

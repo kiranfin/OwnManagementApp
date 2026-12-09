@@ -1,0 +1,41 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Alert } from "react-native";
+import { nutritionApi } from "../api/nutrition.api";
+import { useAuthStore } from "../store/auth.store";
+import { Meal, NutritionDay } from "../types";
+import { userErrorMessage } from "../utils/errors";
+import { mealEntries } from "../utils/nutrition";
+import { shiftDay } from "../utils/nutritionDay";
+import { useNutritionActions } from "./useNutritionActions";
+
+const DAY_STALE_MS = 60_000;
+
+/** "Von gestern": copies the entries of a meal of the day before into the same meal of `day`. Resolves to the number of copies. */
+export function useCopyFromYesterday() {
+  const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
+  const { copyEntries } = useNutritionActions();
+
+  return async (day: string, meal: Meal) => {
+    const yesterday = shiftDay(day, -1);
+    try {
+      const source = await queryClient.fetchQuery<NutritionDay>({
+        queryFn: () => nutritionApi.day(token, yesterday),
+        queryKey: ["nutrition", userId, "day", yesterday],
+        staleTime: DAY_STALE_MS
+      });
+      const entries = mealEntries(source, meal);
+      if (entries.length === 0) {
+        Alert.alert("Nichts zu kopieren", "Gestern gab es hier keine Einträge.");
+        return 0;
+      }
+      await copyEntries(entries.map((entry) => entry.id), day, meal);
+      await queryClient.invalidateQueries({ queryKey: ["nutrition", userId] });
+      return entries.length;
+    } catch (error) {
+      Alert.alert("Einträge konnten nicht kopiert werden", userErrorMessage(error));
+      return 0;
+    }
+  };
+}

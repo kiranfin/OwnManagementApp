@@ -3,7 +3,7 @@ import { defaultHomeWidgetOrder, moveHomeWidget, normalizeHomeWidgetOrder } from
 describe("normalizeHomeWidgetOrder", () => {
   it("keeps the order of known ids from an older layout and drops the widgets that moved out of the list", () => {
     const old = ["weather", "news", "transit", "todos", "household", "news", "notes"];
-    expect(normalizeHomeWidgetOrder(old)).toEqual(["news", "household", "notes", "canteen", "watchlist", "server"]);
+    expect(normalizeHomeWidgetOrder(old)).toEqual(["news", "household", "notes", "canteen", "health", "watchlist", "server"]);
   });
 
   it("falls back to the default order for anything that is not a list", () => {
@@ -19,7 +19,7 @@ describe("moveHomeWidget", () => {
   it("skips widgets that are not visible", () => {
     const visible = defaultHomeWidgetOrder.filter((id) => id !== "server");
     const moved = moveHomeWidget(defaultHomeWidgetOrder, "watchlist", 1, visible);
-    expect(moved.slice(3)).toEqual(["notes", "server", "watchlist"]);
+    expect(moved.slice(4)).toEqual(["notes", "server", "watchlist"]);
   });
 
   it("does nothing at the edge", () => {

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWidget";
 import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
+import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
 import { Screen } from "../../components/layout/Screen";
@@ -38,7 +39,7 @@ type TodayNavigation = {
 };
 
 const MINUTE_TICK_MS = 30_000;
-const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "news", "watchlist", "server", "weather"];
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather"];
 
 /**
  * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
@@ -93,6 +94,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
+    health: () => <TodayHealthWidget onOpen={() => navigation.navigate("Health")} />,
     household: () => (
       <TodayHouseholdWidget
         loading={household.completing}

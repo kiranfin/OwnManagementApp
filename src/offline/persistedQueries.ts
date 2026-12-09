@@ -13,7 +13,8 @@ export const PERSISTED_QUERY_ROOTS = [
   "weather",
   "canteen",
   "dashboard",
-  "news"
+  "news",
+  "nutrition"
 ] as const;
 
 type QueryLike = { queryKey: readonly unknown[]; state: { status: string } };

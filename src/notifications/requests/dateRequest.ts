@@ -6,6 +6,8 @@ export const notificationOwner = "own-management-due-reminder";
 
 type DateRequestInput = {
   body: string;
+  /** Action buttons of the notification (see `healthNotifications.ts`). */
+  categoryIdentifier?: string;
   /** Extra payload, `owner` is added here. */
   data: Record<string, string>;
   date: Date;
@@ -14,10 +16,11 @@ type DateRequestInput = {
 };
 
 /** A local notification that fires once at `date` on the due reminder channel. */
-export function buildDateRequest({ body, data, date, identifier, title }: DateRequestInput): Notifications.NotificationRequestInput {
+export function buildDateRequest({ body, categoryIdentifier, data, date, identifier, title }: DateRequestInput): Notifications.NotificationRequestInput {
   return {
     content: {
       body,
+      categoryIdentifier,
       data: { ...data, owner: notificationOwner },
       sound: "default",
       title

@@ -15,7 +15,10 @@ import { StateView } from "./components/ui/StateView";
 import { setupOnlineManager } from "./offline/network";
 import { queryClient } from "./offline/queryClient";
 import { persistOptions } from "./offline/queryPersister";
+import { NutritionOutboxSync } from "./offline/NutritionOutboxSync";
 import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
+import { HealthConnectSync } from "./health/HealthConnectSync";
+import { HealthNotificationActions } from "./notifications/HealthNotificationActions";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { PushSync } from "./notifications/PushSync";
 import { RootNavigator } from "./navigation/RootNavigator";
@@ -56,8 +59,11 @@ export function App() {
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
           <NotificationScheduler />
+          <HealthNotificationActions />
+          <HealthConnectSync />
           <CalendarSync />
           <ShoppingOutboxSync />
+          <NutritionOutboxSync />
           <WidgetSync />
           <RootNavigator />
           <PushSync />

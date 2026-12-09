@@ -659,3 +659,4 @@ export type NewsArticle = {
   hasMedia: boolean;
   fetchedAt: string;
 };
+export * from "./nutrition";

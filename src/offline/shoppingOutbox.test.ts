@@ -1,4 +1,5 @@
-import { createTempId, enqueueOp, isTempId, remapTempId, ShoppingOp } from "./shoppingOutbox";
+import { enqueueOp, remapTempId, ShoppingOp } from "./shoppingOutbox";
+import { createTempId, isTempId } from "./tempId";
 
 const create: ShoppingOp = { input: { name: "Milch", quantity: "2" }, listId: "l1", tempId: "temp-1", type: "create" };
 

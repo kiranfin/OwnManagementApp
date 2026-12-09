@@ -7,6 +7,7 @@ import { X } from "../ui/icons";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
+import { CanteenEatenSection } from "./CanteenEatenSection";
 import { MealPhoto } from "./MealPhoto";
 import { MealTags } from "./MealTags";
 
@@ -114,6 +115,8 @@ export function CanteenMealSheet({ date, meal, onClose, priceGroup }: CanteenMea
               </View>
             </View>
           ) : null}
+
+          <CanteenEatenSection date={date} key={meal.id} meal={meal} onDone={onClose} />
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

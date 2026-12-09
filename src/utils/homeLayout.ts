@@ -2,13 +2,14 @@
  * Widgets below the todo calendar on Heute. Weather, Bus und Bahn with birthdays and the todo calendar
  * have a fixed place above them, so only these can be reordered.
  */
-export type HomeWidgetId = "household" | "canteen" | "news" | "watchlist" | "server" | "notes";
+export type HomeWidgetId = "household" | "canteen" | "health" | "news" | "watchlist" | "server" | "notes";
 
-export const defaultHomeWidgetOrder: HomeWidgetId[] = ["household", "canteen", "news", "watchlist", "server", "notes"];
+export const defaultHomeWidgetOrder: HomeWidgetId[] = ["household", "canteen", "health", "news", "watchlist", "server", "notes"];
 
 /** Names in the reorder list. */
 export const homeWidgetLabels: Record<HomeWidgetId, string> = {
   canteen: "Mensa",
+  health: "Health",
   household: "Haushalt",
   news: "Nachrichten",
   notes: "Angeheftete Notizen",

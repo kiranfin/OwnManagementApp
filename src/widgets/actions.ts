@@ -1,16 +1,23 @@
 import { onlineManager } from "@tanstack/react-query";
 import { householdApi } from "../api/household.api";
+import { nutritionApi } from "../api/nutrition.api";
 import { notesApi } from "../api/notes.api";
 import { shoppingApi } from "../api/shopping.api";
 import { todosApi } from "../api/todos.api";
 import { watchlistApi } from "../api/watchlist.api";
+import { mustQueueNutritionOp, queueNutritionOp } from "../offline/queueNutrition";
 import { mustQueueShoppingOp, queueShoppingOp } from "../offline/queueShopping";
+import { createTempId } from "../offline/tempId";
 import { queryClient } from "../offline/queryClient";
 import { ShoppingOp } from "../offline/shoppingOutbox";
+import { useNutritionOutboxStore } from "../store/nutritionOutbox.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
-import { HouseholdTask, Note, ShoppingList, Todo, WatchItem } from "../types";
+import { HouseholdTask, Note, NutritionDay, ShoppingList, Todo, WatchItem } from "../types";
 import { isNetworkError } from "../utils/errors";
 import { toggleChecklistItem } from "../utils/notes";
+import { GLASS_ML } from "../utils/nutrition";
+import { addWaterToDay } from "../utils/nutritionCache";
+import { todayDay } from "../utils/nutritionDay";
 import { readCached, writeCached } from "./cache";
 import { currentToken } from "./session";
 
@@ -126,5 +133,38 @@ export async function tickNoteItem(userId: string, noteId: string, lineIndex: nu
   } catch (error) {
     console.warn("Widget: Notiz konnte nicht gespeichert werden", error);
     await writeCached<Note[]>(key, () => previous);
+  }
+}
+
+/**
+ * Adds a glass of water the way the app does: shown at once, sent right away when online, kept in the outbox otherwise.
+ * The day is the one the widget shows. A failed request that is not a connection problem is taken back and logged.
+ */
+export async function addWaterGlass(userId: string, redraw: Redraw) {
+  const day = todayDay();
+  const key = ["nutrition", userId, "day", day];
+  const clientId = createTempId();
+  const input = { clientId, day, kind: "WATER", ml: GLASS_ML } as const;
+  const op = { input, type: "addWater" } as const;
+  const previous = readCached<NutritionDay>(key).data;
+  if (!previous) return;
+
+  await useNutritionOutboxStore.persist.rehydrate();
+  await writeCached<NutritionDay>(key, (value) => (value ? addWaterToDay(value, { createdAt: new Date().toISOString(), day, id: clientId, kind: "WATER", ml: GLASS_ML }) : value));
+  await redraw();
+
+  if (mustQueueNutritionOp()) {
+    queueNutritionOp(userId, op);
+    return;
+  }
+  try {
+    await nutritionApi.addWater(currentToken(), input);
+  } catch (error) {
+    if (isNetworkError(error)) {
+      queueNutritionOp(userId, op);
+      return;
+    }
+    console.warn("Widget: Wasser konnte nicht eingetragen werden", error);
+    await writeCached<NutritionDay>(key, () => previous);
   }
 }

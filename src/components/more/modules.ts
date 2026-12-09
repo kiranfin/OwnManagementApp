@@ -46,7 +46,7 @@ export const modules: Module[] = [
   { id: "news", label: "News", icon: Newspaper, tone: "stone", desc: "Tagesschau Kurzmeldungen", route: "News" },
   { id: "server", label: "Server", icon: Server, tone: "teal", desc: "Hetzner Status", route: "Server", ownerOnly: true },
   { id: "randomizer", label: "Randomizer", icon: Dices, tone: "plum", desc: "Zufällig entscheiden", route: "Randomizer" },
-  { id: "health", label: "Health", icon: Activity, tone: "red", desc: "Kalorien" },
+  { id: "health", label: "Health", icon: Activity, tone: "red", desc: "Kalorien und Wasser", route: "Health" },
   { id: "coc", label: "Clash of Clans", icon: Sword, tone: "amber", desc: "Clan Tracker" },
   { id: "tischtennis", label: "Tischtennis", icon: Trophy, tone: "green", desc: "Eigenes Backend" }
 ];

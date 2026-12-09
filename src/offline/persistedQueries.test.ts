@@ -8,6 +8,7 @@ describe("shouldPersistQuery", () => {
     expect(shouldPersistQuery({ queryKey: ["shopping-lists", "u1"], state: success })).toBe(true);
     expect(shouldPersistQuery({ queryKey: ["dashboard", "today", "u1"], state: success })).toBe(true);
     expect(shouldPersistQuery({ queryKey: ["households", "me", "u1"], state: success })).toBe(true);
+    expect(shouldPersistQuery({ queryKey: ["nutrition", "u1", "day", "2026-12-09"], state: success })).toBe(true);
   });
 
   it("drops transit and server data", () => {

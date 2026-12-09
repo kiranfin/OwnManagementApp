@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Health (calories, water, weight, goals; 17 boards): https://claude.ai/artifact/YKbuieVXRu3SSHRbux2txk
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
 - Geteilter Haushalt (settings, invite, join, shared routines and markets, push): https://claude.ai/artifact/T6Jv5DyyUFFW9nDWpYDdzB
@@ -112,6 +113,24 @@ Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoo
   and lists up to three departures as rows, so at least two whenever there are two.
 - Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
 - The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
+
+## Health (`src/components/health`)
+
+Canvas "Health" (link at the top). Calories, water, weight and goals. Red and blue tones: calories are `tag-red`, water is `tag-blue`.
+
+- Meals use fixed tiles and tones (`MEAL_META`): Frühstück sun amber, Mittagessen utensils green, Abendessen moon plum, Snacks apple red.
+  The meal switch in sheets and search is `Segmented` in the order Früh, Mittag, Abend, Snack (`MEAL_SEGMENTS`).
+- `CalorieRing` is 128 with a 12 stroke: red while under the budget, warning colored over it, the remaining kcal in the middle. Next to it Ziel, Gegessen and the activity kcal; below it three macro bars
+  (Eiweiß blue, Kohlenhydrate amber, Fett plum). `WaterSegments` are ten segments, `WaterGlass` is the big glass of the Wasser screen.
+- The amount is a bottom sheet, not a screen (`FoodAmountSheet`): `Stepper` in steps of 10, portion chips ("Zuletzt", "1 Scheibe", "100 g"), a red box with the live kcal and macros, a sunken box
+  with the values per 100 and the meal switch above the "Zum Abendessen hinzufügen" button. The same sheet picks combo ingredients (`submitLabel`).
+- The day strip shows seven days ending today. The dot under a day is green in goal (90 to 105 % of the budget), red over it, and empty without entries.
+- Offline: a warning banner "Offline. N Einträge werden gesendet, sobald du wieder online bist." Changes are written into the cached day at once and wait in the outbox (`nutritionOutbox`).
+  Copying, clearing a meal, canteen dishes, combos and own foods need a connection.
+- Heute shows one widget (variant "Ein Widget"): the red `TodayWidget` with the remaining kcal, a bar and a water inset with a "+ 250 ml" button. It is hidden until there is an entry or a saved profile.
+- Charts are plain `react-native-svg` (`KcalBarChart`, `WeightChart`) with geometry in `utils/chartGeometry.ts`. Green in goal, red over.
+- Data from Open Food Facts is marked "Daten von Open Food Facts" under the results.
+- Widgets Health (red, kcal and a water inset) and Wasser (blue, a bar and "+ 250 ml") add a glass from the homescreen without opening the app (`ADD_WATER`). They leave out the hot day bonus, the widget has no weather at hand.
 
 ## Geteilter Haushalt (`src/components/household`)
 

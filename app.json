@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.9.6",
+    "version": "0.10.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -21,7 +21,10 @@
       "package": "com.ownmanagement.app",
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
-        "android.permission.USE_EXACT_ALARM"
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_WEIGHT"
       ]
     },
     "assetBundlePatterns": [
@@ -55,6 +58,22 @@
           "photosPermission": "OwnManagement braucht Zugriff auf deine Fotos, damit du Cover für die Watchlist auswählen kannst."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "OwnManagement nutzt die Kamera, um Barcodes von Lebensmitteln zu scannen.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      "react-native-health-connect",
       [
         "./plugins/withWidgetClockFont",
         {
@@ -174,6 +193,28 @@
               "name": "Notizen",
               "label": "Notizen",
               "description": "Angeheftete Notizen und Checklisten",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Health",
+              "label": "Health",
+              "description": "Kalorien und Wasser von heute, Wasser direkt eintragen",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Wasser",
+              "label": "Wasser",
+              "description": "Wasser von heute mit Knopf für ein Glas",
               "minWidth": "110dp",
               "minHeight": "40dp",
               "targetCellWidth": 2,
