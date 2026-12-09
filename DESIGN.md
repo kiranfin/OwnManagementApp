@@ -179,6 +179,9 @@ These were decided on purpose, do not change them without asking:
 - Todos: calendar variant A, fixed row height, entries are cut off, no "+n".
 - Module: modules that are not available yet stay in the same two column grid under "Bald verfügbar",
   at opacity 0.5 with a "Bald" pill. Not a list.
+- Module edit mode: the button next to the title (arrows, then a check) swaps the grid for `ModuleEditList`, one row per module
+  with up and down buttons and a "anzeigen" switch. Hidden modules are dimmed in the list and missing in the grid. Same pattern as
+  the reorder list on Heute. Order and visibility live in `moduleLayout.store`.
 - Watchlist: no tab switcher at the top. "Weiter schauen", "Demnächst" and the library are sections on one page,
   filtered by media chips.
 - Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited
