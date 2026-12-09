@@ -41,7 +41,7 @@ Two people in one household get push messages when the other one adds items, com
 3. Build a new dev build (`npm run android` or an EAS build). A push token can only be had on a real build, not in Expo Go.
 
 Until that is done the app logs "Push konnte nicht eingerichtet werden" and everything else works as before.
-Add them from the widget picker of the launcher. Einstellungen, "Widgets" (Android) shows a log of what the widgets did and redraws them all. In a dev build it also shows every widget in all five sizes with real data, so the layouts can be checked without placing them on the home screen.
+Add them from the widget picker of the launcher. Widgets log what they do to the console (`[widget]` lines) and to a short log on the device; there is no screen for it.
 
 ## Health
 

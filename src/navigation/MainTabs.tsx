@@ -16,7 +16,6 @@ import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
-import { WidgetPreviewScreen } from "../screens/more/WidgetPreviewScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
@@ -73,7 +72,6 @@ export type SettingsStackParamList = {
   JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
-  WidgetPreview: undefined;
 };
 
 /** The tabs and the screens of the stacks inside them, used by the deep link config. */
@@ -151,7 +149,6 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
-      <SettingsStack.Screen name="WidgetPreview" component={WidgetPreviewScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>
   );

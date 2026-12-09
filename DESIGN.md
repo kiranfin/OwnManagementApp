@@ -178,7 +178,7 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
 - Blocks pass their styles through `parts/style.ts` (`cleanStyle`): the library reads style keys with `in`, so an undefined `paddingHorizontal` would reset the padding to 0.
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
-  Check every size in Einstellungen, "Widgets" (Android, the preview of all sizes only in dev builds).
+  Check every size by placing the widget on the home screen and resizing it.
 
 ## Animation
 
