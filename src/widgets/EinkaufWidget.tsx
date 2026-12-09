@@ -3,7 +3,7 @@ import { ShoppingItem, ShoppingList } from "../types";
 import { CLICK_ACTIONS } from "./clickActions";
 import { fitRows, widgetSize } from "./layout";
 import { appLink } from "./links";
-import { fitMarkets, focusMarket, ITEM_ROW, MARKET_ROW, marketNames, MarketBlock, openItems, otherMarketsLine, shoppingTotals, totalsLine } from "./models/shopping";
+import { fitMarkets, focusMarket, ITEM_ROW, MARKET_ROW, MarketBlock, openItemNames, openItems, otherMarketsLine, shoppingTotals, totalsLine } from "./models/shopping";
 import { Column, Divider, Gap, Grow, Icon, Row, RoundButton } from "./parts/blocks";
 import { SquareCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
@@ -174,20 +174,22 @@ function QuickAdd({ colors, data }: { colors: WidgetColors; data: EinkaufData })
   );
 }
 
-function Counter({ colors, data }: { colors: WidgetColors; data: EinkaufData }) {
-  const totals = shoppingTotals(data.lists);
+/** The 2x1 layout: the market and its count on top, below the open items themselves, cut off after two lines. */
+function ItemsLine({ colors, data }: { colors: WidgetColors; data: EinkaufData }) {
+  const focus = focusMarket(data.lists);
+  const names = focus ? openItemNames(focus.list) : "";
   return (
     <WidgetShell background={colors.surface} label="Einkauf" link={LINK} paddingHorizontal={16} style={{ justifyContent: "center" }}>
-      <Row>
-        <FlexWidget style={{ alignItems: "center", backgroundColor: colors.amber, borderRadius: 12, height: 40, justifyContent: "center", width: 40 }}>
-          <Icon color={colors.amberT} icon="basket" size={22} />
-        </FlexWidget>
-        <Gap width={12} />
+      <Row style={{ height: 18 }}>
+        {focus ? <Dot color={focus.color} /> : <Icon color={colors.muted} icon="basket" size={14} />}
+        <Gap width={6} />
         <Grow>
-          <Label color={colors.ink} lineHeight={22} size={17} text={`${totals.open} offen`} weight={700} />
-          <Label color={colors.muted} lineHeight={18} size={13} text={marketNames(data.lists) || "Nichts zu kaufen"} />
+          <Label color={colors.ink} lineHeight={18} size={13} text={focus ? focus.list.name : "Einkauf"} weight={600} />
         </Grow>
+        {data.offline ? <StatusLine color={colors.muted} updatedAt={data.updatedAt} /> : focus?.open ? <Label color={colors.muted} lineHeight={18} size={13} text={`${focus.open} offen`} /> : null}
       </Row>
+      <Gap height={4} />
+      <Label color={names ? colors.ink : colors.muted} lineHeight={20} lines={2} size={15} text={names || "Nichts zu kaufen"} weight={names ? 500 : 400} />
     </WidgetShell>
   );
 }
@@ -217,7 +219,7 @@ function OneMarketSquare({ colors, data, height }: { colors: WidgetColors; data:
   );
 }
 
-/** The Einkauf widget: all markets, one market, a quick add bar and counters. */
+/** The Einkauf widget: all markets, one market, a quick add bar and the open items of one market. */
 export const EinkaufWidget = defineWidget<EinkaufData>({
   fetch: async ({ session }) => {
     const result = await loadSource(shoppingSource(session.userId));
@@ -236,6 +238,6 @@ export const EinkaufWidget = defineWidget<EinkaufData>({
     if (size === "4x2") return <OneMarketGrid colors={colors} data={data} height={height} />;
     if (size === "4x1") return <QuickAdd colors={colors} data={data} />;
     if (size === "2x2") return <OneMarketSquare colors={colors} data={data} height={height} />;
-    return <Counter colors={colors} data={data} />;
+    return <ItemsLine colors={colors} data={data} />;
   }
 });

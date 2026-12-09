@@ -1,5 +1,5 @@
 import { ShoppingItem, ShoppingList } from "../../types";
-import { fitMarkets, focusMarket, ITEM_ROW, MARKET_ROW, MORE_ROW, openItems, otherMarketsLine, shoppingTotals, totalsLine } from "./shopping";
+import { fitMarkets, focusMarket, ITEM_ROW, MARKET_ROW, MORE_ROW, openItemNames, openItems, otherMarketsLine, shoppingTotals, totalsLine } from "./shopping";
 
 function item(id: string, patch: Partial<ShoppingItem> = {}): ShoppingItem {
   return {
@@ -77,6 +77,11 @@ describe("smaller layouts", () => {
 
   it("list open items only, limited", () => {
     expect(openItems(rewe, 2).map((entry) => entry.name)).toEqual(["Geschenkpapier", "Bananen"]);
+  });
+
+  it("name the open items themselves for the 2x1 layout, marked first and ticked ones left out", () => {
+    expect(openItemNames(rewe)).toBe("Geschenkpapier, Bananen, Hafermilch");
+    expect(openItemNames(list("fertig", [item("a", { checked: true })]))).toBe("");
   });
 
   it("point at the other markets", () => {

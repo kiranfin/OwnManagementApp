@@ -83,6 +83,12 @@ export function okLine(view: HouseholdView) {
   return view.dueCount === 0 && view.total > 0 ? "Alles ok" : `${view.ok} von ${view.total} ok`;
 }
 
+/** "2 fällig" above the first routine of the 2x1 widget, "Alles ok" when nothing is due, "Haushalt" without routines. */
+export function dueCountLine(view: HouseholdView) {
+  if (view.total === 0) return "Haushalt";
+  return view.dueCount > 0 ? `${view.dueCount} fällig` : "Alles ok";
+}
+
 /** "2 Tage drüber, noch 1 fällig" for the first row of a bar: what is wrong and how much is left. */
 export function barLine(view: HouseholdView) {
   const [first] = view.rows;

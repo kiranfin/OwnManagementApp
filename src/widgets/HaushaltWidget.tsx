@@ -1,7 +1,7 @@
 import { FlexWidget } from "react-native-android-widget";
 import { CLICK_ACTIONS } from "./clickActions";
 import { fitRows, widgetSize } from "./layout";
-import { buildHouseholdView, HouseholdRow, HouseholdView, okLine, barLine } from "./models/household";
+import { barLine, buildHouseholdView, dueCountLine, HouseholdRow, HouseholdView, okLine } from "./models/household";
 import { Column, Divider, Gap, Grow, Icon, Inset, Pill, Row } from "./parts/blocks";
 import { RoundCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
@@ -132,6 +132,15 @@ function ThreeCards({ colors, data }: { colors: WidgetColors; data: HaushaltData
   );
 }
 
+/** Round "erledigt" button on the green card, ticks the routine without opening the app. */
+function DoneButton({ colors, row, size }: { colors: WidgetColors; row: HouseholdRow; size: number }) {
+  return (
+    <FlexWidget accessibilityLabel={`${row.title} erledigen`} clickAction={CLICK_ACTIONS.tickHousehold} clickActionData={{ id: row.id }} style={{ alignItems: "center", backgroundColor: colors.surface, borderRadius: size / 2, height: size, justifyContent: "center", width: size }}>
+      <Icon color={colors.greenT} icon="check" size={size * 0.45} />
+    </FlexWidget>
+  );
+}
+
 function NextBar({ colors, data }: { colors: WidgetColors; data: HaushaltData }) {
   const [first] = data.view.rows;
   return (
@@ -141,27 +150,29 @@ function NextBar({ colors, data }: { colors: WidgetColors; data: HaushaltData })
           <Label color={colors.greenT} lineHeight={22} size={16} text={first ? first.title : "Noch keine Routinen"} weight={600} />
           <Label color={colors.greenT} lineHeight={18} size={13} text={first ? barLine(data.view) : "In der App anlegen"} weight={500} />
         </Grow>
-        {first?.due ? (
-          <FlexWidget accessibilityLabel={`${first.title} erledigen`} clickAction={CLICK_ACTIONS.tickHousehold} clickActionData={{ id: first.id }} style={{ alignItems: "center", backgroundColor: colors.surface, borderRadius: 22, height: 44, justifyContent: "center", width: 44 }}>
-            <Icon color={colors.greenT} icon="check" size={20} />
-          </FlexWidget>
-        ) : null}
+        {first?.due ? <DoneButton colors={colors} row={first} size={44} /> : null}
       </Row>
     </WidgetShell>
   );
 }
 
-function Counter({ colors, data }: { colors: WidgetColors; data: HaushaltData }) {
-  const { dueCount } = data.view;
+/** The 2x1 layout: how many are due on top, below the most urgent routine with its due label and a done button. */
+function NextSmall({ colors, data }: { colors: WidgetColors; data: HaushaltData }) {
+  const [first] = data.view.rows;
   return (
-    <WidgetShell background={colors.green} label="Haushalt" link={LINK} paddingHorizontal={16} style={{ justifyContent: "center" }}>
+    <WidgetShell background={colors.green} label="Haushalt" link={LINK} paddingLeft={16} paddingRight={10} style={{ justifyContent: "center" }}>
+      <Row style={{ height: 18 }}>
+        <Icon color={colors.greenT} icon="home" size={14} />
+        <Gap width={6} />
+        {data.offline ? <StatusLine color={colors.greenT} updatedAt={data.updatedAt} /> : <Label color={colors.greenT} lineHeight={18} size={13} text={dueCountLine(data.view)} weight={600} />}
+      </Row>
+      <Gap height={4} />
       <Row>
-        <Icon color={colors.greenT} icon="home" size={26} />
-        <Gap width={12} />
-        <Column>
-          <Label color={colors.greenT} lineHeight={22} size={17} text={dueCount ? `${dueCount} fällig` : "Alles ok"} weight={700} />
-          <Label color={colors.greenT} lineHeight={18} size={13} text={okLine(data.view)} weight={500} />
-        </Column>
+        <Grow>
+          <Label color={colors.greenT} lineHeight={20} size={15} text={first ? first.title : "Noch keine Routinen"} weight={700} />
+          <Label color={colors.greenT} lineHeight={18} size={13} text={first ? first.label : "In der App anlegen"} weight={500} />
+        </Grow>
+        {first?.due ? <DoneButton colors={colors} row={first} size={40} /> : null}
       </Row>
     </WidgetShell>
   );
@@ -192,7 +203,7 @@ function DueSquare({ colors, data, height }: { colors: WidgetColors; data: Haush
   );
 }
 
-/** The Haushalt widget: all routines, three cards, the next due one, a counter and the due ones. */
+/** The Haushalt widget: all routines, three cards, the next due one (as a bar and as a small tile) and the due ones. */
 export const HaushaltWidget = defineWidget<HaushaltData>({
   fetch: async ({ session }) => {
     const result = await loadSource(householdSource(session.userId));
@@ -211,6 +222,6 @@ export const HaushaltWidget = defineWidget<HaushaltData>({
     if (size === "4x2") return <ThreeCards colors={colors} data={data} />;
     if (size === "4x1") return <NextBar colors={colors} data={data} />;
     if (size === "2x2") return <DueSquare colors={colors} data={data} height={height} />;
-    return <Counter colors={colors} data={data} />;
+    return <NextSmall colors={colors} data={data} />;
   }
 });
