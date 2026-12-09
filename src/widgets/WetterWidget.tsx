@@ -108,7 +108,7 @@ function Medium({ colors, data, view }: { colors: WidgetColors; data: WetterData
 }
 
 /** Now, the rain line and the live clock on the right, where a wide single row has room for it. */
-function Bar({ colors, now, view }: { colors: WidgetColors; now: Date; view: WeatherView }) {
+function Bar({ colors, view }: { colors: WidgetColors; view: WeatherView }) {
   return (
     <WidgetShell background={colors.blue} label="Wetter" link={LINK} paddingHorizontal={18} style={{ justifyContent: "center" }}>
       <Row>
@@ -121,7 +121,7 @@ function Bar({ colors, now, view }: { colors: WidgetColors; now: Date; view: Wea
           <Label color={colors.blueT} lineHeight={18} size={13} text={`${view.place}, ${view.dayRange}`} />
         </Grow>
         <Gap width={12} />
-        <Clock align="right" color={colors.blueT} lineHeight={34} now={now} size={30} />
+        <Clock align="right" color={colors.blueT} lineHeight={34} size={30} />
       </Row>
     </WidgetShell>
   );
@@ -183,12 +183,12 @@ export const WetterWidget = defineWidget<WetterData>({
     return result.data ? { offline: false, updatedAt: result.updatedAt, view: buildWeatherView(result.data, source.place, now) } : null;
   },
   title: "Wetter",
-  view: (data, { colors, now }, { height, width }) => {
+  view: (data, { colors }, { height, width }) => {
     if (!data.view) return <Unavailable colors={colors} />;
     const size = widgetSize(width, height);
     if (size === "4x4") return <Large colors={colors} data={data} view={data.view} />;
     if (size === "4x2") return <Medium colors={colors} data={data} view={data.view} />;
-    if (size === "4x1") return <Bar colors={colors} now={now} view={data.view} />;
+    if (size === "4x1") return <Bar colors={colors} view={data.view} />;
     if (size === "2x2") return <Square colors={colors} view={data.view} />;
     return <Small colors={colors} view={data.view} />;
   }

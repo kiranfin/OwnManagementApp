@@ -242,13 +242,14 @@ index 01175bc..c0ed746 100644
          return rootAccessibilityLabel;
 diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/builder/widget/ClockWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/builder/widget/ClockWidget.java
 new file mode 100644
-index 0000000..cd52aa2
+index 0000000..44d6ed7
 --- /dev/null
 +++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/builder/widget/ClockWidget.java
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,47 @@
 +package com.reactnativeandroidwidget.builder.widget;
 +
 +import android.graphics.Color;
++import android.text.format.DateFormat;
 +
 +import com.facebook.react.bridge.ReactApplicationContext;
 +import com.facebook.react.bridge.ReadableMap;
@@ -265,8 +266,10 @@ index 0000000..cd52aa2
 +    @Override
 +    public void applyProps() {
 +        super.applyProps();
-+        // Room for the widest digits, so the live clock is never cut off when the time changes.
++        // The text from JS is a fixed sample, so the widget's content does not change every minute. Room for its widest
++        // digits keeps the live clock from being cut off, the current time is only for the preview, the image hides it.
 +        view.setMinWidth((int) Math.ceil(view.getPaint().measureText(widestSample(getString("text", "")))));
++        view.setText(DateFormat.format(getFormat(), System.currentTimeMillis()));
 +    }
 +
 +    public String getFormat() {

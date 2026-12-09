@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { fingerprint } from "../paint";
 import { Clock } from "./Clock";
 
 type NativeNode = { __name__?: string; convertProps: (props: object) => Record<string, unknown> } & ((props: object) => JSX.Element);
@@ -13,9 +14,23 @@ function nativeProps(element: JSX.Element) {
 
 describe("Clock", () => {
   it("becomes a native ClockWidget with a 24 hour pattern, so the launcher draws the live time", () => {
-    const { name, props } = nativeProps(<Clock color="#112233" now={new Date(2026, 11, 9, 8, 5)} size={30} />);
+    const { name, props } = nativeProps(<Clock color="#112233" size={30} />);
 
     expect(name).toBe("ClockWidget");
-    expect(props).toMatchObject({ color: "#112233", fontFamily: "Figtree_700Bold", fontSize: 30, format: "HH:mm", text: "08:05" });
+    expect(props).toMatchObject({ color: "#112233", fontFamily: "Figtree_700Bold", fontSize: 30, format: "HH:mm" });
+  });
+
+  // Regression: the clock carried the current time, so the widget counted as changed every minute and flickered on every redraw.
+  it("draws the same content in every minute, so an unchanged widget is not repainted", () => {
+    const size = { height: 92, width: 372 };
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 9, 8, 5));
+    const before = fingerprint(<Clock color="#112233" size={30} />, size);
+    jest.setSystemTime(new Date(2026, 11, 9, 8, 6));
+    const after = fingerprint(<Clock color="#112233" size={30} />, size);
+    jest.useRealTimers();
+
+    expect(after).toBe(before);
+    expect(nativeProps(<Clock color="#112233" size={30} />).props.text).toBe("00:00");
   });
 });

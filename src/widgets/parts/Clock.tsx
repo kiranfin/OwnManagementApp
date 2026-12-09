@@ -2,8 +2,13 @@ import { HexColor, TextWidget } from "react-native-android-widget";
 import type { TextWidgetProps } from "react-native-android-widget";
 import { fonts } from "../../theme/fonts";
 
-/** Time pattern of the live clock, in `java.text.SimpleDateFormat` letters as TextClock reads them. */
+/** Time pattern of the live clock, in the `DateFormat` letters TextClock reads. */
 const CLOCK_FORMAT = "HH:mm";
+/**
+ * What the clock is measured with. Fixed on purpose: with the real time in it the widget's content would change every
+ * minute, so every redraw from the app would repaint it and make it flicker (`paint.ts` skips unchanged widgets).
+ */
+const CLOCK_SAMPLE = "00:00";
 
 type ClockWidgetProps = TextWidgetProps & { format: string };
 
@@ -22,8 +27,6 @@ type ClockProps = {
   color: HexColor;
   /** Line height in dp, as in the canvas. */
   lineHeight?: number;
-  /** Time of the drawing: sizes the clock and shows in the dev preview, the home screen shows the live time. */
-  now: Date;
   size: number;
 };
 
@@ -31,19 +34,14 @@ type ClockProps = {
  * The current time in Figtree Bold, exact to the minute although widgets only redraw every half hour. Always bold,
  * because the launcher draws it with the one font `plugins/withWidgetClockFont.js` puts into the app resources.
  */
-export function Clock({ align, color, lineHeight, now, size }: ClockProps) {
+export function Clock({ align, color, lineHeight, size }: ClockProps) {
   return (
     <ClockWidget
       allowFontScaling={false}
       format={CLOCK_FORMAT}
       maxLines={1}
-      text={formatWidgetClock(now)}
+      text={CLOCK_SAMPLE}
       style={{ color, fontFamily: fonts.bold, fontSize: size, lineHeight, textAlign: align }}
     />
   );
-}
-
-/** "08:05": the same text the live clock shows for this time. */
-function formatWidgetClock(date: Date) {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
