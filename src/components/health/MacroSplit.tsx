@@ -27,8 +27,8 @@ export function MacroSplit({ onSave, saving, value }: MacroSplitProps) {
   return (
     <View className="gap-3">
       {LABELS.map((entry) => (
-        <View className="flex-row items-center justify-between gap-3" key={entry.key}>
-          <Text variant="body">{entry.label}</Text>
+        <View className="gap-1.5" key={entry.key}>
+          <Text tone="soft" variant="labelS">{entry.label}</Text>
           <Stepper accessibilityLabel={`${entry.label} in Prozent`} max={TOTAL} onChange={(next) => setDraft((current) => ({ ...current, [entry.key]: next }))} step={STEP} unit="%" value={draft[entry.key]} />
         </View>
       ))}

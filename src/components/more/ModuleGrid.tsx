@@ -1,19 +1,21 @@
-import { Pressable, View } from "react-native";
+import { useState } from "react";
+import { LayoutChangeEvent, Pressable, View } from "react-native";
 import { IconTile } from "../ui/ListGroup";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
 import { Module } from "./modules";
 
-function ModuleTile({ module, onPress }: { module: Module; onPress?: () => void }) {
+function ModuleTile({ module, onPress, width }: { module: Module; onPress?: () => void; width: number }) {
   const available = Boolean(onPress);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !available }}
-      className={`min-h-28 flex-1 gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "active:opacity-80" : "opacity-50"}`}
+      className={`min-h-28 gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "active:opacity-80" : "opacity-50"}`}
       disabled={!available}
       onPress={onPress}
+      style={{ width }}
     >
       <View className="flex-row items-start justify-between">
         <IconTile icon={module.icon} size={40} tone={module.tone} />
@@ -32,32 +34,23 @@ function ModuleTile({ module, onPress }: { module: Module; onPress?: () => void 
 }
 
 const COLUMNS = 2;
+const GAP = 12;
 
-/** Splits the modules into rows of two. Percent widths in a wrapping row collapsed to one column, so rows are explicit. */
-function toRows(items: Module[]): Module[][] {
-  const rows: Module[][] = [];
-  for (let index = 0; index < items.length; index += COLUMNS) {
-    rows.push(items.slice(index, index + COLUMNS));
-  }
-  return rows;
-}
-
-/** Two column grid of module tiles. Without `onOpen` the tiles are greyed out. */
+/**
+ * Two column grid of module tiles. Without `onOpen` the tiles are greyed out. Every tile gets exactly half of the measured
+ * width, so a lone tile in the last row is not wider than the others (an empty flex spacer did not guarantee that).
+ */
 export function ModuleGrid({ items, onOpen }: { items: Module[]; onOpen?: (route: string) => void }) {
+  const [width, setWidth] = useState(0);
+  const tileWidth = Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS);
+
   return (
-    <View className="gap-3">
-      {toRows(items).map((row) => (
-        <View className="flex-row gap-3" key={row[0].id}>
-          {row.map((module) => (
-            <ModuleTile
-              key={module.id}
-              module={module}
-              onPress={onOpen && module.route ? () => onOpen(module.route ?? "") : undefined}
-            />
-          ))}
-          {row.length < COLUMNS ? <View className="flex-1" /> : null}
-        </View>
-      ))}
+    <View className="flex-row flex-wrap gap-3" onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
+      {width > 0
+        ? items.map((module) => (
+            <ModuleTile key={module.id} module={module} onPress={onOpen && module.route ? () => onOpen(module.route ?? "") : undefined} width={tileWidth} />
+          ))
+        : null}
     </View>
   );
 }
