@@ -14,8 +14,32 @@ function isActionResponse(data: Notifications.NotificationTaskPayload): data is 
 }
 
 /**
+ * The task gets the raw response of the native side, where the data of the notification is still a JSON string in
+ * `dataString`. The listeners of the app get it already parsed into `data`, the handler expects that.
+ */
+export function parseTaskResponse(response: NotificationActionResponse): NotificationActionResponse {
+  const { request } = response.notification;
+  if (request.content.data) return response;
+
+  const { dataString } = request.content as { dataString?: string };
+  const data: Record<string, unknown> = dataString ? JSON.parse(dataString) : {};
+  return { ...response, notification: { ...response.notification, request: { ...request, content: { ...request.content, data } } } };
+}
+
+async function runAction(response: NotificationActionResponse) {
+  const session = await loadWidgetSession();
+  if (!session) {
+    console.warn("Benachrichtigungs-Task: Nicht angemeldet, die Aktion wurde nicht ausgeführt");
+    return;
+  }
+  await ensureCacheRestored();
+  await useNotificationSnoozeStore.persist.rehydrate();
+  await handleNotificationAction(parseTaskResponse(response));
+}
+
+/**
  * Body of the task. Runs in a headless JavaScript context without the React tree, so the session, the cached data and
- * the snoozes are read from the device first, the same way the widgets do it.
+ * the snoozes are read from the device first, the same way the widgets do it. Nobody sees an error there, so it is logged.
  */
 export async function runNotificationActionTask({ data, error }: TaskBody) {
   if (error) {
@@ -24,12 +48,9 @@ export async function runNotificationActionTask({ data, error }: TaskBody) {
   }
   if (!isActionResponse(data)) return;
 
-  const session = await loadWidgetSession();
-  if (!session) {
-    console.warn("Benachrichtigungs-Task: Nicht angemeldet, die Aktion wurde nicht ausgeführt");
-    return;
+  try {
+    await runAction(data);
+  } catch (caught) {
+    console.warn("Benachrichtigungs-Task: Aktion ist fehlgeschlagen", caught);
   }
-  await ensureCacheRestored();
-  await useNotificationSnoozeStore.persist.rehydrate();
-  await handleNotificationAction(data);
 }

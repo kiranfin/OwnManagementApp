@@ -1,8 +1,50 @@
 diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
-index 610d303..7753a67 100644
+index 610d303..17e2102 100644
 --- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
 +++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
-@@ -347,6 +347,12 @@ open class ExpoNotificationBuilder(
+@@ -147,7 +147,10 @@ open class ExpoNotificationBuilder(
+       )
+     )
+ 
+-    if (notificationContent.containsImage()) {
++    val typeIcon = typeLargeIcon()
++    if (typeIcon != null) {
++      builder.setLargeIcon(typeIcon)
++    } else if (notificationContent.containsImage()) {
+       val bitmap = notificationContent.getImage(context)
+       bitmap?.let { builder.setLargeIcon(it) }
+     } else {
+@@ -316,6 +319,29 @@ open class ExpoNotificationBuilder(
+       return NotificationCompat.PRIORITY_HIGH
+     }
+ 
++  /**
++   * Patch: Samsung One UI shows the large icon (or the app icon) in the round slot and the small icon only as a badge.
++   * So the drawable named in the data key "androidSmallIcon" is also drawn white on a circle in the notification color
++   * and used as large icon.
++   */
++  private fun typeLargeIcon(): Bitmap? {
++    val name = notificationContent.body?.optString("androidSmallIcon").orEmpty()
++    if (name.isEmpty()) return null
++    val resource = context.resources.getIdentifier(name, "drawable", context.packageName)
++    if (resource == 0) return null
++    val drawable = androidx.core.content.ContextCompat.getDrawable(context, resource) ?: return null
++    val size = 192
++    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
++    val canvas = android.graphics.Canvas(bitmap)
++    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
++    paint.color = color?.toInt() ?: android.graphics.Color.GRAY
++    canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
++    val inset = size / 4
++    drawable.setBounds(inset, inset, size - inset, size - inset)
++    drawable.draw(canvas)
++    return bitmap
++  }
++
+   protected val largeIcon: Bitmap?
+     /**
+      * The method first tries to get the large icon from the manifest's meta-data [.META_DATA_DEFAULT_ICON_KEY].
+@@ -347,6 +373,12 @@ open class ExpoNotificationBuilder(
       * @return Resource ID for icon that should be used as a notification icon.
       */
      get() {
