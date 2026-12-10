@@ -12,9 +12,9 @@ export function normalizeTag(input: string): string | null {
   return TAG_PATTERN.test(cleaned) ? cleaned : null;
 }
 
-/** Tag for a url path: `%23` instead of `#`. */
-export function encodeTag(tag: string): string {
-  return `%23${normalizeTag(tag) ?? tag.replace(/^#+/, "")}`;
+/** Tag for a url path, without `#`. The CoC Tracker app sends it the same way, the backend accepts it with or without. */
+export function pathTag(tag: string): string {
+  return normalizeTag(tag) ?? tag.replace(/^#+/, "");
 }
 
 /** Tag with a leading `#` for display. */

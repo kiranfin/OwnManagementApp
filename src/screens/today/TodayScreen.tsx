@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Platform } from "react-native";
 import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWidget";
 import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
 import { TodayCocWidget } from "../../components/coc/TodayCocWidget";
 import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
+import { TodayStepsWidget } from "../../components/health/TodayStepsWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
 import { Screen } from "../../components/layout/Screen";
@@ -58,8 +60,12 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const household = useTodayHousehold(dashboard.data?.household);
   const layout = useHomeLayoutStore();
   const canSeeServer = useServerAccess().data?.allowed === true;
-  // The server widget is owner only. For everyone else it is left out, also in reorder mode.
-  const order = useMemo(() => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "server" || canSeeServer), [canSeeServer, layout.order]);
+  // The server widget is owner only and steps need Health Connect (Android). Otherwise they are left out, also in reorder mode.
+  const order = useMemo(
+    () =>
+      normalizeHomeWidgetOrder(layout.order).filter((id) => (id !== "server" || canSeeServer) && (id !== "steps" || Platform.OS === "android")),
+    [canSeeServer, layout.order]
+  );
   const [editing, setEditing] = useState(false);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
   const { readLocation } = transit;
@@ -109,6 +115,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     notes: () => (
       <TodayNotesWidget notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
     ),
+    steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
     server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
     tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
     watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />

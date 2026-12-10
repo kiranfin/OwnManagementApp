@@ -69,6 +69,12 @@ export type NutritionDay = {
     hotDayBonus: boolean;
     kcal: number;
     protein: number;
+    /** One notification a day once the steps reach the goal. */
+    stepGoalNotify: boolean;
+    /** Centimeters per step, for the km. */
+    stepLengthCm: number;
+    /** Step goal of the day. */
+    steps: number;
     waterMl: number;
   };
   meals: { entries: DiaryEntry[]; kcal: number; meal: Meal }[];
@@ -98,6 +104,11 @@ export type NutritionProfile = {
   kcalOverride: number | null;
   proteinPct: number;
   sex: NutritionSex | null;
+  stepGoal: number;
+  /** One notification a day once the steps reach the goal. */
+  stepGoalNotify: boolean;
+  /** Own step length, null while it is estimated from the height. */
+  stepLengthCm: number | null;
   targetWeightKg: number | null;
   waterGoalMl: number;
   weeklyRateKg: number;
@@ -109,6 +120,9 @@ export type NutritionComputed = {
   macroGrams: { carbs: number; fat: number; protein: number };
   /** Body data still missing for a computed goal: heightCm, birthYear, sex, weight. */
   missing: string[];
+  stepGoal: number;
+  /** Own step length or the one estimated from the height. */
+  stepLengthCm: number;
   tdee: number | null;
   waterGoalMl: number;
   weightKg: number | null;
@@ -117,6 +131,9 @@ export type NutritionComputed = {
 export type NutritionProfileResponse = { computed: NutritionComputed; profile: NutritionProfile; saved: boolean };
 
 export type WeightPoint = { day: string; kg: number };
+
+/** Steps and active kcal of one day, as Health Connect reported them. */
+export type ActivityDay = { activeKcal: number; day: string; steps: number };
 
 export type NutritionStatsDay = {
   carbs: number;

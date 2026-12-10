@@ -118,7 +118,7 @@ async function moveTodoToTomorrow(response: NotificationActionResponse, userId: 
     return;
   }
 
-  const shift = shiftTodoToTomorrow(todo);
+  const shift = shiftTodoToTomorrow(todo, now);
   await writeCached<Todo[]>(key, (list) => list?.map((item) => (item.id === todoId ? { ...item, ...shift } : item)));
   await redrawer("todos")();
 

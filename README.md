@@ -30,7 +30,7 @@ In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur D
 
 ### Android homescreen widgets
 
-Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist, Notizen, Health and Wasser (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json` or of the library patch in `patches/`. They do not run in Expo Go.
+Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist, Notizen, Health, Wasser and Schritte (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json` or of the library patch in `patches/`. They do not run in Expo Go.
 
 ## Push for the shared household (Android)
 
@@ -51,7 +51,8 @@ New native parts, so a new dev build is needed after pulling this (`npm run andr
 
 - `expo-camera` for the barcode scanner. The camera permission text is set in `app.json`.
 - `react-native-health-connect` reads steps, active kcal and weights from Health Connect (Android only, switched on in Health, Ziele). It needs `minSdkVersion` 26, which `expo-build-properties` sets in `app.json`. For a release on Google Play the Health Connect data access must be declared in the Play Console (read only: steps, active calories, weight).
-- The Health and Wasser widgets are new entries of the widget list.
+- The Health, Wasser and Schritte widgets are new entries of the widget list.
+- Steps (app 0.13.0, backend 0.6.0) add the permission `READ_HEALTH_DATA_IN_BACKGROUND`, so the Schritte widget can read the steps while the app is closed. It is asked for together with the other Health Connect permissions where Health Connect supports it; without it the widget shows the number of the last app sync. A new dev build is needed, and the background access must be declared in the Play Console as well.
 
 The water reminder has a "+250 ml" button: it opens the app, which adds the glass. Reminders are local notifications for today and tomorrow and are planned again whenever the app opens or the diary changes.
 

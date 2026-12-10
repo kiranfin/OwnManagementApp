@@ -51,7 +51,9 @@ export function CalorieSummary({ day }: { day: NutritionDay }) {
             <View>
               <View className="flex-row items-center gap-1">
                 <Footprints color={tokens.inkMuted} size={13} />
-                <Text numberOfLines={1} tone="muted" variant="caption">{`Aktivität, ${formatNumber(activity.steps)} Schritte`}</Text>
+                <Text numberOfLines={1} tone="muted" variant="caption">
+                  Aktivität
+                </Text>
               </View>
               <Text tabular tone="success" variant="h6">{`+${formatKcal(activity.activeKcal)} kcal`}</Text>
             </View>

@@ -1,5 +1,5 @@
 import type { CocPlayer, CocWar, CocWarSide } from "../types";
-import { attackPlan, cocSummary, displayTag, encodeTag, formatCountdown, formatDestruction, normalizeTag, openAttacks, ownSide, warPhase } from "./coc";
+import { attackPlan, cocSummary, displayTag, formatCountdown, formatDestruction, normalizeTag, pathTag, openAttacks, ownSide, warPhase } from "./coc";
 
 const NOW = new Date("2026-12-10T12:00:00.000Z");
 
@@ -50,8 +50,8 @@ describe("tags", () => {
     expect(normalizeTag("")).toBeNull();
   });
 
-  it("encodes for a url path and displays with hash", () => {
-    expect(encodeTag("#2pp")).toBe("%232PP");
+  it("sends the tag without hash in a url path and displays it with hash", () => {
+    expect(pathTag("#2pp")).toBe("2PP");
     expect(displayTag("2PP")).toBe("#2PP");
   });
 });

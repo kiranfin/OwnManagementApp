@@ -3,6 +3,8 @@ import { fetchWithTimeout, readError } from "./client";
 type ExternalRequestOptions = {
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Overrides the default timeout of the own backend. */
+  timeoutMs?: number;
 };
 
 /**
@@ -14,7 +16,7 @@ export async function externalRequest<T>(baseUrl: string, path: string, options:
     headers: { Accept: "application/json", ...options.headers },
     method: "GET",
     signal: options.signal
-  });
+  }, options.timeoutMs);
 
   if (!response.ok) {
     throw await readError(response);

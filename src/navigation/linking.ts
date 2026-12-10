@@ -24,6 +24,7 @@ export const linking: LinkingOptions<TabsParamList> = {
           NoteEditor: "notizen/neu",
           NotesList: "notizen",
           Server: "server",
+          Steps: "health/schritte",
           Shopping: { parse: { create: parseCreate, market: String }, path: "einkauf" },
           TodayHome: "heute",
           Tischtennis: "tischtennis",

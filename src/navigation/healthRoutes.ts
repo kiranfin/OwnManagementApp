@@ -12,6 +12,8 @@ export type HealthRoutes = {
   HealthReminders: undefined;
   NutritionGoals: undefined;
   NutritionHistory: undefined;
+  /** `day` defaults to today. */
+  Steps: { day?: string } | undefined;
   Water: { day?: string } | undefined;
   Weight: undefined;
 };

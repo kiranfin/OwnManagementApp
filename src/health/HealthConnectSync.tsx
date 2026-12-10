@@ -6,6 +6,8 @@ import { useAuthStore } from "../store/auth.store";
 import { useHealthConnectStore } from "../store/healthConnect.store";
 import { WeightPoint } from "../types";
 import { shiftDay, todayDay } from "../utils/nutritionDay";
+import { notifyStepGoalOnce } from "../notifications/stepGoalNotice";
+import { saveStepsReadTime } from "./stepsReadTime";
 import { hasHealthPermissions, readDayActivity, readRecentWeights } from "./healthConnect";
 
 /** Days that are read again on every sync, so activity that arrives late (a watch that syncs later) is not lost. */
@@ -32,15 +34,27 @@ export function HealthConnectSync() {
     if (!token || !userId || (!activity && !weight)) return;
 
     async function syncActivity(accessToken: string) {
+      const today = todayDay();
+      let todaySteps = 0;
       for (let offset = 0; offset < ACTIVITY_DAYS; offset += 1) {
         const day = shiftDay(todayDay(), -offset);
         const values = await readDayActivity(day);
+        if (day === today) {
+          todaySteps = values.steps;
+          await saveStepsReadTime(Date.now());
+        }
         const key = `${values.steps}:${values.activeKcal}`;
         if (sent.current.get(day) === key) continue;
         await nutritionApi.putActivity(accessToken, day, values);
         sent.current.set(day, key);
       }
-      await queryClient.invalidateQueries({ queryKey: ["nutrition", userId, "day"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["nutrition", userId, "day"] }),
+        queryClient.invalidateQueries({ queryKey: ["nutrition", userId, "activity"] }),
+        queryClient.invalidateQueries({ queryKey: ["healthConnect", "hourly"] })
+      ]);
+      const day = await queryClient.fetchQuery({ queryFn: () => nutritionApi.day(accessToken, today), queryKey: ["nutrition", userId, "day", today] });
+      await notifyStepGoalOnce(day.goal, todaySteps, today);
     }
 
     async function syncWeight(accessToken: string) {

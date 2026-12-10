@@ -86,6 +86,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   module color for a calm "nothing right now".
 - `ProgressBar`: accent fill on a sunken track. With `tone` amber or green it sits on that tag background (fill in the tag text color,
   track in the same color at 20 %), `reverse` fills from the right (opponent side), `thin` is 4px.
+- `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. Used for steps (168 on the Schritte screen, 64 on Heute); the calorie ring keeps its own rules.
 - Icons: lucide through `ui/icons.ts`. Props that take an icon use `IconComponent` (color and size), so own drawn icons fit too:
   `PaddleIcon` (table tennis paddle with ball, lucide style) because lucide has none.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
@@ -139,6 +140,11 @@ Canvas "Health" (link at the top). Calories, water, weight and goals. Red and bl
 - Heute shows one widget (variant "Ein Widget"): the red `TodayWidget` with the remaining kcal, a bar and a water inset with a "+ 250 ml" button. It is hidden until there is an entry or a saved profile.
 - Charts are plain `react-native-svg` (`KcalBarChart`, `WeightChart`) with geometry in `utils/chartGeometry.ts`. Green in goal, red over.
 - Data from Open Food Facts is marked "Daten von Open Food Facts" under the results.
+- Schritte (canvas "Health Schritte", https://claude.ai/artifact/VbntsfcDvVh5Eci9kCYpBY) are green: `tag-green` fills, `tag-green-text` for bars, ring and reached days.
+  The Tagebuch has a `StepsCard` under the calorie ring (number, bar, Strecke, Aktiv, Bis zum Ziel; a connect card when Health Connect is off; hidden on iOS).
+  The Schritte screen has Tag (`ProgressRing` 168 with a 14 stroke, hours, streak, last 7 days), Woche (bars with the goal line and a day list) and Monat (calendar: filled at the goal, tinted over half).
+  Bars that reached the goal are dark green, the others light. `StepGoalSheet` sets the goal in steps of 500 with presets, the step length and the "goal reached" notification (once a day).
+  Heute has its own green card "Schritte" (variant "Eigene Karte") right after Health, hidden until steps are switched on.
 - Widgets Health (red, kcal and a water inset) and Wasser (blue, a bar and "+ 250 ml") add a glass from the homescreen without opening the app (`ADD_WATER`). They leave out the hot day bonus, the widget has no weather at hand.
 
 ## Geteilter Haushalt (`src/components/household`)
@@ -221,6 +227,8 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
 - A widget reads the same cache the app fills: use the app's query keys, or `readNewest` with a key prefix when screens ask with other parameters (weather hours), so the widget has data as soon as the app showed it once.
 - Blocks pass their styles through `parts/style.ts` (`cleanStyle`): the library reads style keys with `in`, so an undefined `paddingHorizontal` would reset the padding to 0.
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
+- Schritte (green) has no buttons, a tap opens the Schritte screen: 2x1 the number, 4x1 number and bar, 2x2 ring and number, 4x2 number and the week as bars, 4x4 ring, stats, week and streak.
+  It reads today's steps from Health Connect in the widget task when background reading was granted, otherwise it shows the number the app synced with "Stand 9:12" (and "App öffnen" in 4x1 once it is older than 30 minutes).
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
   Check every size by placing the widget on the home screen and resizing it.
 

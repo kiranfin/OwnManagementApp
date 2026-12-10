@@ -1,8 +1,12 @@
-import { dayRange, latestWeightPerDay } from "./healthConnect";
+import { dayRange, latestWeightPerDay, stepsPerHour } from "./healthConnect";
 
 jest.mock("react-native-health-connect", () => ({
+  FeatureStatus: { AVAILABLE: 2 },
+  HealthConnectFeature: { READ_HEALTH_DATA_IN_BACKGROUND: 1 },
   SdkAvailabilityStatus: { SDK_AVAILABLE: 3 },
+  aggregateGroupByDuration: jest.fn(),
   aggregateRecord: jest.fn(),
+  getFeatureStatus: jest.fn(),
   getGrantedPermissions: jest.fn(),
   getSdkStatus: jest.fn(),
   initialize: jest.fn(),
@@ -15,6 +19,20 @@ describe("dayRange", () => {
     const { endTime, startTime } = dayRange("2026-12-10");
     expect(new Date(startTime).getTime()).toBe(new Date(2026, 11, 10).getTime());
     expect(new Date(endTime).getTime()).toBe(new Date(2026, 11, 11).getTime());
+  });
+});
+
+describe("stepsPerHour", () => {
+  it("puts each bucket into its local hour and keeps empty hours at zero", () => {
+    const hours = stepsPerHour([
+      { result: { COUNT_TOTAL: 820.4 }, startTime: new Date(2026, 11, 11, 7, 0).toISOString() },
+      { result: { COUNT_TOTAL: 1450 }, startTime: new Date(2026, 11, 11, 12, 0).toISOString() }
+    ]);
+
+    expect(hours).toHaveLength(24);
+    expect(hours[7]).toBe(820);
+    expect(hours[12]).toBe(1450);
+    expect(hours.reduce((sum, value) => sum + value, 0)).toBe(2270);
   });
 });
 

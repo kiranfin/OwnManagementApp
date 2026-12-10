@@ -1,4 +1,5 @@
 import {
+  ActivityDay,
   Combo,
   DiaryEntry,
   DrinkKind,
@@ -92,5 +93,6 @@ export const nutritionApi = {
   removeWeight: (token: string, day: string) => apiRequest<void>(`${base}/weight/${day}`, { method: "DELETE", token }),
   putActivity: (token: string, day: string, input: { activeKcal: number; steps: number }) =>
     apiRequest<unknown>(`${base}/activity/${day}`, { body: input, method: "PUT", token }),
+  activity: (token: string, from: string, to: string) => apiRequest<ActivityDay[]>(`${base}/activity?${range(from, to)}`, { token }),
   stats: (token: string, from: string, to: string) => apiRequest<NutritionStats>(`${base}/stats?${range(from, to)}`, { token })
 };

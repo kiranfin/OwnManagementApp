@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Platform, Pressable, View } from "react-native";
 import { CalorieSummary } from "../../components/health/CalorieSummary";
 import { CopyMealSheet } from "../../components/health/CopyMealSheet";
+import { StepsCard } from "../../components/health/StepsCard";
 import { DiaryEntrySheet } from "../../components/health/DiaryEntrySheet";
 import { MealMenuSheet } from "../../components/health/MealMenuSheet";
 import { MealSection } from "../../components/health/MealSection";
@@ -20,6 +21,7 @@ import { useCopyFromYesterday } from "../../hooks/useMealCopy";
 import { useNutritionActions } from "../../hooks/useNutritionActions";
 import { useNutritionDay, useWaterGoal } from "../../hooks/useNutritionDay";
 import { useNutritionStats } from "../../hooks/useNutritionStats";
+import { useConnectSteps, useStepsConnected } from "../../hooks/useSteps";
 import { useWeight } from "../../hooks/useWeight";
 import { useHealthNavigation } from "../../navigation/healthRoutes";
 import { useIsOnline } from "../../offline/network";
@@ -72,6 +74,8 @@ export function HealthScreen() {
   const weight = useWeight();
   const actions = useNutritionActions();
   const copyFromYesterday = useCopyFromYesterday();
+  const stepsConnected = useStepsConnected();
+  const connectSteps = useConnectSteps();
   const online = useIsOnline();
   const pending = useNutritionOutboxStore((state) => state.ops.length);
   const notice = useNutritionOutboxStore((state) => state.notice);
@@ -108,6 +112,7 @@ export function HealthScreen() {
     return (
       <>
         <CalorieSummary day={data} />
+        {Platform.OS === "android" ? <StepsCard connected={stepsConnected} day={data} onConnect={() => void connectSteps()} onOpen={() => navigation.navigate("Steps", { day })} /> : null}
         <WaterCard goalMl={waterGoal ?? data.goal.waterMl} ml={data.water.totalMl} onAdd={(ml) => void actions.addWater(day, ml)} onOpen={() => navigation.navigate("Water", { day })} />
         {MEAL_ORDER.map((meal) => {
           const entries = mealEntries(data, meal);

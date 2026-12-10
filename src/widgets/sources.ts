@@ -13,9 +13,9 @@ import { weatherApi } from "../api/weather.api";
 import { useCanteenSettingsStore } from "../store/canteen.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
-import { Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, NutritionDay, ShoppingList, TodayDashboard, Todo, TransitOverview, WatchItem, WeatherForecast } from "../types";
+import { ActivityDay, Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, NutritionDay, ShoppingList, TodayDashboard, Todo, TransitOverview, WatchItem, WeatherForecast } from "../types";
 import { defaultCanteenDate } from "../utils/canteen";
-import { todayDay } from "../utils/nutritionDay";
+import { shiftDay, todayDay } from "../utils/nutritionDay";
 import { Cached, loadFresh, readCached, readNewest } from "./cache";
 import { readLastLocation } from "./lastLocation";
 import { currentToken } from "./session";
@@ -46,6 +46,13 @@ export const notesSource = (userId: string): Source<Note[]> => ({ fetch: () => n
 export const nutritionDaySource = (userId: string, now: Date): Source<NutritionDay> => {
   const day = todayDay(now);
   return { fetch: () => nutritionApi.day(currentToken(), day), key: ["nutrition", userId, "day", day] };
+};
+
+/** Steps of the last seven days up to today, for the week bars of the Schritte widget. */
+export const stepsWeekSource = (userId: string, now: Date): Source<ActivityDay[]> => {
+  const to = todayDay(now);
+  const from = shiftDay(to, -6);
+  return { fetch: () => nutritionApi.activity(currentToken(), from, to), key: ["nutrition", userId, "activity", from, to] };
 };
 
 /**
