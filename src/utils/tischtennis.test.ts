@@ -1,7 +1,7 @@
 import clubSearch from "./fixtures/tischtennisClubSearch.json";
 import schedule from "./fixtures/tischtennisSchedule.json";
 import teams from "./fixtures/tischtennisTeams.json";
-import { ALL_TEAMS_VALUE, currentSeason, formatMatchDate, readFetchedAt, normalizeClubSearch, normalizeSchedule, normalizeTeams, teamOptions, upcomingMatches } from "./tischtennis";
+import { ALL_TEAMS_VALUE, currentSeason, groupByMonth, matchDateParts, matchPlace, nextMatchLabel, readFetchedAt, normalizeClubSearch, normalizeSchedule, normalizeTeams, teamOptions, upcomingMatches } from "./tischtennis";
 
 const CLUB = "2055064";
 const NOW = new Date(2026, 11, 10, 12, 0);
@@ -99,9 +99,25 @@ describe("upcomingMatches", () => {
   });
 });
 
-describe("formatMatchDate", () => {
-  it("writes weekday, date and time in the phone's time", () => {
-    expect(formatMatchDate(new Date(2026, 11, 12, 18, 30).toISOString())).toBe("Sa 12.12., 18:30");
+describe("match dates", () => {
+  const value = new Date(2026, 11, 12, 18, 30).toISOString();
+
+  it("splits a meeting time into the pieces of the date tile in the phone's time", () => {
+    expect(matchDateParts(value)).toEqual({ date: "12.12.", day: "12", month: "Dez", time: "18:30", weekday: "Sa" });
+    expect(matchPlace({ date: value, isHome: false })).toBe("Auswärts, 18:30");
+  });
+
+  it("says today and tomorrow on the ticket, otherwise next match", () => {
+    expect(nextMatchLabel(value, new Date(2026, 11, 12, 9, 0))).toBe("Heute");
+    expect(nextMatchLabel(value, new Date(2026, 11, 11, 23, 0))).toBe("Morgen");
+    expect(nextMatchLabel(value, new Date(2026, 11, 10, 9, 0))).toBe("Nächstes Spiel");
+  });
+
+  it("groups by month and adds the year only for another year", () => {
+    const base = normalizeSchedule(schedule, CLUB)[0];
+    const at = (month: number, day: number, year = 2026) => ({ ...base, date: new Date(year, month, day, 18).toISOString(), id: `${year}-${month}-${day}` });
+    const groups = groupByMonth([at(11, 18), at(11, 19), at(0, 16, 2027)], new Date(2026, 11, 10));
+    expect(groups.map((group) => [group.title, group.matches.length])).toEqual([["Dezember", 2], ["Januar 2027", 1]]);
   });
 });
 

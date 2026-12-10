@@ -21,18 +21,27 @@ function match(overrides: Partial<TischtennisMatch>): TischtennisMatch {
 }
 
 describe("TischtennisMatchList", () => {
-  it("shows date, teams, league and the home or away pill", () => {
+  it("groups by month and says opponent, home or away, time and league", () => {
     render(
       <TischtennisMatchList
         matches={[
           match({}),
-          match({ away: "TTV Pleidelsheim III", home: "RKV-06 Neckarweihingen", id: "m2", isHome: false, opponent: "RKV-06 Neckarweihingen", own: "TTV Pleidelsheim III" })
+          match({ away: "TTV Pleidelsheim III", date: new Date(2027, 0, 16, 18, 30).toISOString(), home: "RKV-06 Neckarweihingen", id: "m2", isHome: false, opponent: "RKV-06 Neckarweihingen", own: "TTV Pleidelsheim III" })
         ]}
+        now={new Date(2026, 11, 10)}
+        showLeague
       />
     );
 
-    expect(screen.getByLabelText("Sa 12.12., 10:00, TTV Pleidelsheim gegen TSG Steinheim/M., Heimspiel, U13 Gruppe Nord")).toBeTruthy();
-    expect(screen.getByText("Heim")).toBeTruthy();
-    expect(screen.getByText("Auswärts")).toBeTruthy();
+    expect(screen.getByText("Dezember")).toBeTruthy();
+    expect(screen.getByText("Januar 2027")).toBeTruthy();
+    expect(screen.getByLabelText("Sa 12.12., gegen TSG Steinheim/M., Heim, 10:00, U13 Gruppe Nord")).toBeTruthy();
+    expect(screen.getByLabelText("Sa 16.01., bei RKV-06 Neckarweihingen, Auswärts, 18:30, U13 Gruppe Nord")).toBeTruthy();
+  });
+
+  it("leaves the league out when one team is chosen", () => {
+    render(<TischtennisMatchList matches={[match({})]} now={new Date(2026, 11, 10)} showLeague={false} />);
+
+    expect(screen.getByLabelText("Sa 12.12., gegen TSG Steinheim/M., Heim, 10:00")).toBeTruthy();
   });
 });

@@ -22,11 +22,24 @@ function clubKey(club: TischtennisClub) {
   return `${club.organization}/${club.clubNumber}`;
 }
 
-function StepHeading({ hint, title }: { hint: string; title: string }) {
+const STEP_COUNT = 2;
+
+/** Step bars, "Schritt 1 von 2", the question as a large title and a hint. */
+function StepHeading({ hint, step, title }: { hint: string; step: number; title: string }) {
   return (
-    <View className="gap-1">
-      <Text variant="h5">{title}</Text>
-      <Text tone="muted" variant="bodyS">
+    <View className="gap-2">
+      <View accessibilityLabel={`Schritt ${step} von ${STEP_COUNT}`} accessible className="flex-row gap-1.5">
+        {Array.from({ length: STEP_COUNT }, (_, index) => (
+          <View className={`h-1 flex-1 rounded-full ${index < step ? "bg-accent" : "bg-line"}`} key={index} />
+        ))}
+      </View>
+      <Text className="mt-1.5 uppercase" importantForAccessibility="no" tone="accent" variant="caption">
+        Schritt {step} von {STEP_COUNT}
+      </Text>
+      <Text accessibilityRole="header" variant="h2">
+        {title}
+      </Text>
+      <Text tone="soft" variant="bodyS">
         {hint}
       </Text>
     </View>
@@ -41,7 +54,7 @@ function ClubStep({ onCancel, onPick }: { onCancel?: () => void; onPick: (club: 
 
   return (
     <View className="gap-4">
-      <StepHeading hint="Suche ab 3 Buchstaben. Die Spiele kommen aus click-tt." title="Dein Verein" />
+      <StepHeading hint="Suche ab 3 Buchstaben. Die Spiele kommen aus click-tt." step={1} title="Welcher Verein?" />
       <SearchField onChangeText={setText} placeholder="Verein suchen" value={text} />
       {search.isError ? (
         <Text tone="danger" variant="bodyS">
@@ -86,7 +99,7 @@ function TeamStep({ club, onBack, onDone }: { club: TischtennisClub; onBack: () 
 
   return (
     <View className="gap-4">
-      <StepHeading hint={`${club.name}. Ohne Auswahl siehst du alle Spiele des Vereins.`} title="Mannschaft (optional)" />
+      <StepHeading hint={`Optional. Ohne Auswahl siehst du alle Spiele von ${club.name}.`} step={2} title="Welche Mannschaft?" />
       {teams.isPending ? (
         <SkeletonRows count={3} />
       ) : teams.isError ? (

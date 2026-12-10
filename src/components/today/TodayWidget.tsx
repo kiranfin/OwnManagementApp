@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { tv } from "tailwind-variants";
 import { Tokens } from "../../theme/palette";
 import { useTokens } from "../../theme/useTokens";
-import { LucideIcon } from "../ui/icons";
+import { IconComponent } from "../ui/icons";
 import { Text } from "../ui/Text";
 
 /** Fill of a Heute widget. Every module has its own tag color, the server tile is dark. */
@@ -91,7 +91,7 @@ export function TodayWidget({ accessibilityLabel, children, className, onPress, 
 }
 
 type TodayWidgetHeaderProps = {
-  icon?: LucideIcon;
+  icon?: IconComponent;
   /** Optional content on the right, e.g. an "Alle" link or an opening time. */
   right?: ReactNode;
   title: string;

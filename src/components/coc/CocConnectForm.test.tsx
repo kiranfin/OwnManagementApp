@@ -22,7 +22,7 @@ describe("CocConnectForm", () => {
     fireEvent.changeText(screen.getByLabelText("Spieler Tag"), "#2pp0");
     fireEvent.press(screen.getByRole("button", { name: "Prüfen" }));
 
-    expect(await screen.findByText("Kiran, Rathaus 16")).toBeTruthy();
+    expect(await screen.findByLabelText("Gefunden: Kiran, kein Clan, Rathaus 16")).toBeTruthy();
     expect(cocApi.player).toHaveBeenCalledWith("2PP0");
     expect(useCocStore.getState().playerTag).toBeNull();
 

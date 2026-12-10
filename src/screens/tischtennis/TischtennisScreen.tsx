@@ -3,15 +3,16 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { TischtennisMatchList } from "../../components/tischtennis/TischtennisMatchList";
+import { TischtennisNextMatch } from "../../components/tischtennis/TischtennisNextMatch";
 import { TischtennisSetup } from "../../components/tischtennis/TischtennisSetup";
-import { TischtennisTeamSheet } from "../../components/tischtennis/TischtennisTeamSheet";
+import { TischtennisTeamFilter } from "../../components/tischtennis/TischtennisTeamFilter";
 import { Button } from "../../components/ui/Button";
-import { Chip } from "../../components/ui/Chip";
-import { AlertCircle, ExternalLink, Trophy } from "../../components/ui/icons";
+import { AlertCircle, ExternalLink } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { NoticePanel } from "../../components/ui/NoticePanel";
+import { PaddleIcon } from "../../components/ui/PaddleIcon";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SkeletonRows } from "../../components/ui/Skeleton";
-import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useNextMatches } from "../../hooks/useTischtennis";
 import { openExternalApp } from "../../utils/externalApps";
@@ -21,12 +22,33 @@ function openApp() {
   void openExternalApp("tischtennis");
 }
 
-/** Tischtennis: the next meetings of the saved club, optionally of one team. TTR and the rest are in MyTTR Tracker. */
+/** Ticket for the next meeting and the rest by month, or a notice while loading failed or the season is over. */
+function MatchesSection({ matches }: { matches: ReturnType<typeof useNextMatches> }) {
+  const { next, schedule, team } = matches;
+  if (schedule.isPending) return <SkeletonRows count={4} />;
+  if (schedule.isError && !schedule.data) {
+    return <NoticePanel actionLabel="Erneut versuchen" icon={AlertCircle} message={schedule.error.message} onAction={() => void schedule.refetch()} title="Spielplan nicht ladbar" />;
+  }
+  if (!next.length) {
+    return <NoticePanel icon={PaddleIcon} message="Die Saison ist gespielt. Der neue Spielplan kommt im Sommer." title="Keine Spiele mehr" tone="green" />;
+  }
+
+  const now = new Date();
+  const [first, ...rest] = next;
+  return (
+    <>
+      <TischtennisNextMatch match={first} now={now} />
+      {rest.length ? <TischtennisMatchList matches={rest} now={now} showLeague={!team} /> : null}
+    </>
+  );
+}
+
+/** Tischtennis: the next meeting as a ticket and the following ones by month, filtered by team. TTR and the rest are in MyTTR Tracker. */
 export function TischtennisScreen({ navigation }: { navigation?: { goBack(): void } }) {
   const queryClient = useQueryClient();
-  const { club, fetchedAt, next, schedule, season, team } = useNextMatches();
+  const matches = useNextMatches();
+  const { club, fetchedAt, season } = matches;
   const [changing, setChanging] = useState(false);
-  const [teamSheet, setTeamSheet] = useState(false);
 
   const header = (subtitle?: string) => (
     <ScreenHeader
@@ -40,7 +62,7 @@ export function TischtennisScreen({ navigation }: { navigation?: { goBack(): voi
   if (!club || changing) {
     return (
       <Screen>
-        {header(club ? club.name : "Nicht eingerichtet")}
+        {header("Einrichten")}
         <TischtennisSetup onCancel={club ? () => setChanging(false) : undefined} onDone={() => setChanging(false)} />
       </Screen>
     );
@@ -49,30 +71,18 @@ export function TischtennisScreen({ navigation }: { navigation?: { goBack(): voi
   return (
     <Screen onRefresh={() => queryClient.invalidateQueries({ queryKey: ["tischtennis", "schedule"] })}>
       {header(club.name)}
-      <View className="flex-row">
-        <Chip active={Boolean(team)} label={team?.name ?? "Alle Mannschaften"} onPress={() => setTeamSheet(true)} />
-      </View>
+      <TischtennisTeamFilter />
+      <MatchesSection matches={matches} />
 
-      {schedule.isPending ? (
-        <SkeletonRows count={4} />
-      ) : schedule.isError && !schedule.data ? (
-        <StateView actionLabel="Erneut versuchen" icon={AlertCircle} message={schedule.error.message} onAction={() => void schedule.refetch()} title="Spielplan konnte nicht geladen werden" />
-      ) : next.length ? (
-        <TischtennisMatchList matches={next} />
-      ) : (
-        <StateView icon={Trophy} message="Im Sommer erscheint hier der neue Spielplan." title="Keine Spiele mehr in dieser Saison" />
-      )}
-
-      <View className="items-center gap-1 pt-2">
+      <View className="items-center pt-2">
         <Button onPress={() => setChanging(true)} variant="ghost">
           Verein ändern
         </Button>
         <Text className="text-center" tabular tone="muted" variant="caption">
-          {fetchedAt ? `Stand ${formatClock(fetchedAt)}, ` : ""}Saison {season.replace("--", "/")} über MyTTR Tracker
+          Saison {season.replace("--", "/")}
+          {fetchedAt ? `, Stand ${formatClock(fetchedAt)}` : ""}, über MyTTR Tracker
         </Text>
       </View>
-
-      <TischtennisTeamSheet onClose={() => setTeamSheet(false)} visible={teamSheet} />
     </Screen>
   );
 }

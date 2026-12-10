@@ -1,17 +1,21 @@
 import { View } from "react-native";
 import { useNextMatches } from "../../hooks/useTischtennis";
-import { formatMatchDate } from "../../utils/tischtennis";
-import { Trophy } from "../ui/icons";
+import { useTokens } from "../../theme/useTokens";
+import { matchDateParts, matchPlace } from "../../utils/tischtennis";
+import { Home, MapPin } from "../ui/icons";
+import { PaddleIcon } from "../ui/PaddleIcon";
 import { Text } from "../ui/Text";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 
 const TONE = "green";
+const TEXT = todayWidgetText[TONE];
 
 /**
- * Tischtennis tile on Heute, half width: the next meeting with date, opponent and home or away.
+ * Tischtennis tile on Heute, half width: day and date of the next meeting, the opponent, home or away with the time.
  * Renders nothing while no club is saved or the schedule is not loaded.
  */
 export function TodayTischtennisWidget({ onPress }: { onPress: () => void }) {
+  const tokens = useTokens();
   const { club, next, schedule } = useNextMatches();
   const match = next[0];
 
@@ -19,38 +23,43 @@ export function TodayTischtennisWidget({ onPress }: { onPress: () => void }) {
 
   if (!match) {
     return (
-      <TodayWidget accessibilityLabel="Tischtennis: keine Spiele mehr in dieser Saison" onPress={onPress} size="half" tone={TONE}>
-        <TodayWidgetHeader icon={Trophy} title="Tischtennis" tone={TONE} />
+      <TodayWidget accessibilityLabel="Tischtennis: Saison vorbei, keine Spiele mehr" onPress={onPress} size="half" tone={TONE}>
+        <TodayWidgetHeader icon={PaddleIcon} title="Tischtennis" tone={TONE} />
         <View>
-          <Text className={todayWidgetText[TONE]} variant="h5">
-            Keine Spiele mehr
+          <Text className={TEXT} variant="h4">
+            Saison vorbei
           </Text>
-          <Text className={todayWidgetText[TONE]} variant="bodyS">
-            in dieser Saison
+          <Text className={TEXT} variant="bodyS">
+            Neuer Spielplan im Sommer
           </Text>
         </View>
-        <View />
+        <Text className={TEXT} variant="labelS">
+          Keine Spiele
+        </Text>
       </TodayWidget>
     );
   }
 
-  const when = formatMatchDate(match.date);
-  const where = match.isHome ? "Heim" : "Auswärts";
+  const parts = matchDateParts(match.date);
+  const place = matchPlace(match);
+  const PlaceIcon = match.isHome ? Home : MapPin;
+  const versus = `${match.isHome ? "gegen" : "bei"} ${match.opponent}`;
 
   return (
-    <TodayWidget accessibilityLabel={`Tischtennis: ${when}, ${where}, gegen ${match.opponent}`} onPress={onPress} size="half" tone={TONE}>
-      <TodayWidgetHeader icon={Trophy} title="Tischtennis" tone={TONE} />
+    <TodayWidget accessibilityLabel={`Tischtennis: ${parts.weekday} ${parts.date}, ${versus}, ${place}`} onPress={onPress} size="half" tone={TONE}>
+      <TodayWidgetHeader icon={PaddleIcon} title="Tischtennis" tone={TONE} />
       <View>
-        <Text className={todayWidgetText[TONE]} tabular variant="h4">
-          {when}
+        <Text className={TEXT} tabular variant="h3">
+          {parts.weekday} {parts.date}
         </Text>
-        <Text className={todayWidgetText[TONE]} numberOfLines={2} variant="bodyS">
-          {match.isHome ? "gegen" : "bei"} {match.opponent}
+        <Text className={TEXT} numberOfLines={2} variant="bodyS">
+          {versus}
         </Text>
       </View>
-      <View className="self-start rounded-full bg-tag-green-text px-2.5 py-0.5">
-        <Text className="text-tag-green" variant="caption">
-          {where}
+      <View className="flex-row items-center gap-1.5">
+        <PlaceIcon color={tokens.tagGreenText} size={16} />
+        <Text className={TEXT} tabular variant="labelS">
+          {place}
         </Text>
       </View>
     </TodayWidget>

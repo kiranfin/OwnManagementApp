@@ -134,12 +134,56 @@ export function upcomingMatches(matches: TischtennisMatch[], now: Date, team: { 
 }
 
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const MONTHS_SHORT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "Sa 14.12., 18:30" in the phone's time. */
-export function formatMatchDate(value: string): string {
+function two(number: number) {
+  return String(number).padStart(2, "0");
+}
+
+/** Pieces of a meeting time in the phone's time, for the date tile and the ticket: "Sa", "12", "Dez", "12.12.", "18:30". */
+export function matchDateParts(value: string) {
   const date = new Date(value);
-  const two = (number: number) => String(number).padStart(2, "0");
-  return `${WEEKDAYS[date.getDay()]} ${two(date.getDate())}.${two(date.getMonth() + 1)}., ${two(date.getHours())}:${two(date.getMinutes())}`;
+  return {
+    date: `${two(date.getDate())}.${two(date.getMonth() + 1)}.`,
+    day: String(date.getDate()),
+    month: MONTHS_SHORT[date.getMonth()],
+    time: `${two(date.getHours())}:${two(date.getMinutes())}`,
+    weekday: WEEKDAYS[date.getDay()]
+  };
+}
+
+/** "Heute", "Morgen" or "Nächstes Spiel": the label on top of the ticket. */
+export function nextMatchLabel(value: string, now: Date): string {
+  const days = Math.round((startOfLocalDay(new Date(value)) - startOfLocalDay(now)) / DAY_MS);
+  if (days === 0) return "Heute";
+  if (days === 1) return "Morgen";
+  return "Nächstes Spiel";
+}
+
+/** Home or away with the start time, e.g. "Heim, 18:30". */
+export function matchPlace(match: Pick<TischtennisMatch, "date" | "isHome">): string {
+  return `${match.isHome ? "Heim" : "Auswärts"}, ${matchDateParts(match.date).time}`;
+}
+
+type MatchMonth = { key: string; matches: TischtennisMatch[]; title: string };
+
+/** Meetings grouped by month, in their order. A month of another year than `now` carries the year ("Januar 2027"). */
+export function groupByMonth(matches: TischtennisMatch[], now: Date): MatchMonth[] {
+  const months: MatchMonth[] = [];
+  for (const match of matches) {
+    const date = new Date(match.date);
+    const key = `${date.getFullYear()}-${date.getMonth()}`;
+    const last = months[months.length - 1];
+    if (last?.key === key) {
+      last.matches.push(match);
+      continue;
+    }
+    const title = date.getFullYear() === now.getFullYear() ? MONTHS[date.getMonth()] : `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+    months.push({ key, matches: [match], title });
+  }
+  return months;
 }
 
 /** Value of the "all teams" row in the team lists. */

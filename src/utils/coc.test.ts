@@ -1,5 +1,5 @@
 import type { CocPlayer, CocWar, CocWarSide } from "../types";
-import { cocSummary, displayTag, encodeTag, formatCountdown, formatDestruction, normalizeTag, openAttacks, ownSide, warPhase } from "./coc";
+import { attackPlan, cocSummary, displayTag, encodeTag, formatCountdown, formatDestruction, normalizeTag, openAttacks, ownSide, warPhase } from "./coc";
 
 const NOW = new Date("2026-12-10T12:00:00.000Z");
 
@@ -115,12 +115,10 @@ describe("cocSummary", () => {
     expect(summary.profile).toEqual({ clanName: "Unser Clan", leagueName: "Titan 2", name: "Kiran", townHall: 16, trophies: 5120 });
     expect(summary.war).toMatchObject({
       countdown: "endet in 5 Std 12 Min",
-      destruction: "87,5 % : 64 %",
-      isCwl: false,
       openAttackCount: 2,
       openAttacksText: "2 Angriffe offen",
-      opponentName: "Gegner",
-      ownName: "Unser Clan",
+      opponent: { destruction: 64, destructionText: "64 %", name: "Gegner", stars: 9 },
+      own: { destruction: 87.54, destructionText: "87,5 %", name: "Unser Clan", stars: 12 },
       phaseLabel: "Kampftag",
       roundLabel: null,
       stars: "12 : 9"
@@ -138,10 +136,10 @@ describe("cocSummary", () => {
     const preparation = war({ startTime: "2026-12-10T15:00:00.000Z", state: "preparation" });
     expect(cocSummary(player, { cwlRound: 3, war: preparation }, NOW).war).toMatchObject({
       countdown: "startet in 3 Std 0 Min",
-      isCwl: true,
       openAttacksText: null,
       phaseLabel: "Vorbereitung",
-      roundLabel: "CWL Runde 3"
+      phaseProgress: null,
+      roundLabel: "Ligakrieg, Runde 3 von 7"
     });
   });
 
@@ -155,5 +153,43 @@ describe("cocSummary", () => {
   it("shows an ended war without countdown", () => {
     const ended = war({ endTime: "2026-12-10T11:00:00.000Z", state: "warEnded" });
     expect(cocSummary(player, { cwlRound: null, war: ended }, NOW).war).toMatchObject({ countdown: null, phaseLabel: "Krieg beendet", openAttacksText: null });
+  });
+});
+
+describe("battle day progress", () => {
+  it("is the passed share of the battle day", () => {
+    // Battle day from 17:12 yesterday to 17:12 today, 12:00 is 18 h 48 min in.
+    expect(cocSummary(player, { cwlRound: null, war: war() }, NOW).war?.phaseProgress).toBeCloseTo(0.783, 3);
+  });
+});
+
+describe("attackPlan", () => {
+  function planFor(input: CocWar, cwlRound: number | null = null) {
+    const summary = cocSummary(player, { cwlRound, war: input }, NOW).war;
+    if (!summary) throw new Error("expected a war");
+    return attackPlan(summary);
+  }
+
+  it("shows open slots on the battle day as a warning", () => {
+    expect(planFor(war())).toEqual({ detail: "2 Angriffe pro Spieler, 15 gegen 15", slots: ["open", "open"], title: "2 Angriffe offen", tone: "warning" });
+  });
+
+  it("fills the done attacks first and turns green when all are made", () => {
+    const one = war({ clan: side("#2CC0", "Unser Clan", 3, 50, [{ attacks: 1, tag: "#PLYQ" }]) });
+    expect(planFor(one)?.slots).toEqual(["done", "open"]);
+    const done = war({ clan: side("#2CC0", "Unser Clan", 3, 50, [{ attacks: 2, tag: "#PLYQ" }]) });
+    expect(planFor(done)).toMatchObject({ slots: ["done", "done"], tone: "success" });
+  });
+
+  it("says when the player is not in the line up and has nothing after the war", () => {
+    const without = war({ clan: side("#2CC0", "Unser Clan", 3, 50, [{ attacks: 0, tag: "#PLYG" }]) });
+    expect(planFor(without)).toMatchObject({ slots: [], title: "Du bist nicht im Aufgebot" });
+    const ended = war({ endTime: "2026-12-10T11:00:00.000Z", state: "warEnded" });
+    expect(planFor(ended)).toBeNull();
+  });
+
+  it("shows neutral open slots in preparation, one per attack of a league war", () => {
+    const preparation = war({ attacksPerMember: 1, startTime: "2026-12-10T15:00:00.000Z", state: "preparation" });
+    expect(planFor(preparation, 2)).toEqual({ detail: "1 Angriff pro Spieler, 15 gegen 15", slots: ["open"], title: "Angriffe ab dem Kampftag", tone: "neutral" });
   });
 });

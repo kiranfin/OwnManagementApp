@@ -1,17 +1,35 @@
 import { View } from "react-native";
 import { Text } from "./Text";
 
+type ProgressTone = "accent" | "amber" | "green";
+
 type ProgressBarProps = {
   /** 0 to 1. */
   value: number;
   label?: string;
   /** Text on the right of the label row, e.g. "42 %". */
   valueLabel?: string;
+  /**
+   * Accent (default) sits on a surface with a sunken track. A tag tone sits on its own tag background (the CoC war board,
+   * the Tischtennis ticket): fill in the tag text color, track in the same color at low opacity.
+   */
+  tone?: ProgressTone;
+  /** Fills from the right edge, for the opponent's side of a score board. */
+  reverse?: boolean;
+  /** 4px instead of 8px, for a secondary bar under a main one. */
+  thin?: boolean;
 };
 
-/** 8px track with an accent fill. Used in Watchlist and Server. */
-export function ProgressBar({ label, value, valueLabel }: ProgressBarProps) {
+const FILL: Record<ProgressTone, string> = {
+  accent: "bg-accent",
+  amber: "bg-tag-amber-text",
+  green: "bg-tag-green-text"
+};
+
+/** Track with a filled share. Used in Watchlist, Server and the CoC war board. */
+export function ProgressBar({ label, reverse, thin, tone = "accent", value, valueLabel }: ProgressBarProps) {
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const track = tone === "accent" ? "bg-surface-sunken" : "";
 
   return (
     <View className="gap-1.5">
@@ -25,8 +43,13 @@ export function ProgressBar({ label, value, valueLabel }: ProgressBarProps) {
           </Text>
         </View>
       ) : null}
-      <View accessibilityRole="progressbar" accessibilityValue={{ max: 100, min: 0, now: percent }} className="h-2 overflow-hidden rounded-full bg-surface-sunken">
-        <View className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
+      <View
+        accessibilityRole="progressbar"
+        accessibilityValue={{ max: 100, min: 0, now: percent }}
+        className={`overflow-hidden rounded-full ${thin ? "h-1" : "h-2"} ${track} ${reverse ? "flex-row justify-end" : ""}`}
+      >
+        {tone === "accent" ? null : <View className={`absolute inset-0 opacity-20 ${FILL[tone]}`} />}
+        <View className={`h-full rounded-full ${FILL[tone]}`} style={{ width: `${percent}%` }} />
       </View>
     </View>
   );

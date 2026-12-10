@@ -91,21 +91,34 @@ const PHASE_LABELS: Record<WarPhase, string> = {
   preparation: "Vorbereitung"
 };
 
+/** One side of the war board. */
+export type CocWarSideSummary = {
+  /** 0 to 100. */
+  destruction: number;
+  /** "87,5 %". */
+  destructionText: string;
+  name: string;
+  stars: number;
+};
+
 export type CocWarSummary = {
+  attacksPerMember: number;
   /** "endet in 5 Std 12 Min" or "startet in 3 Std 2 Min", null when there is nothing to count down to. */
   countdown: string | null;
+  /** Round of a league war (1 to `CWL_ROUNDS`), null in a normal war. */
+  cwlRound: number | null;
   /** ISO time the countdown runs to. */
   deadline: string | null;
-  destruction: string;
-  isCwl: boolean;
   openAttackCount: number | null;
   /** "2 Angriffe offen" or "Alle Angriffe gemacht", only on the battle day and when the player takes part. */
   openAttacksText: string | null;
-  opponentName: string;
-  ownName: string;
+  opponent: CocWarSideSummary;
+  own: CocWarSideSummary;
   phase: Exclude<WarPhase, "none">;
   phaseLabel: string;
-  /** "CWL Runde 3" in a league war. */
+  /** Share of the battle day that has passed (0 to 1), null outside the battle day or without times. */
+  phaseProgress: number | null;
+  /** "Ligakrieg, Runde 3 von 7" in a league war. */
   roundLabel: string | null;
   /** "12 : 9", ours first. */
   stars: string;
@@ -118,10 +131,24 @@ export type CocSummary = {
   war: CocWarSummary | null;
 };
 
-function openAttacksText(count: number | null) {
-  if (count === null) return null;
+/** A league war always has 7 rounds. */
+export const CWL_ROUNDS = 7;
+
+function attackCountText(count: number) {
   if (count === 0) return "Alle Angriffe gemacht";
   return `${count} ${count === 1 ? "Angriff" : "Angriffe"} offen`;
+}
+
+function sideSummary(side: CocWarSide): CocWarSideSummary {
+  return { destruction: side.destructionPercentage, destructionText: formatDestruction(side.destructionPercentage), name: side.name, stars: side.stars };
+}
+
+function battleDayProgress(war: CocWar, phase: WarPhase, now: Date): number | null {
+  if (phase !== "inWar" || !war.startTime || !war.endTime) return null;
+  const start = new Date(war.startTime).getTime();
+  const length = new Date(war.endTime).getTime() - start;
+  if (!(length > 0)) return null;
+  return Math.min(1, Math.max(0, (now.getTime() - start) / length));
 }
 
 function summarizeWar(player: CocPlayer, result: CocWarResult, now: Date): CocWarSummary | null {
@@ -134,20 +161,48 @@ function summarizeWar(player: CocPlayer, result: CocWarResult, now: Date): CocWa
   const verb = info.phase === "inWar" ? "endet" : "startet";
 
   return {
+    attacksPerMember: war.attacksPerMember,
     countdown: info.deadline ? `${verb} in ${formatCountdown(info.remainingMs)}` : null,
+    cwlRound: result.cwlRound,
     deadline: info.deadline,
-    destruction: `${formatDestruction(own.destructionPercentage)} : ${formatDestruction(opponent.destructionPercentage)}`,
-    isCwl: result.cwlRound !== null,
     openAttackCount: openCount,
-    openAttacksText: openAttacksText(openCount),
-    opponentName: opponent.name,
-    ownName: own.name,
+    openAttacksText: openCount === null ? null : attackCountText(openCount),
+    opponent: sideSummary(opponent),
+    own: sideSummary(own),
     phase: info.phase,
     phaseLabel: PHASE_LABELS[info.phase],
-    roundLabel: result.cwlRound !== null ? `CWL Runde ${result.cwlRound}` : null,
+    phaseProgress: battleDayProgress(war, info.phase, now),
+    roundLabel: result.cwlRound !== null ? `Ligakrieg, Runde ${result.cwlRound} von ${CWL_ROUNDS}` : null,
     stars: `${own.stars} : ${opponent.stars}`,
     teamSize: war.teamSize
   };
+}
+
+type AttackSlot = "done" | "open";
+
+/** The row under the war board: what the player still has to do, with one slot per attack. */
+export type CocAttackPlan = {
+  detail: string;
+  slots: AttackSlot[];
+  title: string;
+  tone: "neutral" | "success" | "warning";
+};
+
+/**
+ * Attacks of the player: open slots in preparation, done and open ones on the battle day, a hint when the player is not
+ * in the line up. Null after the war.
+ */
+export function attackPlan(war: CocWarSummary): CocAttackPlan | null {
+  const perMember = war.attacksPerMember;
+  const detail = `${perMember} ${perMember === 1 ? "Angriff" : "Angriffe"} pro Spieler, ${war.teamSize} gegen ${war.teamSize}`;
+  const slots = (done: number): AttackSlot[] => Array.from({ length: perMember }, (_, index) => (index < done ? "done" : "open"));
+
+  if (war.phase === "preparation") return { detail, slots: slots(0), title: "Angriffe ab dem Kampftag", tone: "neutral" };
+  if (war.phase !== "inWar") return null;
+  if (war.openAttackCount === null) return { detail, slots: [], title: "Du bist nicht im Aufgebot", tone: "neutral" };
+
+  const open = war.openAttackCount;
+  return { detail, slots: slots(perMember - open), title: attackCountText(open), tone: open === 0 ? "success" : "warning" };
 }
 
 /** View model for the CoC screen and the Heute card: the short profile and the running war. */

@@ -124,6 +124,7 @@ export { default as Star } from "lucide-react-native/icons/star";
 export { default as Sun } from "lucide-react-native/icons/sun";
 export { default as Sunset } from "lucide-react-native/icons/sunset";
 export { default as Sword } from "lucide-react-native/icons/sword";
+export { default as Swords } from "lucide-react-native/icons/swords";
 export { default as TextAlignStart } from "lucide-react-native/icons/text-align-start";
 export { default as Thermometer } from "lucide-react-native/icons/thermometer";
 export { default as Toilet } from "lucide-react-native/icons/toilet";
@@ -144,6 +145,8 @@ export { default as Wrench } from "lucide-react-native/icons/wrench";
 export { default as X } from "lucide-react-native/icons/x";
 export { default as Zap } from "lucide-react-native/icons/zap";
 export type { LucideIcon } from "lucide-react-native";
+/** Any icon that takes color and size: a lucide icon or one of the own drawn icons (e.g. `PaddleIcon`). */
+export type IconComponent = import("react").ComponentType<{ color?: string; size?: number }>;
 export { default as Apple } from "lucide-react-native/icons/apple";
 export { default as ChartColumn } from "lucide-react-native/icons/chart-column";
 export { default as Copy } from "lucide-react-native/icons/copy";

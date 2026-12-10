@@ -10,7 +10,8 @@ import { useDebouncedValue } from "./useDebouncedValue";
 const STALE_MS = 60 * 60 * 1000;
 const SEARCH_DEBOUNCE_MS = 400;
 const MIN_SEARCH_LENGTH = 3;
-const NEXT_MATCHES_LIMIT = 5;
+// The ticket and five rows below it.
+const NEXT_MATCHES_LIMIT = 6;
 
 /** Club search from 3 characters, debounced so typing does not send a request per key. */
 export function useClubSearch(text: string) {
