@@ -3,6 +3,7 @@ import { weatherWidgetIcon } from "./icons";
 import { widgetSize } from "./layout";
 import { DayView, HourView, WeatherView, buildWeatherView } from "./models/weather";
 import { Column, Gap, Grow, Icon, Inset, Row } from "./parts/blocks";
+import { Clock } from "./parts/Clock";
 import { Label } from "./parts/Label";
 import { StatusLine, WidgetShell } from "./parts/WidgetShell";
 import { loadSource, weatherSource } from "./sources";
@@ -106,6 +107,7 @@ function Medium({ colors, data, view }: { colors: WidgetColors; data: WetterData
   );
 }
 
+/** Now, the rain line and the live clock on the right, where a wide single row has room for it. */
 function Bar({ colors, view }: { colors: WidgetColors; view: WeatherView }) {
   return (
     <WidgetShell background={colors.blue} label="Wetter" link={LINK} paddingHorizontal={18} style={{ justifyContent: "center" }}>
@@ -118,6 +120,8 @@ function Bar({ colors, view }: { colors: WidgetColors; view: WeatherView }) {
           <Label color={colors.blueT} lineHeight={20} size={15} text={view.rainShort} weight={600} />
           <Label color={colors.blueT} lineHeight={18} size={13} text={`${view.place}, ${view.dayRange}`} />
         </Grow>
+        <Gap width={12} />
+        <Clock align="right" color={colors.blueT} lineHeight={34} size={30} />
       </Row>
     </WidgetShell>
   );

@@ -1,0 +1,63 @@
+{
+  "data": {
+    "data": [
+      {
+        "season": "26/27",
+        "team_id": "3096497",
+        "group_id": "530518",
+        "team_name": "Erwachsene",
+        "points_won": "10",
+        "points_lost": "4",
+        "table_rank": "1",
+        "league_name": "Erwachsenen Bezirksklasse, Gr.1",
+        "team_organisation_short": "TTBW",
+        "team_nr": 1,
+        "contest_type": "Erwachsene"
+      },
+      {
+        "season": "26/27",
+        "team_id": "3095723",
+        "group_id": "530522",
+        "team_name": "Erwachsene II",
+        "points_won": "5",
+        "points_lost": "9",
+        "table_rank": "7",
+        "league_name": "Erwachsenen KreisligaB, Gr.2",
+        "team_organisation_short": "TTBW",
+        "team_nr": 2,
+        "contest_type": "Erwachsene"
+      },
+      {
+        "season": "26/27",
+        "team_id": "3097082",
+        "group_id": "530539",
+        "team_name": "Erwachsene III",
+        "points_won": "8",
+        "points_lost": "4",
+        "table_rank": "3",
+        "league_name": "Erwachsenen KreisligaD, Gr.2",
+        "team_organisation_short": "TTBW",
+        "team_nr": 3,
+        "contest_type": "Erwachsene"
+      },
+      {
+        "season": "26/27",
+        "team_id": "3145623",
+        "group_id": "530542",
+        "team_name": "Erwachsene IV (4er)",
+        "points_won": "8",
+        "points_lost": "6",
+        "table_rank": "4",
+        "league_name": "Erwachsenen Kreisklasse A, Gr.2",
+        "team_organisation_short": "TTBW",
+        "team_nr": 4,
+        "contest_type": "Erwachsene"
+      }
+    ]
+  },
+  "meta": {
+    "source": "cache",
+    "origin": "relay",
+    "fetchedAt": "2026-12-07T08:20:00.555Z"
+  }
+}

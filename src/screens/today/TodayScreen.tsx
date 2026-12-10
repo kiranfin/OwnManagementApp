@@ -1,7 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Platform } from "react-native";
 import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWidget";
 import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
+import { TodayCocWidget } from "../../components/coc/TodayCocWidget";
+import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
+import { TodayStepsWidget } from "../../components/health/TodayStepsWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
 import { Screen } from "../../components/layout/Screen";
@@ -12,6 +16,7 @@ import { TodayReorderList } from "../../components/today/TodayReorderList";
 import { TodayWidgetGrid } from "../../components/today/TodayWidget";
 import { TodayTodoCalendarCard } from "../../components/todos/TodayTodoCalendarCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
+import { TodayTischtennisWidget } from "../../components/tischtennis/TodayTischtennisWidget";
 import { TodayTransitWidget } from "../../components/transit/TodayTransitWidget";
 import { DayHeader } from "../../components/ui/DayHeader";
 import { IconButton } from "../../components/ui/IconButton";
@@ -21,6 +26,7 @@ import { TodayWatchlistWidget } from "../../components/watchlist/TodayWatchlistW
 import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget";
 import { useBirthdays } from "../../hooks/useBirthdays";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
+import { useClockTick } from "../../hooks/useScreenTimers";
 import { useServerAccess } from "../../hooks/useServer";
 import { useTodayHousehold } from "../../hooks/useTodayHousehold";
 import { useTodayTransit } from "../../hooks/useTodayTransit";
@@ -38,7 +44,7 @@ type TodayNavigation = {
 };
 
 const MINUTE_TICK_MS = 30_000;
-const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "news", "watchlist", "server", "weather"];
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis"];
 
 /**
  * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
@@ -54,22 +60,23 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const household = useTodayHousehold(dashboard.data?.household);
   const layout = useHomeLayoutStore();
   const canSeeServer = useServerAccess().data?.allowed === true;
-  // The server widget is owner only. For everyone else it is left out, also in reorder mode.
-  const order = useMemo(() => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "server" || canSeeServer), [canSeeServer, layout.order]);
+  // The server widget is owner only and steps need Health Connect (Android). Otherwise they are left out, also in reorder mode.
+  const order = useMemo(
+    () =>
+      normalizeHomeWidgetOrder(layout.order).filter((id) => (id !== "server" || canSeeServer) && (id !== "steps" || Platform.OS === "android")),
+    [canSeeServer, layout.order]
+  );
   const [editing, setEditing] = useState(false);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
-  const [, setMinuteTick] = useState(0);
   const { readLocation } = transit;
 
-  useEffect(() => {
-    const interval = setInterval(() => setMinuteTick((tick) => tick + 1), MINUTE_TICK_MS);
-    return () => clearInterval(interval);
-  }, []);
+  useClockTick(MINUTE_TICK_MS);
 
   useEffect(() => {
+    // Coming back to Heute only reloads departures that are older than their stale time, not on every tab switch.
     return navigation.addListener("focus", () => {
       void readLocation();
-      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] });
+      void queryClient.refetchQueries({ queryKey: ["transit", "overview", "today"], stale: true, type: "active" });
     });
   }, [navigation, queryClient, readLocation]);
 
@@ -93,6 +100,8 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
+    coc: () => <TodayCocWidget onPress={() => navigation.navigate("Coc")} />,
+    health: () => <TodayHealthWidget onOpen={() => navigation.navigate("Health")} />,
     household: () => (
       <TodayHouseholdWidget
         loading={household.completing}
@@ -106,7 +115,9 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     notes: () => (
       <TodayNotesWidget notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
     ),
+    steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
     server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
+    tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
     watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />
   };
 
@@ -139,7 +150,6 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
             {hasBirthday ? <TodayBirthdayWidget onPress={() => navigation.navigate("Birthdays")} today={soonBirthdays.today} tomorrow={soonBirthdays.tomorrow} /> : null}
           </TodayWidgetGrid>
           <TodayTodoCalendarCard
-            creating={todoActions.creating}
             onCreate={todoActions.create}
             onDelete={(todo) => todoActions.confirmRemove(todo)}
             onMoveToTomorrow={todoActions.moveToTomorrow}

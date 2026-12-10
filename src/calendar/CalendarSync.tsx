@@ -31,7 +31,6 @@ export function CalendarSync() {
     queryFn: () => todosApi.list(token ?? ""),
     queryKey: ["todos", userId]
   });
-  const refetch = todos.refetch;
 
   const laneColors: LaneColors = {
     MAIN: laneColor("MAIN", tokens),
@@ -39,15 +38,6 @@ export function CalendarSync() {
     UNI_WORK: laneColor("UNI_WORK", tokens)
   };
   const colorKey = `${laneColors.MAIN}|${laneColors.SIDE}|${laneColors.UNI_WORK}`;
-
-  // Pull fresh todos whenever the app comes back to the foreground.
-  useEffect(() => {
-    if (!active) return;
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refetch();
-    });
-    return () => subscription.remove();
-  }, [active, refetch]);
 
   // Re-read the device calendar when coming back from Samsung Calendar (import runs through useTodos).
   useEffect(() => {

@@ -1,5 +1,6 @@
 /** Names of the taps that are handled inside the widget task (everything else opens a link). */
 export const CLICK_ACTIONS = {
+  addWater: "ADD_WATER",
   refreshTransit: "REFRESH_TRANSIT",
   tickEpisode: "TICK_EPISODE",
   tickHousehold: "TICK_HOUSEHOLD",

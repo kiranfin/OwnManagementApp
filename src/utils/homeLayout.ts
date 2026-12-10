@@ -2,21 +2,28 @@
  * Widgets below the todo calendar on Heute. Weather, Bus und Bahn with birthdays and the todo calendar
  * have a fixed place above them, so only these can be reordered.
  */
-export type HomeWidgetId = "household" | "canteen" | "news" | "watchlist" | "server" | "notes";
+export type HomeWidgetId = "household" | "canteen" | "health" | "steps" | "news" | "watchlist" | "server" | "notes" | "coc" | "tischtennis";
 
-export const defaultHomeWidgetOrder: HomeWidgetId[] = ["household", "canteen", "news", "watchlist", "server", "notes"];
+export const defaultHomeWidgetOrder: HomeWidgetId[] = ["household", "canteen", "health", "steps", "news", "watchlist", "server", "notes", "coc", "tischtennis"];
 
 /** Names in the reorder list. */
 export const homeWidgetLabels: Record<HomeWidgetId, string> = {
   canteen: "Mensa",
+  coc: "Clash of Clans",
+  health: "Health",
   household: "Haushalt",
   news: "Nachrichten",
   notes: "Angeheftete Notizen",
   server: "Server",
+  steps: "Schritte",
+  tischtennis: "Tischtennis",
   watchlist: "Watchlist"
 };
 
 const knownIds = new Set<string>(defaultHomeWidgetOrder);
+
+/** Widgets added later that belong next to a related one instead of at the end of a saved layout. */
+const PLACE_AFTER: Partial<Record<HomeWidgetId, HomeWidgetId>> = { steps: "health" };
 
 function isWidgetId(value: unknown): value is HomeWidgetId {
   return typeof value === "string" && knownIds.has(value);
@@ -31,11 +38,18 @@ function knownUnique(list: unknown[]): HomeWidgetId[] {
   return result;
 }
 
-/** Drops unknown ids and duplicates, and appends widgets that are missing (e.g. added in a newer app version). */
+/**
+ * Drops unknown ids and duplicates, and adds widgets that are missing (e.g. added in a newer app version): at the end,
+ * or right after their related widget (`PLACE_AFTER`).
+ */
 export function normalizeHomeWidgetOrder(order: unknown): HomeWidgetId[] {
   const result = Array.isArray(order) ? knownUnique(order) : [];
   for (const id of defaultHomeWidgetOrder) {
-    if (!result.includes(id)) result.push(id);
+    if (result.includes(id)) continue;
+    const anchor = PLACE_AFTER[id];
+    const at = anchor ? result.indexOf(anchor) : -1;
+    if (at >= 0) result.splice(at + 1, 0, id);
+    else result.push(id);
   }
   return result;
 }

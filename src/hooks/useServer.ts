@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { serverApi, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
+import { useFocusedPollInterval } from "./useScreenTimers";
 import { HealthCheckResult, MonitoredService, ServerMetricRange, ServerMetricType } from "../types";
 
 // The backend checks every minute and caches Hetzner data for 1 to 30 minutes, polling more often brings nothing.
 const SERVICES_POLL_MS = 30 * 1000;
 const OVERVIEW_POLL_MS = 60 * 1000;
+const METRICS_POLL_MS = 5 * 60 * 1000;
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Fehler";
@@ -32,17 +34,19 @@ export function useServerAccess() {
 
 export function useServerOverview() {
   const { enabled, token } = useToken();
+  const pollInterval = useFocusedPollInterval(OVERVIEW_POLL_MS);
 
   return useQuery({
     enabled,
     queryFn: () => serverApi.overview(token),
     queryKey: ["server", "overview"],
-    refetchInterval: OVERVIEW_POLL_MS
+    refetchInterval: pollInterval
   });
 }
 
 export function useServerMetrics(type: ServerMetricType, range: ServerMetricRange, hetznerConfigured: boolean) {
   const { enabled, token } = useToken();
+  const pollInterval = useFocusedPollInterval(range === "1h" ? OVERVIEW_POLL_MS : METRICS_POLL_MS);
 
   return useQuery({
     enabled: enabled && hetznerConfigured,
@@ -50,18 +54,19 @@ export function useServerMetrics(type: ServerMetricType, range: ServerMetricRang
     placeholderData: (previous) => previous,
     queryFn: () => serverApi.metrics(token, type, range),
     queryKey: ["server", "metrics", type, range],
-    refetchInterval: range === "1h" ? OVERVIEW_POLL_MS : 5 * 60 * 1000
+    refetchInterval: pollInterval
   });
 }
 
 export function useMonitoredServices() {
   const { enabled, token } = useToken();
+  const pollInterval = useFocusedPollInterval(SERVICES_POLL_MS);
 
   return useQuery({
     enabled,
     queryFn: () => serverApi.services(token),
     queryKey: ["server", "services"],
-    refetchInterval: SERVICES_POLL_MS
+    refetchInterval: pollInterval
   });
 }
 

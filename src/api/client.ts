@@ -20,7 +20,9 @@ let authRefreshHandler: AuthRefreshHandler | null = null;
 export class ApiError extends Error {
   constructor(
     message: string,
-    readonly status: number
+    readonly status: number,
+    /** Machine readable code of the external backends (`notInWar`, `rateLimited`), absent for the own backend. */
+    readonly code?: string
   ) {
     super(message);
   }
@@ -30,40 +32,41 @@ export function setAuthRefreshHandler(handler: AuthRefreshHandler) {
   authRefreshHandler = handler;
 }
 
-async function readError(response: Response) {
+type ErrorBody = { error?: { code?: string; message?: string }; message?: string | string[] };
+
+/**
+ * Turns a failed response into an `ApiError`. Reads the own backend's `{ message }` and the
+ * `{ error: { code, message } }` body of the CoC and Tischtennis backends.
+ */
+export async function readError(response: Response) {
   let message = `Request failed with status ${response.status}`;
+  let code: string | undefined;
 
   try {
-    const error = (await response.json()) as { message?: string | string[] };
-    message = Array.isArray(error.message) ? error.message.join("\n") : error.message ?? message;
+    const body = (await response.json()) as ErrorBody;
+    code = body.error?.code;
+    const text = body.error?.message ?? body.message;
+    message = Array.isArray(text) ? text.join("\n") : text ?? message;
   } catch {
     // Keep the generic message when the backend returns no JSON body.
   }
 
-  return new ApiError(message, response.status);
+  return new ApiError(message, response.status, code);
 }
 
 // Without a timeout an unreachable host (wrong IP, PC asleep, other network) keeps a request pending
 // until the OS gives up, which can take minutes and leaves the app stuck on a spinner.
-const REQUEST_TIMEOUT_MS = 10_000;
+export const REQUEST_TIMEOUT_MS = 10_000;
 
-async function sendRequest(path: string, options: RequestOptions, token: string | null | undefined) {
-  const url = `${getApiUrl()}${path}`;
+/** `fetch` with a timeout. Network failures and timeouts become an `ApiError` with status 0 that names the URL. */
+export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  // A caller's signal (query cancellation) aborts the same request.
+  init.signal?.addEventListener("abort", () => controller.abort());
 
   try {
-    return await fetch(url, {
-      body: options.formData ?? (options.body ? JSON.stringify(options.body) : undefined),
-      headers: {
-        Accept: "application/json",
-        ...(options.body && !options.formData ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      method: options.method ?? "GET",
-      signal: controller.signal
-    });
+    return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {
     // Include the URL so "Network request failed" tells which backend could not be reached.
     const reason = controller.signal.aborted
@@ -71,10 +74,26 @@ async function sendRequest(path: string, options: RequestOptions, token: string 
       : error instanceof Error
         ? error.message
         : String(error);
-    throw new ApiError(`${reason} (${options.method ?? "GET"} ${url})`, 0);
+    throw new ApiError(`${reason} (${init.method ?? "GET"} ${url})`, 0);
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function sendRequest(path: string, options: RequestOptions, token: string | null | undefined) {
+  return fetchWithTimeout(
+    `${getApiUrl()}${path}`,
+    {
+      body: options.formData ?? (options.body ? JSON.stringify(options.body) : undefined),
+      headers: {
+        Accept: "application/json",
+        ...(options.body && !options.formData ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      method: options.method ?? "GET"
+    },
+    options.timeoutMs
+  );
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {

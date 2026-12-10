@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Alert, View } from "react-native";
 import { householdApi } from "../../api/household.api";
 import { CreateTaskSheet } from "../../components/household/CreateTaskSheet";
@@ -14,6 +14,8 @@ import { Clock3 } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { useHouseholdPeople, useSharedPollInterval } from "../../hooks/useHousehold";
+import { useClockTick } from "../../hooks/useScreenTimers";
+import { useHouseholdTaskCache } from "../../hooks/useHouseholdTaskCache";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
 import { userErrorMessage } from "../../utils/errors";
@@ -31,7 +33,6 @@ type HouseholdScreenProps = {
 export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
-  const queryClient = useQueryClient();
   const people = useHouseholdPeople();
   const { inHousehold } = people;
   const pollInterval = useSharedPollInterval();
@@ -41,16 +42,12 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   const [editingTask, setEditingTask] = useState<HouseholdTask | null>(null);
   const [handledEditTaskId, setHandledEditTaskId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<HouseholdTask | null>(null);
-  const [, setMinuteTick] = useState(0);
   // Tiles get an exact half of the measured width, so a lone tile in the last row is as wide as the others.
   const [gridWidth, setGridWidth] = useState(0);
   const tileWidth = gridWidth > 0 ? (gridWidth - GRID_GAP) / 2 : undefined;
 
-  // Due states depend on the clock, so the grid re-renders now and then.
-  useEffect(() => {
-    const interval = setInterval(() => setMinuteTick((tick) => tick + 1), REFRESH_MS);
-    return () => clearInterval(interval);
-  }, []);
+  // Due states depend on the clock, so the grid re-renders now and then while it is visible.
+  useClockTick(REFRESH_MS);
 
   const tasks = useQuery({
     enabled: Boolean(token && userId),
@@ -73,10 +70,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
     setHandledEditTaskId(editTaskId);
   }, [editTaskId, handledEditTaskId, tasks.data]);
 
-  const invalidateHousehold = () => {
-    queryClient.invalidateQueries({ queryKey: ["household"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
-  };
+  const cache = useHouseholdTaskCache();
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -90,10 +84,10 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         title: form.title.trim()
       }),
     onError: (error) => Alert.alert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
-    onSuccess: () => {
+    onSuccess: (created) => {
       setForm(initialRoutineForm);
       setCreateOpen(false);
-      invalidateHousehold();
+      cache.saved(created);
     }
   });
 
@@ -110,10 +104,10 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         title: editForm.title.trim()
       }),
     onError: (error) => Alert.alert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       setEditingTask(null);
       setSelectedTask(null);
-      invalidateHousehold();
+      cache.saved(updated);
     }
   });
 
@@ -122,16 +116,16 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
     onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", userErrorMessage(error)),
     onSuccess: (updatedTask) => {
       setSelectedTask((current) => (current?.id === updatedTask.id ? updatedTask : current));
-      invalidateHousehold();
+      cache.saved(updatedTask);
     }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (task: HouseholdTask) => householdApi.remove(token, task.id),
     onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", userErrorMessage(error)),
-    onSuccess: () => {
+    onSuccess: (_result, task) => {
       setSelectedTask(null);
-      invalidateHousehold();
+      cache.removed(task.id);
     }
   });
 

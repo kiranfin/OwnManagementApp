@@ -8,6 +8,7 @@ import { useAuthStore } from "../store/auth.store";
 import { TransitActiveConnection, TransitOverviewPlace } from "../types";
 import { parseWalkMinutes } from "../utils/leaveTime";
 import { saveLastLocation } from "../widgets/lastLocation";
+import { useFocusedPollInterval } from "./useScreenTimers";
 
 export type Coordinates = { latitude: number; longitude: number };
 
@@ -64,6 +65,7 @@ export function useTransitLocation() {
 export function useTransitOverview(coords: Coordinates | null, resolved: boolean) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
+  const pollInterval = useFocusedPollInterval(OVERVIEW_POLL_MS);
 
   return useQuery({
     // Wait for the location so the first response already contains distances.
@@ -71,7 +73,7 @@ export function useTransitOverview(coords: Coordinates | null, resolved: boolean
     placeholderData: keepPreviousData,
     queryFn: () => transitApi.overview(token, coords ?? undefined),
     queryKey: ["transit", "overview", userId, coords?.latitude, coords?.longitude],
-    refetchInterval: OVERVIEW_POLL_MS
+    refetchInterval: pollInterval
   });
 }
 

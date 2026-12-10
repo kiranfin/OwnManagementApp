@@ -11,17 +11,6 @@ export type ShoppingOp =
   | { listId: string; onlyChecked: boolean; type: "clear" }
   | { items: ShoppingItemInput[]; listId: string; type: "restore" };
 
-const TEMP_ID_PREFIX = "temp-";
-
-/** Id of an item that only exists on this device until its `create` was sent. */
-export function createTempId() {
-  return `${TEMP_ID_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-export function isTempId(id: string) {
-  return id.startsWith(TEMP_ID_PREFIX);
-}
-
 function definedEntries<T extends object>(value: T) {
   return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as Partial<T>;
 }

@@ -4,6 +4,8 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TabBar } from "../components/ui/TabBar";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
 import { CanteenScreen } from "../screens/canteen/CanteenScreen";
+import { CocScreen } from "../screens/coc/CocScreen";
+import { HealthRemindersScreen } from "../screens/health/HealthRemindersScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
 import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
@@ -15,44 +17,50 @@ import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
-import { WidgetPreviewScreen } from "../screens/more/WidgetPreviewScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
 import { JoinHouseholdScreen } from "../screens/household/JoinHouseholdScreen";
+import { TischtennisScreen } from "../screens/tischtennis/TischtennisScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
 import { useTokens } from "../theme/useTokens";
+import { healthScreens } from "./healthScreens";
+import { HealthRoutes } from "./healthRoutes";
 import { NoteRoutes } from "./noteRoutes";
 
 const Tabs = createBottomTabNavigator();
-type TodayStackParamList = NoteRoutes & {
+type TodayStackParamList = NoteRoutes & HealthRoutes & {
   TodayHome: undefined;
   TodosList: { create?: boolean } | undefined;
   Birthdays: undefined;
   Canteen: undefined;
+  Coc: undefined;
   Household: { editTaskId?: string } | undefined;
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
   Server: undefined;
   Shopping: { create?: boolean; market?: string } | undefined;
+  Tischtennis: undefined;
   Transit: undefined;
   Watchlist: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
 };
 
-type MoreStackParamList = NoteRoutes & {
+type MoreStackParamList = NoteRoutes & HealthRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
   Birthdays: undefined;
   Canteen: undefined;
+  Coc: undefined;
+  Tischtennis: undefined;
   TodosList: { create?: boolean } | undefined;
   Household: { editTaskId?: string } | undefined;
   News: undefined;
@@ -66,10 +74,10 @@ type MoreStackParamList = NoteRoutes & {
 };
 
 export type SettingsStackParamList = {
+  HealthReminders: undefined;
   JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
-  WidgetPreview: undefined;
 };
 
 /** The tabs and the screens of the stacks inside them, used by the deep link config. */
@@ -93,6 +101,8 @@ function TodayNavigator() {
       <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Coc" component={CocScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Tischtennis" component={TischtennisScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
@@ -106,6 +116,9 @@ function TodayNavigator() {
       <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
+      {healthScreens.map((screen) => (
+        <TodayStack.Screen component={screen.component} key={screen.name} name={screen.name} options={{ headerShown: false }} />
+      ))}
     </TodayStack.Navigator>
   );
 }
@@ -118,6 +131,8 @@ function MoreNavigator() {
       <MoreStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Coc" component={CocScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Tischtennis" component={TischtennisScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
@@ -131,6 +146,9 @@ function MoreNavigator() {
       <MoreStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
+      {healthScreens.map((screen) => (
+        <MoreStack.Screen component={screen.component} key={screen.name} name={screen.name} options={{ headerShown: false }} />
+      ))}
     </MoreStack.Navigator>
   );
 }
@@ -141,7 +159,7 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="SettingsHome" component={SettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
-      <SettingsStack.Screen name="WidgetPreview" component={WidgetPreviewScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>
   );
 }

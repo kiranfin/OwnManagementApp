@@ -140,7 +140,6 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
           {header}
           {controls}
           <TodoCalendar
-            creating={actions.creating}
             defaultLane={lane === "ALL" ? "MAIN" : lane}
             onCreate={actions.create}
             onDelete={(todo) => actions.confirmRemove(todo)}
@@ -214,7 +213,6 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
 
       {showAdd ? (
         <CreateTodoSheet
-          creating={actions.creating}
           defaultLane={lane === "ALL" ? "MAIN" : lane}
           onClose={() => setShowAdd(false)}
           onSubmit={(input) => actions.create(input, () => setShowAdd(false))}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { Bell, Cake, Home, ListTodo, Tv } from "../../components/ui/icons";
+import { Activity, Bell, Cake, Home, ListTodo, Tv } from "../../components/ui/icons";
 import { SharedPushRow } from "../../components/household/SharedPushRow";
 import { Screen } from "../../components/layout/Screen";
 import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
@@ -41,7 +41,7 @@ function ReminderTimePill({ disabled, onPress, time }: ReminderTimePillProps) {
   );
 }
 
-export function NotificationSettingsScreen({ navigation }: { navigation: { goBack(): void } }) {
+export function NotificationSettingsScreen({ navigation }: { navigation: { goBack(): void; navigate(route: "HealthReminders"): void } }) {
   const notificationsEnabled = useNotificationSettingsStore((state) => state.enabled);
   const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosNotificationsEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
@@ -140,7 +140,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
 
   return (
     <Screen>
-      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Todos, Haushalt, Geburtstage und Watchlist" title="Benachrichtigungen" />
+      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Todos, Haushalt, Geburtstage, Watchlist und Health" title="Benachrichtigungen" />
 
       <View className="gap-2">
         <Text className="px-1" variant="h5">
@@ -199,6 +199,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
             subtitle="Neue Folgen und Starts"
             title="Watchlist"
           />
+          <ListRow chevron dimmed={!notificationsEnabled} icon={Activity} onPress={() => navigation.navigate("HealthReminders")} subtitle="Wasser und Mahlzeiten" title="Health" />
           {inHousehold ? <SharedPushRow requestAccess={requestNotificationAccess} /> : null}
         </ListGroup>
       </View>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Animated, Pressable, View } from "react-native";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useTokens } from "../../theme/useTokens";
@@ -33,7 +33,9 @@ export function Toast({ actionIcon: ActionIcon, actionLabel, onAction, onHide, t
   const hide = useRef(onHide);
   hide.current = onHide;
 
-  useEffect(() => {
+  // A layout effect resets the opacity before the new toast is painted. After a normal effect the toast showed for one frame
+  // at the opacity of the previous one (fully visible), then jumped to 0 and faded in: a flicker on every second toast.
+  useLayoutEffect(() => {
     if (toastId === undefined) return;
     opacity.setValue(reducedMotion ? 1 : 0);
     if (!reducedMotion) Animated.timing(opacity, { duration: FADE_MS, toValue: 1, useNativeDriver: true }).start();

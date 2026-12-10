@@ -2,11 +2,14 @@ import { BusBahnWidget } from "./BusBahnWidget";
 import { EinkaufWidget } from "./EinkaufWidget";
 import { GeburtstageWidget } from "./GeburtstageWidget";
 import { HaushaltWidget } from "./HaushaltWidget";
+import { HealthWidget } from "./HealthWidget";
 import { HeuteWidget } from "./HeuteWidget";
 import { KantineWidget } from "./KantineWidget";
 import { NotizenWidget } from "./NotizenWidget";
+import { SchritteWidget } from "./SchritteWidget";
 import { TodosWidget } from "./TodosWidget";
 import { WatchlistWidget } from "./WatchlistWidget";
+import { WasserWidget } from "./WasserWidget";
 import { WidgetDefinition } from "./types";
 import { WetterWidget } from "./WetterWidget";
 
@@ -16,10 +19,13 @@ export const WIDGETS = {
   Einkauf: EinkaufWidget,
   Geburtstage: GeburtstageWidget,
   Haushalt: HaushaltWidget,
+  Health: HealthWidget,
   Heute: HeuteWidget,
   Kantine: KantineWidget,
   Notizen: NotizenWidget,
+  Schritte: SchritteWidget,
   Todos: TodosWidget,
+  Wasser: WasserWidget,
   Watchlist: WatchlistWidget,
   Wetter: WetterWidget
 } satisfies Record<string, WidgetDefinition>;

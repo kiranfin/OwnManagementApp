@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -60,7 +61,9 @@ const sway = Easing.inOut(Easing.sin);
 export function AnimatedWeatherIcon({ animated = true, backgroundColor, color, kind, size, strokeWidth = 2 }: IconProps) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
-  const enabled = animated && !reducedMotion;
+  // A hidden screen (other tab, screen on top) keeps its views mounted. Looping there would keep the display drawing.
+  const focused = useIsFocused();
+  const enabled = animated && !reducedMotion && focused;
   const tint = color ?? tokens.accentText;
   const fill = backgroundColor ?? tokens.surface;
   const stroke = (strokeWidth * size) / 24;

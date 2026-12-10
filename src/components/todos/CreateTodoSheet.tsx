@@ -14,14 +14,13 @@ import { applyParsedTitle, detailFormToCreate, emptyTodoForm, TodoDetailForm } f
 import { LanePill, TodoFormFields, todoSheetContent } from "./TodoFormFields";
 
 type CreateTodoSheetProps = {
-  creating?: boolean;
   defaultLane: PriorityLane;
   onClose: () => void;
   onSubmit: (input: CreateTodoInput) => void;
 };
 
 /** Same layout as the edit sheet; additionally offers to take over "morgen 14 Uhr" etc. typed into the title. */
-export function CreateTodoSheet({ creating = false, defaultLane, onClose, onSubmit }: CreateTodoSheetProps) {
+export function CreateTodoSheet({ defaultLane, onClose, onSubmit }: CreateTodoSheetProps) {
   const tokens = useTokens();
   const titleRef = useRef<TextInput>(null);
   const [form, setForm] = useState<TodoDetailForm>(() => emptyTodoForm(defaultLane));
@@ -43,7 +42,7 @@ export function CreateTodoSheet({ creating = false, defaultLane, onClose, onSubm
     : "";
 
   const submit = () => {
-    if (!canSubmit || creating) return;
+    if (!canSubmit) return;
     // Recognized date words are applied automatically unless a date was already picked by hand.
     const finalForm = suggestion && !form.startDate ? applyParsedTitle(form, suggestion) : form;
     onSubmit(detailFormToCreate(finalForm));
@@ -91,7 +90,7 @@ export function CreateTodoSheet({ creating = false, defaultLane, onClose, onSubm
 
         <TodoFormFields form={form} onChange={patch} />
 
-        <Button block disabled={!canSubmit} icon={Plus} loading={creating} onPress={submit}>
+        <Button block disabled={!canSubmit} icon={Plus} onPress={submit}>
           Hinzufügen
         </Button>
       </BottomSheetScrollView>

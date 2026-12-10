@@ -75,7 +75,9 @@ export function otherMarketsLine(lists: ShoppingList[], current: ShoppingList) {
   return others.markets.length === 1 ? `${others.markets[0].name}: ${others.open} offen` : `${others.markets.length} weitere Märkte: ${others.open} offen`;
 }
 
-/** "Rewe, dm" for the 2x1 widget: the markets with open items. */
-export function marketNames(lists: ShoppingList[]) {
-  return shoppingTotals(lists).markets.map((list) => list.name).join(", ");
+/** "Geschenkpapier, Bananen, Hafermilch" for the 2x1 widget: the open items of a market in the order of the app. */
+export function openItemNames(list: ShoppingList) {
+  return openItems(list, list.items.length)
+    .map((item) => item.name)
+    .join(", ");
 }

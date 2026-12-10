@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.9.4",
+    "version": "0.13.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -21,7 +21,11 @@
       "package": "com.ownmanagement.app",
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
-        "android.permission.USE_EXACT_ALARM"
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_WEIGHT",
+        "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
       ]
     },
     "assetBundlePatterns": [
@@ -56,6 +60,29 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "OwnManagement nutzt die Kamera, um Barcodes von Lebensmitteln zu scannen.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      "react-native-health-connect",
+      "./plugins/withNotificationIcons",
+      [
+        "./plugins/withWidgetClockFont",
+        {
+          "font": "./assets/fonts/Figtree_700Bold.ttf"
+        }
+      ],
+      [
         "react-native-android-widget",
         {
           "fonts": [
@@ -74,7 +101,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "Todos",
@@ -85,7 +112,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 4,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Einkauf",
@@ -96,7 +123,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Wetter",
@@ -107,7 +134,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "BusBahn",
@@ -118,7 +145,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "Haushalt",
@@ -129,7 +156,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Geburtstage",
@@ -140,7 +167,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Kantine",
@@ -151,7 +178,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Watchlist",
@@ -162,12 +189,45 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 21600000
             },
             {
               "name": "Notizen",
               "label": "Notizen",
               "description": "Angeheftete Notizen und Checklisten",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 21600000
+            },
+            {
+              "name": "Health",
+              "label": "Health",
+              "description": "Kalorien und Wasser von heute, Wasser direkt eintragen",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 7200000
+            },
+            {
+              "name": "Wasser",
+              "label": "Wasser",
+              "description": "Wasser von heute mit Knopf für ein Glas",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 7200000
+            },
+            {
+              "name": "Schritte",
+              "label": "Schritte",
+              "description": "Schritte von heute und die letzten 7 Tage",
               "minWidth": "110dp",
               "minHeight": "40dp",
               "targetCellWidth": 2,

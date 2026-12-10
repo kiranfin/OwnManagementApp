@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { NOTIFICATION_KINDS } from "./notificationKinds";
 
 export type NotificationPermissionStatus = "denied" | "granted" | "unknown";
 
@@ -49,13 +50,33 @@ export async function ensureSharedChannel() {
   });
 }
 
-export async function ensureNotificationChannel() {
+let channelsCreated: Promise<void> | null = null;
+
+/**
+ * Creates the channels of the local reminders: the shared one for the other modules and one per type with its own look.
+ * Once per process, every plan of the reminders calls it.
+ */
+export function ensureNotificationChannel() {
+  channelsCreated ??= createNotificationChannels().catch((error: unknown) => {
+    // A failed attempt must not stick, the next plan tries again.
+    channelsCreated = null;
+    throw error;
+  });
+  return channelsCreated;
+}
+
+async function createNotificationChannels() {
   if (Platform.OS !== "android") return;
 
-  await Notifications.setNotificationChannelAsync(dueReminderChannelId, {
-    importance: Notifications.AndroidImportance.DEFAULT,
-    name: "Fälligkeiten",
-    sound: "default",
-    vibrationPattern: [0, 250, 250, 250]
-  });
+  const channels = [{ id: dueReminderChannelId, name: "Fälligkeiten" }, ...Object.values(NOTIFICATION_KINDS).map((kind) => ({ id: kind.channelId, name: kind.channelName }))];
+  await Promise.all(
+    channels.map(({ id, name }) =>
+      Notifications.setNotificationChannelAsync(id, {
+        importance: Notifications.AndroidImportance.DEFAULT,
+        name,
+        sound: "default",
+        vibrationPattern: [0, 250, 250, 250]
+      })
+    )
+  );
 }

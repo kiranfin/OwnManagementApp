@@ -3,14 +3,18 @@ import { Alert } from "react-native";
 import { CreateTodoInput, todosApi, UpdateTodoInput } from "../api/todos.api";
 import { useAuthStore } from "../store/auth.store";
 import { Todo } from "../types";
+import { createTempId, isTempId } from "../offline/tempId";
 import { userErrorMessage } from "../utils/errors";
+import { removeById, replaceById } from "../utils/listCache";
+import { optimisticTodo } from "../utils/todoCache";
 import { localDateTimeWithOffset, shiftTodoToTomorrow } from "../utils/todoDates";
 
 type Snapshot = { previousTodos?: Todo[] };
 
 /**
  * All todo mutations shared by Home and the todo list. Updates the ["todos", userId] cache
- * optimistically so rows react instantly, and rolls back if the request fails.
+ * optimistically so rows react instantly, and rolls back if the request fails. The answer of the backend
+ * replaces the changed todo, so a change costs one request and no reload of the whole list.
  */
 export function useTodoActions() {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -18,10 +22,15 @@ export function useTodoActions() {
   const queryClient = useQueryClient();
   const queryKey = ["todos", userId] as const;
 
+  // The list is already right (optimistic copy, then the answer). It is only marked as old for the next visit, and
+  // the dashboard, which counts todos on the backend, is reloaded. The device calendar import is not read again.
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["todos"] });
+    queryClient.invalidateQueries({ exact: true, queryKey, refetchType: "none" });
     queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
   };
+
+  const applySaved = (saved: Todo, replacedId = saved.id) =>
+    queryClient.setQueryData<Todo[]>(queryKey, (current) => (current ? replaceById(current, replacedId, saved) : current));
 
   const patchCache = async (id: string, patch: (todo: Todo) => Todo | null): Promise<Snapshot> => {
     await queryClient.cancelQueries({ queryKey });
@@ -51,7 +60,8 @@ export function useTodoActions() {
       const completedAt = status === "DONE" ? new Date().toISOString() : null;
       return patchCache(todo.id, (item) => ({ ...item, completedAt, status }));
     },
-    onSettled: refresh
+    onSettled: refresh,
+    onSuccess: (saved) => applySaved(saved)
   });
 
   const update = useMutation<Todo, Error, { input: UpdateTodoInput; todo: Todo }, Snapshot>({
@@ -71,7 +81,8 @@ export function useTodoActions() {
         ...(input.reminderAt !== undefined ? { reminderAt: input.reminderAt } : {}),
         ...(input.reminderEnabled !== undefined ? { reminderEnabled: input.reminderEnabled } : {})
       })),
-    onSettled: refresh
+    onSettled: refresh,
+    onSuccess: (saved) => applySaved(saved)
   });
 
   const remove = useMutation<{ success: true }, Error, Todo, Snapshot>({
@@ -84,10 +95,21 @@ export function useTodoActions() {
     onSettled: refresh
   });
 
-  const create = useMutation<Todo, Error, CreateTodoInput>({
+  // The new todo shows at once with a temporary id, the answer swaps in the saved one. A failed create removes it again.
+  const create = useMutation<Todo, Error, CreateTodoInput, { tempId: string }>({
     mutationFn: (input) => todosApi.create(token, input),
-    onError: (error) => Alert.alert("Todo konnte nicht erstellt werden", userErrorMessage(error)),
-    onSettled: refresh
+    onError: (error, _input, context) => {
+      if (context) queryClient.setQueryData<Todo[]>(queryKey, (current) => current && removeById(current, context.tempId));
+      Alert.alert("Todo konnte nicht erstellt werden", userErrorMessage(error));
+    },
+    onMutate: async (input) => {
+      const tempId = createTempId();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Todo[]>(queryKey, (current) => (current ? [...current, optimisticTodo(input, tempId)] : current));
+      return { tempId };
+    },
+    onSettled: refresh,
+    onSuccess: (saved, _input, context) => applySaved(saved, context.tempId)
   });
 
   // Turns a device calendar entry into a real todo. The new todo goes into the cache right away,
@@ -104,18 +126,19 @@ export function useTodoActions() {
       }),
     onError: (error) => Alert.alert("Termin konnte nicht übernommen werden", userErrorMessage(error)),
     onSettled: refresh,
-    onSuccess: (created) =>
-      queryClient.setQueryData<Todo[]>(queryKey, (current) =>
-        current ? [...current.filter((item) => item.id !== created.id), created] : current
-      )
+    onSuccess: (created) => applySaved(created)
   });
 
-  // Entries from the device calendar are read-only and have no backend id, so no mutation may touch them.
-  const editable = (todo: Todo) => !todo.source;
+  // Entries from the device calendar are read-only and have no backend id, so no mutation may touch them. A todo whose
+  // create is still running has no backend id yet either.
+  const editable = (todo: Todo) => !todo.source && !isTempId(todo.id);
 
   return {
-    create: (input: CreateTodoInput, onSuccess?: () => void) => create.mutate(input, { onSuccess: () => onSuccess?.() }),
-    creating: create.isPending,
+    /** Shows the todo at once; `onCreated` runs right away too, so a form can close without waiting for the backend. */
+    create: (input: CreateTodoInput, onCreated?: () => void) => {
+      create.mutate(input);
+      onCreated?.();
+    },
     /** Asks for confirmation first; `onDeleted` runs right after the user confirms. */
     confirmRemove: (todo: Todo, onDeleted?: () => void) =>
       editable(todo) &&

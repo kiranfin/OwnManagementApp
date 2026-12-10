@@ -1,5 +1,5 @@
 import { HouseholdTask } from "../../types";
-import { barLine, buildHouseholdView, dueLabel, okLine } from "./household";
+import { barLine, buildHouseholdView, dueCountLine, dueLabel, okLine } from "./household";
 
 const NOW = new Date(2026, 11, 7, 10, 0, 0);
 
@@ -72,6 +72,14 @@ describe("buildHouseholdView", () => {
 
   it("says when everything is fine", () => {
     expect(okLine(buildHouseholdView([task("a", 2)], "u1"))).toBe("Alles ok");
+  });
+});
+
+describe("dueCountLine", () => {
+  it("counts the due routines, says when all are fine and names the module without routines", () => {
+    expect(dueCountLine(buildHouseholdView([task("Bad", -2), task("Müll", 0), task("Staub", 3)], "u1"))).toBe("2 fällig");
+    expect(dueCountLine(buildHouseholdView([task("Staub", 3)], "u1"))).toBe("Alles ok");
+    expect(dueCountLine(buildHouseholdView([], "u1"))).toBe("Haushalt");
   });
 });
 

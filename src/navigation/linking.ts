@@ -17,15 +17,20 @@ export const linking: LinkingOptions<TabsParamList> = {
         screens: {
           Birthdays: "geburtstage",
           Canteen: "kantine",
+          Coc: "coc",
+          Health: "health",
           Household: "haushalt",
           News: "news",
           NoteEditor: "notizen/neu",
           NotesList: "notizen",
           Server: "server",
+          Steps: "health/schritte",
           Shopping: { parse: { create: parseCreate, market: String }, path: "einkauf" },
           TodayHome: "heute",
+          Tischtennis: "tischtennis",
           TodosList: { parse: { create: parseCreate }, path: "todos" },
           Transit: "bus",
+          Water: "health/wasser",
           Watchlist: "watchlist",
           Weather: "wetter"
         }

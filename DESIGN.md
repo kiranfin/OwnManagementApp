@@ -2,6 +2,9 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- CoC und Tischtennis 2 (war board, match ticket, Heute cards; replaces the first canvas): https://claude.ai/artifact/D9ceGQTeSSbyM5rRDRQm2s
+- CoC und Tischtennis, first canvas ("App nicht installiert" alerts are still valid from it): https://claude.ai/artifact/SRuborUv2Dw3T4STe5AjGS
+- Health (calories, water, weight, goals; 17 boards): https://claude.ai/artifact/YKbuieVXRu3SSHRbux2txk
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
 - Geteilter Haushalt (settings, invite, join, shared routines and markets, push): https://claude.ai/artifact/T6Jv5DyyUFFW9nDWpYDdzB
@@ -75,9 +78,17 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   With `onBack` back button (or `onClose` with an X for editors), title, short summary and optional actions.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
 - `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented`, `Tag`, `StatusPill`.
-- `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
+- `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `RadioList` (single choice on a surface, round indicator on the right, optional second line), `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
 - `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
   `SkeletonRows` for list screens while data loads.
+- `NoticePanel`: inline notice in place of a module's main block (radius 24, centered icon, title, text, at most one action) that keeps
+  the rest of the screen visible. Neutral = dashed `line-strong` outline for "could not load", a tag tone (amber, green) fills it in the
+  module color for a calm "nothing right now".
+- `ProgressBar`: accent fill on a sunken track. With `tone` amber or green it sits on that tag background (fill in the tag text color,
+  track in the same color at 20 %), `reverse` fills from the right (opponent side), `thin` is 4px.
+- `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. Used for steps (168 on the Schritte screen, 64 on Heute); the calorie ring keeps its own rules.
+- Icons: lucide through `ui/icons.ts`. Props that take an icon use `IconComponent` (color and size), so own drawn icons fit too:
+  `PaddleIcon` (table tennis paddle with ball, lucide style) because lucide has none.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
   when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
   are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
@@ -113,6 +124,29 @@ Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoo
 - Mensa shows the two main dishes with photos, Nachrichten the top story with a large image and two more headlines with thumbnails.
 - The reorder button swaps the page for `TodayReorderList` (one row per widget with up and down buttons).
 
+## Health (`src/components/health`)
+
+Canvas "Health" (link at the top). Calories, water, weight and goals. Red and blue tones: calories are `tag-red`, water is `tag-blue`.
+
+- Meals use fixed tiles and tones (`MEAL_META`): Frühstück sun amber, Mittagessen utensils green, Abendessen moon plum, Snacks apple red.
+  The meal switch in sheets and search is `Segmented` in the order Früh, Mittag, Abend, Snack (`MEAL_SEGMENTS`).
+- `CalorieRing` is 128 with a 12 stroke: red while under the budget, warning colored over it, the remaining kcal in the middle. Next to it Ziel, Gegessen and the activity kcal; below it three macro bars
+  (Eiweiß blue, Kohlenhydrate amber, Fett plum). `WaterSegments` are ten segments, `WaterGlass` is the big glass of the Wasser screen.
+- The amount is a bottom sheet, not a screen (`FoodAmountSheet`): `Stepper` in steps of 10, portion chips ("Zuletzt", "1 Scheibe", "100 g"), a red box with the live kcal and macros, a sunken box
+  with the values per 100 and the meal switch above the "Zum Abendessen hinzufügen" button. The same sheet picks combo ingredients (`submitLabel`).
+- The day strip shows seven days ending today. The dot under a day is green in goal (90 to 105 % of the budget), red over it, and empty without entries.
+- Offline: a warning banner "Offline. N Einträge werden gesendet, sobald du wieder online bist." Changes are written into the cached day at once and wait in the outbox (`nutritionOutbox`).
+  Copying, clearing a meal, canteen dishes, combos and own foods need a connection.
+- Heute shows one widget (variant "Ein Widget"): the red `TodayWidget` with the remaining kcal, a bar and a water inset with a "+ 250 ml" button. It is hidden until there is an entry or a saved profile.
+- Charts are plain `react-native-svg` (`KcalBarChart`, `WeightChart`) with geometry in `utils/chartGeometry.ts`. Green in goal, red over.
+- Data from Open Food Facts is marked "Daten von Open Food Facts" under the results.
+- Schritte (canvas "Health Schritte", https://claude.ai/artifact/VbntsfcDvVh5Eci9kCYpBY) are green: `tag-green` fills, `tag-green-text` for bars, ring and reached days.
+  The Tagebuch has a `StepsCard` under the calorie ring (number, bar, Strecke, Aktiv, Bis zum Ziel; a connect card when Health Connect is off; hidden on iOS).
+  The Schritte screen has Tag (`ProgressRing` 168 with a 14 stroke, hours, streak, last 7 days), Woche (bars with the goal line and a day list) and Monat (calendar: filled at the goal, tinted over half).
+  Bars that reached the goal are dark green, the others light. `StepGoalSheet` sets the goal in steps of 500 with presets, the step length and the "goal reached" notification (once a day).
+  Heute has its own green card "Schritte" (variant "Eigene Karte") right after Health, hidden until steps are switched on.
+- Widgets Health (red, kcal and a water inset) and Wasser (blue, a bar and "+ 250 ml") add a glass from the homescreen without opening the app (`ADD_WATER`). They leave out the hot day bonus, the widget has no weather at hand.
+
 ## Geteilter Haushalt (`src/components/household`)
 
 Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Haushalt) and markets (Einkauf).
@@ -141,6 +175,41 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
 - The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
   which also has the copy action, so there is no own copy button.
 
+## Clash of Clans and Tischtennis (`src/components/coc`, `src/components/tischtennis`)
+
+Canvas "CoC und Tischtennis 2" (link at the top). Both modules show a small part of the user's own apps, the rest stays there.
+
+- Tones as in `modules.ts`: Clash of Clans amber, Tischtennis green. Each screen has one big block in its tone at the top (radius 24, padding 20),
+  everything else is quiet surface. Both have a half size card on Heute (`TodayCocWidget`, `TodayTischtennisWidget`) that renders nothing
+  while the module is not set up.
+- "App öffnen" pattern: an `IconButton` with `ExternalLink` in the `ScreenHeader` actions ("In CoC Tracker öffnen", "In MyTTR Tracker öffnen").
+  The war board opens `coctracker://war`. When the app is missing `openExternalApp` shows an alert, with a "Kiranfin Store öffnen" button for
+  CoC Tracker and only "OK" for MyTTR Tracker.
+- CoC screen: name and clan as header subtitle. `CocWarBoard` is the score board: phase (caption, upper case) and team size or league round on
+  top, both clans with stars as `numeral` (opponent dimmed) and an amber destruction bar each, battle day progress with countdown and end time
+  below. In preparation it names the opponent large and shows the league round dots. `CocAttacksRow` lists the player's attacks as slots
+  (dashed ring = open, green check = done; warning title while attacks are open). `CocProfileStrip` is one row of three facts. No clan and
+  no war are amber `NoticePanel`s, a war that cannot load is a neutral one, offline adds a warning note with the profile time. "Stand" and the
+  Supercell hint sit in the footer under "Account ändern". The connect form starts with an amber intro block.
+- Tischtennis screen: club as header subtitle, team filter as a sideways chip row (`TischtennisTeamFilter`), the next meeting as a green
+  ticket (`TischtennisNextMatch`: weekday, day as `h1`, month on the left; "Heute", "Morgen" or "Nächstes Spiel", opponent, place, time and
+  league on the right), the following ones by month (`TischtennisMatchList`) with a date tile that is green for home and sunken for away.
+  The league is only shown with all teams. Season over is a green `NoticePanel`, a failed load a neutral one. Setup is two steps with step
+  bars and the question as title (club search, optional team).
+
+## Benachrichtigungen (`src/notifications`)
+
+Local reminders, canvas "Benachrichtigungen" (https://claude.ai/artifact/8R4ozvenXos9rJCHyrCj1w), variant B "Eigenes Symbol".
+
+- Todos and household routines look different. Each type has a tone and its own small icon, drawn by Android in a colored circle:
+  Todo is blue (`tinte`, round check), Haushalt is green (`success`, house). Colors come from `src/theme/palette.ts`, the table lives in `notificationKinds.ts`.
+  The header reads "Todo · OwnManagement" / "Haushalt · OwnManagement", the body says when and who: "Heute 14:00 bis 15:30 · Uni", "1 Tag drüber · Du bist dran".
+- Each type has its own Android channel ("Todos", "Haushalt"), so sound and vibration can be set per type. Birthdays, Watchlist and Health keep the default look and the channel "Fälligkeiten".
+- Buttons work without opening the app: Todo has Erledigt, In 15 Min., Morgen. Haushalt has Erledigt, Heute Abend, In 1 Std. From 18:30 on a household reminder has only Erledigt and In 1 Std. (category `household-reminder-late`).
+  The water reminder keeps "+250 ml" (opens the app) and "Später" (30 minutes).
+- A household routine reminds at its due time and then every day at the same time until it is done, with the text of that day ("Heute fällig", "3 Tage drüber"). Seven days are planned ahead, the plan moves forward on every app start.
+- Snoozes live in `useNotificationSnoozeStore` and are read by the builders, so a new plan keeps them.
+
 ## Homescreen widgets (`src/widgets`)
 
 Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.ai/artifact/TPoPALx5P4tpKcmjGtpHJF).
@@ -150,14 +219,18 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
   Colors come from `theme.ts` (`widgetColors` resolves the in-app tokens to hex), never hardcoded in a widget. Widgets follow the theme chosen in the app, not the system setting.
 - Text is Figtree (bundled TTFs, set through the plugin `fonts` option). Icons are Lucide shapes as SVG strings (`icons.ts`).
 - Widgets cannot count down, strike text through or animate. Bus und Bahn shows the departure clock as the big value and "in 6 Min" as the small line.
+- The one exception is the time of day: `parts/Clock.tsx` places a live clock (Figtree Bold only) that the launcher keeps current to the minute, although the widget itself only redraws every half hour. It needs the library patch in `patches/` and the font plugin `plugins/withWidgetClockFont.js`. Wetter 4x1 shows it on the right.
+- 2x1 layouts show content, not just a count: Einkauf the open items of the first market, Haushalt the most urgent routine with a done button.
 - Pills, tag colors and status colors come from `parts/tones.ts` (`pillColors`), photos and covers from `parts/Photo.tsx` (a gray tile with an icon when there is no loadable link). A photo needs its real width to height ratio: the library squashes a picture to the size it is given, so `Photo` loads it at a covering size and clips it. Mensa photos are measured once (`photoRatios.ts`), covers use 2:3.
 - Todos calendar (three rows and more): 2, 3 or 4 weeks, one more week for every 95dp of height (`weeksThatFit`), so 5x3 shows 2, 5x4 3 and 5x5 4 weeks.
 - Drawing (`paint.ts`, `widgetTaskHandler.tsx`): draw first, load second, as in TTRTracker. Every system event (added, update, resize, tap) draws at once from what is saved (or the loading card), with the task's `renderWidget` and the size of the event; a resize stops there, added and update then load fresh data. Redraws from the app or after a load (`updates.ts`) read the size of each placed widget when they draw and skip a widget whose content did not change (it would flicker).
 - A widget reads the same cache the app fills: use the app's query keys, or `readNewest` with a key prefix when screens ask with other parameters (weather hours), so the widget has data as soon as the app showed it once.
 - Blocks pass their styles through `parts/style.ts` (`cleanStyle`): the library reads style keys with `in`, so an undefined `paddingHorizontal` would reset the padding to 0.
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
+- Schritte (green) has no buttons, a tap opens the Schritte screen: 2x1 the number, 4x1 number and bar, 2x2 ring and number, 4x2 number and the week as bars, 4x4 ring, stats, week and streak.
+  It reads today's steps from Health Connect in the widget task when background reading was granted, otherwise it shows the number the app synced with "Stand 9:12" (and "App öffnen" in 4x1 once it is older than 30 minutes).
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
-  Check every size in Einstellungen, "Widgets" (Android, the preview of all sizes only in dev builds).
+  Check every size by placing the widget on the home screen and resizing it.
 
 ## Animation
 
@@ -177,6 +250,9 @@ These were decided on purpose, do not change them without asking:
 - Todos: calendar variant A, fixed row height, entries are cut off, no "+n".
 - Module: modules that are not available yet stay in the same two column grid under "Bald verfügbar",
   at opacity 0.5 with a "Bald" pill. Not a list.
+- Module edit mode: the button next to the title (arrows, then a check) swaps the grid for `ModuleEditList`, one row per module
+  with up and down buttons and a "anzeigen" switch. Hidden modules are dimmed in the list and missing in the grid. Same pattern as
+  the reorder list on Heute. Order and visibility live in `moduleLayout.store`.
 - Watchlist: no tab switcher at the top. "Weiter schauen", "Demnächst" and the library are sections on one page,
   filtered by media chips.
 - Einkauf: no Fab. Every market is its own section with an "Eintrag hinzufügen" row at the bottom, text is edited

@@ -30,7 +30,7 @@ In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur D
 
 ### Android homescreen widgets
 
-Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist and Notizen (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json`. They do not run in Expo Go.
+Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist, Notizen, Health, Wasser and Schritte (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json` or of the library patch in `patches/`. They do not run in Expo Go.
 
 ## Push for the shared household (Android)
 
@@ -41,7 +41,31 @@ Two people in one household get push messages when the other one adds items, com
 3. Build a new dev build (`npm run android` or an EAS build). A push token can only be had on a real build, not in Expo Go.
 
 Until that is done the app logs "Push konnte nicht eingerichtet werden" and everything else works as before.
-Add them from the widget picker of the launcher. Einstellungen, "Widgets" (Android) shows a log of what the widgets did and redraws them all. In a dev build it also shows every widget in all five sizes with real data, so the layouts can be checked without placing them on the home screen.
+Add them from the widget picker of the launcher. Widgets log what they do to the console (`[widget]` lines) and to a short log on the device; there is no screen for it.
+
+## Health
+
+Calories, water, weight and goals (backend 0.5.0, `/api/nutrition`). Everything stays private to the account. Food data comes from the backend (own foods, basic foods, Open Food Facts).
+
+New native parts, so a new dev build is needed after pulling this (`npm run android` or an EAS build):
+
+- `expo-camera` for the barcode scanner. The camera permission text is set in `app.json`.
+- `react-native-health-connect` reads steps, active kcal and weights from Health Connect (Android only, switched on in Health, Ziele). It needs `minSdkVersion` 26, which `expo-build-properties` sets in `app.json`. For a release on Google Play the Health Connect data access must be declared in the Play Console (read only: steps, active calories, weight).
+- The Health, Wasser and Schritte widgets are new entries of the widget list.
+- Steps (app 0.13.0, backend 0.6.0) add the permission `READ_HEALTH_DATA_IN_BACKGROUND`, so the Schritte widget can read the steps while the app is closed. It is asked for together with the other Health Connect permissions where Health Connect supports it; without it the widget shows the number of the last app sync. A new dev build is needed, and the background access must be declared in the Play Console as well.
+
+The water reminder has a "+250 ml" button: it opens the app, which adds the glass. Reminders are local notifications for today and tomorrow and are planned again whenever the app opens or the diary changes.
+
+## Clash of Clans and Tischtennis
+
+Both modules show a small part of the user's own apps and call their backends directly (`src/api/externalClient.ts`, base urls in `src/config/externalServices.ts`). A button in the header opens the full app (CoC Tracker, MyTTR Tracker).
+
+The CoC backend needs its key in the build, like the CoC app has it. Take the `APP_KEY` from the CoC server `.env`:
+
+- Locally: set `EXPO_PUBLIC_COC_APP_KEY` in `.env` and restart Metro.
+- EAS: create the variable once per environment, then build again (`npx eas-cli env:create --name EXPO_PUBLIC_COC_APP_KEY --environment preview`, also `production` and `development`).
+
+Without a key the Clash of Clans screen shows "CoC Zugang fehlt im Build". The Tischtennis backend needs no key.
 
 ## MVP Screens
 
@@ -51,4 +75,5 @@ Add them from the widget picker of the launcher. Einstellungen, "Widgets" (Andro
 - Household tasks
 - Notes with Markdown content
 - Shopping lists
+- Health (calories, water, weight, goals)
 - Settings

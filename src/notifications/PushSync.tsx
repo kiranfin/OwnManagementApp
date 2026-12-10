@@ -37,7 +37,9 @@ export function PushSync() {
   }, [queryClient]);
 
   useEffect(() => {
-    const path = response && token ? pushLinkPath(response.notification.request.content.data) : null;
+    // Only a tap on the notification itself opens the screen, a button (Erledigt, Später) does its work and stays out.
+    const tapped = response?.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER;
+    const path = response && token && tapped ? pushLinkPath(response.notification.request.content.data) : null;
     const id = response?.notification.request.identifier;
     if (!path || !id || opened.current === id) return;
 

@@ -14,10 +14,9 @@ import { TodoDayModal } from "./TodoDayModal";
 import { TODO_CHIP_SIZES, TodoWeekdayLabels, TodoWeekRow } from "./TodoWeekRow";
 
 type TodoCalendarProps = {
-  creating: boolean;
   /** Lane for todos added from the day popup. */
   defaultLane: PriorityLane;
-  onCreate: (input: CreateTodoInput, onSuccess: () => void) => void;
+  onCreate: (input: CreateTodoInput, onCreated: () => void) => void;
   onDelete: (todo: Todo) => void;
   onMoveToTomorrow: (todo: Todo) => void;
   onOpen: (todo: Todo) => void;
@@ -35,7 +34,7 @@ const MODES: { label: string; value: CalendarMode }[] = [
  * Todo calendar, variant A: the grid fills the available height, every week row has the same fixed
  * height and entries that do not fit are cut off (no "+n"). Tapping a day opens the day popup.
  */
-export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMoveToTomorrow, onOpen, onToggle, todos }: TodoCalendarProps) {
+export function TodoCalendar({ defaultLane, onCreate, onDelete, onMoveToTomorrow, onOpen, onToggle, todos }: TodoCalendarProps) {
   const tokens = useTokens();
   const [mode, setMode] = useState<CalendarMode>("month");
   const [anchor, setAnchor] = useState(() => startOfMonth(new Date()));
@@ -117,7 +116,6 @@ export function TodoCalendar({ creating, defaultLane, onCreate, onDelete, onMove
       </View>
 
       <TodoDayModal
-        creating={creating}
         day={popup.day}
         defaultLane={defaultLane}
         onClose={popup.close}
