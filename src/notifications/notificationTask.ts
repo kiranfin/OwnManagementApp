@@ -1,5 +1,4 @@
 import * as Notifications from "expo-notifications";
-import { useNotificationSnoozeStore } from "../store/notificationSnooze.store";
 import { ensureCacheRestored } from "../widgets/cache";
 import { loadWidgetSession } from "../widgets/session";
 import { handleNotificationAction, NotificationActionResponse } from "./notificationActionHandler";
@@ -26,15 +25,11 @@ export function parseTaskResponse(response: NotificationActionResponse): Notific
   return { ...response, notification: { ...response.notification, request: { ...request, content: { ...request.content, data } } } };
 }
 
-async function runAction(response: NotificationActionResponse) {
+/** Done and tomorrow need the signed in user and the cached data, the widgets load them the same way. */
+async function loadSessionAndCache() {
   const session = await loadWidgetSession();
-  if (!session) {
-    console.warn("Benachrichtigungs-Task: Nicht angemeldet, die Aktion wurde nicht ausgeführt");
-    return;
-  }
+  if (!session) throw new Error("Nicht angemeldet");
   await ensureCacheRestored();
-  await useNotificationSnoozeStore.persist.rehydrate();
-  await handleNotificationAction(parseTaskResponse(response));
 }
 
 /**
@@ -49,7 +44,7 @@ export async function runNotificationActionTask({ data, error }: TaskBody) {
   if (!isActionResponse(data)) return;
 
   try {
-    await runAction(data);
+    await handleNotificationAction(parseTaskResponse(data), { prepare: loadSessionAndCache });
   } catch (caught) {
     console.warn("Benachrichtigungs-Task: Aktion ist fehlgeschlagen", caught);
   }

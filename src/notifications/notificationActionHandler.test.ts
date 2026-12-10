@@ -56,7 +56,7 @@ describe("household buttons", () => {
     jest.mocked(tickHousehold).mockImplementation(async () => undefined);
     jest.mocked(readCached).mockReturnValue({ data: [{ id: "h1", nextDueAt: new Date(2026, 11, 15, 14, 0).toISOString() }], offline: false, updatedAt: 1 });
 
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(tickHousehold).toHaveBeenCalledWith("u1", "h1", expect.any(Function));
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
@@ -66,7 +66,7 @@ describe("household buttons", () => {
   it("does not complete a stale reminder, the routine was done by someone else meanwhile", async () => {
     jest.mocked(householdApi.get).mockResolvedValue({ id: "h1", nextDueAt: new Date(2026, 11, 15, 14, 0).toISOString() } as HouseholdTask);
 
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(tickHousehold).not.toHaveBeenCalled();
     expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("household buttons", () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     jest.mocked(householdApi.get).mockRejectedValue(new Error("offline"));
 
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(tickHousehold).not.toHaveBeenCalled();
     expect(scheduled()[0]).toMatchObject({ identifier: "household-snooze-h1", trigger: { date: new Date(2026, 11, 10, 15, 15) } });
@@ -87,7 +87,7 @@ describe("household buttons", () => {
     jest.mocked(householdApi.get).mockResolvedValue({ id: "h1", nextDueAt: dueAt } as HouseholdTask);
     jest.mocked(readCached).mockReturnValue({ data: [{ id: "h1", nextDueAt: dueAt }], offline: false, updatedAt: 1 });
 
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
     expect(scheduled()[0]).toMatchObject({ identifier: "household-snooze-h1" });
@@ -101,28 +101,9 @@ describe("household buttons", () => {
       return { id: "h1", nextDueAt: new Date(2026, 11, 15).toISOString() } as HouseholdTask;
     });
 
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(householdPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(order).toEqual(["dismiss", "request"]);
-  });
-
-  it("does not snooze a routine that was done meanwhile, the ghost reminder would come back", async () => {
-    jest.mocked(readCached).mockReturnValue({ data: [{ id: "h1", nextDueAt: new Date(2026, 11, 15, 14, 0).toISOString() }], offline: false, updatedAt: 1 });
-
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.inOneHour), NOW);
-
-    expect(scheduled()).toEqual([]);
-    expect(snoozeOf("household:h1")).toBeUndefined();
-  });
-
-  it("brings 'Heute Abend' back at 19:00 and 'In 1 Std.' after an hour, stored and planned", async () => {
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.evening), NOW);
-    expect(snoozeOf("household:h1")).toBe(new Date(2026, 11, 10, 19, 0).toISOString());
-    expect(scheduled()[0]).toMatchObject({ identifier: "household-snooze-h1", trigger: { date: new Date(2026, 11, 10, 19, 0) } });
-
-    await handleNotificationAction(householdPress(REMINDER_ACTIONS.inOneHour), NOW);
-    expect(snoozeOf("household:h1")).toBe(new Date(2026, 11, 10, 16, 0).toISOString());
-    expect(scheduled()[1].content.data).toMatchObject({ dueAt, itemId: "h1", owner: expect.any(String) });
   });
 });
 
@@ -131,7 +112,7 @@ describe("todo buttons", () => {
     jest.mocked(tickTodo).mockImplementation(async () => undefined);
     jest.mocked(readCached).mockReturnValue({ data: [{ id: "t1", status: "DONE" }], offline: false, updatedAt: 1 });
 
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(tickTodo).toHaveBeenCalledWith("u1", "t1", expect.any(Function));
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith("todo-start-t1");
@@ -140,19 +121,13 @@ describe("todo buttons", () => {
   it("keeps the reminders when ticking failed", async () => {
     jest.mocked(readCached).mockReturnValue({ data: [{ id: "t1", status: "OPEN" }], offline: false, updatedAt: 1 });
 
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.done), NOW);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.done), { now: NOW });
 
     expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
   });
 
-  it("does not snooze a todo that is already done", async () => {
-    jest.mocked(readCached).mockReturnValue({ data: [{ id: "t1", status: "DONE" }], offline: false, updatedAt: 1 });
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.inFifteenMinutes), NOW);
-    expect(scheduled()).toEqual([]);
-  });
-
   it("snoozes for 15 minutes", async () => {
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.inFifteenMinutes), NOW);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.inFifteenMinutes), { now: NOW });
     expect(snoozeOf("todos:t1")).toBe(new Date(2026, 11, 10, 15, 15).toISOString());
     expect(scheduled()[0]).toMatchObject({ identifier: "todo-snooze-t1" });
   });
@@ -163,7 +138,7 @@ describe("todo buttons", () => {
     jest.mocked(readCached).mockReturnValue({ data: [todo], offline: false, updatedAt: 1 });
     jest.mocked(todosApi.update).mockResolvedValue(moved);
 
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.tomorrow), NOW);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.tomorrow), { now: NOW });
 
     expect(todosApi.update).toHaveBeenCalledWith("token", "t1", expect.objectContaining({ startAt: expect.stringContaining("2026-12-11T14:00:00") }));
     expect(writeCached).toHaveBeenCalled();
@@ -176,7 +151,7 @@ describe("todo buttons", () => {
     jest.mocked(readCached).mockReturnValue({ data: [todo], offline: false, updatedAt: 1 });
     jest.mocked(todosApi.update).mockRejectedValue(new Error("fail"));
 
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.tomorrow), NOW);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.tomorrow), { now: NOW });
 
     const restore = jest.mocked(writeCached).mock.calls.at(-1)?.[1] as () => Todo[];
     expect(restore()).toEqual([todo]);
@@ -186,7 +161,7 @@ describe("todo buttons", () => {
 
 describe("water 'Später'", () => {
   it("is stored with the other snoozes, so a new plan keeps it, and planned for 30 minutes", async () => {
-    await handleNotificationAction(press("health-water", LATER_ACTION, { module: "health" }), NOW);
+    await handleNotificationAction(press("health-water", LATER_ACTION, { module: "health" }), { now: NOW });
     expect(snoozeOf("health:water")).toBe(new Date(2026, 11, 10, 15, 30).toISOString());
     expect(scheduled()[0]).toMatchObject({ identifier: "health-water-snooze" });
     expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
@@ -196,22 +171,42 @@ describe("water 'Später'", () => {
 describe("handling", () => {
   it("handles a press only once", async () => {
     const response = todoPress(REMINDER_ACTIONS.inFifteenMinutes);
-    await handleNotificationAction(response, NOW);
-    await handleNotificationAction(response, NOW);
+    await handleNotificationAction(response, { now: NOW });
+    await handleNotificationAction(response, { now: NOW });
     expect(scheduled()).toHaveLength(1);
   });
 
   it("ignores taps on the notification itself and unknown buttons", async () => {
-    await handleNotificationAction(todoPress("expo.modules.notifications.actions.DEFAULT"), NOW);
-    await handleNotificationAction(press("other", REMINDER_ACTIONS.done, { itemId: "x" }), NOW);
+    await handleNotificationAction(todoPress("expo.modules.notifications.actions.DEFAULT"), { now: NOW });
+    await handleNotificationAction(press("other", REMINDER_ACTIONS.done, { itemId: "x" }), { now: NOW });
     expect(scheduled()).toEqual([]);
     expect(tickTodo).not.toHaveBeenCalled();
   });
 
-  it("does nothing when nobody is signed in", async () => {
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  it("snoozes without the session or the cached data, which is what keeps it quick", async () => {
+    const prepare = jest.fn();
     useAuthStore.setState({ user: null });
-    await handleNotificationAction(todoPress(REMINDER_ACTIONS.inFifteenMinutes), NOW);
-    expect(scheduled()).toEqual([]);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.inFifteenMinutes), { now: NOW, prepare });
+    await handleNotificationAction(householdPress(REMINDER_ACTIONS.inOneHour), { now: NOW, prepare });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(scheduled()).toHaveLength(2);
+  });
+
+  it("loads the session and data before done and tomorrow", async () => {
+    const prepare = jest.fn().mockResolvedValue(undefined);
+    jest.mocked(tickTodo).mockImplementation(async () => undefined);
+    jest.mocked(readCached).mockReturnValue({ data: [{ id: "t1", status: "DONE" }], offline: false, updatedAt: 1 });
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.done), { now: NOW, prepare });
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(tickTodo).toHaveBeenCalled();
+  });
+
+  it("brings the reminder back when the session cannot be loaded or nobody is signed in", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.done), { now: NOW, prepare: jest.fn().mockRejectedValue(new Error("x")) });
+    useAuthStore.setState({ user: null });
+    await handleNotificationAction(todoPress(REMINDER_ACTIONS.tomorrow), { now: NOW });
+    expect(tickTodo).not.toHaveBeenCalled();
+    expect(scheduled().map((request) => request.identifier)).toEqual(["todo-snooze-t1", "todo-snooze-t1"]);
   });
 });

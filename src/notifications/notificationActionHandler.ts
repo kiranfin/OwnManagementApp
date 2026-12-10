@@ -52,6 +52,8 @@ function redrawer(root: string) {
 
 /** Stores the snooze and plans its reminder right now, so it also comes back when the app is not opened again. */
 async function snoozeReminder(response: NotificationActionResponse, key: string, until: Date) {
+  // The background task starts without the stored snoozes, they are read before one is added.
+  if (!useNotificationSnoozeStore.persist.hasHydrated()) await useNotificationSnoozeStore.persist.rehydrate();
   useNotificationSnoozeStore.getState().snooze(key, until);
 
   const { content } = response.notification.request;
@@ -160,45 +162,52 @@ async function completeHousehold(response: NotificationActionResponse, userId: s
   else await retryLater(response, snoozeKey("household", taskId), now);
 }
 
-/**
- * True when the reminder is out of date: the cached item is done or moved on since. A snooze of such a reminder would
- * bring back a notification for something that is finished. No cached item counts as not stale.
- */
-function isStale(kind: NotificationKindId, response: NotificationActionResponse, userId: string, itemId: string) {
-  if (kind === "todo") {
-    const todo = readCached<Todo[]>(["todos", userId]).data?.find((item) => item.id === itemId);
-    return Boolean(todo && todo.status !== "OPEN");
+/** When a snooze button brings the reminder back, null for the buttons that need the app's data (done, tomorrow). */
+function snoozeTime(kind: NotificationKindId, action: string, now: Date) {
+  if (action === REMINDER_ACTIONS.inFifteenMinutes && kind === "todo") return inMinutes(SHORT_SNOOZE_MINUTES, now);
+  if (action === REMINDER_ACTIONS.inOneHour && kind === "household") return inMinutes(HOUR_SNOOZE_MINUTES, now);
+  if (action === REMINDER_ACTIONS.evening && kind === "household") return eveningToday(now);
+  return null;
+}
+
+/** Done and tomorrow talk to the backend and the cache, which need the session. */
+async function handleDataAction(kind: NotificationKindId, response: NotificationActionResponse, itemId: string, now: Date, prepare: Prepare) {
+  const retryKey = snoozeKey(kind === "todo" ? "todos" : "household", itemId);
+  try {
+    await prepare();
+  } catch (error) {
+    console.warn("Benachrichtigung: Anmeldung oder Daten konnten nicht geladen werden", error);
+    await retryLater(response, retryKey, now);
+    return;
   }
-  const dueAt = response.notification.request.content.data.dueAt;
-  const task = readCached<HouseholdTask[]>(["household", userId]).data?.find((item) => item.id === itemId);
-  return Boolean(task && !sameInstant(task.nextDueAt, typeof dueAt === "string" ? dueAt : undefined));
-}
-
-async function handleTodoAction(response: NotificationActionResponse, userId: string, todoId: string, now: Date) {
-  const action = response.actionIdentifier;
-  if (action === REMINDER_ACTIONS.done) await completeTodo(response, userId, todoId, now);
-  if (action === REMINDER_ACTIONS.tomorrow) await moveTodoToTomorrow(response, userId, todoId, now);
-  if (action === REMINDER_ACTIONS.inFifteenMinutes) await snoozeReminder(response, snoozeKey("todos", todoId), inMinutes(SHORT_SNOOZE_MINUTES, now));
-}
-
-async function handleHouseholdAction(response: NotificationActionResponse, userId: string, taskId: string, now: Date) {
-  const action = response.actionIdentifier;
-  if (action === REMINDER_ACTIONS.done) await completeHousehold(response, userId, taskId, now);
-  if (action === REMINDER_ACTIONS.evening) await snoozeReminder(response, snoozeKey("household", taskId), eveningToday(now));
-  if (action === REMINDER_ACTIONS.inOneHour) await snoozeReminder(response, snoozeKey("household", taskId), inMinutes(HOUR_SNOOZE_MINUTES, now));
-}
-
-async function handleItemAction(kind: NotificationKindId, response: NotificationActionResponse, itemId: string, now: Date) {
   const userId = useAuthStore.getState().user?.id;
   if (!userId) {
     console.warn("Benachrichtigung: Nicht angemeldet, die Aktion wurde nicht ausgeführt");
+    await retryLater(response, retryKey, now);
     return;
   }
-  const snoozing = response.actionIdentifier !== REMINDER_ACTIONS.done && response.actionIdentifier !== REMINDER_ACTIONS.tomorrow;
-  if (snoozing && isStale(kind, response, userId, itemId)) return;
-  if (kind === "todo") await handleTodoAction(response, userId, itemId, now);
-  else await handleHouseholdAction(response, userId, itemId, now);
+
+  const action = response.actionIdentifier;
+  if (kind === "todo" && action === REMINDER_ACTIONS.done) await completeTodo(response, userId, itemId, now);
+  if (kind === "todo" && action === REMINDER_ACTIONS.tomorrow) await moveTodoToTomorrow(response, userId, itemId, now);
+  if (kind === "household" && action === REMINDER_ACTIONS.done) await completeHousehold(response, userId, itemId, now);
 }
+
+async function handleItemAction(kind: NotificationKindId, response: NotificationActionResponse, itemId: string, now: Date, prepare: Prepare) {
+  const until = snoozeTime(kind, response.actionIdentifier, now);
+  if (until) await snoozeReminder(response, snoozeKey(kind === "todo" ? "todos" : "household", itemId), until);
+  else await handleDataAction(kind, response, itemId, now, prepare);
+}
+
+/** Loads what done and tomorrow need before they run: the session and the cached data. The running app has both already. */
+type Prepare = () => Promise<void>;
+
+type HandlerOptions = {
+  now?: Date;
+  prepare?: Prepare;
+};
+
+const noPreparation: Prepare = async () => undefined;
 
 /** Every button this file handles. "+250 ml" is not one of them, the app does that itself. */
 const BUTTONS = new Set<string>([...Object.values(REMINDER_ACTIONS), LATER_ACTION]);
@@ -208,9 +217,10 @@ const BUTTONS = new Set<string>([...Object.values(REMINDER_ACTIONS), LATER_ACTIO
  * reminder ("Später"). Taps on the notification itself and other buttons are ignored. Used by the foreground listener
  * and by the background task, a press is handled once. The notification goes away first, so the press shows an effect at
  * once (Android keeps a notification after a button press, and starting the background app can take seconds).
- * Failed requests are logged and bring the reminder back later.
+ * Failed requests are logged and bring the reminder back later. Snooze buttons need neither the session nor the cached
+ * data, so they are quick even when the background task has just started; `prepare` loads both for done and tomorrow.
  */
-export async function handleNotificationAction(response: NotificationActionResponse, now = new Date()) {
+export async function handleNotificationAction(response: NotificationActionResponse, { now = new Date(), prepare = noPreparation }: HandlerOptions = {}) {
   const { content, identifier } = response.notification.request;
   const pressKey = `${identifier}:${response.actionIdentifier}`;
   if (!BUTTONS.has(response.actionIdentifier) || handled.has(pressKey)) return;
@@ -224,5 +234,5 @@ export async function handleNotificationAction(response: NotificationActionRespo
 
   const kind = kindForCategory(content.categoryIdentifier);
   const itemId = content.data.itemId;
-  if (kind && typeof itemId === "string") await handleItemAction(kind, response, itemId, now);
+  if (kind && typeof itemId === "string") await handleItemAction(kind, response, itemId, now, prepare);
 }
