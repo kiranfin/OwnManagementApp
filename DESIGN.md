@@ -160,6 +160,19 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
 - The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
   which also has the copy action, so there is no own copy button.
 
+## Benachrichtigungen (`src/notifications`)
+
+Local reminders, canvas "Benachrichtigungen" (https://claude.ai/artifact/8R4ozvenXos9rJCHyrCj1w), variant B "Eigenes Symbol".
+
+- Todos and household routines look different. Each type has a tone and its own small icon, drawn by Android in a colored circle:
+  Todo is blue (`tinte`, round check), Haushalt is green (`success`, house). Colors come from `src/theme/palette.ts`, the table lives in `notificationKinds.ts`.
+  The header reads "Todo · OwnManagement" / "Haushalt · OwnManagement", the body says when and who: "Heute 14:00 bis 15:30 · Uni", "1 Tag drüber · Du bist dran".
+- Each type has its own Android channel ("Todos", "Haushalt"), so sound and vibration can be set per type. Birthdays, Watchlist and Health keep the default look and the channel "Fälligkeiten".
+- Buttons work without opening the app: Todo has Erledigt, In 15 Min., Morgen. Haushalt has Erledigt, Heute Abend, In 1 Std. From 18:30 on a household reminder has only Erledigt and In 1 Std. (category `household-reminder-late`).
+  The water reminder keeps "+250 ml" (opens the app) and "Später" (30 minutes).
+- A household routine reminds at its due time and then every day at the same time until it is done, with the text of that day ("Heute fällig", "3 Tage drüber"). Seven days are planned ahead, the plan moves forward on every app start.
+- Snoozes live in `useNotificationSnoozeStore` and are read by the builders, so a new plan keeps them.
+
 ## Homescreen widgets (`src/widgets`)
 
 Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.ai/artifact/TPoPALx5P4tpKcmjGtpHJF).

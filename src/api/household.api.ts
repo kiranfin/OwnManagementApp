@@ -25,6 +25,7 @@ export const COMPLETIONS_PAGE_SIZE = 20;
 
 export const householdApi = {
   list: (token: string) => apiRequest<HouseholdTask[]>("/household", { token }),
+  get: (token: string, id: string) => apiRequest<HouseholdTask>(`/household/${id}`, { token }),
   create: (token: string, input: CreateHouseholdInput) =>
     apiRequest<HouseholdTask>("/household", { body: input, method: "POST", token }),
   update: (token: string, id: string, input: UpdateHouseholdInput) =>

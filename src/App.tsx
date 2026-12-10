@@ -18,7 +18,7 @@ import { persistOptions } from "./offline/queryPersister";
 import { NutritionOutboxSync } from "./offline/NutritionOutboxSync";
 import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
 import { HealthConnectSync } from "./health/HealthConnectSync";
-import { HealthNotificationActions } from "./notifications/HealthNotificationActions";
+import { NotificationActions } from "./notifications/NotificationActions";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { PushSync } from "./notifications/PushSync";
 import { RootNavigator } from "./navigation/RootNavigator";
@@ -59,7 +59,7 @@ export function App() {
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
           <NotificationScheduler />
-          <HealthNotificationActions />
+          <NotificationActions />
           <HealthConnectSync />
           <CalendarSync />
           <ShoppingOutboxSync />

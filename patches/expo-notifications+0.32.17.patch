@@ -1,0 +1,17 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index 610d303..7753a67 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -347,6 +347,12 @@ open class ExpoNotificationBuilder(
+      * @return Resource ID for icon that should be used as a notification icon.
+      */
+     get() {
++      // Patch: a drawable named in the data key "androidSmallIcon" wins over the manifest icon.
++      val perNotification = notificationContent.body?.optString("androidSmallIcon").orEmpty()
++      if (perNotification.isNotEmpty()) {
++        val resource = context.resources.getIdentifier(perNotification, "drawable", context.packageName)
++        if (resource != 0) return resource
++      }
+       try {
+         val ai = context.packageManager.getApplicationInfo(
+           context.packageName,

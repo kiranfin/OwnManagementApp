@@ -9,6 +9,7 @@ import { useNutritionDay } from "../hooks/useNutritionDay";
 import { useAuthStore } from "../store/auth.store";
 import { todayDay } from "../utils/nutritionDay";
 import { useNotificationSettingsStore } from "../store/notification.store";
+import { useNotificationSnoozeStore } from "../store/notificationSnooze.store";
 import { ensureNotificationChannel, ensureNotificationPermissions } from "./permissions";
 import { buildBirthdayRequests } from "./requests/birthdayRequests";
 import { notificationOwner } from "./requests/dateRequest";
@@ -37,7 +38,10 @@ export function NotificationScheduler() {
   const token = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id);
   const enabled = useNotificationSettingsStore((state) => state.enabled);
-  const settingsReady = useNotificationSettingsStore((state) => state.hasHydrated);
+  const settingsLoaded = useNotificationSettingsStore((state) => state.hasHydrated);
+  const snoozesLoaded = useNotificationSnoozeStore((state) => state.hasHydrated);
+  const settingsReady = settingsLoaded && snoozesLoaded;
+  const snoozes = useNotificationSnoozeStore((state) => state.snoozes);
   const householdEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
   const birthdaysEnabled = useNotificationSettingsStore((state) => state.birthdaysEnabled);
@@ -107,11 +111,11 @@ export function NotificationScheduler() {
       if (cancelled) return;
 
       const requests = [
-        ...(shouldScheduleTodos ? buildTodoRequests(todos.data ?? []) : []),
-        ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? [], userId) : []),
+        ...(shouldScheduleTodos ? buildTodoRequests(todos.data ?? [], snoozes) : []),
+        ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? [], userId, snoozes) : []),
         ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime) : []),
         ...(shouldScheduleWatchlist ? buildWatchlistRequests(watchlist.data ?? [], watchlistTime) : []),
-        ...(shouldScheduleHealth ? buildHealthRequests(health, healthDay.data) : [])
+        ...(shouldScheduleHealth ? buildHealthRequests(health, healthDay.data, snoozes) : [])
       ];
 
       await Promise.all(requests.map((request) => Notifications.scheduleNotificationAsync(request)));
@@ -135,6 +139,7 @@ export function NotificationScheduler() {
     household.data,
     householdEnabled,
     settingsReady,
+    snoozes,
     todos.data,
     todosEnabled,
     token,
