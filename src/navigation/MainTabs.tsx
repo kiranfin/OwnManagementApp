@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TabBar } from "../components/ui/TabBar";
 import { BirthdaysScreen } from "../screens/birthdays/BirthdaysScreen";
 import { CanteenScreen } from "../screens/canteen/CanteenScreen";
+import { CocScreen } from "../screens/coc/CocScreen";
 import { HealthRemindersScreen } from "../screens/health/HealthRemindersScreen";
 import { MoreScreen } from "../screens/more/MoreScreen";
 import { NotificationSettingsScreen } from "../screens/more/NotificationSettingsScreen";
@@ -21,6 +22,7 @@ import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
 import { JoinHouseholdScreen } from "../screens/household/JoinHouseholdScreen";
+import { TischtennisScreen } from "../screens/tischtennis/TischtennisScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
 import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScreen";
@@ -37,12 +39,14 @@ type TodayStackParamList = NoteRoutes & HealthRoutes & {
   TodosList: { create?: boolean } | undefined;
   Birthdays: undefined;
   Canteen: undefined;
+  Coc: undefined;
   Household: { editTaskId?: string } | undefined;
   News: undefined;
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
   Server: undefined;
   Shopping: { create?: boolean; market?: string } | undefined;
+  Tischtennis: undefined;
   Transit: undefined;
   Watchlist: undefined;
   Weather: undefined;
@@ -55,6 +59,8 @@ type MoreStackParamList = NoteRoutes & HealthRoutes & {
   Server: undefined;
   Birthdays: undefined;
   Canteen: undefined;
+  Coc: undefined;
+  Tischtennis: undefined;
   TodosList: { create?: boolean } | undefined;
   Household: { editTaskId?: string } | undefined;
   News: undefined;
@@ -95,6 +101,8 @@ function TodayNavigator() {
       <TodayStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Coc" component={CocScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Tischtennis" component={TischtennisScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="News" component={NewsScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
@@ -123,6 +131,8 @@ function MoreNavigator() {
       <MoreStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Coc" component={CocScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Tischtennis" component={TischtennisScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="TodosList" component={TodosScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Household" component={HouseholdScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />

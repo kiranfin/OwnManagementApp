@@ -47,8 +47,8 @@ export const modules: Module[] = [
   { id: "server", label: "Server", icon: Server, tone: "teal", desc: "Hetzner Status", route: "Server", ownerOnly: true },
   { id: "randomizer", label: "Randomizer", icon: Dices, tone: "plum", desc: "Zufällig entscheiden", route: "Randomizer" },
   { id: "health", label: "Health", icon: Activity, tone: "red", desc: "Kalorien und Wasser", route: "Health" },
-  { id: "coc", label: "Clash of Clans", icon: Sword, tone: "amber", desc: "Clan Tracker" },
-  { id: "tischtennis", label: "Tischtennis", icon: Trophy, tone: "green", desc: "Eigenes Backend" }
+  { id: "coc", label: "Clash of Clans", icon: Sword, tone: "amber", desc: "Krieg und Profil", route: "Coc" },
+  { id: "tischtennis", label: "Tischtennis", icon: Trophy, tone: "green", desc: "Nächste Spiele", route: "Tischtennis" }
 ];
 
 export const moduleIds = modules.map((module) => module.id);

@@ -659,4 +659,6 @@ export type NewsArticle = {
   hasMedia: boolean;
   fetchedAt: string;
 };
+export * from "./coc";
 export * from "./nutrition";
+export * from "./tischtennis";

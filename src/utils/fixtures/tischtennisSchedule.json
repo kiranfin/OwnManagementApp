@@ -1,0 +1,214 @@
+{
+  "data": {
+    "data": {
+      "meetings": [],
+      "2026-09-18": [
+        {
+          "date": "2026-09-18T16:30:00.000+00:00",
+          "state": "done",
+          "live": false,
+          "team_home": "TV Mundelsheim",
+          "team_away": "TTV Pleidelsheim",
+          "team_home_id": "3096722",
+          "team_away_id": "3092881",
+          "team_home_club_id": "2055057",
+          "team_away_club_id": "2055064",
+          "meeting_id": "16153020",
+          "league_name": "U13 Gruppe Nord",
+          "league_short_name": "J13 BOL",
+          "matches_won": "2",
+          "matches_lost": "8",
+          "location": {
+            "zip": "74395",
+            "city": "Mundelsheim",
+            "label": "Käsberghalle",
+            "street": "Karl-Epple-Straße 13",
+            "country": "Deutschland"
+          }
+        }
+      ],
+      "2026-09-19": [
+        {
+          "date": "2026-09-19T08:00:00.000+00:00",
+          "state": "done",
+          "live": false,
+          "team_home": "Spvgg Besigheim",
+          "team_away": "TTV Pleidelsheim",
+          "team_home_id": "3094977",
+          "team_away_id": "3092881",
+          "team_home_club_id": "2055006",
+          "team_away_club_id": "2055064",
+          "meeting_id": "16153019",
+          "league_name": "U13 Gruppe Nord",
+          "league_short_name": "J13 BOL",
+          "matches_won": "2",
+          "matches_lost": "8",
+          "location": {
+            "zip": "74354",
+            "city": "Besigheim",
+            "label": "Gustav-Siegle-Halle",
+            "street": "Jahnstraße 7",
+            "country": "Deutschland"
+          }
+        }
+      ],
+      "2026-12-11": [
+        {
+          "date": "2026-12-11T19:30:00.000+00:00",
+          "state": "scheduled",
+          "live": false,
+          "team_home": "RKV-06 Neckarweihingen",
+          "team_away": "TTV Pleidelsheim III",
+          "team_home_id": "3092786",
+          "team_away_id": "3145625",
+          "team_home_club_id": "2055058",
+          "team_away_club_id": "2055064",
+          "meeting_id": "16013344",
+          "league_name": "Bezirksklasse Senioren 40, Gr.2",
+          "league_short_name": "S40 BK",
+          "matches_won": "0",
+          "matches_lost": "0",
+          "location": {
+            "zip": "71642",
+            "city": "Ludwigsburg",
+            "label": "Sporthalle Au",
+            "street": "Hermann-Hessestr. 28 - 30",
+            "country": "Deutschland"
+          }
+        }
+      ],
+      "2026-12-12": [
+        {
+          "date": "2026-12-12T09:00:00.000+00:00",
+          "state": "scheduled",
+          "live": false,
+          "team_home": "TTV Pleidelsheim",
+          "team_away": "TSG Steinheim/M.",
+          "team_home_id": "3092881",
+          "team_away_id": "3151008",
+          "team_home_club_id": "2055064",
+          "team_away_club_id": "2055069",
+          "meeting_id": "16153027",
+          "league_name": "U13 Gruppe Nord",
+          "league_short_name": "J13 BOL",
+          "matches_won": "0",
+          "matches_lost": "0",
+          "location": {
+            "zip": "74385",
+            "city": "Pleidelsheim",
+            "label": "Sporthalle",
+            "street": "Ludwig-Hofer-Straße 7",
+            "country": "Deutschland"
+          }
+        }
+      ],
+      "2027-01-23": [
+        {
+          "date": "2027-01-23T09:00:00.000+00:00",
+          "state": "scheduled",
+          "live": false,
+          "team_home": "TTV Pleidelsheim",
+          "team_away": "TTV Pleidelsheim II",
+          "team_home_id": "3093485",
+          "team_away_id": "3150968",
+          "team_home_club_id": "2055064",
+          "team_away_club_id": "2055064",
+          "meeting_id": "16237376",
+          "league_name": "Kreisliga A Gruppe Nord",
+          "league_short_name": "J19 KLA",
+          "matches_won": "0",
+          "matches_lost": "0",
+          "location": {
+            "zip": "74385",
+            "city": "Pleidelsheim",
+            "label": "Sporthalle",
+            "street": "Ludwig-Hofer-Straße 7",
+            "country": "Deutschland"
+          }
+        },
+        {
+          "date": "2027-01-23T17:00:00.000+00:00",
+          "state": "scheduled",
+          "live": false,
+          "team_home": "TSG Steinheim/M. IV",
+          "team_away": "TTV Pleidelsheim II",
+          "team_home_id": "3092753",
+          "team_away_id": "3095723",
+          "team_home_club_id": "2055069",
+          "team_away_club_id": "2055064",
+          "meeting_id": "16051581",
+          "league_name": "Erwachsenen KreisligaB, Gr.2",
+          "league_short_name": "E KLB",
+          "matches_won": "0",
+          "matches_lost": "0",
+          "location": {
+            "zip": "71711",
+            "city": "Steinheim an der Murr",
+            "label": "Riedhalle",
+            "street": "Höpfigheimer Str. 56",
+            "country": "Deutschland"
+          }
+        },
+        {
+          "date": "2027-01-23T17:30:00.000+00:00",
+          "state": "scheduled",
+          "live": false,
+          "team_home": "TTV Pleidelsheim",
+          "team_away": "TV Aldingen",
+          "team_home_id": "3096497",
+          "team_away_id": "3095137",
+          "team_home_club_id": "2055064",
+          "team_away_club_id": "2055002",
+          "meeting_id": "16141564",
+          "league_name": "Erwachsenen Bezirksklasse, Gr.1",
+          "league_short_name": "E BK",
+          "matches_won": "0",
+          "matches_lost": "0",
+          "location": {
+            "zip": "74385",
+            "city": "Pleidelsheim",
+            "label": "Sporthalle",
+            "street": "Ludwig-Hofer-Straße 7",
+            "country": "Deutschland"
+          }
+        }
+      ],
+      "2027-01-27": [
+        {
+          "date": "2027-01-27T19:00:00.000+00:00",
+          "state": "scheduled",
+          "live": false,
+          "team_home": "TTV Pleidelsheim III",
+          "team_away": "TSG Steinheim/M. II",
+          "team_home_id": "3145625",
+          "team_away_id": "3094951",
+          "team_home_club_id": "2055064",
+          "team_away_club_id": "2055069",
+          "meeting_id": "16044590",
+          "league_name": "Bezirksklasse Senioren 40, Gr.2",
+          "league_short_name": "S40 BK",
+          "matches_won": "0",
+          "matches_lost": "0",
+          "location": {
+            "zip": "74385",
+            "city": "Pleidelsheim",
+            "label": "Sporthalle",
+            "street": "Ludwig-Hofer-Straße 7",
+            "country": "Deutschland"
+          }
+        }
+      ]
+    },
+    "season": "26--27",
+    "association": "27",
+    "clubid": "2055064",
+    "clubname": "x",
+    "dateStart": "2026-07-01T00:00:00.000Z",
+    "dateEnd": "2027-06-30T00:00:00.000Z"
+  },
+  "meta": {
+    "source": "cache",
+    "origin": "relay",
+    "fetchedAt": "2026-12-09T22:19:26.075Z"
+  }
+}

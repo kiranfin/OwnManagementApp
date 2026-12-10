@@ -55,6 +55,17 @@ New native parts, so a new dev build is needed after pulling this (`npm run andr
 
 The water reminder has a "+250 ml" button: it opens the app, which adds the glass. Reminders are local notifications for today and tomorrow and are planned again whenever the app opens or the diary changes.
 
+## Clash of Clans and Tischtennis
+
+Both modules show a small part of the user's own apps and call their backends directly (`src/api/externalClient.ts`, base urls in `src/config/externalServices.ts`). A button in the header opens the full app (CoC Tracker, MyTTR Tracker).
+
+The CoC backend needs its key in the build, like the CoC app has it. Take the `APP_KEY` from the CoC server `.env`:
+
+- Locally: set `EXPO_PUBLIC_COC_APP_KEY` in `.env` and restart Metro.
+- EAS: create the variable once per environment, then build again (`npx eas-cli env:create --name EXPO_PUBLIC_COC_APP_KEY --environment preview`, also `production` and `development`).
+
+Without a key the Clash of Clans screen shows "CoC Zugang fehlt im Build". The Tischtennis backend needs no key.
+
 ## MVP Screens
 
 - Login/Register

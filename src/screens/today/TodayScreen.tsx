@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWidget";
 import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
+import { TodayCocWidget } from "../../components/coc/TodayCocWidget";
 import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
@@ -13,6 +14,7 @@ import { TodayReorderList } from "../../components/today/TodayReorderList";
 import { TodayWidgetGrid } from "../../components/today/TodayWidget";
 import { TodayTodoCalendarCard } from "../../components/todos/TodayTodoCalendarCard";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
+import { TodayTischtennisWidget } from "../../components/tischtennis/TodayTischtennisWidget";
 import { TodayTransitWidget } from "../../components/transit/TodayTransitWidget";
 import { DayHeader } from "../../components/ui/DayHeader";
 import { IconButton } from "../../components/ui/IconButton";
@@ -40,7 +42,7 @@ type TodayNavigation = {
 };
 
 const MINUTE_TICK_MS = 30_000;
-const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather"];
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis"];
 
 /**
  * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
@@ -92,6 +94,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
+    coc: () => <TodayCocWidget onPress={() => navigation.navigate("Coc")} />,
     health: () => <TodayHealthWidget onOpen={() => navigation.navigate("Health")} />,
     household: () => (
       <TodayHouseholdWidget
@@ -107,6 +110,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
       <TodayNotesWidget notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
     ),
     server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
+    tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
     watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />
   };
 

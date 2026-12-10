@@ -17,6 +17,7 @@ export const linking: LinkingOptions<TabsParamList> = {
         screens: {
           Birthdays: "geburtstage",
           Canteen: "kantine",
+          Coc: "coc",
           Health: "health",
           Household: "haushalt",
           News: "news",
@@ -25,6 +26,7 @@ export const linking: LinkingOptions<TabsParamList> = {
           Server: "server",
           Shopping: { parse: { create: parseCreate, market: String }, path: "einkauf" },
           TodayHome: "heute",
+          Tischtennis: "tischtennis",
           TodosList: { parse: { create: parseCreate }, path: "todos" },
           Transit: "bus",
           Water: "health/wasser",

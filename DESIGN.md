@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- CoC und Tischtennis (war and next matches, Heute cards, "App nicht installiert" alerts): https://claude.ai/artifact/SRuborUv2Dw3T4STe5AjGS
 - Health (calories, water, weight, goals; 17 boards): https://claude.ai/artifact/YKbuieVXRu3SSHRbux2txk
 - Canvas (all screens as boards): https://claude.ai/artifact/49cb4824-66d7-4d86-8d4f-df1f8867d7e3
 - Design System (tokens, HeroUI Native mapping, component sizes): https://claude.ai/artifact/69a2eaad-6a3d-4639-bfcc-c465155d192a
@@ -76,7 +77,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   With `onBack` back button (or `onClose` with an X for editors), title, short summary and optional actions.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
 - `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented`, `Tag`, `StatusPill`.
-- `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
+- `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `RadioList` (single choice on a surface, round indicator on the right, optional second line), `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
 - `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
   `SkeletonRows` for list screens while data loads.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
@@ -159,6 +160,21 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
   The messages use the Android channel "Geteilter Haushalt". Tapping one opens Einkauf or Haushalt.
 - The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
   which also has the copy action, so there is no own copy button.
+
+## Clash of Clans and Tischtennis (`src/components/coc`, `src/components/tischtennis`)
+
+Canvas "CoC und Tischtennis" (link at the top). Both modules show a small part of the user's own apps, the rest stays there.
+
+- Tones as in `modules.ts`: Clash of Clans amber, Tischtennis green. Both have a half size card on Heute (`TodayCocWidget`, `TodayTischtennisWidget`)
+  that renders nothing while the module is not set up.
+- "App öffnen" pattern: an `IconButton` with `ExternalLink` in the `ScreenHeader` actions ("In CoC Tracker öffnen", "In MyTTR Tracker öffnen").
+  The CoC cards open the app too (profile: start, war: `coctracker://war`). When the app is missing `openExternalApp` shows an alert, with a
+  "Kiranfin Store öffnen" button for CoC Tracker and only "OK" for MyTTR Tracker.
+- CoC screen: profile card (name, clan, Rathaus, Trophäen, Liga), war card (phase pill, CWL round pill, countdown, stars of both sides, destruction,
+  open attacks in a warning or success note), "Kein Krieg" and error states through `StateView`, "Account ändern" and the Supercell hint below.
+  The connect form checks the tag and shows name and Rathaus before it saves.
+- Tischtennis screen: club in the header, team chip that opens a sheet, the next five meetings in one `ListGroup` (own team bold, pill Heim in
+  success, Auswärts neutral), "Verein ändern" below. Setup is two steps (club search, optional team).
 
 ## Benachrichtigungen (`src/notifications`)
 
