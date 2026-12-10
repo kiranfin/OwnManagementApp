@@ -18,11 +18,10 @@ import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { detailFormToCreate, emptyTodoForm } from "./todoForm";
 
 type TodoDayModalProps = {
-  creating: boolean;
   day: Date | null;
   defaultLane: PriorityLane;
   onClose: () => void;
-  onCreate: (input: CreateTodoInput, onSuccess: () => void) => void;
+  onCreate: (input: CreateTodoInput, onCreated: () => void) => void;
   onDelete: (todo: Todo) => void;
   /** Fires once the modal is fully dismissed (iOS needs this before another modal can open). */
   onDismiss?: () => void;
@@ -67,7 +66,6 @@ function quickAddInput(text: string, day: Date, defaultLane: PriorityLane): Crea
 
 /** Centered popup with every todo of one calendar day plus a quick-add line for that day. */
 export function TodoDayModal({
-  creating,
   day,
   defaultLane,
   onClose,
@@ -96,7 +94,7 @@ export function TodoDayModal({
   const title = day.toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
   const countLabel = todos.length === 1 ? "1 Todo" : `${todos.length} Todos`;
   const sub = [relative, countLabel, doneCount ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
-  const canAdd = Boolean(draft.trim()) && !creating;
+  const canAdd = Boolean(draft.trim());
 
   const add = () => {
     if (!canAdd) return;
@@ -173,7 +171,6 @@ export function TodoDayModal({
           accessibilityLabel="Schnell hinzufügen"
           blurOnSubmit={false}
           className="flex-1 py-2 text-base text-ink"
-          editable={!creating}
           onChangeText={setDraft}
           onSubmitEditing={add}
           placeholder="Todo hinzufügen, z. B. Arzt 14 Uhr"

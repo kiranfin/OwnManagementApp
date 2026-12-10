@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.11.0",
+    "version": "0.11.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -100,7 +100,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "Todos",
@@ -111,7 +111,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 4,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Einkauf",
@@ -122,7 +122,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Wetter",
@@ -133,7 +133,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "BusBahn",
@@ -144,7 +144,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "Haushalt",
@@ -155,7 +155,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Geburtstage",
@@ -166,7 +166,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Kantine",
@@ -177,7 +177,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Watchlist",
@@ -188,7 +188,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 21600000
             },
             {
               "name": "Notizen",
@@ -199,7 +199,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 21600000
             },
             {
               "name": "Health",
@@ -210,7 +210,7 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             },
             {
               "name": "Wasser",
@@ -221,7 +221,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
+              "updatePeriodMillis": 7200000
             }
           ]
         }

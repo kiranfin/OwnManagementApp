@@ -15,8 +15,7 @@ const ROW_HEIGHT = 80;
 const DEFAULT_LANE = "MAIN";
 
 type TodayTodoCalendarCardProps = {
-  creating: boolean;
-  onCreate: (input: CreateTodoInput, onSuccess: () => void) => void;
+  onCreate: (input: CreateTodoInput, onCreated: () => void) => void;
   onDelete: (todo: Todo) => void;
   onMoveToTomorrow: (todo: Todo) => void;
   onOpen: (todo: Todo) => void;
@@ -29,7 +28,7 @@ type TodayTodoCalendarCardProps = {
  * Todos on Heute: this week and next week in the calendar look of the Todos screen, days that passed greyed,
  * no filters. Tapping a day opens the same day popup as the calendar.
  */
-export function TodayTodoCalendarCard({ creating, onCreate, onDelete, onMoveToTomorrow, onOpen, onShowAll, onToggle, todos }: TodayTodoCalendarCardProps) {
+export function TodayTodoCalendarCard({ onCreate, onDelete, onMoveToTomorrow, onOpen, onShowAll, onToggle, todos }: TodayTodoCalendarCardProps) {
   const popup = useTodoDayPopup(onOpen);
   const today = new Date();
   const todayKey = toIsoDate(today);
@@ -74,7 +73,6 @@ export function TodayTodoCalendarCard({ creating, onCreate, onDelete, onMoveToTo
       ))}
 
       <TodoDayModal
-        creating={creating}
         day={popup.day}
         defaultLane={DEFAULT_LANE}
         onClose={popup.close}

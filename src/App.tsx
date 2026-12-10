@@ -12,7 +12,7 @@ import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CalendarSync } from "./calendar/CalendarSync";
 import { StateView } from "./components/ui/StateView";
-import { setupOnlineManager } from "./offline/network";
+import { setupFocusManager, setupOnlineManager } from "./offline/network";
 import { queryClient } from "./offline/queryClient";
 import { persistOptions } from "./offline/queryPersister";
 import { NutritionOutboxSync } from "./offline/NutritionOutboxSync";
@@ -29,6 +29,7 @@ import { useTokens } from "./theme/useTokens";
 import { WidgetSync } from "./widgets/WidgetSync";
 
 setupOnlineManager();
+setupFocusManager();
 
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);

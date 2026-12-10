@@ -22,6 +22,7 @@ import { TodayWatchlistWidget } from "../../components/watchlist/TodayWatchlistW
 import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget";
 import { useBirthdays } from "../../hooks/useBirthdays";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
+import { useClockTick } from "../../hooks/useScreenTimers";
 import { useServerAccess } from "../../hooks/useServer";
 import { useTodayHousehold } from "../../hooks/useTodayHousehold";
 import { useTodayTransit } from "../../hooks/useTodayTransit";
@@ -59,18 +60,15 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const order = useMemo(() => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "server" || canSeeServer), [canSeeServer, layout.order]);
   const [editing, setEditing] = useState(false);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
-  const [, setMinuteTick] = useState(0);
   const { readLocation } = transit;
 
-  useEffect(() => {
-    const interval = setInterval(() => setMinuteTick((tick) => tick + 1), MINUTE_TICK_MS);
-    return () => clearInterval(interval);
-  }, []);
+  useClockTick(MINUTE_TICK_MS);
 
   useEffect(() => {
+    // Coming back to Heute only reloads departures that are older than their stale time, not on every tab switch.
     return navigation.addListener("focus", () => {
       void readLocation();
-      queryClient.invalidateQueries({ queryKey: ["transit", "overview"] });
+      void queryClient.refetchQueries({ queryKey: ["transit", "overview", "today"], stale: true, type: "active" });
     });
   }, [navigation, queryClient, readLocation]);
 
@@ -141,7 +139,6 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
             {hasBirthday ? <TodayBirthdayWidget onPress={() => navigation.navigate("Birthdays")} today={soonBirthdays.today} tomorrow={soonBirthdays.tomorrow} /> : null}
           </TodayWidgetGrid>
           <TodayTodoCalendarCard
-            creating={todoActions.creating}
             onCreate={todoActions.create}
             onDelete={(todo) => todoActions.confirmRemove(todo)}
             onMoveToTomorrow={todoActions.moveToTomorrow}

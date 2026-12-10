@@ -9,6 +9,23 @@ export type Cached<T> = { data: T | undefined; offline: boolean; updatedAt: numb
 
 let restored: Promise<void> | null = null;
 
+/** Saves that are asked for within this time become one. A widget with several sources finishes them close together. */
+const SAVE_GATHER_MS = 300;
+
+let gatheredSave: Promise<void> | null = null;
+
+/**
+ * Writes the cache to the device. Every write serializes the whole cache, so the calls of one burst (the sources of
+ * one widget, several widgets of one update) share a single write. Each caller still waits until its data is saved.
+ */
+function saveCache() {
+  gatheredSave ??= new Promise<void>((resolve) => setTimeout(resolve, SAVE_GATHER_MS)).then(() => {
+    gatheredSave = null;
+    return persistQueryClientSave({ ...persistOptions, queryClient });
+  });
+  return gatheredSave;
+}
+
 /**
  * Loads the cache from the device once, when the app is not running (the query client is empty then).
  * With a running app the in memory cache is already the freshest copy and is left alone.
@@ -77,9 +94,7 @@ export async function loadFresh<T>(key: QueryKey, fetcher: () => Promise<T>): Pr
   try {
     // `networkMode: "always"` and no retry: offline the query would otherwise wait for a connection that never comes.
     const data = await withTimeout(queryClient.fetchQuery({ networkMode: "always", queryFn: fetcher, queryKey: key, retry: false, staleTime: 0 }), FETCH_TIMEOUT_MS);
-    if (shouldPersistQuery({ queryKey: key, state: { status: "success" } })) {
-      await persistQueryClientSave({ ...persistOptions, queryClient });
-    }
+    if (shouldPersistQuery({ queryKey: key, state: { status: "success" } })) await saveCache();
     return { ...readCached<T>(key), data, offline: false };
   } catch (error) {
     console.warn("Widget: Daten konnten nicht geladen werden", key, error);
@@ -90,5 +105,5 @@ export async function loadFresh<T>(key: QueryKey, fetcher: () => Promise<T>): Pr
 /** Writes new data into the shared cache and onto the device, for the optimistic state after a tap in a widget. */
 export async function writeCached<T>(key: QueryKey, update: (current: T | undefined) => T | undefined) {
   queryClient.setQueryData<T>(key, update);
-  await persistQueryClientSave({ ...persistOptions, queryClient });
+  await saveCache();
 }

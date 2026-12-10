@@ -11,6 +11,8 @@ import { hasHealthPermissions, readDayActivity, readRecentWeights } from "./heal
 /** Days that are read again on every sync, so activity that arrives late (a watch that syncs later) is not lost. */
 const ACTIVITY_DAYS = 2;
 const WEIGHT_DAYS = 30;
+/** Steps and weights change slowly. Switching apps every few seconds must not read Health Connect and the backend each time. */
+const MIN_SYNC_GAP_MS = 15 * 60_000;
 
 /**
  * Sends steps and active kcal of today and yesterday to the backend, and adds new weights, whenever the app comes to the
@@ -24,6 +26,7 @@ export function HealthConnectSync() {
   const queryClient = useQueryClient();
   // The last numbers sent per day, so an unchanged day is not sent again.
   const sent = useRef(new Map<string, string>());
+  const lastSync = useRef(0);
 
   useEffect(() => {
     if (!token || !userId || (!activity && !weight)) return;
@@ -54,7 +57,12 @@ export function HealthConnectSync() {
     }
 
     // A failed sync is only tried again at the next start or return to the app, nothing else depends on it.
-    const run = () => void sync(token).catch((error) => console.warn("Health Connect konnte nicht gelesen werden", error));
+    const run = () => {
+      if (Date.now() - lastSync.current < MIN_SYNC_GAP_MS) return;
+      lastSync.current = Date.now();
+      void sync(token).catch((error) => console.warn("Health Connect konnte nicht gelesen werden", error));
+    };
+    lastSync.current = 0;
     run();
     const subscription = AppState.addEventListener("change", (state) => state === "active" && run());
     return () => subscription.remove();

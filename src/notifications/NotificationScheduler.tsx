@@ -12,11 +12,14 @@ import { useNotificationSettingsStore } from "../store/notification.store";
 import { useNotificationSnoozeStore } from "../store/notificationSnooze.store";
 import { ensureNotificationChannel, ensureNotificationPermissions } from "./permissions";
 import { buildBirthdayRequests } from "./requests/birthdayRequests";
-import { notificationOwner } from "./requests/dateRequest";
 import { buildHealthRequests } from "./requests/healthRequests";
 import { buildHouseholdRequests } from "./requests/householdRequests";
 import { buildTodoRequests } from "./requests/todoRequests";
 import { buildWatchlistRequests } from "./requests/watchlistRequests";
+import { syncScheduledNotifications } from "./scheduleSync";
+
+/** Data of several queries lands within moments at startup and after a change. One plan covers the whole burst. */
+const PLAN_DEBOUNCE_MS = 600;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -26,13 +29,6 @@ Notifications.setNotificationHandler({
     shouldShowList: true
   })
 });
-
-async function cancelOwnScheduledNotifications() {
-  const scheduledNotifications = await Notifications.getAllScheduledNotificationsAsync();
-  const ownNotifications = scheduledNotifications.filter((notification) => notification.content.data?.owner === notificationOwner);
-
-  await Promise.all(ownNotifications.map((notification) => Notifications.cancelScheduledNotificationAsync(notification.identifier)));
-}
 
 export function NotificationScheduler() {
   const token = useAuthStore((state) => state.accessToken);
@@ -97,7 +93,7 @@ export function NotificationScheduler() {
       const shouldScheduleHealth = enabled && healthEnabled;
 
       if (!token || (!shouldScheduleTodos && !shouldScheduleHousehold && !shouldScheduleBirthdays && !shouldScheduleWatchlist && !shouldScheduleHealth)) {
-        await cancelOwnScheduledNotifications();
+        await syncScheduledNotifications([]);
         return;
       }
 
@@ -105,9 +101,6 @@ export function NotificationScheduler() {
       if (!permitted || cancelled) return;
 
       await ensureNotificationChannel();
-      if (cancelled) return;
-
-      await cancelOwnScheduledNotifications();
       if (cancelled) return;
 
       const requests = [
@@ -118,15 +111,18 @@ export function NotificationScheduler() {
         ...(shouldScheduleHealth ? buildHealthRequests(health, healthDay.data, snoozes) : [])
       ];
 
-      await Promise.all(requests.map((request) => Notifications.scheduleNotificationAsync(request)));
+      await syncScheduledNotifications(requests);
     }
 
-    syncNotifications().catch((error) => {
-      console.warn("Notifications konnten nicht geplant werden", error);
-    });
+    const timer = setTimeout(() => {
+      syncNotifications().catch((error) => {
+        console.warn("Notifications konnten nicht geplant werden", error);
+      });
+    }, PLAN_DEBOUNCE_MS);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [
     birthdays.data,

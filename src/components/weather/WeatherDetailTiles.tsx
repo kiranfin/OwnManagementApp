@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import { ReactNode, useEffect, useMemo, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
@@ -51,6 +52,7 @@ function Meter({ color, grow, value }: { color: string; grow: Animated.Value; va
 function WindVane({ degrees }: { degrees: number }) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
+  const focused = useIsFocused();
   const settle = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const sway = useRef(new Animated.Value(0.5)).current;
   const target = degrees + 180;
@@ -64,6 +66,11 @@ function WindVane({ degrees }: { degrees: number }) {
 
     settle.setValue(0);
     Animated.spring(settle, { friction: 5, tension: 30, toValue: 1, useNativeDriver: true }).start();
+  }, [degrees, reducedMotion, settle, sway]);
+
+  // The sway only runs while the screen is visible, a hidden loop would keep the display drawing.
+  useEffect(() => {
+    if (reducedMotion || !focused) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(sway, { duration: 1400, easing: Easing.inOut(Easing.sin), toValue: 1, useNativeDriver: true }),
@@ -72,7 +79,7 @@ function WindVane({ degrees }: { degrees: number }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [degrees, reducedMotion, settle, sway]);
+  }, [focused, reducedMotion, sway]);
 
   const rotate = Animated.add(
     settle.interpolate({ inputRange: [0, 1], outputRange: [0, target] }),

@@ -50,8 +50,22 @@ export async function ensureSharedChannel() {
   });
 }
 
-/** Creates the channels of the local reminders: the shared one for the other modules and one per type with its own look. */
-export async function ensureNotificationChannel() {
+let channelsCreated: Promise<void> | null = null;
+
+/**
+ * Creates the channels of the local reminders: the shared one for the other modules and one per type with its own look.
+ * Once per process, every plan of the reminders calls it.
+ */
+export function ensureNotificationChannel() {
+  channelsCreated ??= createNotificationChannels().catch((error: unknown) => {
+    // A failed attempt must not stick, the next plan tries again.
+    channelsCreated = null;
+    throw error;
+  });
+  return channelsCreated;
+}
+
+async function createNotificationChannels() {
   if (Platform.OS !== "android") return;
 
   const channels = [{ id: dueReminderChannelId, name: "Fälligkeiten" }, ...Object.values(NOTIFICATION_KINDS).map((kind) => ({ id: kind.channelId, name: kind.channelName }))];
