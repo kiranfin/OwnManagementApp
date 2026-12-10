@@ -54,7 +54,7 @@ function redrawer(root: string) {
 async function snoozeReminder(response: NotificationActionResponse, key: string, until: Date) {
   useNotificationSnoozeStore.getState().snooze(key, until);
 
-  const { content, identifier } = response.notification.request;
+  const { content } = response.notification.request;
   const kind = kindForCategory(content.categoryIdentifier);
   const itemId = typeof content.data.itemId === "string" ? content.data.itemId : null;
   const snoozeId = snoozeIdFor(kind, itemId);
@@ -63,7 +63,6 @@ async function snoozeReminder(response: NotificationActionResponse, key: string,
   await Notifications.scheduleNotificationAsync(
     buildDateRequest({ body: content.body ?? "", categoryIdentifier: category ?? undefined, data: textData(content.data), date: until, identifier: snoozeId, kind: kind ?? undefined, title: content.title ?? "" })
   );
-  await dismiss(identifier);
 }
 
 /** Identifier of the snooze reminder, one per item so a new snooze replaces the old one. */
@@ -82,25 +81,33 @@ async function cancelReminders(kind: "household" | "todo", itemId: string) {
   await Promise.all(pending.filter((request) => isReminderOf(kind, itemId, request.identifier)).map((request) => Notifications.cancelScheduledNotificationAsync(request.identifier)));
 }
 
-/** The item is finished for now (done or moved): its reminders and snooze go and the shown notification is dismissed. */
-async function closeItem(response: NotificationActionResponse, kind: "household" | "todo", itemId: string) {
+/** The item is finished for now (done or moved): its reminders and snooze go. */
+async function closeItem(kind: "household" | "todo", itemId: string) {
   useNotificationSnoozeStore.getState().clear(snoozeKey(kind === "todo" ? "todos" : kind, itemId));
   await cancelReminders(kind, itemId);
-  await dismiss(response.notification.request.identifier);
+}
+
+/**
+ * The notification is already gone when a request fails, so it comes back later: the work could not be done (offline, server
+ * down) and the user must not lose the reminder. A snooze is cheap and works without the network.
+ */
+async function retryLater(response: NotificationActionResponse, key: string, now: Date) {
+  await snoozeReminder(response, key, inMinutes(SHORT_SNOOZE_MINUTES, now));
 }
 
 /** Ticks the todo. Its reminders only go when that worked, `tickTodo` puts the todo back in the cache when the request failed. */
-async function completeTodo(response: NotificationActionResponse, userId: string, todoId: string) {
+async function completeTodo(response: NotificationActionResponse, userId: string, todoId: string, now: Date) {
   await tickTodo(userId, todoId, redrawer("todos"));
   const done = readCached<Todo[]>(["todos", userId]).data?.find((item) => item.id === todoId)?.status === "DONE";
-  if (done) await closeItem(response, "todo", todoId);
+  if (done) await closeItem("todo", todoId);
+  else await retryLater(response, snoozeKey("todos", todoId), now);
 }
 
 /**
  * Moves the todo to tomorrow like "Morgen" in the app: shown at once in the cache, then sent. The device calendar entry
  * catches up on the next app start (`CalendarSync`).
  */
-async function moveTodoToTomorrow(response: NotificationActionResponse, userId: string, todoId: string) {
+async function moveTodoToTomorrow(response: NotificationActionResponse, userId: string, todoId: string, now: Date) {
   const key = ["todos", userId];
   const previous = readCached<Todo[]>(key).data;
   const todo = previous?.find((item) => item.id === todoId);
@@ -116,12 +123,13 @@ async function moveTodoToTomorrow(response: NotificationActionResponse, userId: 
   try {
     const updated = await todosApi.update(currentToken(), todoId, shift);
     await writeCached<Todo[]>(key, (list) => list?.map((item) => (item.id === todoId ? updated : item)));
-    await closeItem(response, "todo", todoId);
+    await closeItem("todo", todoId);
     // The new time is planned at once, the scheduler would only do it on the next app start.
     await Promise.all(buildTodoRequests([updated], {}).map((request) => Notifications.scheduleNotificationAsync(request)));
   } catch (error) {
     console.warn("Benachrichtigung: Todo konnte nicht auf morgen verschoben werden", error);
     await writeCached<Todo[]>(key, () => previous);
+    await retryLater(response, snoozeKey("todos", todoId), now);
   }
 }
 
@@ -133,36 +141,49 @@ function sameInstant(a: string | null | undefined, b: string | undefined) {
  * Marks the routine done, unless it already was: a reminder that is still on the screen after the partner did it must not
  * complete the next round. The reminder knows the due date it was made for, the routine must still have it.
  */
-async function completeHousehold(response: NotificationActionResponse, userId: string, taskId: string) {
+async function completeHousehold(response: NotificationActionResponse, userId: string, taskId: string, now: Date) {
   const dueAt = response.notification.request.content.data.dueAt;
   const dueText = typeof dueAt === "string" ? dueAt : undefined;
   try {
     const task = await householdApi.get(currentToken(), taskId);
-    if (!sameInstant(task.nextDueAt, dueText)) {
-      // Already done elsewhere: only this reminder goes, the plan for the new due date stays.
-      await dismiss(response.notification.request.identifier);
-      return;
-    }
+    // Already done elsewhere: nothing to do, the plan for the new due date stays.
+    if (!sameInstant(task.nextDueAt, dueText)) return;
   } catch (error) {
     console.warn("Benachrichtigung: Aufgabe konnte nicht geprüft werden, sie wurde nicht erledigt", error);
+    await retryLater(response, snoozeKey("household", taskId), now);
     return;
   }
 
   await tickHousehold(userId, taskId, redrawer("household"));
   const moved = readCached<HouseholdTask[]>(["household", userId]).data?.find((task) => task.id === taskId);
-  if (moved && !sameInstant(moved.nextDueAt, dueText)) await closeItem(response, "household", taskId);
+  if (moved && !sameInstant(moved.nextDueAt, dueText)) await closeItem("household", taskId);
+  else await retryLater(response, snoozeKey("household", taskId), now);
+}
+
+/**
+ * True when the reminder is out of date: the cached item is done or moved on since. A snooze of such a reminder would
+ * bring back a notification for something that is finished. No cached item counts as not stale.
+ */
+function isStale(kind: NotificationKindId, response: NotificationActionResponse, userId: string, itemId: string) {
+  if (kind === "todo") {
+    const todo = readCached<Todo[]>(["todos", userId]).data?.find((item) => item.id === itemId);
+    return Boolean(todo && todo.status !== "OPEN");
+  }
+  const dueAt = response.notification.request.content.data.dueAt;
+  const task = readCached<HouseholdTask[]>(["household", userId]).data?.find((item) => item.id === itemId);
+  return Boolean(task && !sameInstant(task.nextDueAt, typeof dueAt === "string" ? dueAt : undefined));
 }
 
 async function handleTodoAction(response: NotificationActionResponse, userId: string, todoId: string, now: Date) {
   const action = response.actionIdentifier;
-  if (action === REMINDER_ACTIONS.done) await completeTodo(response, userId, todoId);
-  if (action === REMINDER_ACTIONS.tomorrow) await moveTodoToTomorrow(response, userId, todoId);
+  if (action === REMINDER_ACTIONS.done) await completeTodo(response, userId, todoId, now);
+  if (action === REMINDER_ACTIONS.tomorrow) await moveTodoToTomorrow(response, userId, todoId, now);
   if (action === REMINDER_ACTIONS.inFifteenMinutes) await snoozeReminder(response, snoozeKey("todos", todoId), inMinutes(SHORT_SNOOZE_MINUTES, now));
 }
 
 async function handleHouseholdAction(response: NotificationActionResponse, userId: string, taskId: string, now: Date) {
   const action = response.actionIdentifier;
-  if (action === REMINDER_ACTIONS.done) await completeHousehold(response, userId, taskId);
+  if (action === REMINDER_ACTIONS.done) await completeHousehold(response, userId, taskId, now);
   if (action === REMINDER_ACTIONS.evening) await snoozeReminder(response, snoozeKey("household", taskId), eveningToday(now));
   if (action === REMINDER_ACTIONS.inOneHour) await snoozeReminder(response, snoozeKey("household", taskId), inMinutes(HOUR_SNOOZE_MINUTES, now));
 }
@@ -173,20 +194,28 @@ async function handleItemAction(kind: NotificationKindId, response: Notification
     console.warn("Benachrichtigung: Nicht angemeldet, die Aktion wurde nicht ausgeführt");
     return;
   }
+  const snoozing = response.actionIdentifier !== REMINDER_ACTIONS.done && response.actionIdentifier !== REMINDER_ACTIONS.tomorrow;
+  if (snoozing && isStale(kind, response, userId, itemId)) return;
   if (kind === "todo") await handleTodoAction(response, userId, itemId, now);
   else await handleHouseholdAction(response, userId, itemId, now);
 }
 
+/** Every button this file handles. "+250 ml" is not one of them, the app does that itself. */
+const BUTTONS = new Set<string>([...Object.values(REMINDER_ACTIONS), LATER_ACTION]);
+
 /**
  * Does the work of a notification button: done, snooze or move to tomorrow, for todos, household routines and the water
- * reminder ("Später"). Other buttons and taps on the notification itself are ignored. Used by the foreground listener
- * and by the background task, a press is handled once. Failed requests are logged.
+ * reminder ("Später"). Taps on the notification itself and other buttons are ignored. Used by the foreground listener
+ * and by the background task, a press is handled once. The notification goes away first, so the press shows an effect at
+ * once (Android keeps a notification after a button press, and starting the background app can take seconds).
+ * Failed requests are logged and bring the reminder back later.
  */
 export async function handleNotificationAction(response: NotificationActionResponse, now = new Date()) {
   const { content, identifier } = response.notification.request;
   const pressKey = `${identifier}:${response.actionIdentifier}`;
-  if (handled.has(pressKey)) return;
+  if (!BUTTONS.has(response.actionIdentifier) || handled.has(pressKey)) return;
   handled.add(pressKey);
+  await dismiss(identifier);
 
   if (content.categoryIdentifier === HEALTH_WATER_CATEGORY) {
     if (response.actionIdentifier === LATER_ACTION) await snoozeReminder(response, WATER_SNOOZE_KEY, inMinutes(WATER_SNOOZE_MINUTES, now));
