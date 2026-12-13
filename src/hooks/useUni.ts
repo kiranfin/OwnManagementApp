@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
+import { weekRange } from "../utils/uni";
 
 const FEEDS_STALE_MS = 60 * 1000;
 const COURSES_STALE_MS = 5 * 60 * 1000;
@@ -36,4 +37,17 @@ export function useUniLinks() {
   const { enabled, token, userId } = useUniAuth();
 
   return useQuery({ enabled, queryFn: () => uniApi.links(token), queryKey: ["uni", "links", userId] });
+}
+
+const EVENTS_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * The dates of one week (Monday 00:00 to the next Monday). The answer also carries the ILIAS dates that look like an
+ * exam, whatever week was asked for. Weeks the user already visited stay in the cache.
+ */
+export function useUniEvents(weekStart: Date) {
+  const { enabled, token, userId } = useUniAuth();
+  const { from, to } = weekRange(weekStart);
+
+  return useQuery({ enabled, queryFn: () => uniApi.events(token, from, to), queryKey: ["uni", "events", userId, from], staleTime: EVENTS_STALE_MS });
 }

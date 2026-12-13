@@ -34,6 +34,7 @@ export const linking: LinkingOptions<TabsParamList> = {
           Tischtennis: "tischtennis",
           TodosList: { parse: { create: parseCreate }, path: "todos" },
           Transit: "bus",
+          Uni: "uni",
           UniAssign: "uni/zuordnen",
           UniSettings: "uni/einstellungen",
           Water: { parse: { add: parseAdd }, path: "health/wasser" },

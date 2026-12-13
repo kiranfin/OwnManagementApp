@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
-import { AssignUniLinksInput, UpdateUniSettingsInput, uniApi } from "../api/uni.api";
+import { AssignUniLinksInput, UpdateUniCourseInput, UpdateUniEventInput, UpdateUniSettingsInput, uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
-import { UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
+import { UniCourse, UniEvent, UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
 import { upsertFeed } from "../utils/uni";
 
 function errorMessage(error: unknown) {
@@ -80,5 +80,27 @@ export function useUniActions() {
     }
   });
 
-  return { assignLinks, removeFeed, saveFeed, syncNow, updateSettings };
+  // The changed course goes into the list at once. Todos and Heute show its abbreviation and color, so they are stale too.
+  const updateCourse = useMutation<UniCourse, Error, { id: string } & UpdateUniCourseInput>({
+    mutationFn: ({ id, ...input }) => uniApi.updateCourse(token, id, input),
+    onError: (error) => Alert.alert("Fach konnte nicht gespeichert werden", errorMessage(error)),
+    onSuccess: (course) => {
+      queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.map((entry) => (entry.id === course.id ? course : entry)));
+      void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "today"] });
+    }
+  });
+
+  // An exam candidate that was taken over or hidden changes the exam of its course and the dates of its week.
+  const updateEvent = useMutation<UniEvent, Error, { id: string } & UpdateUniEventInput>({
+    mutationFn: ({ id, ...input }) => uniApi.updateEvent(token, id, input),
+    onError: (error) => Alert.alert("Termin konnte nicht gespeichert werden", errorMessage(error)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["uni", "courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "today"] });
+    }
+  });
+
+  return { assignLinks, removeFeed, saveFeed, syncNow, updateCourse, updateEvent, updateSettings };
 }

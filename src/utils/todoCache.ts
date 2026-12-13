@@ -30,7 +30,8 @@ export function optimisticTodo(input: CreateTodoInput, id: string): Todo {
     startAt: input.startAt ?? null,
     status: "OPEN",
     subtasks: (input.subtasks ?? []).map((title, position) => ({ done: false, id: `${id}-subtask-${position}`, position, title })),
-    title: input.title
+    title: input.title,
+    uniCourseId: input.uniCourseId ?? null
   };
 }
 
