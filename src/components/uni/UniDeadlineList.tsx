@@ -12,12 +12,13 @@ type UniDeadlineListProps = {
   courses: Map<string, UniCourse>;
   now: Date;
   onCreate: () => void;
+  onOpen: (todo: Todo) => void;
   onToggle: (todo: Todo) => void;
   todos: Todo[];
 };
 
 /** The Fristen tab: submissions grouped by overdue, this week, month and finished, with the button for a new one. */
-export function UniDeadlineList({ courses, now, onCreate, onToggle, todos }: UniDeadlineListProps) {
+export function UniDeadlineList({ courses, now, onCreate, onOpen, onToggle, todos }: UniDeadlineListProps) {
   const groups = groupDeadlines(todos, now);
 
   return (
@@ -34,7 +35,7 @@ export function UniDeadlineList({ courses, now, onCreate, onToggle, todos }: Uni
           </Text>
           <ListGroup>
             {group.todos.map((todo) => (
-              <UniDeadlineRow course={(todo.uniCourseId && courses.get(todo.uniCourseId)) || NO_COURSE_TILE} key={todo.id} now={now} onToggle={onToggle} todo={todo} />
+              <UniDeadlineRow course={(todo.uniCourseId && courses.get(todo.uniCourseId)) || NO_COURSE_TILE} key={todo.id} now={now} onOpen={onOpen} onToggle={onToggle} todo={todo} />
             ))}
           </ListGroup>
         </View>

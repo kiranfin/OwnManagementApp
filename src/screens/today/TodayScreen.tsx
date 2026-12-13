@@ -99,10 +99,6 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
 
   const soonBirthdays = birthdaysSoon(birthdays.data ?? []);
   const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
-  const completeUniDeadline = (todoId: string) => {
-    const todo = todoList.find((entry) => entry.id === todoId);
-    if (todo) todoActions.toggle(todo);
-  };
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
     coc: () => <TodayCocWidget onPress={() => navigation.navigate("Coc")} />,
@@ -123,7 +119,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
     server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
     tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
-    uni: () => <TodayUniWidget onComplete={completeUniDeadline} onOpen={() => navigation.navigate("Uni")} />,
+    uni: () => <TodayUniWidget onOpen={() => navigation.navigate("Uni")} />,
     watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />
   };
 

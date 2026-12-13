@@ -5,17 +5,27 @@ import { Field } from "../ui/Field";
 import { UniColorDots } from "./UniColorDots";
 
 const MAX_ABBREVIATION = 4;
+const MAX_TITLE = 120;
 
 type UniCourseFormProps = {
   course: UniCourse;
-  onChange: (changes: { abbreviation?: string; color?: UniColor }) => void;
+  onChange: (changes: { abbreviation?: string; color?: UniColor; title?: string }) => void;
 };
 
-/** The abbreviation and the color of a course. The abbreviation is saved when the field is left, the color at once. */
+/** The name, the abbreviation and the color of a course. Texts are saved when the field is left, the color at once. */
 export function UniCourseForm({ course, onChange }: UniCourseFormProps) {
+  const [title, setTitle] = useState(course.title);
   const [abbreviation, setAbbreviation] = useState(course.abbreviation);
 
-  const commit = () => {
+  // An empty field puts the saved text back instead of saving nothing.
+  const commitTitle = () => {
+    const trimmed = title.trim();
+
+    if (!trimmed) setTitle(course.title);
+    else if (trimmed !== course.title) onChange({ title: trimmed });
+  };
+
+  const commitAbbreviation = () => {
     const trimmed = abbreviation.trim();
 
     if (!trimmed) setAbbreviation(course.abbreviation);
@@ -24,7 +34,8 @@ export function UniCourseForm({ course, onChange }: UniCourseFormProps) {
 
   return (
     <View className="gap-3 rounded-md border border-line bg-surface p-4">
-      <Field autoCapitalize="characters" label="Kürzel" maxLength={MAX_ABBREVIATION} onBlur={commit} onChangeText={setAbbreviation} onSubmitEditing={commit} returnKeyType="done" value={abbreviation} />
+      <Field label="Name" maxLength={MAX_TITLE} onBlur={commitTitle} onChangeText={setTitle} onSubmitEditing={commitTitle} returnKeyType="done" value={title} />
+      <Field autoCapitalize="characters" label="Kürzel" maxLength={MAX_ABBREVIATION} onBlur={commitAbbreviation} onChangeText={setAbbreviation} onSubmitEditing={commitAbbreviation} returnKeyType="done" value={abbreviation} />
       <UniColorDots onChange={(color) => onChange({ color })} value={course.color} />
     </View>
   );

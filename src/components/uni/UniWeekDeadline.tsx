@@ -1,17 +1,17 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Todo, UniCourseRef } from "../../types";
 import { formatClock } from "../../utils/todoDates";
 import { Text } from "../ui/Text";
 import { UniCourseTile } from "./UniCourseTile";
 
-type UniWeekDeadlineProps = { course: UniCourseRef; todo: Todo; due: string };
+type UniWeekDeadlineProps = { course: UniCourseRef; due: string; onOpen: (todo: Todo) => void; todo: Todo };
 
-/** A submission on its day in the week list: the tile, the title and the time with "Frist" in place of a time range. */
-export function UniWeekDeadline({ course, due, todo }: UniWeekDeadlineProps) {
+/** A submission on its day in the week list: the tile, the title and the time with "Frist" in place of a time range. A tap opens it. */
+export function UniWeekDeadline({ course, due, onOpen, todo }: UniWeekDeadlineProps) {
   const done = todo.status === "DONE";
 
   return (
-    <View className="min-h-14 flex-row items-center gap-3 px-4 py-2.5">
+    <Pressable accessibilityLabel={`${todo.title} bearbeiten`} accessibilityRole="button" className="min-h-14 flex-row items-center gap-3 px-4 py-2.5 active:opacity-70" onPress={() => onOpen(todo)}>
       <UniCourseTile {...course} />
       <View className="min-w-0 flex-1">
         <Text className={done ? "line-through" : ""} numberOfLines={1} tone={done ? "muted" : "ink"} variant="h6">
@@ -29,6 +29,6 @@ export function UniWeekDeadline({ course, due, todo }: UniWeekDeadlineProps) {
           Frist
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }

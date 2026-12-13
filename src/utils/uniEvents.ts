@@ -10,10 +10,10 @@ const WINTER_FIRST_MONTH = 10;
 export const eventTile = (event: Pick<UniEvent, "abbreviation" | "color">) =>
   event.abbreviation && event.color ? { abbreviation: event.abbreviation, color: event.color } : NO_COURSE_TILE;
 
-/** "Seminar, V 57.06, "Übung 02"": kind (with the group), room and the ILIAS topic of the day. */
+/** "Seminar, "Übung 02"": kind (with the group) and the ILIAS topic of the day. The room has its own line. */
 export function eventSubtitle(event: UniEvent): string {
   const kind = event.groupName ? `${kindLabel(event.kind)} ${event.groupName}` : kindLabel(event.kind);
-  const parts = [kind, event.location, event.topic ? `"${event.topic}"` : null, event.possibleDeadline ? "mögliche Frist" : null];
+  const parts = [kind, event.topic ? `"${event.topic}"` : null, event.possibleDeadline ? "mögliche Frist" : null];
 
   return parts.filter(Boolean).join(", ");
 }

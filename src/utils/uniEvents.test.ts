@@ -21,8 +21,8 @@ function event(overrides: Partial<UniEvent> = {}): UniEvent {
 }
 
 describe("eventSubtitle", () => {
-  it("joins kind, room and the ILIAS topic", () => {
-    expect(eventSubtitle(event({ topic: "Übung 02" }))).toBe('Seminar, V 57.06, "Übung 02"');
+  it("joins kind and the ILIAS topic", () => {
+    expect(eventSubtitle(event({ topic: "Übung 02" }))).toBe('Seminar, "Übung 02"');
   });
 
   it("puts the group behind the kind and marks a possible deadline", () => {

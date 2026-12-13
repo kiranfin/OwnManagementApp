@@ -23,7 +23,7 @@ function makeCourse(overrides: Partial<UniCourse>): UniCourse {
 }
 
 function renderList(courses: UniCourse[]) {
-  const handlers = { onCreateDeadline: jest.fn(), onNoDeadlines: jest.fn(), onOpen: jest.fn() };
+  const handlers = { onAdd: jest.fn(), onCreateDeadline: jest.fn(), onNoDeadlines: jest.fn(), onOpen: jest.fn() };
   render(<UniSubjectList courses={courses} {...handlers} />);
   return handlers;
 }
@@ -39,6 +39,14 @@ describe("UniSubjectList", () => {
     fireEvent.press(screen.getByText("Advanced Software Engineering"));
 
     expect(onOpen).toHaveBeenCalledWith(course);
+  });
+
+  it("offers to add a course by hand", () => {
+    const { onAdd } = renderList([makeCourse({})]);
+
+    fireEvent.press(screen.getByText("Fach hinzufügen"));
+
+    expect(onAdd).toHaveBeenCalled();
   });
 
   it("warns about a course without deadlines from ILIAS and lets the user answer", () => {

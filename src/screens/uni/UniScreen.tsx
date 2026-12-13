@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Screen } from "../../components/layout/Screen";
+import { UniCourseCreate } from "../../components/uni/UniCourseCreate";
 import { UniCreateDeadline } from "../../components/uni/UniCreateDeadline";
 import { UniDeadlineList } from "../../components/uni/UniDeadlineList";
+import { UniExamCreate } from "../../components/uni/UniExamCreate";
+import { UniExamEditor } from "../../components/uni/UniExamEditor";
 import { UniExamList } from "../../components/uni/UniExamList";
 import { UniOpenBanner } from "../../components/uni/UniOpenBanner";
 import { UniSubjectList } from "../../components/uni/UniSubjectList";
+import { UniTodoEditor } from "../../components/uni/UniTodoEditor";
 import { UniWeekList } from "../../components/uni/UniWeekList";
 import { GraduationCap, RefreshCw, SlidersHorizontal } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
@@ -43,6 +47,10 @@ export function UniScreen({ navigation }: UniScreenProps) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   // `null` = closed, `{ course: null }` = ask for the course first.
   const [creating, setCreating] = useState<{ course: UniCourse | null } | null>(null);
+  const [addingCourse, setAddingCourse] = useState(false);
+  const [editingTodo, setEditingTodo] = useState<string | null>(null);
+  const [editingExam, setEditingExam] = useState<UniCourse | null>(null);
+  const [addingExam, setAddingExam] = useState(false);
   const feeds = useUniFeeds();
   const courses = useUniCourses();
   const events = useUniEvents(weekStart);
@@ -100,20 +108,23 @@ export function UniScreen({ navigation }: UniScreenProps) {
             deadlines={deadlinesOfWeek(deadlines, weekStart)}
             events={events.data?.events ?? []}
             now={now}
+            onOpenDeadline={(todo) => setEditingTodo(todo.id)}
             onShift={(weeks) => setWeekStart((current) => addDays(current, weeks * 7))}
             weekStart={weekStart}
           />
         )
       ) : null}
 
-      {tab === "deadlines" ? <UniDeadlineList courses={byId} now={now} onCreate={() => setCreating({ course: null })} onToggle={todoActions.toggle} todos={deadlines} /> : null}
+      {tab === "deadlines" ? <UniDeadlineList courses={byId} now={now} onCreate={() => setCreating({ course: null })} onOpen={(todo) => setEditingTodo(todo.id)} onToggle={todoActions.toggle} todos={deadlines} /> : null}
 
       {tab === "exams" ? (
         <UniExamList
           candidates={events.data?.examCandidates ?? []}
           courses={courses.data}
           now={now}
+          onAdd={() => setAddingExam(true)}
           onDismiss={(event) => updateEvent.mutate({ dismissed: true, id: event.id })}
+          onOpenExam={setEditingExam}
           onPromote={(event) => updateEvent.mutate({ id: event.id, kind: "EXAM" })}
         />
       ) : null}
@@ -121,6 +132,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
       {tab === "subjects" ? (
         <UniSubjectList
           courses={active}
+          onAdd={() => setAddingCourse(true)}
           onCreateDeadline={(course) => setCreating({ course })}
           onNoDeadlines={(course) => updateCourse.mutate({ id: course.id, noDeadlines: true })}
           onOpen={(course) => navigation.navigate("UniCourse", { courseId: course.id })}
@@ -128,6 +140,18 @@ export function UniScreen({ navigation }: UniScreenProps) {
       ) : null}
 
       {creating ? <UniCreateDeadline course={creating.course} courses={active} onClose={() => setCreating(null)} /> : null}
+      {addingCourse ? (
+        <UniCourseCreate
+          onClose={() => setAddingCourse(false)}
+          onCreated={(course) => {
+            setAddingCourse(false);
+            navigation.navigate("UniCourse", { courseId: course.id });
+          }}
+        />
+      ) : null}
+      {addingExam ? <UniExamCreate course={null} courses={active} onClose={() => setAddingExam(false)} /> : null}
+      {editingExam ? <UniExamEditor course={editingExam} onClose={() => setEditingExam(null)} /> : null}
+      <UniTodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
     </Screen>
   );
 }

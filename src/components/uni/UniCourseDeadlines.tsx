@@ -13,6 +13,7 @@ type UniCourseDeadlinesProps = {
   noDeadlines: boolean;
   now: Date;
   onNoDeadlines: (value: boolean) => void;
+  onOpen: (todo: Todo) => void;
   onToggle: (todo: Todo) => void;
   open: Todo[];
   /** The course has no submission from ILIAS, so "Hat keine Abgaben" is a real choice. */
@@ -20,7 +21,7 @@ type UniCourseDeadlinesProps = {
 };
 
 /** The submissions of one course: the open ones, the finished ones behind a row, and the "Hat keine Abgaben" switch. */
-export function UniCourseDeadlines({ done, noDeadlines, noneFromIlias, now, onNoDeadlines, onToggle, open }: UniCourseDeadlinesProps) {
+export function UniCourseDeadlines({ done, noDeadlines, noneFromIlias, now, onNoDeadlines, onOpen, onToggle, open }: UniCourseDeadlinesProps) {
   const tokens = useTokens();
   const [showDone, setShowDone] = useState(false);
   const Chevron = showDone ? ChevronUp : ChevronDown;
@@ -33,7 +34,7 @@ export function UniCourseDeadlines({ done, noDeadlines, noneFromIlias, now, onNo
       </Text>
       <ListGroup>
         {rows.map((todo) => (
-          <UniDeadlineRow key={todo.id} now={now} onToggle={onToggle} todo={todo} />
+          <UniDeadlineRow key={todo.id} now={now} onOpen={onOpen} onToggle={onToggle} todo={todo} />
         ))}
         {done.length ? (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDone }} className="min-h-12 flex-row items-center px-4 active:opacity-70" onPress={() => setShowDone((current) => !current)}>

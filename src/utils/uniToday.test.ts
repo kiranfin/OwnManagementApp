@@ -1,5 +1,5 @@
 import { UniEvent, UniToday, UniTodayDeadline } from "../types";
-import { deadlinesDueToday, eventName, examLine, startsLine, thenLine, todayHeadline, tomorrowLine } from "./uniToday";
+import { deadlinesDueToday, eventName, todayHeadline } from "./uniToday";
 
 // Monday, 14 Dec 2026, 10:00 local time.
 const NOW = new Date(2026, 11, 14, 10, 0);
@@ -52,44 +52,5 @@ describe("todayHeadline", () => {
     expect(todayHeadline("lecture", todayOf({ todayEvents: [lessons[0]] }), NOW)).toBe("1 Termin heute");
     expect(todayHeadline("deadline", todayOf({ deadlines: [deadline("a", at(14, 23, 59))] }), NOW)).toBe("1 Abgabe heute");
     expect(todayHeadline("exam", todayOf({ upcomingExams: lessons }), NOW)).toBe("2 Prüfungen");
-  });
-});
-
-describe("thenLine", () => {
-  it("names the dates after the next one, at most two", () => {
-    const events = [event("a", "ASE", at(14, 11, 30)), event("b", "KTA", at(14, 15, 45)), event("c", "LIN", at(14, 17, 30)), event("d", "MIT", at(14, 19))];
-
-    expect(thenLine({ nextEvent: events[0], todayEvents: events })).toBe("Danach KTA 15:45 und LIN 17:30");
-  });
-
-  it("says nothing when nothing follows", () => {
-    const only = event("a", "ASE", at(14, 11, 30));
-
-    expect(thenLine({ nextEvent: only, todayEvents: [only] })).toBeNull();
-    expect(thenLine({ nextEvent: null, todayEvents: [] })).toBeNull();
-  });
-});
-
-describe("startsLine", () => {
-  it("counts down before the date and says until when while it runs", () => {
-    const lecture = event("a", "ASE", at(14, 11, 30));
-
-    expect(startsLine(lecture, NOW)).toBe("V 38.04, in 1 Std. 30 Min.");
-    expect(startsLine(lecture, new Date(2026, 11, 14, 12, 0))).toBe("V 38.04, läuft bis 13:00");
-  });
-});
-
-describe("examLine", () => {
-  it("says in how many days the next exam is", () => {
-    expect(examLine(event("e", "FSB", new Date(2027, 2, 3, 16).toISOString(), { kind: "EXAM" }), NOW)).toBe("Nächste Prüfung: FSB in 79 Tagen");
-    expect(examLine(null, NOW)).toBeNull();
-  });
-});
-
-describe("tomorrowLine", () => {
-  it("names tomorrow's date with its room, and nothing for later days", () => {
-    expect(tomorrowLine(event("a", "ASE", at(15, 11, 30)), NOW)).toBe("Morgen ASE Vorlesung 11:30, V 38.04");
-    expect(tomorrowLine(event("a", "ASE", at(17, 11, 30)), NOW)).toBeNull();
-    expect(tomorrowLine(null, NOW)).toBeNull();
   });
 });

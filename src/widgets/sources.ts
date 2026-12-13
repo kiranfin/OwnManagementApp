@@ -8,14 +8,16 @@ import { nutritionApi } from "../api/nutrition.api";
 import { shoppingApi } from "../api/shopping.api";
 import { todosApi } from "../api/todos.api";
 import { transitApi } from "../api/transit.api";
+import { uniApi } from "../api/uni.api";
 import { watchlistApi } from "../api/watchlist.api";
 import { weatherApi } from "../api/weather.api";
 import { useCanteenSettingsStore } from "../store/canteen.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
-import { ActivityDay, Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, NutritionDay, ShoppingList, TodayDashboard, Todo, TransitOverview, WatchItem, WeatherForecast } from "../types";
+import { ActivityDay, Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, NutritionDay, ShoppingList, TodayDashboard, Todo, TransitOverview, UniEventsAnswer, UniToday, WatchItem, WeatherForecast } from "../types";
 import { defaultCanteenDate } from "../utils/canteen";
 import { shiftDay, todayDay } from "../utils/nutritionDay";
+import { startOfWeek, weekRange } from "../utils/uni";
 import { Cached, loadFresh, readCached, readNewest } from "./cache";
 import { readLastLocation } from "./lastLocation";
 import { currentToken } from "./session";
@@ -41,6 +43,15 @@ export const watchlistSource = (userId: string): Source<WatchItem[]> => ({ fetch
 
 /** The note list without filters, the entry the Notizen screen opens with. */
 export const notesSource = (userId: string): Source<Note[]> => ({ fetch: () => notesApi.list(currentToken()), key: ["notes", userId, {}] });
+
+/** What Heute shows about the semester. Same key as the app's `useUniToday`. */
+export const uniTodaySource = (userId: string): Source<UniToday> => ({ fetch: () => uniApi.today(currentToken()), key: ["uni", "today", userId] });
+
+/** The dates of the current week from Monday, the same request and key as the Woche tab of the Uni screen. */
+export const uniWeekSource = (userId: string, now: Date): Source<UniEventsAnswer> => {
+  const { from, to } = weekRange(startOfWeek(now));
+  return { fetch: () => uniApi.events(currentToken(), from, to), key: ["uni", "events", userId, from] };
+};
 
 /** The Health diary of today. Same key as the app, so both share the cache. */
 export const nutritionDaySource = (userId: string, now: Date): Source<NutritionDay> => {

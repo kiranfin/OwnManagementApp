@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { UpdateUniCourseInput } from "../../api/uni.api";
 import { Screen } from "../../components/layout/Screen";
 import { UniCourseDeadlines } from "../../components/uni/UniCourseDeadlines";
 import { UniCourseForm } from "../../components/uni/UniCourseForm";
 import { UniCourseIlias } from "../../components/uni/UniCourseIlias";
+import { UniCourseMerge } from "../../components/uni/UniCourseMerge";
 import { UniCourseTile } from "../../components/uni/UniCourseTile";
 import { UniCreateDeadline } from "../../components/uni/UniCreateDeadline";
+import { UniExamCreate } from "../../components/uni/UniExamCreate";
+import { UniExamEditor } from "../../components/uni/UniExamEditor";
+import { UniTodoEditor } from "../../components/uni/UniTodoEditor";
 import { UniSlotList } from "../../components/uni/UniSlotList";
 import { Button } from "../../components/ui/Button";
 import { ListGroup } from "../../components/ui/ListGroup";
@@ -34,8 +38,11 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
   const courses = useUniCourses();
   const todos = useTodos();
   const todoActions = useTodoActions();
-  const { updateCourse } = useUniActions();
+  const { mergeCourse, removeCourse, updateCourse } = useUniActions();
   const [creating, setCreating] = useState(false);
+  const [editingTodo, setEditingTodo] = useState<string | null>(null);
+  const [editingExam, setEditingExam] = useState(false);
+  const [addingExam, setAddingExam] = useState(false);
 
   if (courses.isPending) return <StateView title="Fach wird geladen" type="loading" />;
   if (courses.isError) return <StateView actionLabel="Erneut versuchen" message={courses.error.message} onAction={() => void courses.refetch()} title="Fach konnte nicht geladen werden" type="error" />;
@@ -54,6 +61,12 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
   const { done, open } = deadlinesOfCourse(todos.data ?? [], course.id);
   const save = (changes: UpdateUniCourseInput) => updateCourse.mutate({ id: course.id, ...changes });
 
+  const confirmRemove = () =>
+    Alert.alert("Fach löschen?", `„${course.title}“ wird gelöscht. Seine Termine verschwinden, ILIAS Einträge warten wieder auf ein Fach, Abgaben bleiben ohne Fach bestehen.`, [
+      { style: "cancel", text: "Abbrechen" },
+      { onPress: () => removeCourse.mutate(course.id, { onSuccess: navigation.goBack }), style: "destructive", text: "Löschen" }
+    ]);
+
   return (
     <Screen onRefresh={() => Promise.all([courses.refetch(), todos.refetch()])}>
       <ScreenHeader onBack={navigation.goBack} title="Fach" />
@@ -68,7 +81,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
         </View>
       </View>
 
-      <UniCourseForm course={course} key={course.abbreviation} onChange={save} />
+      <UniCourseForm course={course} key={`${course.title}|${course.abbreviation}`} onChange={save} />
 
       {course.slots.length ? (
         <View className="gap-2">
@@ -85,7 +98,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
             Prüfung
           </Text>
           <ListGroup>
-            <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
+            <Pressable accessibilityLabel="Prüfung bearbeiten" accessibilityRole="button" className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70" onPress={() => setEditingExam(true)}>
               <View className="min-w-0 flex-1">
                 <Text tabular variant="h6">{`${formatDayLabel(course.exam.startAt)}, ${formatClock(course.exam.startAt)}`}</Text>
                 {course.exam.location ? (
@@ -95,10 +108,14 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
                 ) : null}
               </View>
               <StatusPill label={countdownLabel(course.exam.startAt, now)} tone="accent" />
-            </View>
+            </Pressable>
           </ListGroup>
         </View>
-      ) : null}
+      ) : (
+        <Button block onPress={() => setAddingExam(true)} variant="outline">
+          Prüfung hinzufügen
+        </Button>
+      )}
 
       <UniCourseDeadlines
         done={done}
@@ -106,6 +123,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
         noneFromIlias={course.deadlineCount === 0}
         now={now}
         onNoDeadlines={(noDeadlines) => save({ noDeadlines })}
+        onOpen={(todo) => setEditingTodo(todo.id)}
         onToggle={todoActions.toggle}
         open={open}
       />
@@ -125,7 +143,16 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
         </View>
       </View>
 
+      <UniCourseMerge course={course} onMerge={(target) => mergeCourse.mutate({ id: course.id, intoId: target.id }, { onSuccess: navigation.goBack })} others={courses.data.filter((entry) => entry.id !== course.id && !entry.archived)} />
+
+      <Button block onPress={confirmRemove} variant="danger-text">
+        Fach löschen
+      </Button>
+
       {creating ? <UniCreateDeadline course={course} courses={[course]} onClose={() => setCreating(false)} /> : null}
+      {addingExam ? <UniExamCreate course={course} courses={[course]} onClose={() => setAddingExam(false)} /> : null}
+      {editingExam ? <UniExamEditor course={course} onClose={() => setEditingExam(false)} /> : null}
+      <UniTodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
     </Screen>
   );
 }

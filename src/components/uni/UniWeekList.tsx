@@ -19,13 +19,15 @@ type UniWeekListProps = {
   deadlines: Todo[];
   events: UniEvent[];
   now: Date;
+  /** Opens a submission to edit it. */
+  onOpenDeadline: (todo: Todo) => void;
   /** -1 for the week before, 1 for the next one. */
   onShift: (weeks: number) => void;
   weekStart: Date;
 };
 
 /** The week from Monday: a switcher and one block per day that has dates or submissions. */
-export function UniWeekList({ courses, deadlines, events, now, onShift, weekStart }: UniWeekListProps) {
+export function UniWeekList({ courses, deadlines, events, now, onOpenDeadline, onShift, weekStart }: UniWeekListProps) {
   const dueEntries = deadlines.map((todo) => ({ startAt: deadlineDue(todo) ?? "", todo }));
   const eventDays = groupByDay(events, weekStart);
   const dueDays = groupByDay(dueEntries, weekStart);
@@ -59,7 +61,7 @@ export function UniWeekList({ courses, deadlines, events, now, onShift, weekStar
                 <UniEventRow event={event} key={event.id} />
               ))}
               {day.due.map(({ startAt, todo }) => (
-                <UniWeekDeadline course={(todo.uniCourseId && courses.get(todo.uniCourseId)) || NO_COURSE_TILE} due={startAt} key={todo.id} todo={todo} />
+                <UniWeekDeadline course={(todo.uniCourseId && courses.get(todo.uniCourseId)) || NO_COURSE_TILE} due={startAt} key={todo.id} onOpen={onOpenDeadline} todo={todo} />
               ))}
             </ListGroup>
           </View>

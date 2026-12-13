@@ -58,6 +58,7 @@ export { default as Database } from "lucide-react-native/icons/database";
 export { default as Dices } from "lucide-react-native/icons/dices";
 export { default as Droplets } from "lucide-react-native/icons/droplets";
 export { default as ExternalLink } from "lucide-react-native/icons/external-link";
+export { default as Flag } from "lucide-react-native/icons/flag";
 export { default as Flame } from "lucide-react-native/icons/flame";
 export { default as Flower2 } from "lucide-react-native/icons/flower-2";
 export { default as Footprints } from "lucide-react-native/icons/footprints";

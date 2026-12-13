@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
-import { AssignUniLinksInput, UpdateUniCourseInput, UpdateUniEventInput, UpdateUniSettingsInput, uniApi } from "../api/uni.api";
+import { AssignUniLinksInput, CreateUniCourseInput, CreateUniExamInput, UpdateUniCourseInput, UpdateUniEventInput, UpdateUniSettingsInput, uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
 import { UniCourse, UniEvent, UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
 import { upsertFeed } from "../utils/uni";
@@ -91,6 +91,54 @@ export function useUniActions() {
     }
   });
 
+  const createCourse = useMutation<UniCourse, Error, CreateUniCourseInput>({
+    mutationFn: (input) => uniApi.createCourse(token, input),
+    onError: (error) => Alert.alert("Fach konnte nicht angelegt werden", errorMessage(error)),
+    // A deleted course with the same title comes back under its old id, so an entry of that id is replaced.
+    onSuccess: (course) => {
+      queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => (current ? [...current.filter((entry) => entry.id !== course.id), course] : current));
+      void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "today"] });
+    }
+  });
+
+  // The course comes back with its new exam: it goes into the list, Heute and the week may show it too.
+  const addExam = useMutation<UniCourse, Error, { courseId: string } & CreateUniExamInput>({
+    mutationFn: ({ courseId, ...input }) => uniApi.addExam(token, courseId, input),
+    onError: (error) => Alert.alert("Prüfung konnte nicht angelegt werden", errorMessage(error)),
+    onSuccess: (course) => {
+      queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.map((entry) => (entry.id === course.id ? course : entry)));
+      void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "today"] });
+    }
+  });
+
+  // The course leaves the list. Its ILIAS objects wait for a course again and its todos lose the course.
+  const removeCourse = useMutation<{ success: true }, Error, string>({
+    mutationFn: (id) => uniApi.removeCourse(token, id),
+    onError: (error) => Alert.alert("Fach konnte nicht gelöscht werden", errorMessage(error)),
+    onSuccess: (_result, id) => {
+      queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.filter((entry) => entry.id !== id));
+      void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "links"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "today"] });
+      void queryClient.invalidateQueries({ queryKey: ["todos"] });
+    }
+  });
+
+  // The merged course leaves the list and its dates, objects and submissions now belong to the other one.
+  const mergeCourse = useMutation<UniCourse, Error, { id: string; intoId: string }>({
+    mutationFn: ({ id, intoId }) => uniApi.mergeCourse(token, id, intoId),
+    onError: (error) => Alert.alert("Fächer konnten nicht zusammengeführt werden", errorMessage(error)),
+    onSuccess: (course, { id }) => {
+      queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.filter((entry) => entry.id !== id).map((entry) => (entry.id === course.id ? course : entry)));
+      void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "links"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni", "today"] });
+      void queryClient.invalidateQueries({ queryKey: ["todos"] });
+    }
+  });
+
   // An exam candidate that was taken over or hidden changes the exam of its course and the dates of its week.
   const updateEvent = useMutation<UniEvent, Error, { id: string } & UpdateUniEventInput>({
     mutationFn: ({ id, ...input }) => uniApi.updateEvent(token, id, input),
@@ -102,5 +150,5 @@ export function useUniActions() {
     }
   });
 
-  return { assignLinks, removeFeed, saveFeed, syncNow, updateCourse, updateEvent, updateSettings };
+  return { addExam, assignLinks, createCourse, mergeCourse, removeCourse, removeFeed, saveFeed, syncNow, updateCourse, updateEvent, updateSettings };
 }

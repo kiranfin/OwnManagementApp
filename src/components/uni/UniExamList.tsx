@@ -1,8 +1,9 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { UniCourse, UniEvent } from "../../types";
 import { dayDiff, formatClock, formatDayLabel } from "../../utils/todoDates";
 import { coursesWithoutExam, upcomingExams } from "../../utils/uniCourses";
-import { AlertCircle } from "../ui/icons";
+import { Button } from "../ui/Button";
+import { AlertCircle, Plus } from "../ui/icons";
 import { ListGroup } from "../ui/ListGroup";
 import { NoticePanel } from "../ui/NoticePanel";
 import { Text } from "../ui/Text";
@@ -14,12 +15,16 @@ type UniExamListProps = {
   candidates: UniEvent[];
   courses: UniCourse[];
   now: Date;
+  /** Opens the sheet for a new exam. */
+  onAdd: () => void;
   onDismiss: (event: UniEvent) => void;
+  /** Opens the exam of a course to edit it. */
+  onOpenExam: (course: UniCourse) => void;
   onPromote: (event: UniEvent) => void;
 };
 
 /** The Prüfungen tab: the next exam as a hero, all exams, the ILIAS dates that may be exams, and courses without one. */
-export function UniExamList({ candidates, courses, now, onDismiss, onPromote }: UniExamListProps) {
+export function UniExamList({ candidates, courses, now, onAdd, onDismiss, onOpenExam, onPromote }: UniExamListProps) {
   const exams = upcomingExams(courses, now);
   const without = coursesWithoutExam(courses);
 
@@ -34,15 +39,20 @@ export function UniExamList({ candidates, courses, now, onDismiss, onPromote }: 
       {exams.length ? (
         <ListGroup>
           {exams.map((course) => (
-            <View className="min-h-14 flex-row items-center gap-3 px-4 py-3" key={course.id}>
+            <Pressable accessibilityLabel={`Prüfung ${course.title} bearbeiten`} accessibilityRole="button" className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70" key={course.id} onPress={() => onOpenExam(course)}>
               <UniCourseTile abbreviation={course.abbreviation} color={course.color} />
               <View className="min-w-0 flex-1">
                 <Text numberOfLines={1} variant="h6">
                   {course.title}
                 </Text>
                 <Text numberOfLines={1} tabular tone="muted" variant="bodyS">
-                  {[`${formatDayLabel(course.exam.startAt)}, ${formatClock(course.exam.startAt)}`, course.exam.location].filter(Boolean).join(", ")}
+                  {`${formatDayLabel(course.exam.startAt)}, ${formatClock(course.exam.startAt)}`}
                 </Text>
+                {course.exam.location ? (
+                  <Text numberOfLines={1} tone="muted" variant="bodyS">
+                    {course.exam.location}
+                  </Text>
+                ) : null}
               </View>
               <View className="items-end">
                 <Text tabular variant="h4">
@@ -52,10 +62,13 @@ export function UniExamList({ candidates, courses, now, onDismiss, onPromote }: 
                   Tage
                 </Text>
               </View>
-            </View>
+            </Pressable>
           ))}
         </ListGroup>
       ) : null}
+      <Button block icon={Plus} onPress={onAdd} variant="secondary">
+        Prüfung hinzufügen
+      </Button>
       {candidates.map((event) => (
         <UniExamCandidate event={event} key={event.id} onDismiss={onDismiss} onPromote={onPromote} />
       ))}

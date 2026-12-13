@@ -4,7 +4,7 @@ import { eventSubtitle, eventTile, eventTimes } from "../../utils/uniEvents";
 import { Text } from "../ui/Text";
 import { UniCourseTile } from "./UniCourseTile";
 
-/** One date of the week: course tile, title, kind with room and topic, start and end. */
+/** One date of the week: course tile, title, kind with topic, the room on its own line, start and end. */
 export function UniEventRow({ event }: { event: UniEvent }) {
   const times = eventTimes(event);
 
@@ -18,6 +18,11 @@ export function UniEventRow({ event }: { event: UniEvent }) {
         <Text numberOfLines={1} tone="muted" variant="bodyS">
           {eventSubtitle(event)}
         </Text>
+        {event.location ? (
+          <Text numberOfLines={1} tone="muted" variant="bodyS">
+            {event.location}
+          </Text>
+        ) : null}
       </View>
       <View className="items-end">
         <Text tabular variant="labelS">

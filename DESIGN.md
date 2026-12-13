@@ -2,7 +2,8 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
-- Uni Stundenplan und Abgaben (timetable, deadlines, exams, setup, assign, Heute): https://claude.ai/artifact/ShEkyq5LzemAmgdSRXnzEn
+- Uni Widget Varianten (Heute variant E "Woche" and homescreen variant 3 "Woche" were chosen): https://claude.ai/artifact/2pMArTYg58dEK9VtsXjbzW
+- Uni Stundenplan und Abgaben (timetable, deadlines, exams, setup, assign; its Heute widget is replaced): https://claude.ai/artifact/ShEkyq5LzemAmgdSRXnzEn
 - CoC und Tischtennis 2 (war board, match ticket, Heute cards; replaces the first canvas): https://claude.ai/artifact/D9ceGQTeSSbyM5rRDRQm2s
 - CoC und Tischtennis, first canvas ("App nicht installiert" alerts are still valid from it): https://claude.ai/artifact/SRuborUv2Dw3T4STe5AjGS
 - Health (calories, water, weight, goals; 17 boards): https://claude.ai/artifact/YKbuieVXRu3SSHRbux2txk
@@ -217,6 +218,17 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   below) and, for saved people, "Geschenkideen": rows with a square checkbox ("gekauft"), title, note and price, an external link button when there is a
   link. Tapping an idea opens `GiftIdeaForm` in place, bought ones are struck through at the end, "Gekaufte entfernen" sits in the section header.
 
+## Uni (`src/components/uni`)
+
+- Uni is plum (`tag-plum`), so it does not look like the green Haushalt, Schritte and Tischtennis widgets. Each course keeps its own tag color
+  and abbreviation on a `UniCourseTile`.
+- Heute widget (variant E of the Uni widget canvas): header with the headline ("3 Termine heute") and "Alle", the week label, then
+  `UniWeekStrip` on a surface inset: Monday to Sunday as seven columns of the same height (126), weekday, date (today in an accent circle),
+  up to three chips (exams first, then one chip per course and kind, then submissions; more are cut off, no "+n"). A date is filled in the
+  course color, a submission is a dashed `warning-text` outline, an exam is `bg-ink`. Days before today are faded. Below `TodayUniNextRow`
+  (course tile or a flag on `warning-soft` for submissions due today, title, place, the big time or day count with a countdown) and
+  `UniWeekLegend`. The data comes from `uni/today` plus the dates of the week (`useUniEvents`), the logic lives in `utils/uniWeek.ts`.
+
 ## Benachrichtigungen (`src/notifications`)
 
 Local reminders, canvas "Benachrichtigungen" (https://claude.ai/artifact/8R4ozvenXos9rJCHyrCj1w), variant B "Eigenes Symbol".
@@ -247,6 +259,10 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
 - A widget reads the same cache the app fills: use the app's query keys, or `readNewest` with a key prefix when screens ask with other parameters (weather hours), so the widget has data as soon as the app showed it once.
 - Blocks pass their styles through `parts/style.ts` (`cleanStyle`): the library reads style keys with `in`, so an undefined `paddingHorizontal` would reset the padding to 0.
 - Tap targets are at least 40dp; the whole widget opens its module, buttons and checks do their own thing.
+- Uni (plum, variant 3 "Woche" of the Uni widget canvas): 2x1 the headline and the weekdays as circles with a dot per date, submission or exam,
+  4x1 weekday, date and dots, 2x2 the dots and what comes next on an inset (big value plus a line without countdown), 4x2 the week with chips
+  on an inset, 4x4 the week plus a list (time, course tile, title, round check for submissions, `TICK_UNI_DEADLINE`). Widgets cannot draw dashes,
+  so a submission chip has a solid warning outline. Without a calendar link it points to "Uni einrichten".
 - Schritte (green) has no buttons, a tap opens the Schritte screen: 2x1 the number, 4x1 number and bar, 2x2 ring and number, 4x2 number and the week as bars, 4x4 ring, stats, week and streak.
   It reads today's steps from Health Connect in the widget task when background reading was granted, otherwise it shows the number the app synced with "Stand 9:12" (and "App öffnen" in 4x1 once it is older than 30 minutes).
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.

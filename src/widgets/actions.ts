@@ -12,7 +12,7 @@ import { queryClient } from "../offline/queryClient";
 import { ShoppingOp } from "../offline/shoppingOutbox";
 import { useNutritionOutboxStore } from "../store/nutritionOutbox.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
-import { HouseholdTask, Note, NutritionDay, ShoppingList, Todo, WatchItem } from "../types";
+import { HouseholdTask, Note, NutritionDay, ShoppingList, Todo, UniToday, WatchItem } from "../types";
 import { isNetworkError } from "../utils/errors";
 import { toggleChecklistItem } from "../utils/notes";
 import { applyCompletion, splitCompletion } from "../utils/todoCache";
@@ -44,6 +44,26 @@ export async function tickTodo(userId: string, todoId: string, redraw: Redraw) {
   } catch (error) {
     console.warn("Widget: Todo konnte nicht abgehakt werden", error);
     await writeCached<Todo[]>(key, () => previous);
+  }
+}
+
+/**
+ * Ticks a Uni submission from the Uni widget: it leaves the widget at once, then the todo is completed like in the
+ * app. A failed request puts the submission back and is logged.
+ */
+export async function tickUniDeadline(userId: string, todoId: string, redraw: Redraw) {
+  const key = ["uni", "today", userId];
+  const previous = readCached<UniToday>(key).data;
+  await writeCached<UniToday>(key, (today) => today && { ...today, deadlines: today.deadlines.filter((deadline) => deadline.todoId !== todoId) });
+  await redraw();
+
+  try {
+    const { completed, next } = splitCompletion(await todosApi.complete(currentToken(), todoId));
+    await writeCached<Todo[]>(["todos", userId], (list) => list && applyCompletion(list, completed, next));
+    await queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
+  } catch (error) {
+    console.warn("Widget: Abgabe konnte nicht abgehakt werden", error);
+    await writeCached<UniToday>(key, () => previous);
   }
 }
 

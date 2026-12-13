@@ -27,7 +27,7 @@ function makeTodo(overrides: Partial<Todo> = {}): Todo {
 
 describe("UniDeadlineRow", () => {
   it("shows the title, the course chip and the countdown", () => {
-    render(<UniDeadlineRow course={{ abbreviation: "KTA", color: "PLUM" }} now={NOW} onToggle={jest.fn()} todo={makeTodo()} />);
+    render(<UniDeadlineRow course={{ abbreviation: "KTA", color: "PLUM" }} now={NOW} onOpen={jest.fn()} onToggle={jest.fn()} todo={makeTodo()} />);
 
     expect(screen.getByText("Blatt 4")).toBeTruthy();
     expect(screen.getByText("KTA")).toBeTruthy();
@@ -37,7 +37,7 @@ describe("UniDeadlineRow", () => {
   it("ticks the submission off", () => {
     const onToggle = jest.fn();
     const todo = makeTodo();
-    render(<UniDeadlineRow now={NOW} onToggle={onToggle} todo={todo} />);
+    render(<UniDeadlineRow now={NOW} onOpen={jest.fn()} onToggle={onToggle} todo={todo} />);
 
     fireEvent.press(screen.getByLabelText("Als erledigt markieren"));
 
@@ -45,13 +45,13 @@ describe("UniDeadlineRow", () => {
   });
 
   it("says quietly when ILIAS no longer lists the deadline", () => {
-    render(<UniDeadlineRow now={NOW} onToggle={jest.fn()} todo={makeTodo({ sourceMissingAt: "2026-12-13T10:00:00.000Z" })} />);
+    render(<UniDeadlineRow now={NOW} onOpen={jest.fn()} onToggle={jest.fn()} todo={makeTodo({ sourceMissingAt: "2026-12-13T10:00:00.000Z" })} />);
 
     expect(screen.getByText("Nicht mehr in ILIAS")).toBeTruthy();
   });
 
   it("offers to reopen a finished submission", () => {
-    render(<UniDeadlineRow now={NOW} onToggle={jest.fn()} todo={makeTodo({ status: "DONE" })} />);
+    render(<UniDeadlineRow now={NOW} onOpen={jest.fn()} onToggle={jest.fn()} todo={makeTodo({ status: "DONE" })} />);
 
     expect(screen.getByLabelText("Wieder öffnen")).toBeTruthy();
     expect(screen.getByText("erledigt")).toBeTruthy();

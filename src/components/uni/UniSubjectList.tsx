@@ -3,7 +3,7 @@ import { useTokens } from "../../theme/useTokens";
 import { UniCourse } from "../../types";
 import { courseCoverage, kindsLine } from "../../utils/uniCourses";
 import { Button } from "../ui/Button";
-import { ChevronRight } from "../ui/icons";
+import { ChevronRight, Plus } from "../ui/icons";
 import { ListGroup } from "../ui/ListGroup";
 import { Text } from "../ui/Text";
 import { UniCourseTile } from "./UniCourseTile";
@@ -12,13 +12,14 @@ const COVERAGE_TONE = { muted: "muted", success: "success", warning: "warning" }
 
 type UniSubjectListProps = {
   courses: UniCourse[];
+  onAdd: () => void;
   onCreateDeadline: (course: UniCourse) => void;
   onNoDeadlines: (course: UniCourse) => void;
   onOpen: (course: UniCourse) => void;
 };
 
-/** The Fächer tab: every course with its coverage line, and a warning for courses that have exercises but no deadlines. */
-export function UniSubjectList({ courses, onCreateDeadline, onNoDeadlines, onOpen }: UniSubjectListProps) {
+/** The Fächer tab: every course with its coverage line, the button for a new one, and a warning for courses that have exercises but no deadlines. */
+export function UniSubjectList({ courses, onAdd, onCreateDeadline, onNoDeadlines, onOpen }: UniSubjectListProps) {
   const tokens = useTokens();
   const flagged = courses.filter((course) => course.flags.includes("NO_DEADLINES_FROM_ILIAS") && !course.noDeadlines);
 
@@ -47,6 +48,10 @@ export function UniSubjectList({ courses, onCreateDeadline, onNoDeadlines, onOpe
           );
         })}
       </ListGroup>
+
+      <Button block icon={Plus} onPress={onAdd} variant="secondary">
+        Fach hinzufügen
+      </Button>
 
       {flagged.map((course) => (
         <View className="gap-2.5 rounded-md bg-warning-soft p-3.5" key={course.id}>
