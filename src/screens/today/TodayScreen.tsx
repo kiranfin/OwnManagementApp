@@ -7,6 +7,7 @@ import { TodayCocWidget } from "../../components/coc/TodayCocWidget";
 import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
 import { TodayStepsWidget } from "../../components/health/TodayStepsWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
+import { TodayUniWidget } from "../../components/uni/TodayUniWidget";
 import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
 import { Screen } from "../../components/layout/Screen";
 import { TodayNewsWidget } from "../../components/news/TodayNewsWidget";
@@ -44,7 +45,7 @@ type TodayNavigation = {
 };
 
 const MINUTE_TICK_MS = 30_000;
-const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis"];
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis", "uni"];
 
 /**
  * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
@@ -98,6 +99,10 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
 
   const soonBirthdays = birthdaysSoon(birthdays.data ?? []);
   const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
+  const completeUniDeadline = (todoId: string) => {
+    const todo = todoList.find((entry) => entry.id === todoId);
+    if (todo) todoActions.toggle(todo);
+  };
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
     coc: () => <TodayCocWidget onPress={() => navigation.navigate("Coc")} />,
@@ -118,6 +123,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
     server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
     tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
+    uni: () => <TodayUniWidget onComplete={completeUniDeadline} onOpen={() => navigation.navigate("Uni")} />,
     watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />
   };
 

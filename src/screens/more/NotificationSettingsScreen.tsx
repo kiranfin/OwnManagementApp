@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { Activity, Bell, Cake, Home, ListTodo, Tv } from "../../components/ui/icons";
+import { Activity, Bell, Cake, GraduationCap, Home, ListTodo, Tv } from "../../components/ui/icons";
 import { SharedPushRow } from "../../components/household/SharedPushRow";
 import { Screen } from "../../components/layout/Screen";
 import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
@@ -45,7 +45,7 @@ function ReminderTimePill({ disabled, onPress, time }: ReminderTimePillProps) {
 /** Lead times of the early birthday reminder, 0 turns it off. */
 const leadOptions = BIRTHDAY_LEAD_OPTIONS.map((days) => ({ label: days === 0 ? "Aus" : `${days} Tage`, value: String(days) }));
 
-export function NotificationSettingsScreen({ navigation }: { navigation: { goBack(): void; navigate(route: "HealthReminders"): void } }) {
+export function NotificationSettingsScreen({ navigation }: { navigation: { goBack(): void; navigate(route: "HealthReminders" | "UniSettings"): void } }) {
   const notificationsEnabled = useNotificationSettingsStore((state) => state.enabled);
   const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
   const todosNotificationsEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
@@ -146,7 +146,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
 
   return (
     <Screen>
-      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Todos, Haushalt, Geburtstage, Watchlist und Health" title="Benachrichtigungen" />
+      <ScreenHeader onBack={() => navigation.goBack()} subtitle="Todos, Haushalt, Geburtstage, Watchlist, Health und Uni" title="Benachrichtigungen" />
 
       <View className="gap-2">
         <Text className="px-1" variant="h5">
@@ -206,6 +206,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
             title="Watchlist"
           />
           <ListRow chevron dimmed={!notificationsEnabled} icon={Activity} onPress={() => navigation.navigate("HealthReminders")} subtitle="Wasser und Mahlzeiten" title="Health" />
+          <ListRow chevron dimmed={!notificationsEnabled} icon={GraduationCap} onPress={() => navigation.navigate("UniSettings")} subtitle="Abgaben, Erinnerung und Sync" title="Uni" />
           {inHousehold ? <SharedPushRow requestAccess={requestNotificationAccess} /> : null}
         </ListGroup>
       </View>

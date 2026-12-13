@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import { UniColor, UniCourse, UniEvent, UniEventsAnswer, UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
+import { UniColor, UniCourse, UniEvent, UniEventsAnswer, UniFeedStatus, UniIliasLink, UniSettings, UniSource, UniToday } from "../types";
 
 export type UpdateUniSettingsInput = Partial<UniSettings>;
 
@@ -33,5 +33,7 @@ export const uniApi = {
   events: (token: string, from: string, to: string) =>
     apiRequest<UniEventsAnswer>(`/uni/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { token }),
   updateEvent: (token: string, id: string, input: UpdateUniEventInput) =>
-    apiRequest<UniEvent>(`/uni/events/${id}`, { body: input, method: "PATCH", token })
+    apiRequest<UniEvent>(`/uni/events/${id}`, { body: input, method: "PATCH", token }),
+  /** What Heute shows about the semester: the dates of today, the next date and exam, near deadlines. */
+  today: (token: string) => apiRequest<UniToday>("/uni/today", { token })
 };

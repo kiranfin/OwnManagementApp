@@ -51,3 +51,12 @@ export function useUniEvents(weekStart: Date) {
 
   return useQuery({ enabled, queryFn: () => uniApi.events(token, from, to), queryKey: ["uni", "events", userId, from], staleTime: EVENTS_STALE_MS });
 }
+
+const TODAY_STALE_MS = 60 * 1000;
+
+/** What the Heute widget shows, in one call. */
+export function useUniToday() {
+  const { enabled, token, userId } = useUniAuth();
+
+  return useQuery({ enabled, queryFn: () => uniApi.today(token), queryKey: ["uni", "today", userId], staleTime: TODAY_STALE_MS });
+}

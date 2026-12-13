@@ -90,6 +90,8 @@ export type SettingsStackParamList = {
   JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
+  UniAssign: undefined;
+  UniSettings: undefined;
 };
 
 /** The tabs and the screens of the stacks inside them, used by the deep link config. */
@@ -180,6 +182,8 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="UniSettings" component={UniSettingsScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="UniAssign" component={UniAssignScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>
   );
 }

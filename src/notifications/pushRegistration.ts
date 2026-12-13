@@ -3,7 +3,7 @@ import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { pushApi } from "../api/push.api";
-import { ensureNotificationPermissions, ensureSharedChannel } from "./permissions";
+import { ensureNotificationPermissions, ensurePushChannels } from "./permissions";
 
 /** Push messages are set up for Android only, like the rest of the push setup. */
 export const pushSupported = Platform.OS === "android";
@@ -17,7 +17,7 @@ const PUSH_TOKEN_KEY = "own_management_push_token";
 export async function registerForPush(accessToken: string) {
   if (!pushSupported || !(await ensureNotificationPermissions())) return;
 
-  await ensureSharedChannel();
+  await ensurePushChannels();
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
 

@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Uni Stundenplan und Abgaben (timetable, deadlines, exams, setup, assign, Heute): https://claude.ai/artifact/ShEkyq5LzemAmgdSRXnzEn
 - CoC und Tischtennis 2 (war board, match ticket, Heute cards; replaces the first canvas): https://claude.ai/artifact/D9ceGQTeSSbyM5rRDRQm2s
 - CoC und Tischtennis, first canvas ("App nicht installiert" alerts are still valid from it): https://claude.ai/artifact/SRuborUv2Dw3T4STe5AjGS
 - Health (calories, water, weight, goals; 17 boards): https://claude.ai/artifact/YKbuieVXRu3SSHRbux2txk
@@ -77,7 +78,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `ScreenHeader`: the one header. Without `onBack` (Heute, Module, Einstellungen) subtitle above a large title.
   With `onBack` back button (or `onClose` with an X for editors), title, short summary and optional actions.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
-- `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented`, `Tag`, `StatusPill`.
+- `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented` (`dense` for four segments), `Tag`, `StatusPill`.
 - `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `RadioList` (single choice on a surface, round indicator on the right, optional second line), `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
 - `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
   `SkeletonRows` for list screens while data loads.

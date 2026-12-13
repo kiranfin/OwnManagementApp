@@ -71,6 +71,16 @@ The CoC backend needs its key in the build, like the CoC app has it. Take the `A
 
 Without a key the Clash of Clans screen shows "CoC Zugang fehlt im Build". The Tischtennis backend needs no key.
 
+## Uni
+
+The Uni module reads two personal calendar links through the backend: C@MPUS (timetable and exams) and ILIAS (submissions). Nothing is read on the phone.
+
+1. In C@MPUS create the personal iCal link of your timetable, in ILIAS the one of your calendar (Kalender, Abonnieren).
+2. Open Module, Uni, then Uni einrichten, and paste each link in its field. The links work like passwords: the app never shows them whole and the server keeps them.
+3. Assign the ILIAS objects to your courses in "ILIAS zuordnen". Submissions are todos in the Uni lane, they show up in Todos, the calendar and Heute.
+
+Needs backend 0.9.2 or newer. Push messages (new submission, sync problem) use the Android channel "Uni".
+
 ## MVP Screens
 
 - Login/Register
@@ -80,4 +90,5 @@ Without a key the Clash of Clans screen shows "CoC Zugang fehlt im Build". The T
 - Notes with Markdown content
 - Shopping lists
 - Health (calories, water, weight, goals)
+- Uni (timetable, submissions, exams)
 - Settings
