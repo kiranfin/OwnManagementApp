@@ -14,7 +14,7 @@ import { Text } from "../../components/ui/Text";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useNewsArticle } from "../../hooks/useNews";
 import { NewsItem, NewsRelated } from "../../types";
-import { formatNewsAge, NewsArticleParams, openNewsArticle, ressortLabel } from "../../utils/news";
+import { formatNewsAge, NewsArticleParams, openInAppBrowser, ressortLabel } from "../../utils/news";
 import { formatClock } from "../../utils/todoDates";
 
 type ArticleNavigation = {
@@ -61,7 +61,7 @@ export function NewsArticleScreen({ navigation, route }: { navigation?: ArticleN
   const links: LinkHandlers = {
     // push, not navigate: every linked article gets its own screen, back goes to the one before.
     onArticle: (url) => navigation?.push("NewsArticle", { detailsUrl: url }),
-    onWeb: (url) => void openNewsArticle(url)
+    onWeb: (url) => void openInAppBrowser(url)
   };
 
   const share = () => {
@@ -75,7 +75,7 @@ export function NewsArticleScreen({ navigation, route }: { navigation?: ArticleN
         actions={
           <>
             <IconButton accessibilityLabel="Teilen" disabled={!browserUrl} icon={Share} onPress={share} />
-            <IconButton accessibilityLabel="Auf tagesschau.de öffnen" disabled={!browserUrl} icon={ExternalLink} onPress={() => browserUrl && void openNewsArticle(browserUrl)} />
+            <IconButton accessibilityLabel="Auf tagesschau.de öffnen" disabled={!browserUrl} icon={ExternalLink} onPress={() => browserUrl && void openInAppBrowser(browserUrl)} />
           </>
         }
         onBack={() => navigation?.goBack()}
@@ -117,7 +117,7 @@ export function NewsArticleScreen({ navigation, route }: { navigation?: ArticleN
             {article.error?.message ?? "Die tagesschau hat gerade nicht geantwortet."}
           </Text>
           {browserUrl ? (
-            <Button onPress={() => void openNewsArticle(browserUrl)} variant="secondary">
+            <Button onPress={() => void openInAppBrowser(browserUrl)} variant="secondary">
               Auf tagesschau.de lesen
             </Button>
           ) : null}
@@ -141,7 +141,7 @@ export function NewsArticleScreen({ navigation, route }: { navigation?: ArticleN
             </View>
           ) : null}
 
-          <Button onPress={() => void openNewsArticle(data.webUrl)} variant="secondary">
+          <Button onPress={() => void openInAppBrowser(data.webUrl)} variant="secondary">
             Auf tagesschau.de lesen
           </Button>
 

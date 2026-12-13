@@ -26,6 +26,8 @@ export type CreateTodoInput = {
   recurrenceUntil?: string;
   /** Titles of the subtasks, in order. */
   subtasks?: string[];
+  /** Uni course of a submission added by hand. */
+  uniCourseId?: string;
 };
 
 export type UpdateTodoInput = RecurrenceInput & {

@@ -297,6 +297,10 @@ export type Todo = {
   recurrenceUntil?: string | null;
   /** Id of the first todo of the series. */
   seriesId?: string | null;
+  /** Uni course of an imported or hand made submission. */
+  uniCourseId?: string | null;
+  /** Set while ILIAS no longer lists this imported deadline ("Nicht mehr in ILIAS"). */
+  sourceMissingAt?: string | null;
 };
 
 export type HouseholdTask = {
@@ -707,3 +711,4 @@ export type NewsArticle = {
 export * from "./coc";
 export * from "./nutrition";
 export * from "./tischtennis";
+export * from "./uni";
