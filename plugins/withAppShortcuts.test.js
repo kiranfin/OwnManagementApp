@@ -17,6 +17,11 @@ describe("withAppShortcuts", () => {
     expect(xml).toContain('android:targetClass="com.ownmanagement.app.dev.MainActivity"');
   });
 
+  it("only uses attributes aapt accepts for static shortcuts", () => {
+    // Regression: android:rank exists only on ShortcutInfo at runtime, aapt failed the release build with it.
+    expect(shortcutsXml({ applicationId: "a.b", scheme: "x" })).not.toContain("android:rank");
+  });
+
   it("references a label and an icon for every shortcut that exist", () => {
     const xml = shortcutsXml({ applicationId: "a.b", scheme: "x" });
     const strings = stringsXml();

@@ -70,16 +70,18 @@ ${glyph}
 `;
 }
 
-/** `res/xml/shortcuts.xml`. The target is this build's own activity, so the development variant opens itself. */
+/**
+ * `res/xml/shortcuts.xml`. The target is this build's own activity, so the development variant opens itself.
+ * Static shortcuts have no `android:rank` attribute (aapt refuses it), the launcher keeps the order of this file.
+ */
 function shortcutsXml({ applicationId, scheme }) {
   const entries = SHORTCUTS.map(
-    (shortcut, index) => `    <shortcut
+    (shortcut) => `    <shortcut
         android:shortcutId="${shortcut.id}"
         android:enabled="true"
         android:icon="@drawable/${shortcut.icon}"
         android:shortcutShortLabel="@string/shortcut_${shortcut.id}_short"
-        android:shortcutLongLabel="@string/shortcut_${shortcut.id}_long"
-        android:rank="${index}">
+        android:shortcutLongLabel="@string/shortcut_${shortcut.id}_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:data="${scheme}://${shortcut.link.replace(/&/g, "&amp;")}"
