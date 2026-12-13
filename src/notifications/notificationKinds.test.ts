@@ -2,8 +2,9 @@ import { HOUSEHOLD_CATEGORY, HOUSEHOLD_LATE_CATEGORY, householdCategoryFor, kind
 
 describe("notification kinds", () => {
   it("gives each type its own channel, icon and tone", () => {
-    const { household, todo } = NOTIFICATION_KINDS;
-    expect(household.channelId).not.toBe(todo.channelId);
+    const { household, todo, watchlist } = NOTIFICATION_KINDS;
+    expect(new Set([household.channelId, todo.channelId, watchlist.channelId]).size).toBe(3);
+    expect(new Set([household.smallIcon, todo.smallIcon, watchlist.smallIcon]).size).toBe(3);
     expect(household.smallIcon).not.toBe(todo.smallIcon);
     expect(household.color).not.toBe(todo.color);
     expect([todo.subtitle, household.subtitle]).toEqual(["Todo", "Haushalt"]);
@@ -13,6 +14,7 @@ describe("notification kinds", () => {
     expect(kindForCategory(TODO_CATEGORY)).toBe("todo");
     expect(kindForCategory(HOUSEHOLD_CATEGORY)).toBe("household");
     expect(kindForCategory(HOUSEHOLD_LATE_CATEGORY)).toBe("household");
+    expect(kindForCategory("watch-episode")).toBe("watchlist");
     expect(kindForCategory("health-water")).toBeNull();
     expect(kindForCategory(undefined)).toBeNull();
   });

@@ -10,6 +10,7 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
+import { Database } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { CoverField, DateField, GenreField } from "./WatchFormFields";
 import { WatchLookupList } from "./WatchLookupList";
@@ -71,6 +72,14 @@ export function WatchItemFormSheet({ form, genreSuggestions, loading, lookup = f
         <View className="gap-2">
           <Field autoFocus label="Titel" onChangeText={(value) => onChange({ ...form, title: value })} placeholder="z.B. Dune: Part Three" value={form.title} />
           {showLookup ? <WatchLookupList onPick={pickResult} query={form.title} /> : null}
+          {lookup && form.externalId && !showLookup ? (
+            <View className="flex-row items-center gap-2">
+              <Database color={tokens.inkMuted} size={14} />
+              <Text className="flex-1" tone="muted" variant="bodyS">
+                Mit der Datenbank verknüpft, neue Folgen kommen von selbst.
+              </Text>
+            </View>
+          ) : null}
           {detailsLoading ? (
             <View className="flex-row items-center gap-2">
               <ActivityIndicator color={tokens.inkMuted} size="small" />

@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Birthday } from "../../types";
 import { namesWithAge } from "../../utils/birthdays";
+import { openGiftCount } from "../../utils/gifts";
 import { addDays } from "../../utils/todoDates";
 import { TodayWidget, todayWidgetText } from "../today/TodayWidget";
 import { Cake } from "../ui/icons";
@@ -16,7 +17,14 @@ type TodayBirthdayWidgetProps = {
   tomorrow: Birthday[];
 };
 
-/** Birthday tile on Heute, next to Bus und Bahn: today's people big, tomorrow's in the last line. */
+/** "2 Geschenkideen offen", null without open ideas. */
+function giftLine(people: Birthday[]) {
+  const count = people.reduce((sum, person) => sum + openGiftCount(person), 0);
+  if (!count) return null;
+  return `${count} ${count === 1 ? "Geschenkidee" : "Geschenkideen"} offen`;
+}
+
+/** Birthday tile on Heute, next to Bus und Bahn: today's people big, tomorrow's (or the open gift ideas) in the last line. */
 export function TodayBirthdayWidget({ onPress, today, tomorrow }: TodayBirthdayWidgetProps) {
   const tokens = useTokens();
   const now = new Date();
@@ -25,7 +33,7 @@ export function TodayBirthdayWidget({ onPress, today, tomorrow }: TodayBirthdayW
   const names = namesWithAge(people, isToday ? now : addDays(now, 1));
   const verb = people.length === 1 ? "hat" : "haben";
   const when = `${verb} ${isToday ? "heute" : "morgen"} Geburtstag`;
-  const next = isToday && tomorrow.length ? `Morgen ${namesWithAge(tomorrow, addDays(now, 1))}` : null;
+  const next = isToday && tomorrow.length ? `Morgen ${namesWithAge(tomorrow, addDays(now, 1))}` : giftLine(people);
 
   return (
     <TodayWidget accessibilityLabel={[`${names} ${when}`, next].filter(Boolean).join(". ")} onPress={onPress} size="half" tone={TONE}>

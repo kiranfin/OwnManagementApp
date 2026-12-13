@@ -6,6 +6,7 @@ import { Screen } from "../../components/layout/Screen";
 import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { Segmented } from "../../components/ui/Segmented";
 import { Switch } from "../../components/ui/Switch";
 import { Text } from "../../components/ui/Text";
 import {
@@ -14,7 +15,7 @@ import {
   NotificationPermissionStatus
 } from "../../notifications/permissions";
 import { useHousehold } from "../../hooks/useHousehold";
-import { useNotificationSettingsStore } from "../../store/notification.store";
+import { BIRTHDAY_LEAD_OPTIONS, useNotificationSettingsStore } from "../../store/notification.store";
 
 function notificationStatusLabel(enabled: boolean, permissionStatus: NotificationPermissionStatus) {
   if (!enabled) return "Aus";
@@ -41,6 +42,9 @@ function ReminderTimePill({ disabled, onPress, time }: ReminderTimePillProps) {
   );
 }
 
+/** Lead times of the early birthday reminder, 0 turns it off. */
+const leadOptions = BIRTHDAY_LEAD_OPTIONS.map((days) => ({ label: days === 0 ? "Aus" : `${days} Tage`, value: String(days) }));
+
 export function NotificationSettingsScreen({ navigation }: { navigation: { goBack(): void; navigate(route: "HealthReminders"): void } }) {
   const notificationsEnabled = useNotificationSettingsStore((state) => state.enabled);
   const householdNotificationsEnabled = useNotificationSettingsStore((state) => state.householdEnabled);
@@ -52,6 +56,8 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
   const birthdayTime = useNotificationSettingsStore((state) => state.birthdayTime);
   const setBirthdaysNotificationsEnabled = useNotificationSettingsStore((state) => state.setBirthdaysEnabled);
   const setBirthdayTime = useNotificationSettingsStore((state) => state.setBirthdayTime);
+  const birthdayLeadDays = useNotificationSettingsStore((state) => state.birthdayLeadDays);
+  const setBirthdayLeadDays = useNotificationSettingsStore((state) => state.setBirthdayLeadDays);
   const watchlistNotificationsEnabled = useNotificationSettingsStore((state) => state.watchlistEnabled);
   const watchlistTime = useNotificationSettingsStore((state) => state.watchlistTime);
   const setWatchlistNotificationsEnabled = useNotificationSettingsStore((state) => state.setWatchlistEnabled);
@@ -184,7 +190,7 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
                 <Switch accessibilityLabel="Geburtstage" disabled={!notificationsEnabled} onChange={toggleBirthdayNotifications} value={notificationsEnabled && birthdaysNotificationsEnabled} />
               </View>
             }
-            subtitle="Erinnerung am Tag selbst"
+            subtitle="Am Tag selbst und vorher"
             title="Geburtstage"
           />
           <ListRow
@@ -202,6 +208,16 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
           <ListRow chevron dimmed={!notificationsEnabled} icon={Activity} onPress={() => navigation.navigate("HealthReminders")} subtitle="Wasser und Mahlzeiten" title="Health" />
           {inHousehold ? <SharedPushRow requestAccess={requestNotificationAccess} /> : null}
         </ListGroup>
+      </View>
+
+      <View className={`gap-2 ${notificationsEnabled && birthdaysNotificationsEnabled ? "" : "opacity-40"}`}>
+        <Text className="px-1" variant="h5">
+          Geburtstage vorher erinnern
+        </Text>
+        <Segmented onChange={(value) => setBirthdayLeadDays(Number(value))} options={leadOptions} value={String(birthdayLeadDays)} />
+        <Text className="px-1" tone="muted" variant="bodyS">
+          Gilt für alle, bei denen nichts Eigenes eingestellt ist.
+        </Text>
       </View>
 
       <TimeWheelModal

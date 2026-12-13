@@ -8,7 +8,7 @@ import { IconButton } from "../ui/IconButton";
 import { Clock, ListTodo, TextAlignStart, X } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { SourceBadge } from "./SourceBadge";
-import { todoSheetContent } from "./TodoFormFields";
+import { todoSheetContent } from "./todoSheetLayout";
 
 /**
  * Read-only detail view for entries that come from the device calendar. "Als Todo übernehmen" turns the

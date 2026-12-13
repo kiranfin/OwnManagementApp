@@ -15,9 +15,14 @@ export type CreateWatchItemInput = {
   genres?: string[];
   /** null removes the cover. */
   coverUrl?: string | null;
+  /** Id of the database entry (`TVMAZE:123`, `ANILIST:456`, `IMDB:tt123`) the entry is linked to, which turns on the sync. */
+  externalId?: string;
 };
 
-export type UpdateWatchItemInput = Partial<CreateWatchItemInput>;
+export type UpdateWatchItemInput = Partial<CreateWatchItemInput> & {
+  /** false stops the automatic update of episodes, the manual ones stay. */
+  autoSync?: boolean;
+};
 
 export type CreateWatchSeasonInput = {
   seasonNumber: number;
@@ -134,6 +139,11 @@ export const watchlistApi = {
     apiRequest<WatchEpisode>(`/watchlist/episodes/${id}`, { body: input, method: "PATCH", token }),
   updateSeason: (token: string, id: string, input: UpdateWatchSeasonInput) =>
     apiRequest<WatchSeason>(`/watchlist/seasons/${id}`, { body: input, method: "PATCH", token }),
+  /** Links an existing entry to a database entry and syncs it once. */
+  link: (token: string, id: string, externalId: string) =>
+    apiRequest<WatchItem>(`/watchlist/${id}/link`, { body: { externalId }, method: "POST", token }),
+  /** Updates seasons and episodes from the source now (the backend allows it once a minute per entry). */
+  sync: (token: string, id: string) => apiRequest<WatchItem>(`/watchlist/${id}/sync`, { method: "POST", token }),
   update: (token: string, id: string, input: UpdateWatchItemInput) =>
     apiRequest<WatchItem>(`/watchlist/${id}`, { body: input, method: "PATCH", token })
 };

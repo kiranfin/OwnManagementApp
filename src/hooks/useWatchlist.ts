@@ -6,9 +6,10 @@ import {
   WatchlistImportFile,
   watchlistApi
 } from "../api/watchlist.api";
-import { toItemInput, WatchItemForm } from "../components/watchlist/watchForm";
+import { toCreateInput, toItemInput, WatchItemForm } from "../components/watchlist/watchForm";
 import { useAuthStore } from "../store/auth.store";
 import { MediaType, WatchEpisode, WatchItem, WatchSeason } from "../types";
+import { replaceById } from "../utils/listCache";
 
 type GenreInput = { mediaType: MediaType; name: string };
 
@@ -42,12 +43,13 @@ export function useWatchlistData() {
 /** Every change of the Watchlist. The handlers let the screen close sheets and reset forms after a save. */
 export function useWatchlistActions(handlers: WatchlistHandlers) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["watchlist"] });
 
   const create = useMutation({
     mutationFn: async (form: WatchItemForm) => {
-      const created = await watchlistApi.create(token, toItemInput(form));
+      const created = await watchlistApi.create(token, toCreateInput(form));
       return form.coverUpload ? watchlistApi.uploadCover(token, created.id, form.coverUpload) : created;
     },
     onError: failure("Eintrag konnte nicht erstellt werden"),
@@ -133,5 +135,27 @@ export function useWatchlistActions(handlers: WatchlistHandlers) {
     onSuccess: invalidate
   });
 
-  return { addEpisode, addGenre, addSeason, create, importFile, remove, removeEpisode, removeGenre, removeSeason, setWatched, update };
+  // The answer holds the whole entry with its new episodes, so it replaces the cached one without a reload.
+  const putItem = (item: WatchItem) =>
+    queryClient.setQueryData<WatchItem[]>(["watchlist", userId], (current) => current && replaceById(current, item.id, item));
+
+  const link = useMutation({
+    mutationFn: ({ externalId, item }: { externalId: string; item: WatchItem }) => watchlistApi.link(token, item.id, externalId),
+    onError: failure("Eintrag konnte nicht verknüpft werden"),
+    onSuccess: putItem
+  });
+
+  const syncNow = useMutation({
+    mutationFn: (item: WatchItem) => watchlistApi.sync(token, item.id),
+    onError: failure("Folgen konnten nicht aktualisiert werden"),
+    onSuccess: putItem
+  });
+
+  const setAutoSync = useMutation({
+    mutationFn: ({ autoSync, item }: { autoSync: boolean; item: WatchItem }) => watchlistApi.update(token, item.id, { autoSync }),
+    onError: failure("Einstellung konnte nicht gespeichert werden"),
+    onSuccess: putItem
+  });
+
+  return { addEpisode, addGenre, addSeason, create, importFile, link, remove, removeEpisode, removeGenre, removeSeason, setAutoSync, setWatched, syncNow, update };
 }

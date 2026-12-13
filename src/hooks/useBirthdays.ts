@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
-import { birthdaysApi, CreateBirthdayInput, UpdateBirthdayInput } from "../api/birthdays.api";
+import { birthdaysApi, CreateBirthdayInput, ImportBirthdayEntry, ImportBirthdaysResult, UpdateBirthdayInput } from "../api/birthdays.api";
 import { useAuthStore } from "../store/auth.store";
 import { Birthday } from "../types";
+import { importChunks } from "../utils/contactImport";
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Fehler";
@@ -50,4 +51,25 @@ export function useBirthdayActions() {
     update: (id: string, input: UpdateBirthdayInput, onSuccess?: () => void) =>
       update.mutate({ id, input }, { onSuccess: () => onSuccess?.() })
   };
+}
+
+/** Adds the chosen contacts in chunks of the backend limit and sums up the counts. */
+export function useBirthdayImport() {
+  const token = useAuthStore((state) => state.accessToken) ?? "";
+  const queryClient = useQueryClient();
+
+  return useMutation<ImportBirthdaysResult, Error, ImportBirthdayEntry[]>({
+    mutationFn: async (entries) => {
+      const total: ImportBirthdaysResult = { created: 0, invalid: 0, skipped: 0 };
+      for (const chunk of importChunks(entries)) {
+        const result = await birthdaysApi.importMany(token, chunk);
+        total.created += result.created;
+        total.invalid += result.invalid;
+        total.skipped += result.skipped;
+      }
+      return total;
+    },
+    onError: (error) => Alert.alert("Import fehlgeschlagen", errorMessage(error)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["birthdays"] })
+  });
 }

@@ -7,7 +7,7 @@ import { useNotificationSnoozeStore } from "../store/notificationSnooze.store";
 import { HouseholdTask, Todo } from "../types";
 import { addDays, shiftTodoToTomorrow } from "../utils/todoDates";
 import { readCached, writeCached } from "../widgets/cache";
-import { tickHousehold, tickTodo } from "../widgets/actions";
+import { tickEpisode, tickHousehold, tickTodo } from "../widgets/actions";
 import { widgetsForQueryRoot } from "../widgets/registry";
 import { currentToken } from "../widgets/session";
 import { updateWidgets } from "../widgets/updates";
@@ -15,7 +15,7 @@ import { LATER_ACTION } from "./notificationCategories";
 import { EVENING_HOUR, householdCategoryFor, kindForCategory, NotificationKindId, REMINDER_ACTIONS } from "./notificationKinds";
 import { buildDateRequest } from "./requests/dateRequest";
 import { HEALTH_WATER_CATEGORY } from "./requests/healthRequests";
-import { householdSnoozeId, isReminderOf, todoSnoozeId } from "./requests/reminderIds";
+import { householdSnoozeId, isReminderOf, todoSnoozeId, watchSnoozeId } from "./requests/reminderIds";
 import { buildTodoRequests } from "./requests/todoRequests";
 import { snoozeKey, WATER_SNOOZE_ID, WATER_SNOOZE_KEY } from "./requests/snooze";
 
@@ -70,6 +70,7 @@ async function snoozeReminder(response: NotificationActionResponse, key: string,
 /** Identifier of the snooze reminder, one per item so a new snooze replaces the old one. */
 function snoozeIdFor(kind: NotificationKindId | null, itemId: string | null) {
   if (!itemId) return WATER_SNOOZE_ID;
+  if (kind === "watchlist") return watchSnoozeId(itemId);
   return kind === "household" ? householdSnoozeId(itemId) : todoSnoozeId(itemId);
 }
 
@@ -103,6 +104,16 @@ async function completeTodo(response: NotificationActionResponse, userId: string
   const done = readCached<Todo[]>(["todos", userId]).data?.find((item) => item.id === todoId)?.status === "DONE";
   if (done) await closeItem("todo", todoId);
   else await retryLater(response, snoozeKey("todos", todoId), now);
+}
+
+/** Marks the announced episode as watched. A failed request is rolled back and logged by `tickEpisode`. */
+async function watchEpisode(response: NotificationActionResponse, userId: string) {
+  const episodeId = response.notification.request.content.data.episodeId;
+  if (typeof episodeId !== "string") {
+    console.warn("Benachrichtigung: Keine Folge in der Nachricht, sie wurde nicht als gesehen markiert");
+    return;
+  }
+  await tickEpisode(userId, episodeId, redrawer("watchlist"));
 }
 
 /**
@@ -172,7 +183,7 @@ function snoozeTime(kind: NotificationKindId, action: string, now: Date) {
 
 /** Done and tomorrow talk to the backend and the cache, which need the session. */
 async function handleDataAction(kind: NotificationKindId, response: NotificationActionResponse, itemId: string, now: Date, prepare: Prepare) {
-  const retryKey = snoozeKey(kind === "todo" ? "todos" : "household", itemId);
+  const retryKey = snoozeKey(kind === "todo" ? "todos" : kind, itemId);
   try {
     await prepare();
   } catch (error) {
@@ -191,6 +202,7 @@ async function handleDataAction(kind: NotificationKindId, response: Notification
   if (kind === "todo" && action === REMINDER_ACTIONS.done) await completeTodo(response, userId, itemId, now);
   if (kind === "todo" && action === REMINDER_ACTIONS.tomorrow) await moveTodoToTomorrow(response, userId, itemId, now);
   if (kind === "household" && action === REMINDER_ACTIONS.done) await completeHousehold(response, userId, itemId, now);
+  if (kind === "watchlist" && action === REMINDER_ACTIONS.watched) await watchEpisode(response, userId);
 }
 
 async function handleItemAction(kind: NotificationKindId, response: NotificationActionResponse, itemId: string, now: Date, prepare: Prepare) {

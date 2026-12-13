@@ -1,16 +1,53 @@
-import { PriorityLane } from "../types";
+import { PriorityLane, RecurrenceType } from "../types";
 import { addDays, formatClock, formatDayLabel, startOfDay, upcomingWeekend } from "./todoDates";
+
+/** A repeat rule found in the line ("täglich", "jeden Montag und Donnerstag", "alle 3 Tage"). */
+export type QuickRepeat = {
+  /** Days of a CUSTOM_INTERVAL rule. */
+  interval: number | null;
+  type: RecurrenceType;
+  /** 1 = Monday to 7 = Sunday, only for WEEKLY. */
+  weekdays: number[];
+};
 
 export type ParsedQuickTodo = {
   /** Day the todo is planned for (local midnight), or null when no date was recognized. */
   date: Date | null;
   lane: PriorityLane | null;
+  repeat: QuickRepeat | null;
   /** "HH:MM" or null. */
   time: string | null;
   title: string;
 };
 
 const WEEKDAYS = ["sonntag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag"];
+
+const WEEKDAY_NAMES = "montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag";
+/** 1 = Monday to 7 = Sunday. */
+const weekdayNumber = (name: string) => WEEKDAY_NAMES.split("|").indexOf(name.toLowerCase()) + 1;
+const MAX_QUICK_INTERVAL = 365;
+
+const REPEAT_RULES: { pattern: RegExp; resolve: (match: RegExpMatchArray) => QuickRepeat | null }[] = [
+  {
+    pattern: new RegExp(`(?:^|\\s)jeden\\s+((?:${WEEKDAY_NAMES})(?:\\s*(?:,|und)\\s*(?:${WEEKDAY_NAMES}))*)(?=\\s|$)`, "i"),
+    resolve: (match) => ({
+      interval: null,
+      type: "WEEKLY",
+      weekdays: [...new Set((match[1].match(new RegExp(WEEKDAY_NAMES, "gi")) ?? []).map(weekdayNumber))].sort((a, b) => a - b)
+    })
+  },
+  { pattern: /(?:^|\s)(?:täglich|jeden\s+tag)(?=\s|$)/i, resolve: () => ({ interval: null, type: "DAILY", weekdays: [] }) },
+  { pattern: /(?:^|\s)(?:wöchentlich|jede\s+woche)(?=\s|$)/i, resolve: () => ({ interval: null, type: "WEEKLY", weekdays: [] }) },
+  { pattern: /(?:^|\s)(?:monatlich|jeden\s+monat)(?=\s|$)/i, resolve: () => ({ interval: null, type: "MONTHLY", weekdays: [] }) },
+  { pattern: /(?:^|\s)(?:jährlich|jedes\s+jahr)(?=\s|$)/i, resolve: () => ({ interval: null, type: "YEARLY", weekdays: [] }) },
+  {
+    pattern: /(?:^|\s)alle\s+(\d{1,3})\s+tage(?=\s|$)/i,
+    resolve: (match) => {
+      const interval = Number(match[1]);
+      return interval >= 1 && interval <= MAX_QUICK_INTERVAL ? { interval, type: "CUSTOM_INTERVAL", weekdays: [] } : null;
+    }
+  }
+];
 
 const LANE_TAGS: Record<string, PriorityLane> = {
   haupt: "MAIN",
@@ -62,15 +99,27 @@ function collapse(text: string) {
   return text.replace(/\s{2,}/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
 }
 
+/** A repeating todo without a date starts today, or on the first listed weekday for "jeden Montag". */
+function firstRepeatDay(repeat: QuickRepeat, now: Date) {
+  const today = startOfDay(now);
+  if (!repeat.weekdays.length) return today;
+
+  const weekday = today.getDay() === 0 ? 7 : today.getDay();
+  const offsets = repeat.weekdays.map((day) => (day - weekday + 7) % 7);
+
+  return addDays(today, Math.min(...offsets));
+}
+
 /**
  * Pulls a date ("heute", "morgen", "Freitag", "12.11."), a time ("14 Uhr", "um 9", "14:30")
- * and a lane tag ("#side", "#uni") out of a quick-add line and returns the remaining title.
+ * a lane tag ("#side", "#uni") and a repeat rule ("täglich", "jeden Montag", "alle 3 Tage") out of a quick-add line and returns the remaining title.
  */
 export function parseQuickTodo(input: string, now = new Date()): ParsedQuickTodo {
   let rest = ` ${input} `;
   let date: Date | null = null;
   let time: string | null = null;
   let lane: PriorityLane | null = null;
+  let repeat: QuickRepeat | null = null;
 
   rest = rest.replace(/#(\w+)/g, (token, tag: string) => {
     const match = LANE_TAGS[tag.toLowerCase()];
@@ -78,6 +127,16 @@ export function parseQuickTodo(input: string, now = new Date()): ParsedQuickTodo
     lane = match;
     return " ";
   });
+
+  // Before the dates, so "jeden Montag" is a repeat rule and not the date "Montag".
+  for (const rule of REPEAT_RULES) {
+    const match = rest.match(rule.pattern);
+    const resolved = match && rule.resolve(match);
+    if (!match || !resolved) continue;
+    repeat = resolved;
+    rest = rest.replace(match[0], " ");
+    break;
+  }
 
   for (const rule of DATE_RULES) {
     const match = rest.match(rule.pattern);
@@ -100,9 +159,10 @@ export function parseQuickTodo(input: string, now = new Date()): ParsedQuickTodo
     break;
   }
 
+  if (repeat && !date) date = firstRepeatDay(repeat, now);
   if (time && !date) date = startOfDay(now);
 
-  return { date, lane, time, title: collapse(rest) };
+  return { date, lane, repeat, time, title: collapse(rest) };
 }
 
 /** Human label for a parsed date/time, e.g. "Morgen, 14:00" or "Fr, 13. Nov". */

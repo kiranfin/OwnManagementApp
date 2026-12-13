@@ -2,6 +2,7 @@ import { toIsoDate } from "../../utils/todoDates";
 
 export const todoStartId = (todoId: string) => `todo-start-${todoId}`;
 export const todoSnoozeId = (todoId: string) => `todo-snooze-${todoId}`;
+export const watchSnoozeId = (itemId: string) => `watch-snooze-${itemId}`;
 export const householdDueId = (taskId: string, date: Date) => `household-due-${taskId}-${toIsoDate(date)}`;
 export const householdSnoozeId = (taskId: string) => `household-snooze-${taskId}`;
 

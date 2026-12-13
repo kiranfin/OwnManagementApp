@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
+import { useNotificationSettingsStore } from "../../store/notification.store";
 import { Birthday } from "../../types";
 import { formatBirthdayDate, turningAge } from "../../utils/birthdays";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
+import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { Calendar } from "../ui/icons";
 import { ListGroup, ListRow } from "../ui/ListGroup";
 import { Text } from "../ui/Text";
 import { BirthdayDateValue, BirthdayWheelModal } from "./BirthdayWheelModal";
+import { GiftIdeasSection } from "./GiftIdeasSection";
 
 export type BirthdaySaveInput = {
   day: number;
+  /** Days before for the early reminder, 0 = none, null = the app's default. */
+  leadDays: number | null;
   month: number;
   name: string;
   note: string | null;
@@ -29,15 +34,30 @@ type BirthdaySheetProps = {
   visible: boolean;
 };
 
+/** Own lead times of a person. null follows the setting in Benachrichtigungen. */
+const LEAD_CHOICES: { label: string; value: number | null }[] = [
+  { label: "Standard", value: null },
+  { label: "Aus", value: 0 },
+  { label: "3 Tage", value: 3 },
+  { label: "7 Tage", value: 7 },
+  { label: "14 Tage", value: 14 }
+];
+
+function leadHint(defaultLeadDays: number) {
+  return defaultLeadDays === 0 ? "Standard: keine frühe Erinnerung" : `Standard: ${defaultLeadDays} Tage vorher`;
+}
+
 function defaultDate(): BirthdayDateValue {
   const today = new Date();
   return { day: today.getDate(), month: today.getMonth() + 1, year: null };
 }
 
-/** Bottom sheet to add or edit a birthday. */
+/** Bottom sheet to add or edit a birthday, with the early reminder and (for saved people) the gift ideas. */
 export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, visible }: BirthdaySheetProps) {
+  const defaultLeadDays = useNotificationSettingsStore((state) => state.birthdayLeadDays);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
+  const [leadDays, setLeadDays] = useState<number | null>(null);
   const [date, setDate] = useState<BirthdayDateValue>(defaultDate);
   const [wheelOpen, setWheelOpen] = useState(false);
 
@@ -45,6 +65,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
     if (!visible) return;
     setName(birthday?.name ?? "");
     setNote(birthday?.note ?? "");
+    setLeadDays(birthday?.leadDays ?? null);
     setDate(birthday ? { day: birthday.day, month: birthday.month, year: birthday.year } : defaultDate());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the sheet opens (or shows another entry), not on every refetch
   }, [visible, birthday?.id]);
@@ -59,7 +80,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
       return;
     }
 
-    onSave({ day: date.day, month: date.month, name: trimmedName, note: note.trim() || null, year: date.year }, birthday);
+    onSave({ day: date.day, leadDays, month: date.month, name: trimmedName, note: note.trim() || null, year: date.year }, birthday);
   };
 
   const confirmDelete = () => {
@@ -86,7 +107,25 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
             <ListRow icon={Calendar} iconTone="red" onPress={() => setWheelOpen(true)} title="Geburtstag" value={formatBirthdayDate(date)} />
           </ListGroup>
 
-          <Field label="Notiz" maxLength={500} multiline onChangeText={setNote} placeholder="Geschenkidee, Hinweis" value={note} />
+          <View className="gap-2.5">
+            <Text tone="soft" variant="labelS">
+              Vorher erinnern
+            </Text>
+            <ChipRow>
+              {LEAD_CHOICES.map((choice) => (
+                <Chip active={leadDays === choice.value} key={choice.label} label={choice.label} onPress={() => setLeadDays(choice.value)} />
+              ))}
+            </ChipRow>
+            {leadDays === null ? (
+              <Text tone="muted" variant="bodyS">
+                {leadHint(defaultLeadDays)}
+              </Text>
+            ) : null}
+          </View>
+
+          {birthday ? <GiftIdeasSection birthday={birthday} /> : null}
+
+          <Field label="Notiz" maxLength={500} multiline onChangeText={setNote} placeholder="Hinweis" value={note} />
 
           <View className="gap-2.5">
             <Button loading={saving} onPress={save}>

@@ -15,6 +15,7 @@ import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { HouseholdTask, Note, NutritionDay, ShoppingList, Todo, WatchItem } from "../types";
 import { isNetworkError } from "../utils/errors";
 import { toggleChecklistItem } from "../utils/notes";
+import { applyCompletion, splitCompletion } from "../utils/todoCache";
 import { GLASS_ML } from "../utils/nutrition";
 import { addWaterToDay } from "../utils/nutritionCache";
 import { todayDay } from "../utils/nutritionDay";
@@ -36,7 +37,9 @@ export async function tickTodo(userId: string, todoId: string, redraw: Redraw) {
   await redraw();
 
   try {
-    await todosApi.complete(currentToken(), todoId);
+    // A repeating todo answers with its next occurrence, which goes into the cache like the app does it.
+    const { completed, next } = splitCompletion(await todosApi.complete(currentToken(), todoId));
+    await writeCached<Todo[]>(key, (list) => list && applyCompletion(list, completed, next));
     await queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
   } catch (error) {
     console.warn("Widget: Todo konnte nicht abgehakt werden", error);

@@ -14,7 +14,8 @@ export type HealthRoutes = {
   NutritionHistory: undefined;
   /** `day` defaults to today. */
   Steps: { day?: string } | undefined;
-  Water: { day?: string } | undefined;
+  /** `add` is the millilitres a launcher shortcut or link logs once when the screen opens (`health/wasser?add=250`). */
+  Water: { add?: number; day?: string } | undefined;
   Weight: undefined;
 };
 

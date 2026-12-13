@@ -1,9 +1,13 @@
 import type { LinkingOptions } from "@react-navigation/native";
 import { appScheme } from "../widgets/links";
+import { shortcutMl } from "../utils/waterShortcut";
 import type { TabsParamList } from "./MainTabs";
 
 /** Reads `?create=1` (open the create form right away) from a link, the widgets use it for their "add" buttons. */
 const parseCreate = (value: string) => value === "1";
+
+/** Reads `?add=250` (millilitres to log) from a link. Anything but a sensible amount is dropped. */
+const parseAdd = (value: string) => shortcutMl(value) ?? undefined;
 
 /**
  * Deep links of the app, used by the homescreen widgets (`ownmanagement://todos`). Every module opens inside the
@@ -30,7 +34,7 @@ export const linking: LinkingOptions<TabsParamList> = {
           Tischtennis: "tischtennis",
           TodosList: { parse: { create: parseCreate }, path: "todos" },
           Transit: "bus",
-          Water: "health/wasser",
+          Water: { parse: { add: parseAdd }, path: "health/wasser" },
           Watchlist: "watchlist",
           Weather: "wetter"
         }

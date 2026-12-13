@@ -32,6 +32,10 @@ In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur D
 
 Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist, Notizen, Health, Wasser and Schritte (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json` or of the library patch in `patches/`. They do not run in Expo Go.
 
+### Launcher shortcuts (Android)
+
+Long press on the app icon shows "Neues Todo", "Wasser +250 ml" and "Einkauf". They come from the config plugin `plugins/withAppShortcuts.js` (no new dependency), so a new native build is needed after changing them. Each one opens a deep link (`todos?create=1`, `health/wasser?add=250`, `einkauf?create=1`) in the scheme of the build, so the development variant opens itself. The water link logs one glass and shows an undo toast.
+
 ## Push for the shared household (Android)
 
 Two people in one household get push messages when the other one adds items, completes a routine or hands a routine over (backend 0.4.0 sends them). The switch is in Einstellungen, Benachrichtigungen, "Geteilter Haushalt". Set up once, by hand:

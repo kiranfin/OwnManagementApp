@@ -197,6 +197,25 @@ Canvas "CoC und Tischtennis 2" (link at the top). Both modules show a small part
   The league is only shown with all teams. Season over is a green `NoticePanel`, a failed load a neutral one. Setup is two steps with step
   bars and the question as title (club search, optional team).
 
+## Todos, Watchlist and Geburtstage extras
+
+Built without a canvas on purpose (the user asked to skip the mockup), from the existing building blocks only.
+
+- Todos (`src/components/todos`): the "Wiederholen" row sits in the same `ListGroup` as "Endet am" and "Erinnerung" (only with a date) and shows
+  the label as its second line ("Jeden Mo und Do, bis 9.3.2027"). `RepeatSheet` is a `BottomSheet` with a `RadioList` of the types, weekday chips for
+  Wöchentlich (the start weekday is preselected, one day always stays), a `Stepper` for Alle n Tage, an "Endet am" row and a sunken summary line that
+  turns into the problem in danger text. `SubtaskList` sits right under the title: rows of 44 with a square `Checkbox` (a bullet while the todo is
+  being created), the title is edited in place, an x removes, "Sortieren" swaps the x for up and down arrows, the add row stays open for the next entry.
+  `TodoBadges` (repeat icon, `SquareCheck` with "2/5", caption size) sits in the meta line of rows and the day popup, so rows keep their height.
+  Calendar chips only get the repeat icon in the lane text color. The delete question of a repeating todo stays a system alert.
+- Watchlist (`src/components/watchlist`): `WatchSyncPanel` in the Allgemein tab. "Nächste Folge" is a plum box, "Automatisch aktualisieren" a
+  `ListRow` with the sync state as subtitle and a `Switch`, then "Jetzt aktualisieren" (secondary) and "Ändern" (ghost). Without a link a sunken box
+  offers "Mit Datenbank verknüpfen", which swaps the sheet content for `WatchLinkPanel` (back button, search field, `WatchLookupList`, confirm alert).
+  Synced episodes show a faint sync icon where manual ones have the trash.
+- Geburtstage (`src/components/birthdays`): the person sheet has "Vorher erinnern" as a chip row (Standard, Aus, 3, 7, 14 Tage, the default is named
+  below) and, for saved people, "Geschenkideen": rows with a square checkbox ("gekauft"), title, note and price, an external link button when there is a
+  link. Tapping an idea opens `GiftIdeaForm` in place, bought ones are struck through at the end, "Gekaufte entfernen" sits in the section header.
+
 ## Benachrichtigungen (`src/notifications`)
 
 Local reminders, canvas "Benachrichtigungen" (https://claude.ai/artifact/8R4ozvenXos9rJCHyrCj1w), variant B "Eigenes Symbol".

@@ -5,17 +5,16 @@ import { addDays, DAY_MS, formatDayLabel, parseIsoDate, startOfDay, toIsoDate, u
 import { useTokens } from "../../theme/useTokens";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
-import { ArrowRight, Bell, CalendarDays, CalendarRange, X } from "../ui/icons";
+import { ArrowRight, Bell, CalendarDays, CalendarRange, Repeat, X } from "../ui/icons";
 import { ListGroup, ListRow } from "../ui/ListGroup";
 import { Segmented } from "../ui/Segmented";
 import { Text } from "../ui/Text";
 import { CalendarModal } from "./CalendarModal";
 import { laneIcon, laneName, LANES, laneShortName } from "./lanes";
+import { repeatLabel } from "./recurrence";
+import { RepeatSheet } from "./RepeatSheet";
 import { REMINDER_OPTIONS, reminderLabel, TodoDetailForm } from "./todoForm";
 import { TimeWheelModal } from "./TimeWheelModal";
-
-/** Content padding shared by the create, edit and calendar entry sheets, so they line up exactly. */
-export const todoSheetContent = { gap: 18, paddingBottom: 24, paddingHorizontal: 20 } as const;
 
 const lanePillClasses: Record<PriorityLane, { box: string; tone: "accent" | "warning" | "success" }> = {
   MAIN: { box: "bg-accent-soft", tone: "accent" },
@@ -40,12 +39,13 @@ export function LanePill({ lane }: { lane: PriorityLane }) {
   );
 }
 
-/** Shared body of the create and edit sheets: date chips, time, reminder, lane and notes. */
+/** Shared body of the create and edit sheets: date chips, time, end, reminder, repeat, lane and notes. */
 export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onChange: (changes: Partial<TodoDetailForm>) => void }) {
   const tokens = useTokens();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [endCalendarOpen, setEndCalendarOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const [timePicker, setTimePicker] = useState<"start" | "end" | null>(null);
 
   const today = startOfDay(new Date());
@@ -130,7 +130,7 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
           </View>
         ) : (
           <Text tone="muted" variant="bodyS">
-            Ohne Datum erscheint das Todo auf Heute unter „Wann du Zeit hast“.
+            Ohne Datum erscheint das Todo auf Heute unter „Wann du Zeit hast“. Zum Wiederholen braucht es ein Datum.
           </Text>
         )}
       </View>
@@ -156,6 +156,17 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
               value={endDateDay ? formatDayLabel(endDateDay) : "Am selben Tag"}
             />
             <ListRow icon={Bell} iconTone="accent" onPress={() => setReminderOpen((value) => !value)} title="Erinnerung" value={reminderLabel(form.reminderOffset)} />
+            <ListRow
+              icon={Repeat}
+              iconTone="accent"
+              onPress={() => {
+                Keyboard.dismiss();
+                setRepeatOpen(true);
+              }}
+              subtitle={form.repeat.type ? repeatLabel(form.repeat, form.startDate) : undefined}
+              title="Wiederholen"
+              value={form.repeat.type ? undefined : "Nie"}
+            />
           </ListGroup>
           {reminderOpen ? (
             <ChipRow>
@@ -190,6 +201,17 @@ export function TodoFormFields({ form, onChange }: { form: TodoDetailForm; onCha
 
       <CalendarModal onClose={() => setCalendarOpen(false)} onSelect={changeStartDate} value={form.startDate} visible={calendarOpen} />
       <CalendarModal onClose={() => setEndCalendarOpen(false)} onSelect={changeEndDate} value={form.endDate || form.startDate} visible={endCalendarOpen} />
+
+      <RepeatSheet
+        onClose={() => setRepeatOpen(false)}
+        onConfirm={(repeat) => {
+          onChange({ repeat });
+          setRepeatOpen(false);
+        }}
+        startDate={form.startDate}
+        value={form.repeat}
+        visible={repeatOpen}
+      />
 
       <TimeWheelModal onClose={() => setTimePicker(null)} onConfirm={(startTime) => onChange({ startTime })} title="Startzeit" value={form.startTime} visible={timePicker === "start"} />
       <TimeWheelModal
