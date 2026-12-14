@@ -93,14 +93,14 @@ export function openNewsItem(navigation: { navigate: (screen: string, params: Ne
     return;
   }
 
-  void openNewsArticle(item.url);
+  void openInAppBrowser(item.url);
 }
 
 /**
- * Opens the article in the in-app browser. expo-web-browser is a native module, so a dev build made
- * before it was added does not have it. Then the article opens in the normal browser instead.
+ * Opens a page (news article, ILIAS) in the in-app browser. expo-web-browser is a native module, so a dev build made
+ * before it was added does not have it. Then the page opens in the normal browser instead.
  */
-export async function openNewsArticle(url: string) {
+export async function openInAppBrowser(url: string) {
   try {
     // Required lazily: a static import would crash the whole app on builds without the native module.
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy on purpose, see above

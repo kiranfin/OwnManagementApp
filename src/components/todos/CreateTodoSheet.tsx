@@ -4,6 +4,7 @@ import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane } from "../../types";
 import { describeQuickDate, parseQuickTodo } from "../../utils/parseQuickTodo";
+import { toIsoDate } from "../../utils/todoDates";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
@@ -11,7 +12,10 @@ import { Plus, Sparkles, X } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { laneShortName, laneSoftColor } from "./lanes";
 import { applyParsedTitle, detailFormToCreate, emptyTodoForm, TodoDetailForm } from "./todoForm";
-import { LanePill, TodoFormFields, todoSheetContent } from "./TodoFormFields";
+import { LanePill, TodoFormFields } from "./TodoFormFields";
+import { DraftTodoSubtasks } from "./TodoSubtasks";
+import { repeatLabel } from "./recurrence";
+import { todoSheetContent } from "./todoSheetLayout";
 
 type CreateTodoSheetProps = {
   defaultLane: PriorityLane;
@@ -32,11 +36,15 @@ export function CreateTodoSheet({ defaultLane, onClose, onSubmit }: CreateTodoSh
 
   const patch = (changes: Partial<TodoDetailForm>) => setForm((current) => ({ ...current, ...changes }));
   const parsed = useMemo(() => parseQuickTodo(form.title), [form.title]);
-  const suggestion = (parsed.date || parsed.lane) && parsed.title !== form.title.trim() ? parsed : null;
+  const suggestion = (parsed.date || parsed.lane || parsed.repeat) && parsed.title !== form.title.trim() ? parsed : null;
   const canSubmit = Boolean(form.title.trim());
 
   const suggestionLabel = suggestion
-    ? [suggestion.date ? describeQuickDate(suggestion.date, suggestion.time) : null, suggestion.lane ? laneShortName(suggestion.lane) : null]
+    ? [
+        suggestion.date ? describeQuickDate(suggestion.date, suggestion.time) : null,
+        suggestion.repeat ? repeatLabel(applyParsedTitle(form, suggestion).repeat, suggestion.date ? toIsoDate(suggestion.date) : "") : null,
+        suggestion.lane ? laneShortName(suggestion.lane) : null
+      ]
         .filter(Boolean)
         .join(", ")
     : "";
@@ -87,6 +95,8 @@ export function CreateTodoSheet({ defaultLane, onClose, onSubmit }: CreateTodoSh
             </Text>
           </Pressable>
         ) : null}
+
+        <DraftTodoSubtasks onChange={(subtasks) => patch({ subtasks })} titles={form.subtasks} />
 
         <TodoFormFields form={form} onChange={patch} />
 

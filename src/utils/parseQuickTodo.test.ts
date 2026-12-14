@@ -6,7 +6,7 @@ const day = (month: number, date: number, year = 2026) => new Date(year, month -
 
 describe("parseQuickTodo", () => {
   it("keeps a plain title untouched", () => {
-    expect(parseQuickTodo("Steuer machen", NOW)).toEqual({ date: null, lane: null, time: null, title: "Steuer machen" });
+    expect(parseQuickTodo("Steuer machen", NOW)).toEqual({ date: null, lane: null, repeat: null, time: null, title: "Steuer machen" });
   });
 
   it("reads relative days, weekdays and the lane tag", () => {
@@ -41,5 +41,50 @@ describe("describeQuickDate", () => {
     expect(describeQuickDate(day(12, 10), "14:00", NOW)).toBe("Morgen, 14:00");
     expect(describeQuickDate(day(12, 11), null, NOW)).toBe("Übermorgen");
     expect(describeQuickDate(day(12, 18), null, NOW)).toBe("Fr, 18. Dez");
+  });
+});
+
+describe("parseQuickTodo repeat rules", () => {
+  // Sunday 2026-12-13
+  const now = new Date(2026, 11, 13, 10, 0);
+
+  it("reads daily, weekly, monthly and yearly words", () => {
+    expect(parseQuickTodo("Tabletten täglich", now)).toMatchObject({ repeat: { type: "DAILY" }, title: "Tabletten" });
+    expect(parseQuickTodo("Wäsche wöchentlich", now).repeat?.type).toBe("WEEKLY");
+    expect(parseQuickTodo("Miete monatlich", now).repeat?.type).toBe("MONTHLY");
+    expect(parseQuickTodo("Versicherung jährlich", now).repeat?.type).toBe("YEARLY");
+    expect(parseQuickTodo("Pflanzen gießen jeden Tag", now)).toMatchObject({ repeat: { type: "DAILY" }, title: "Pflanzen gießen" });
+  });
+
+  it("reads one or several weekdays and starts on the first one", () => {
+    const one = parseQuickTodo("Sport jeden Montag", now);
+    expect(one.repeat).toMatchObject({ type: "WEEKLY", weekdays: [1] });
+    expect(one.title).toBe("Sport");
+    expect(one.date).toEqual(new Date(2026, 11, 14));
+
+    const several = parseQuickTodo("Training jeden Donnerstag und Montag um 18 Uhr", now);
+    expect(several.repeat?.weekdays).toEqual([1, 4]);
+    expect(several.time).toBe("18:00");
+    expect(several.date).toEqual(new Date(2026, 11, 14));
+  });
+
+  it("starts today when the weekday is today", () => {
+    expect(parseQuickTodo("Pause jeden Sonntag", now).date).toEqual(new Date(2026, 11, 13));
+  });
+
+  it("keeps an explicit date as the start", () => {
+    expect(parseQuickTodo("Bericht monatlich am 1.1.2027", now).date).toEqual(new Date(2027, 0, 1));
+  });
+
+  it("reads every n days and ignores impossible numbers", () => {
+    expect(parseQuickTodo("Filter wechseln alle 3 Tage", now).repeat).toMatchObject({ interval: 3, type: "CUSTOM_INTERVAL" });
+    expect(parseQuickTodo("Quatsch alle 0 Tage", now).repeat).toBeNull();
+  });
+
+  it("does not take a plain weekday for a repeat rule", () => {
+    const parsed = parseQuickTodo("Arzt am Freitag", now);
+
+    expect(parsed.repeat).toBeNull();
+    expect(parsed.date).toEqual(new Date(2026, 11, 18));
   });
 });

@@ -1,5 +1,5 @@
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
-import { addWaterGlass, tickEpisode, tickHousehold, tickNoteItem, tickShoppingItem, tickTodo } from "./actions";
+import { addWaterGlass, tickEpisode, tickHousehold, tickNoteItem, tickShoppingItem, tickTodo, tickUniDeadline } from "./actions";
 import { CLICK_ACTIONS } from "./clickActions";
 import { prepareShown } from "./draw";
 import { loadWidgetContext } from "./environment";
@@ -18,7 +18,8 @@ const ACTION_ROOTS: Record<string, string> = {
   [CLICK_ACTIONS.tickHousehold]: "household",
   [CLICK_ACTIONS.tickNoteItem]: "notes",
   [CLICK_ACTIONS.tickShoppingItem]: "shopping-lists",
-  [CLICK_ACTIONS.tickTodo]: "todos"
+  [CLICK_ACTIONS.tickTodo]: "todos",
+  [CLICK_ACTIONS.tickUniDeadline]: "todos"
 };
 
 async function runAction(action: string, data: Record<string, unknown>, redraw: Redraw) {
@@ -31,6 +32,7 @@ async function runAction(action: string, data: Record<string, unknown>, redraw: 
 
   if (action === CLICK_ACTIONS.addWater) await addWaterGlass(userId, redraw);
   if (action === CLICK_ACTIONS.tickTodo) await tickTodo(userId, id, redraw);
+  if (action === CLICK_ACTIONS.tickUniDeadline) await tickUniDeadline(userId, id, redraw);
   if (action === CLICK_ACTIONS.tickShoppingItem) await tickShoppingItem(userId, id, redraw);
   if (action === CLICK_ACTIONS.tickHousehold) await tickHousehold(userId, id, redraw);
   if (action === CLICK_ACTIONS.tickEpisode) await tickEpisode(userId, id, redraw);

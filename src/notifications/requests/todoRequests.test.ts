@@ -30,6 +30,16 @@ function todo(id: string, patch: Partial<Todo> = {}): Todo {
 const build = (todos: Todo[], snoozes: Record<string, string> = {}) => buildTodoRequests(todos, snoozes, NOW);
 
 describe("buildTodoRequests", () => {
+  it("adds how many subtasks are done", () => {
+    const subtasks = [
+      { done: true, id: "s1", position: 0, title: "Eins" },
+      { done: false, id: "s2", position: 1, title: "Zwei" }
+    ];
+
+    expect(build([todo("a", { subtasks })])[0].content.body).toBe("Heute 14:00 bis 15:30 · Uni / Work · 1 von 2 erledigt");
+    expect(build([todo("a", { subtasks: [] })])[0].content.body).toBe("Heute 14:00 bis 15:30 · Uni / Work");
+  });
+
   it("says when and which lane in the body", () => {
     expect(build([todo("a")])[0].content.body).toBe("Heute 14:00 bis 15:30 · Uni / Work");
   });

@@ -8,6 +8,7 @@ import { KantineWidget } from "./KantineWidget";
 import { NotizenWidget } from "./NotizenWidget";
 import { SchritteWidget } from "./SchritteWidget";
 import { TodosWidget } from "./TodosWidget";
+import { UniWidget } from "./UniWidget";
 import { WatchlistWidget } from "./WatchlistWidget";
 import { WasserWidget } from "./WasserWidget";
 import { WidgetDefinition } from "./types";
@@ -25,6 +26,7 @@ export const WIDGETS = {
   Notizen: NotizenWidget,
   Schritte: SchritteWidget,
   Todos: TodosWidget,
+  Uni: UniWidget,
   Wasser: WasserWidget,
   Watchlist: WatchlistWidget,
   Wetter: WetterWidget

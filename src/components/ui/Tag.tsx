@@ -3,7 +3,7 @@ import { Text } from "./Text";
 
 export type TagTone = "accent" | "blue" | "green" | "amber" | "red" | "plum" | "teal" | "stone";
 
-const tagClasses: Record<TagTone, { box: string; text: string }> = {
+export const tagClasses: Record<TagTone, { box: string; text: string }> = {
   accent: { box: "bg-accent-soft", text: "text-accent-text" },
   amber: { box: "bg-tag-amber", text: "text-tag-amber-text" },
   blue: { box: "bg-tag-blue", text: "text-tag-blue-text" },

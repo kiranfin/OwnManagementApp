@@ -5,10 +5,10 @@ import { useAuthStore } from "../store/auth.store";
 import { useNotificationSnoozeStore } from "../store/notificationSnooze.store";
 import { HouseholdTask, Todo } from "../types";
 import { readCached, writeCached } from "../widgets/cache";
-import { tickHousehold, tickTodo } from "../widgets/actions";
+import { tickEpisode, tickHousehold, tickTodo } from "../widgets/actions";
 import { handleNotificationAction, NotificationActionResponse } from "./notificationActionHandler";
 import { LATER_ACTION } from "./notificationCategories";
-import { HOUSEHOLD_CATEGORY, REMINDER_ACTIONS, TODO_CATEGORY } from "./notificationKinds";
+import { HOUSEHOLD_CATEGORY, REMINDER_ACTIONS, TODO_CATEGORY, WATCH_EPISODE_CATEGORY } from "./notificationKinds";
 
 jest.mock("expo-notifications", () => ({
   cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
@@ -19,7 +19,7 @@ jest.mock("expo-notifications", () => ({
 }));
 jest.mock("../api/household.api", () => ({ householdApi: { get: jest.fn() } }));
 jest.mock("../api/todos.api", () => ({ todosApi: { update: jest.fn() } }));
-jest.mock("../widgets/actions", () => ({ tickHousehold: jest.fn(), tickTodo: jest.fn() }));
+jest.mock("../widgets/actions", () => ({ tickEpisode: jest.fn(), tickHousehold: jest.fn(), tickTodo: jest.fn() }));
 jest.mock("../widgets/cache", () => ({ readCached: jest.fn(), writeCached: jest.fn().mockResolvedValue(undefined) }));
 jest.mock("../widgets/registry", () => ({ widgetsForQueryRoot: () => [] }));
 jest.mock("../widgets/session", () => ({ currentToken: () => "token" }));
@@ -208,5 +208,27 @@ describe("handling", () => {
     await handleNotificationAction(todoPress(REMINDER_ACTIONS.tomorrow), { now: NOW });
     expect(tickTodo).not.toHaveBeenCalled();
     expect(scheduled().map((request) => request.identifier)).toEqual(["todo-snooze-t1", "todo-snooze-t1"]);
+  });
+});
+
+describe("watchlist button", () => {
+  const watchPress = (data: Record<string, string>) => press(WATCH_EPISODE_CATEGORY, REMINDER_ACTIONS.watched, { itemId: "w1", module: "watchlist", ...data });
+
+  it("marks the announced episode as watched", async () => {
+    jest.mocked(tickEpisode).mockImplementation(async () => undefined);
+
+    await handleNotificationAction(watchPress({ episodeId: "e7" }), { now: NOW });
+
+    expect(tickEpisode).toHaveBeenCalledWith("u1", "e7", expect.any(Function));
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalled();
+  });
+
+  it("does nothing without an episode in the notification", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    await handleNotificationAction(watchPress({}), { now: NOW });
+
+    expect(tickEpisode).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

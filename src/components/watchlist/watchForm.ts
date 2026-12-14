@@ -8,6 +8,8 @@ export type WatchItemForm = {
   coverUrl: string;
   /** Image chosen in this form, uploaded after the entry is saved. */
   coverUpload: WatchCoverUpload | null;
+  /** Id of the database entry picked in the online search (`TVMAZE:123`), empty for manual entries. Sent on create only. */
+  externalId: string;
   genres: string[];
   mediaType: MediaType;
   notes: string;
@@ -25,6 +27,7 @@ export type EpisodeForm = { episodeNumber: string; releaseDate: string; title: s
 export const emptyItemForm: WatchItemForm = {
   coverUpload: null,
   coverUrl: "",
+  externalId: "",
   genres: [],
   mediaType: "ANIME",
   notes: "",
@@ -43,6 +46,7 @@ export function formFromItem(item: WatchItem): WatchItemForm {
   return {
     coverUpload: null,
     coverUrl: item.coverUrl ?? "",
+    externalId: item.externalId ?? "",
     genres: item.genres ?? [],
     mediaType: item.mediaType,
     notes: item.notes ?? "",
@@ -71,12 +75,18 @@ export function toItemInput(form: WatchItemForm): CreateWatchItemInput {
   };
 }
 
+/** The body of a create: the update fields plus the database entry, which links the new entry for the sync. */
+export function toCreateInput(form: WatchItemForm): CreateWatchItemInput {
+  return { ...toItemInput(form), ...(form.externalId ? { externalId: form.externalId } : {}) };
+}
+
 /** Fills the form with a movie, series or anime picked from the online search. */
 export function formFromLookup(form: WatchItemForm, result: WatchLookupResult): WatchItemForm {
   return {
     ...form,
     coverUpload: result.coverUrl ? null : form.coverUpload,
     coverUrl: result.coverUrl ?? (form.coverUpload ? "" : form.coverUrl),
+    externalId: result.id,
     genres: result.genres,
     mediaType: result.mediaType,
     platform: result.platform ?? form.platform,

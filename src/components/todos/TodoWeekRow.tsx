@@ -1,10 +1,13 @@
 import { Pressable, View } from "react-native";
+import { useTokens } from "../../theme/useTokens";
 import { Todo } from "../../types";
 import { WEEKDAY_LABELS, WeekBar } from "../../utils/calendarGrid";
 import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
 import { isMultiDay } from "../../utils/todoRange";
+import { Repeat } from "../ui/icons";
 import { Text } from "../ui/Text";
-import { todoChipClasses } from "./lanes";
+import { todoChipClasses, todoTextColor } from "./lanes";
+import { isRepeating } from "./recurrence";
 
 /** Chip sizes per grid density; the month grid has much shorter rows, so its chips are more compact. */
 export const TODO_CHIP_SIZES = {
@@ -95,13 +98,16 @@ export function TodoWeekdayLabels() {
   );
 }
 
+/** A repeating todo starts its chip with a small repeat icon in the text color. Only the open occurrence exists. */
 function TodoChip({ chip, todo }: { chip: ChipSize; todo: Todo }) {
+  const tokens = useTokens();
   const classes = todoChipClasses(todo);
   const done = todo.status === "DONE";
 
   return (
-    <View className={`justify-center self-stretch rounded-[4px] border-l-2 px-[3px] ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`} style={{ height: chip.height }}>
-      <Text className={`${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={{ fontSize: chip.font, lineHeight: chip.height - 2 }} variant="caption">
+    <View className={`flex-row items-center gap-px self-stretch rounded-[4px] border-l-2 px-[3px] ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`} style={{ height: chip.height }}>
+      {isRepeating(todo) ? <Repeat color={todoTextColor(todo, tokens)} size={chip.font} /> : null}
+      <Text className={`min-w-0 flex-1 ${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={{ fontSize: chip.font, lineHeight: chip.height - 2 }} variant="caption">
         {todo.title}
       </Text>
     </View>

@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { CreateTodoInput, todosApi, UpdateTodoInput } from "../api/todos.api";
+import { isRepeating } from "../components/todos/recurrence";
 import { useAuthStore } from "../store/auth.store";
 import { Todo } from "../types";
 import { createTempId, isTempId } from "../offline/tempId";
 import { userErrorMessage } from "../utils/errors";
 import { removeById, replaceById } from "../utils/listCache";
-import { optimisticTodo } from "../utils/todoCache";
+import { applyCompletion, dropFollowUp, optimisticTodo, splitCompletion } from "../utils/todoCache";
 import { localDateTimeWithOffset, shiftTodoToTomorrow } from "../utils/todoDates";
 
 type Snapshot = { previousTodos?: Todo[] };
@@ -49,6 +50,8 @@ export function useTodoActions() {
     if (context?.previousTodos) queryClient.setQueryData(queryKey, context.previousTodos);
   };
 
+  // Completing a repeating todo answers with the next occurrence (`next`), which goes into the list without a reload.
+  // Reopening takes the follow-up the backend deleted out of the list again.
   const toggle = useMutation<Todo, Error, Todo, Snapshot>({
     mutationFn: (todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
     onError: (error, _todo, context) => {
@@ -61,7 +64,29 @@ export function useTodoActions() {
       return patchCache(todo.id, (item) => ({ ...item, completedAt, status }));
     },
     onSettled: refresh,
-    onSuccess: (saved) => applySaved(saved)
+    onSuccess: (saved, todo) => {
+      if (todo.status === "DONE") {
+        queryClient.setQueryData<Todo[]>(queryKey, (current) => current && dropFollowUp(replaceById(current, saved.id, saved), saved));
+        return;
+      }
+
+      const { completed, next } = splitCompletion(saved as Todo & { next: Todo | null });
+      queryClient.setQueryData<Todo[]>(queryKey, (current) => current && applyCompletion(current, completed, next));
+    }
+  });
+
+  // Skipping one occurrence: the todo is deleted and the next one created. The row goes at once.
+  const skip = useMutation<{ next: Todo | null }, Error, Todo, Snapshot>({
+    mutationFn: (todo) => todosApi.skip(token, todo.id),
+    onError: (error, _todo, context) => {
+      rollback(context);
+      Alert.alert("Termin konnte nicht übersprungen werden", userErrorMessage(error));
+    },
+    onMutate: (todo) => patchCache(todo.id, () => null),
+    onSettled: refresh,
+    onSuccess: ({ next }) => {
+      if (next) queryClient.setQueryData<Todo[]>(queryKey, (current) => current && replaceById(current, next.id, next));
+    }
   });
 
   const update = useMutation<Todo, Error, { input: UpdateTodoInput; todo: Todo }, Snapshot>({
@@ -85,13 +110,14 @@ export function useTodoActions() {
     onSuccess: (saved) => applySaved(saved)
   });
 
-  const remove = useMutation<{ success: true }, Error, Todo, Snapshot>({
-    mutationFn: (todo) => todosApi.remove(token, todo.id),
-    onError: (error, _todo, context) => {
+  // With `series` the open occurrence goes and the finished ones stay as history.
+  const remove = useMutation<{ success: true }, Error, { series?: boolean; todo: Todo }, Snapshot>({
+    mutationFn: ({ series, todo }) => todosApi.remove(token, todo.id, series),
+    onError: (error, _vars, context) => {
       rollback(context);
       Alert.alert("Todo konnte nicht gelöscht werden", userErrorMessage(error));
     },
-    onMutate: (todo) => patchCache(todo.id, () => null),
+    onMutate: ({ todo }) => patchCache(todo.id, () => null),
     onSettled: refresh
   });
 
@@ -139,20 +165,33 @@ export function useTodoActions() {
       create.mutate(input);
       onCreated?.();
     },
-    /** Asks for confirmation first; `onDeleted` runs right after the user confirms. */
-    confirmRemove: (todo: Todo, onDeleted?: () => void) =>
-      editable(todo) &&
+    /**
+     * Asks for confirmation first; `onDeleted` runs right after the user confirms. A repeating todo asks which part to
+     * remove: "Nur diesen Termin" skips to the next occurrence, "Ganze Serie" ends the series.
+     */
+    confirmRemove: (todo: Todo, onDeleted?: () => void) => {
+      if (!editable(todo)) return false;
+
+      const confirmed = (action: () => void) => () => {
+        onDeleted?.();
+        action();
+      };
+
+      if (isRepeating(todo)) {
+        Alert.alert("Wiederholendes Todo löschen?", `„${todo.title}“ wiederholt sich.`, [
+          { style: "cancel", text: "Abbrechen" },
+          { onPress: confirmed(() => skip.mutate(todo)), text: "Nur diesen Termin" },
+          { onPress: confirmed(() => remove.mutate({ series: true, todo })), style: "destructive", text: "Ganze Serie" }
+        ]);
+        return true;
+      }
+
       Alert.alert("Todo löschen?", `„${todo.title}“ wird endgültig gelöscht.`, [
         { style: "cancel", text: "Abbrechen" },
-        {
-          onPress: () => {
-            onDeleted?.();
-            remove.mutate(todo);
-          },
-          style: "destructive",
-          text: "Löschen"
-        }
-      ]),
+        { onPress: confirmed(() => remove.mutate({ todo })), style: "destructive", text: "Löschen" }
+      ]);
+      return true;
+    },
     /** Device calendar entries only. `onCreated` gets the new todo, e.g. to open it for editing. */
     takeOver: (todo: Todo, onCreated?: (created: Todo) => void) =>
       Boolean(todo.source) && takeOver.mutate(todo, { onSuccess: (created) => onCreated?.(created) }),

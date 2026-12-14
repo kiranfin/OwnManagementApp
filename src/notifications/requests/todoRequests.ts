@@ -1,5 +1,6 @@
 import { laneName } from "../../components/todos/lanes";
 import { Todo } from "../../types";
+import { subtaskSummary } from "../../utils/subtasks";
 import { dayDiff, formatClock, formatDayLabel } from "../../utils/todoDates";
 import { TODO_CATEGORY } from "../notificationKinds";
 import { buildDateRequest } from "./dateRequest";
@@ -34,9 +35,11 @@ function whenText(todo: Todo, fireDate: Date) {
   return `${dayWord(start, fireDate)} ${formatClock(start)}${end}`;
 }
 
-/** "Heute 14:00 bis 15:30 · Uni" or "Jetzt · Haupt". */
+/** "Heute 14:00 bis 15:30 · Uni" or "Jetzt · Haupt", with "· 2 von 5 erledigt" when the todo has subtasks. */
 function todoNotificationBody(todo: Todo, fireDate: Date) {
-  return `${whenText(todo, fireDate)} · ${laneName(todo.priorityLane)}`;
+  const progress = subtaskSummary(todo);
+
+  return `${whenText(todo, fireDate)} · ${laneName(todo.priorityLane)}${progress ? ` · ${progress}` : ""}`;
 }
 
 /** One reminder per open todo with a reminder or start time ahead, plus the snooze that brings it back. Not repeated daily. */

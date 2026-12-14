@@ -9,13 +9,15 @@ import { formatDayRange } from "../../utils/todoRange";
 import { TodoCheck } from "../ui/Checkbox";
 import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
-import { CalendarDays, CheckCircle2, Clock, Plus, X } from "../ui/icons";
+import { CalendarDays, CheckCircle2, Clock, Plus, Repeat, X } from "../ui/icons";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 import { laneName, laneTone } from "./lanes";
 import { SourceBadge } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
-import { detailFormToCreate, emptyTodoForm } from "./todoForm";
+import { TodoBadges } from "./TodoBadges";
+import { repeatLabel } from "./recurrence";
+import { applyParsedTitle, detailFormToCreate, emptyTodoForm } from "./todoForm";
 
 type TodoDayModalProps = {
   day: Date | null;
@@ -50,18 +52,13 @@ function relativeLabel(day: Date) {
 }
 
 /**
- * Builds the create body for a quick-add line on the given day. Time ("14 Uhr") and lane ("#side")
+ * The form of a quick-add line on the given day. Time ("14 Uhr"), lane ("#side") and repeat words ("jeden Montag")
  * typed into the line are picked up, the day always stays the one the modal was opened for.
  */
-function quickAddInput(text: string, day: Date, defaultLane: PriorityLane): CreateTodoInput {
+function quickAddForm(text: string, day: Date, defaultLane: PriorityLane) {
   const parsed = parseQuickTodo(text);
-  const base = emptyTodoForm(parsed.lane ?? defaultLane);
-  return detailFormToCreate({
-    ...base,
-    startDate: toIsoDate(day),
-    startTime: parsed.time ?? base.startTime,
-    title: parsed.title || text.trim()
-  });
+  const form = applyParsedTitle(emptyTodoForm(defaultLane), parsed);
+  return { ...form, startDate: toIsoDate(day), title: parsed.title || text.trim() };
 }
 
 /** Centered popup with every todo of one calendar day plus a quick-add line for that day. */
@@ -95,10 +92,12 @@ export function TodoDayModal({
   const countLabel = todos.length === 1 ? "1 Todo" : `${todos.length} Todos`;
   const sub = [relative, countLabel, doneCount ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
   const canAdd = Boolean(draft.trim());
+  const draftForm = canAdd ? quickAddForm(draft, day, defaultLane) : null;
+  const repeatHint = draftForm?.repeat.type ? repeatLabel(draftForm.repeat, draftForm.startDate) : null;
 
   const add = () => {
-    if (!canAdd) return;
-    onCreate(quickAddInput(draft, day, defaultLane), () => setDraft(""));
+    if (!draftForm) return;
+    onCreate(detailFormToCreate(draftForm), () => setDraft(""));
   };
 
   return (
@@ -155,6 +154,7 @@ export function TodoDayModal({
                             </Text>
                           </View>
                           {todo.source ? <SourceBadge source={todo.source} /> : <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />}
+                          <TodoBadges todo={todo} />
                         </View>
                       </View>
                     </Pressable>
@@ -165,6 +165,15 @@ export function TodoDayModal({
           </View>
         )}
       </ScrollView>
+
+      {repeatHint ? (
+        <View className="flex-row items-center gap-1.5 self-start rounded-full bg-accent-soft px-3 py-1.5">
+          <Repeat color={tokens.accentText} size={14} />
+          <Text tone="accent" variant="labelS">
+            {repeatHint}
+          </Text>
+        </View>
+      ) : null}
 
       <View className="flex-row items-center gap-2 rounded-md bg-surface-sunken py-1.5 pl-3.5 pr-1.5">
         <TextInput

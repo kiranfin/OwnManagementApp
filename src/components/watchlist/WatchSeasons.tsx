@@ -6,7 +6,7 @@ import { formatDate, toNumber } from "../../utils/watchlist";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
 import { Field } from "../ui/Field";
-import { ChevronDown, Minus, Plus, Trash2 } from "../ui/icons";
+import { ChevronDown, Minus, Plus, RefreshCw, Trash2 } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { ProgressBar } from "../ui/ProgressBar";
 import { StatusPill } from "../ui/StatusPill";
@@ -89,7 +89,14 @@ export function SeasonCard({ busy, onAddEpisode, onRemoveEpisode, onRemoveSeason
                   </Text>
                 ) : null}
               </View>
-              <IconButton accessibilityLabel={`Folge ${episode.episodeNumber} löschen`} icon={Trash2} onPress={() => onRemoveEpisode(episode)} size={18} tone="plain" />
+              {episode.synced ? (
+                // Synced episodes come back with the next sync, so they cannot be deleted, only marked as watched.
+                <View accessibilityLabel="Automatisch aktualisiert" className="size-11 items-center justify-center">
+                  <RefreshCw color={tokens.inkFaint} size={16} />
+                </View>
+              ) : (
+                <IconButton accessibilityLabel={`Folge ${episode.episodeNumber} löschen`} icon={Trash2} onPress={() => onRemoveEpisode(episode)} size={18} tone="plain" />
+              )}
             </View>
           ))}
 

@@ -13,6 +13,7 @@ import {
   statusLabels,
   statusTones
 } from "../../utils/watchlist";
+import { nextEpisodeText } from "../../utils/watchSync";
 import { Button } from "../ui/Button";
 import { Plus, Star } from "../ui/icons";
 import { ProgressBar } from "../ui/ProgressBar";
@@ -39,6 +40,10 @@ function rowMeta(item: WatchItem) {
   if (isUpcoming(item)) {
     return [mediaLabels[item.mediaType], item.platform, `ab ${formatShortReleaseDate(item.releaseDate)}`].filter(Boolean).join(", ");
   }
+
+  // An announced episode ("Folge 7 · Do") says more than the progress while the entry is still running.
+  const announced = item.status === "COMPLETED" ? null : nextEpisodeText(item);
+  if (announced) return announced;
 
   const seasons = item.seasons.length;
   const detail = progressInfo(item)?.label ?? (seasons ? `${seasons} ${seasons === 1 ? "Staffel" : "Staffeln"}` : item.platform);

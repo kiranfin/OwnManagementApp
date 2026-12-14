@@ -15,14 +15,21 @@ export const defaultHealthReminders: HealthReminderSettings = {
   water: { enabled: false, endHour: 20, intervalHours: 2, startHour: 9 }
 };
 
+/** Choices of the early birthday reminder in days, 0 turns it off. */
+export const BIRTHDAY_LEAD_OPTIONS = [0, 3, 7, 14] as const;
+export const DEFAULT_BIRTHDAY_LEAD_DAYS = 7;
+
 type NotificationSettingsState = {
   birthdaysEnabled: boolean;
+  /** Days before a birthday for the early reminder (3, 7 or 14), 0 = none. A person can have their own value. */
+  birthdayLeadDays: number;
   /** Time of day for birthday reminders, "HH:mm". */
   birthdayTime: string;
   enabled: boolean;
   hasHydrated: boolean;
   health: HealthReminderSettings;
   householdEnabled: boolean;
+  setBirthdayLeadDays: (days: number) => void;
   setBirthdaysEnabled: (enabled: boolean) => void;
   setBirthdayTime: (time: string) => void;
   setEnabled: (enabled: boolean) => void;
@@ -47,12 +54,14 @@ const storage = {
 export const useNotificationSettingsStore = create<NotificationSettingsState>()(
   persist(
     (set) => ({
+      birthdayLeadDays: DEFAULT_BIRTHDAY_LEAD_DAYS,
       birthdaysEnabled: true,
       birthdayTime: "09:00",
       enabled: true,
       hasHydrated: false,
       health: defaultHealthReminders,
       householdEnabled: true,
+      setBirthdayLeadDays: (birthdayLeadDays) => set({ birthdayLeadDays }),
       setBirthdaysEnabled: (birthdaysEnabled) => set({ birthdaysEnabled }),
       setBirthdayTime: (birthdayTime) => set({ birthdayTime }),
       setEnabled: (enabled) => set({ enabled }),
@@ -72,6 +81,7 @@ export const useNotificationSettingsStore = create<NotificationSettingsState>()(
         state?.setHasHydrated(true);
       },
       partialize: (state) => ({
+        birthdayLeadDays: state.birthdayLeadDays,
         birthdaysEnabled: state.birthdaysEnabled,
         birthdayTime: state.birthdayTime,
         enabled: state.enabled,

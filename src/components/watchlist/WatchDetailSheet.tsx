@@ -13,6 +13,8 @@ import { Segmented } from "../ui/Segmented";
 import { Text } from "../ui/Text";
 import { EpisodeForm, SeasonForm } from "./watchForm";
 import { WatchCover } from "./WatchCover";
+import { WatchLinkPanel } from "./WatchLinkPanel";
+import { WatchSyncPanel } from "./WatchSyncPanel";
 import { AddSeasonForm, SeasonCard } from "./WatchSeasons";
 
 type DetailTab = "GENERAL" | "SEASONS";
@@ -20,37 +22,63 @@ type DetailTab = "GENERAL" | "SEASONS";
 type WatchDetailSheetProps = {
   busy: boolean;
   item: WatchItem | null;
+  /** True while a link request runs. */
+  linking: boolean;
   onAddEpisode: (season: WatchSeason, form: EpisodeForm) => void;
   onAddSeason: (item: WatchItem, form: SeasonForm) => void;
   onChangeStatus: (item: WatchItem, status: WatchStatus) => void;
   onClose: () => void;
   onDelete: (item: WatchItem) => void;
   onEdit: (item: WatchItem) => void;
+  /** `onLinked` closes the search once the backend linked the entry. */
+  onLink: (item: WatchItem, externalId: string, onLinked: () => void) => void;
   onRemoveEpisode: (episode: WatchEpisode) => void;
   onRemoveSeason: (season: WatchSeason) => void;
+  onSetAutoSync: (item: WatchItem, autoSync: boolean) => void;
   onSetWatched: (episode: WatchEpisode, watched: boolean) => void;
+  onSyncNow: (item: WatchItem) => void;
+  syncing: boolean;
 };
 
-/** Detail of an entry: header with cover, status chips, and the tabs Allgemein and Staffeln (not for films). */
+/** Detail of an entry: header with cover, status chips, sync block and the tabs Allgemein and Staffeln (not for films). The link search replaces the content. */
 export function WatchDetailSheet({
   busy,
   item,
+  linking,
   onAddEpisode,
   onAddSeason,
   onChangeStatus,
   onClose,
   onDelete,
   onEdit,
+  onLink,
   onRemoveEpisode,
   onRemoveSeason,
-  onSetWatched
+  onSetAutoSync,
+  onSetWatched,
+  onSyncNow,
+  syncing
 }: WatchDetailSheetProps) {
   const badges = useWatchBadges();
   const [tab, setTab] = useState<DetailTab>("GENERAL");
+  const [searching, setSearching] = useState(false);
 
-  useEffect(() => setTab("GENERAL"), [item?.id, item?.mediaType]);
+  useEffect(() => {
+    setTab("GENERAL");
+    setSearching(false);
+  }, [item?.id, item?.mediaType]);
 
   if (!item) return null;
+
+  if (searching) {
+    return (
+      <BottomSheet onClose={onClose} visible>
+        <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24, paddingHorizontal: 20 }}>
+          <WatchLinkPanel item={item} linking={linking} onBack={() => setSearching(false)} onLink={(externalId) => onLink(item, externalId, () => setSearching(false))} />
+        </BottomSheetScrollView>
+      </BottomSheet>
+    );
+  }
 
   const showSeasons = item.mediaType !== "MOVIE";
   const progress = getProgress(item);
@@ -110,6 +138,13 @@ export function WatchDetailSheet({
               {item.platform ? <ListRow title="Plattform" value={item.platform} /> : null}
               {showSeasons ? <ListRow title="Folgen" value={`${progress.watched} von ${progress.total}`} /> : null}
             </ListGroup>
+            <WatchSyncPanel
+              item={item}
+              onSetAutoSync={(autoSync) => onSetAutoSync(item, autoSync)}
+              onStartLink={() => setSearching(true)}
+              onSyncNow={() => onSyncNow(item)}
+              syncing={syncing}
+            />
             {item.notes ? (
               <Text tone="soft" variant="body">
                 {item.notes}

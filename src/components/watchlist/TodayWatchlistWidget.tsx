@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useWatchlistData } from "../../hooks/useWatchlist";
 import { WatchItem } from "../../types";
 import { isUpcoming, mediaLabels, nextEpisode, progressInfo, releaseCountdown } from "../../utils/watchlist";
+import { nextEpisodeText } from "../../utils/watchSync";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { Text } from "../ui/Text";
 
@@ -11,14 +12,16 @@ function releaseTime(item: WatchItem) {
   return item.releaseDate ? new Date(item.releaseDate).getTime() : Number.POSITIVE_INFINITY;
 }
 
-/** What the tile shows: the entry you are watching (one with an open episode first), else the next release. */
+/** What the tile shows: the entry you are watching (one with an open episode first), else the next release. A caught up entry names its next announced episode. */
 function pick(items: WatchItem[]) {
   const watching = items.filter((item) => item.status === "WATCHING").sort((a, b) => Number(Boolean(nextEpisode(b))) - Number(Boolean(nextEpisode(a))));
   if (watching[0]) {
     const item = watching[0];
     const next = nextEpisode(item);
     const progress = progressInfo(item);
-    const subtitle = next ? `S${next.season.seasonNumber}, Folge ${next.episode.episodeNumber} von ${next.seasonTotal}` : progress?.label ?? mediaLabels[item.mediaType];
+    const subtitle = next
+      ? `S${next.season.seasonNumber}, Folge ${next.episode.episodeNumber} von ${next.seasonTotal}`
+      : (nextEpisodeText(item) ?? progress?.label ?? mediaLabels[item.mediaType]);
     return { progress: progress?.ratio ?? null, subtitle, title: item.title, heading: "Weiter schauen" };
   }
   const upcoming = items.filter(isUpcoming).sort((a, b) => releaseTime(a) - releaseTime(b))[0];

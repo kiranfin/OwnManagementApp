@@ -17,6 +17,10 @@ import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
 import { TransitScreen } from "../screens/more/TransitScreen";
 import { WatchlistScreen } from "../screens/more/WatchlistScreen";
+import { UniAssignScreen } from "../screens/uni/UniAssignScreen";
+import { UniCourseScreen } from "../screens/uni/UniCourseScreen";
+import { UniScreen } from "../screens/uni/UniScreen";
+import { UniSettingsScreen } from "../screens/uni/UniSettingsScreen";
 import { NoteDetailScreen } from "../screens/notes/NoteDetailScreen";
 import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
@@ -48,6 +52,10 @@ type TodayStackParamList = NoteRoutes & HealthRoutes & {
   Shopping: { create?: boolean; market?: string } | undefined;
   Tischtennis: undefined;
   Transit: undefined;
+  Uni: undefined;
+  UniCourse: { courseId: string };
+  UniAssign: undefined;
+  UniSettings: undefined;
   Watchlist: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
@@ -69,6 +77,10 @@ type MoreStackParamList = NoteRoutes & HealthRoutes & {
   Shopping: { create?: boolean; market?: string } | undefined;
   Watchlist: undefined;
   Transit: undefined;
+  Uni: undefined;
+  UniCourse: { courseId: string };
+  UniAssign: undefined;
+  UniSettings: undefined;
   Weather: undefined;
   WeatherLocations: undefined;
 };
@@ -78,6 +90,8 @@ export type SettingsStackParamList = {
   JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
+  UniAssign: undefined;
+  UniSettings: undefined;
 };
 
 /** The tabs and the screens of the stacks inside them, used by the deep link config. */
@@ -114,6 +128,10 @@ function TodayNavigator() {
       <TodayStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Shopping" component={ShoppingScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="Uni" component={UniScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="UniCourse" component={UniCourseScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="UniAssign" component={UniAssignScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="UniSettings" component={UniSettingsScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
       {healthScreens.map((screen) => (
@@ -143,6 +161,10 @@ function MoreNavigator() {
       <MoreStack.Screen name="NewsArticle" component={NewsArticleScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <MoreStack.Screen name="Watchlist" component={WatchlistScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="Uni" component={UniScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="UniCourse" component={UniCourseScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="UniAssign" component={UniAssignScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="UniSettings" component={UniSettingsScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} options={{ headerShown: false }} />
@@ -160,6 +182,8 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="JoinHousehold" component={JoinHouseholdScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
       <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="UniSettings" component={UniSettingsScreen} options={{ headerShown: false }} />
+      <SettingsStack.Screen name="UniAssign" component={UniAssignScreen} options={{ headerShown: false }} />
     </SettingsStack.Navigator>
   );
 }

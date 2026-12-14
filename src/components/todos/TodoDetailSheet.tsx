@@ -9,7 +9,9 @@ import { TodoCheck } from "../ui/Checkbox";
 import { Check, RotateCcw, Trash2, X } from "../ui/icons";
 import { ExternalTodoSheet } from "./ExternalTodoSheet";
 import { TodoDetailForm, todoToForm } from "./todoForm";
-import { LanePill, TodoFormFields, todoSheetContent } from "./TodoFormFields";
+import { LanePill, TodoFormFields } from "./TodoFormFields";
+import { SavedTodoSubtasks } from "./TodoSubtasks";
+import { todoSheetContent } from "./todoSheetLayout";
 
 export { detailFormToUpdate } from "./todoForm";
 export type { TodoDetailForm } from "./todoForm";
@@ -82,6 +84,8 @@ export function TodoDetailSheet({
             value={form.title}
           />
         </View>
+
+        <SavedTodoSubtasks todo={todo} />
 
         <TodoFormFields form={form} onChange={patch} />
 

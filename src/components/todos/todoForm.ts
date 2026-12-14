@@ -1,6 +1,7 @@
 import { CreateTodoInput, UpdateTodoInput } from "../../api/todos.api";
 import { PriorityLane, Todo } from "../../types";
 import { ParsedQuickTodo } from "../../utils/parseQuickTodo";
+import { NO_REPEAT, RepeatRule, ruleFromTodo, ruleToCreate, ruleToUpdate } from "./recurrence";
 import { addDays, combineDateTime, localDateTimeWithOffset, toIsoDate, toTimeInput } from "../../utils/todoDates";
 import { isMultiDay } from "../../utils/todoRange";
 
@@ -13,9 +14,13 @@ export type TodoDetailForm = {
   lane: PriorityLane;
   /** Minutes before start; null = notify at start; "off" = no notification at all. */
   reminderOffset: ReminderOffset;
+  /** How the todo repeats. "Nie" is the default. */
+  repeat: RepeatRule;
   /** "YYYY-MM-DD" or "" for no date. */
   startDate: string;
   startTime: string;
+  /** Titles of the subtasks of a todo that is being created (existing todos edit theirs through the API). */
+  subtasks: string[];
   title: string;
 };
 
@@ -36,7 +41,7 @@ export function reminderLabel(offset: ReminderOffset) {
 }
 
 export function emptyTodoForm(lane: PriorityLane): TodoDetailForm {
-  return { description: "", endDate: "", endTime: "", lane, reminderOffset: null, startDate: "", startTime: "09:00", title: "" };
+  return { description: "", endDate: "", endTime: "", lane, reminderOffset: null, repeat: NO_REPEAT, startDate: "", startTime: "09:00", subtasks: [], title: "" };
 }
 
 export function todoToForm(todo: Todo): TodoDetailForm {
@@ -49,8 +54,10 @@ export function todoToForm(todo: Todo): TodoDetailForm {
     lane: todo.priorityLane,
     reminderOffset:
       todo.reminderEnabled === false ? "off" : start && reminder ? Math.round((start.getTime() - reminder.getTime()) / 60_000) : null,
+    repeat: ruleFromTodo(todo),
     startDate: start ? toIsoDate(start) : "",
     startTime: toTimeInput(todo.startAt) || "09:00",
+    subtasks: [],
     title: todo.title
   };
 }
@@ -60,6 +67,9 @@ export function applyParsedTitle(form: TodoDetailForm, parsed: ParsedQuickTodo):
   return {
     ...form,
     lane: parsed.lane ?? form.lane,
+    repeat: parsed.repeat
+      ? { interval: parsed.repeat.interval ?? form.repeat.interval, type: parsed.repeat.type, until: form.repeat.until, weekdays: parsed.repeat.weekdays }
+      : form.repeat,
     startDate: parsed.date ? toIsoDate(parsed.date) : form.startDate,
     startTime: parsed.time ?? form.startTime,
     title: parsed.title || form.title
@@ -86,6 +96,7 @@ export function detailFormToUpdate(form: TodoDetailForm): UpdateTodoInput {
     endAt: end ? localDateTimeWithOffset(end) : null,
     priorityLane: form.lane,
     reminderAt: reminder ? localDateTimeWithOffset(reminder) : null,
+    ...ruleToUpdate(start ? form.repeat : NO_REPEAT),
     reminderEnabled: offset !== "off",
     startAt: start ? localDateTimeWithOffset(start) : null,
     title: form.title.trim()
@@ -95,7 +106,10 @@ export function detailFormToUpdate(form: TodoDetailForm): UpdateTodoInput {
 /** Converts the form into the POST body (empty fields are left out). */
 export function detailFormToCreate(form: TodoDetailForm): CreateTodoInput {
   const update = detailFormToUpdate(form);
+  const titles = form.subtasks.map((title) => title.trim()).filter(Boolean);
   return {
+    ...(update.startAt ? ruleToCreate(form.repeat) : {}),
+    ...(titles.length ? { subtasks: titles } : {}),
     description: update.description ?? undefined,
     endAt: update.endAt ?? undefined,
     priorityLane: form.lane,
@@ -104,4 +118,14 @@ export function detailFormToCreate(form: TodoDetailForm): CreateTodoInput {
     startAt: update.startAt ?? undefined,
     title: form.title.trim()
   };
+}
+
+/** The subtask titles of a new todo with the one at `index` moved up (-1) or down (+1). Unchanged at the ends. */
+export function moveDraftSubtask(titles: string[], index: number, direction: -1 | 1): string[] {
+  const target = index + direction;
+  if (index < 0 || index >= titles.length || target < 0 || target >= titles.length) return titles;
+
+  const moved = [...titles];
+  [moved[index], moved[target]] = [moved[target], moved[index]];
+  return moved;
 }

@@ -9,6 +9,9 @@ export const dueReminderChannelId = "due-reminders";
 /** Channel of the backend messages about the shared household. The id must match `SHARED_PUSH_CHANNEL_ID` of the backend. */
 export const sharedPushChannelId = "shared-household";
 
+/** Channel of the backend messages of the Uni module (new deadline, sync problem). The id must match `UNI_PUSH_CHANNEL_ID` of the backend. */
+export const uniPushChannelId = "uni";
+
 function allowsNotifications(settings: Notifications.NotificationPermissionsStatus) {
   const permission = settings as Notifications.NotificationPermissionsStatus & { granted?: boolean; status?: string };
 
@@ -39,15 +42,25 @@ export async function ensureNotificationPermissions() {
   return allowsNotifications(requested);
 }
 
-export async function ensureSharedChannel() {
+/** Creates the channels the backend sends to: the shared household one and the Uni one. */
+export async function ensurePushChannels() {
   if (Platform.OS !== "android") return;
 
-  await Notifications.setNotificationChannelAsync(sharedPushChannelId, {
-    importance: Notifications.AndroidImportance.DEFAULT,
-    name: "Geteilter Haushalt",
-    sound: "default",
-    vibrationPattern: [0, 250, 250, 250]
-  });
+  const channels = [
+    { id: sharedPushChannelId, name: "Geteilter Haushalt" },
+    { id: uniPushChannelId, name: "Uni" }
+  ];
+
+  await Promise.all(
+    channels.map(({ id, name }) =>
+      Notifications.setNotificationChannelAsync(id, {
+        importance: Notifications.AndroidImportance.DEFAULT,
+        name,
+        sound: "default",
+        vibrationPattern: [0, 250, 250, 250]
+      })
+    )
+  );
 }
 
 let channelsCreated: Promise<void> | null = null;

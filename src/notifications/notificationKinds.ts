@@ -1,7 +1,7 @@
 import { accentPresets, baseTokens } from "../theme/palette";
 
 /** Types of reminders that get their own look: tone, small icon, header text, channel and buttons. */
-export type NotificationKindId = "household" | "todo";
+export type NotificationKindId = "household" | "todo" | "watchlist";
 
 type NotificationKind = {
   /** Categories with the action buttons of this kind. */
@@ -21,6 +21,8 @@ export const TODO_CATEGORY = "todo-reminder";
 export const HOUSEHOLD_CATEGORY = "household-reminder";
 /** Household reminders late in the evening, without the "Heute Abend" button. */
 export const HOUSEHOLD_LATE_CATEGORY = "household-reminder-late";
+/** A single new episode, with the "Gesehen" button. */
+export const WATCH_EPISODE_CATEGORY = "watch-episode";
 
 /** Button ids. The same id can appear in several categories, the category tells the type. */
 export const REMINDER_ACTIONS = {
@@ -28,7 +30,8 @@ export const REMINDER_ACTIONS = {
   evening: "reminder-evening",
   inFifteenMinutes: "reminder-in-15-min",
   inOneHour: "reminder-in-1-hour",
-  tomorrow: "reminder-tomorrow"
+  tomorrow: "reminder-tomorrow",
+  watched: "reminder-watched"
 } as const;
 
 /** From this time of day on "Heute Abend" makes no sense any more. */
@@ -54,6 +57,14 @@ export const NOTIFICATION_KINDS: Record<NotificationKindId, NotificationKind> = 
     color: accentPresets.tinte.light.accent,
     smallIcon: "ic_notification_todo",
     subtitle: "Todo"
+  },
+  watchlist: {
+    categoryIds: [WATCH_EPISODE_CATEGORY],
+    channelId: "watchlist-releases",
+    channelName: "Watchlist",
+    color: baseTokens.light.tagPlumText,
+    smallIcon: "ic_notification_watchlist",
+    subtitle: "Watchlist"
   }
 };
 

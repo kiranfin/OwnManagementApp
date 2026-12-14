@@ -44,7 +44,9 @@ describe("buildWatchlistRequests", () => {
     const [request] = buildWatchlistRequests([watch], "18:00", now);
 
     expect(request.content.title).toBe("Neue Folge von Severance");
-    expect(request.content.body).toBe("S2 E5, Chikhai Bardo");
+    expect(request.content.body).toBe("Staffel 2, Folge 5 ist da: Chikhai Bardo");
+    expect(request.content.categoryIdentifier).toBe("watch-episode");
+    expect(request.content.data).toMatchObject({ episodeId: "e1" });
     expect(request.identifier).toBe("watch-w1-2026-12-08");
     expect(request.content.data).toMatchObject({ itemId: "w1", module: "watchlist" });
   });
@@ -59,6 +61,8 @@ describe("buildWatchlistRequests", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0].content.title).toBe("2 neue Folgen von Severance");
     expect(requests[0].content.body).toBe("S1 E1, S1 E2");
+    // Several episodes at once: no single one to mark, so no button.
+    expect(requests[0].content.categoryIdentifier).toBeUndefined();
   });
 
   it("skips watched episodes, finished and dropped items", () => {

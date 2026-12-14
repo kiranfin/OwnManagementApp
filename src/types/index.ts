@@ -47,7 +47,7 @@ export type AuthResponse = {
 export type Area = "PERSONAL" | "UNI" | "WORK";
 export type PriorityLane = "MAIN" | "SIDE" | "UNI_WORK";
 export type TodoStatus = "OPEN" | "DONE" | "ARCHIVED";
-export type RecurrenceType = "DAILY" | "WEEKLY" | "MONTHLY" | "CUSTOM_INTERVAL";
+export type RecurrenceType = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "CUSTOM_INTERVAL";
 export type MediaType = "ANIME" | "MOVIE" | "SERIES";
 export type WatchStatus = "PLANNED" | "WATCHING" | "COMPLETED" | "PAUSED" | "DROPPED";
 
@@ -254,6 +254,13 @@ export type Category = {
 /** Where a todo comes from. Missing means it is a normal todo of the app (backend). */
 export type TodoSource = "samsung";
 
+export type TodoSubtask = {
+  id: string;
+  title: string;
+  done: boolean;
+  position: number;
+};
+
 export type Todo = {
   id: string;
   /** Set for read-only entries imported from the device calendar. Never sent to the backend. */
@@ -278,6 +285,22 @@ export type Todo = {
    * the event the todo was taken over from (that event is then no longer shown).
    */
   externalKey?: string | null;
+  /** Checklist of the todo in list order. Missing on device calendar entries and in caches from before 0.14.0. */
+  subtasks?: TodoSubtask[];
+  /** Repeat rule. Only the open occurrence of a series exists, completing it creates the next one. */
+  recurrenceType?: RecurrenceType | null;
+  /** Days between occurrences of a CUSTOM_INTERVAL rule. */
+  recurrenceInterval?: number | null;
+  /** Weekdays of a WEEKLY rule, 1 = Monday to 7 = Sunday. Empty = every 7 days. */
+  recurrenceWeekdays?: number[];
+  /** No occurrence after this instant. */
+  recurrenceUntil?: string | null;
+  /** Id of the first todo of the series. */
+  seriesId?: string | null;
+  /** Uni course of an imported or hand made submission. */
+  uniCourseId?: string | null;
+  /** Set while ILIAS no longer lists this imported deadline ("Nicht mehr in ILIAS"). */
+  sourceMissingAt?: string | null;
 };
 
 export type HouseholdTask = {
@@ -323,6 +346,22 @@ export type Birthday = {
   month: number;
   year: number | null;
   note: string | null;
+  /** Days before the birthday for the early reminder. null = the app's default, 0 = none. */
+  leadDays?: number | null;
+  /** Missing in caches from before 0.16.0. */
+  giftIdeas?: GiftIdea[];
+};
+
+export type GiftIdea = {
+  id: string;
+  title: string;
+  note: string | null;
+  url: string | null;
+  priceCents: number | null;
+  /** true = bought. */
+  done: boolean;
+  doneAt: string | null;
+  position: number;
 };
 
 export type ShoppingItem = {
@@ -368,6 +407,14 @@ export type WatchItem = {
   /** Link to a cover, or a relative backend path for an uploaded one. */
   coverUrl: string | null;
   seasons: WatchSeason[];
+  /** Id of the lookup result the entry is linked to, e.g. "TVMAZE:44933". Missing before 0.15.0. */
+  externalId?: string | null;
+  /** false = the background sync skips this entry. */
+  autoSync?: boolean;
+  syncedAt?: string | null;
+  /** Air time and label ("Folge 7") of the next episode known to the source. */
+  nextEpisodeAt?: string | null;
+  nextEpisodeLabel?: string | null;
 };
 
 export type WatchGenre = {
@@ -391,6 +438,8 @@ export type WatchEpisode = {
   releaseDate: string | null;
   watched: boolean;
   watchedAt: string | null;
+  /** true = title and date come from the source and the sync may change them. */
+  synced?: boolean;
 };
 
 export type TodayDashboard = {
@@ -662,3 +711,4 @@ export type NewsArticle = {
 export * from "./coc";
 export * from "./nutrition";
 export * from "./tischtennis";
+export * from "./uni";

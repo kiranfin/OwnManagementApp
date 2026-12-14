@@ -1,5 +1,6 @@
 import { WatchEpisode, WatchItem, WatchSeason } from "../../types";
 import { combineDateTime, normalizeTime } from "../../utils/todoDates";
+import { WATCH_EPISODE_CATEGORY } from "../notificationKinds";
 import { buildDateRequest } from "./dateRequest";
 
 /**
@@ -66,16 +67,23 @@ function startBody(item: WatchItem) {
   return item.platform ? `Auf ${item.platform}.` : "Heute ist es so weit.";
 }
 
+type ReleaseTexts = {
+  body: string;
+  /** Set for one new episode: the notification gets the "Gesehen" button for it. */
+  episodeId?: string;
+  title: string;
+};
+
 /** Texts for one item and day. Episodes win over a season start, which wins over the item start. */
-function releaseTexts(item: WatchItem, release: ReleaseDay) {
+function releaseTexts(item: WatchItem, release: ReleaseDay): ReleaseTexts {
   const episodes = [...release.episodes].sort(
     (a, b) => a.season.seasonNumber - b.season.seasonNumber || a.episode.episodeNumber - b.episode.episodeNumber
   );
 
   if (episodes.length === 1) {
     const [{ episode, season }] = episodes;
-    const label = episodeLabel({ episode, season });
-    return { body: episode.title ? `${label}, ${episode.title}` : label, title: `Neue Folge von ${item.title}` };
+    const label = `Staffel ${season.seasonNumber}, Folge ${episode.episodeNumber} ist da`;
+    return { body: episode.title ? `${label}: ${episode.title}` : label, episodeId: episode.id, title: `Neue Folge von ${item.title}` };
   }
 
   if (episodes.length > 1) {
@@ -105,12 +113,16 @@ export function buildWatchlistRequests(items: WatchItem[], time: string, now = n
     )
     .sort((a, b) => a.date.getTime() - b.date.getTime())
     .slice(0, MAX_WATCH_NOTIFICATIONS)
-    .map(({ date, item, release }) =>
-      buildDateRequest({
-        ...releaseTexts(item, release),
-        data: { itemId: item.id, module: "watchlist" },
+    .map(({ date, item, release }) => {
+      const { episodeId, ...texts } = releaseTexts(item, release);
+
+      return buildDateRequest({
+        ...texts,
+        ...(episodeId ? { categoryIdentifier: WATCH_EPISODE_CATEGORY } : {}),
+        data: { itemId: item.id, module: "watchlist", ...(episodeId ? { episodeId } : {}) },
         date,
-        identifier: `watch-${item.id}-${release.day}`
-      })
-    );
+        identifier: `watch-${item.id}-${release.day}`,
+        kind: "watchlist"
+      });
+    });
 }

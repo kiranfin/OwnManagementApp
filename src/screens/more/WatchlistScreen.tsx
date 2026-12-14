@@ -186,6 +186,7 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
       <WatchDetailSheet
         busy={actions.remove.isPending || actions.addSeason.isPending || actions.addEpisode.isPending}
         item={selectedItem}
+        linking={actions.link.isPending}
         onAddEpisode={(season, form) => {
           const episodeNumber = toNumber(form.episodeNumber);
           if (episodeNumber) actions.addEpisode.mutate({ input: { episodeNumber, releaseDate: toApiDate(form.releaseDate), title: form.title.trim() || undefined }, seasonId: season.id });
@@ -201,9 +202,13 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
           setEditForm(formFromItem(item));
           setEditingItem(item);
         }}
+        onLink={(item, externalId, onLinked) => actions.link.mutate({ externalId, item }, { onSuccess: onLinked })}
         onRemoveEpisode={(episode) => actions.removeEpisode.mutate(episode)}
         onRemoveSeason={(season) => actions.removeSeason.mutate(season)}
+        onSetAutoSync={(item, autoSync) => actions.setAutoSync.mutate({ autoSync, item })}
         onSetWatched={(episode, watched) => actions.setWatched.mutate({ episode, watched })}
+        onSyncNow={(item) => actions.syncNow.mutate(item)}
+        syncing={actions.syncNow.isPending}
       />
     </>
   );

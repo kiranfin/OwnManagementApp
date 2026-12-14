@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.13.0",
+    "version": "0.18.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -76,6 +76,7 @@
       ],
       "react-native-health-connect",
       "./plugins/withNotificationIcons",
+      "./plugins/withAppShortcuts",
       [
         "./plugins/withWidgetClockFont",
         {
@@ -234,6 +235,17 @@
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Uni",
+              "label": "Uni",
+              "description": "Deine Uni Woche mit Terminen, Abgaben und Prüfungen",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
             }
           ]
         }

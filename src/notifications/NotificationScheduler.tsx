@@ -42,6 +42,7 @@ export function NotificationScheduler() {
   const todosEnabled = useNotificationSettingsStore((state) => state.todosEnabled);
   const birthdaysEnabled = useNotificationSettingsStore((state) => state.birthdaysEnabled);
   const birthdayTime = useNotificationSettingsStore((state) => state.birthdayTime);
+  const birthdayLeadDays = useNotificationSettingsStore((state) => state.birthdayLeadDays);
   const watchlistEnabled = useNotificationSettingsStore((state) => state.watchlistEnabled);
   const watchlistTime = useNotificationSettingsStore((state) => state.watchlistTime);
   const health = useNotificationSettingsStore((state) => state.health);
@@ -106,7 +107,7 @@ export function NotificationScheduler() {
       const requests = [
         ...(shouldScheduleTodos ? buildTodoRequests(todos.data ?? [], snoozes) : []),
         ...(shouldScheduleHousehold ? buildHouseholdRequests(household.data ?? [], userId, snoozes) : []),
-        ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime) : []),
+        ...(shouldScheduleBirthdays ? buildBirthdayRequests(birthdays.data ?? [], birthdayTime, birthdayLeadDays) : []),
         ...(shouldScheduleWatchlist ? buildWatchlistRequests(watchlist.data ?? [], watchlistTime) : []),
         ...(shouldScheduleHealth ? buildHealthRequests(health, healthDay.data, snoozes) : [])
       ];
@@ -126,6 +127,7 @@ export function NotificationScheduler() {
     };
   }, [
     birthdays.data,
+    birthdayLeadDays,
     birthdaysEnabled,
     birthdayTime,
     enabled,

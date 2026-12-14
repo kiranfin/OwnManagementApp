@@ -6,7 +6,8 @@ export const CLICK_ACTIONS = {
   tickHousehold: "TICK_HOUSEHOLD",
   tickNoteItem: "TICK_NOTE_ITEM",
   tickShoppingItem: "TICK_SHOPPING_ITEM",
-  tickTodo: "TICK_TODO"
+  tickTodo: "TICK_TODO",
+  tickUniDeadline: "TICK_UNI_DEADLINE"
 } as const;
 
 export type ClickActionName = (typeof CLICK_ACTIONS)[keyof typeof CLICK_ACTIONS];

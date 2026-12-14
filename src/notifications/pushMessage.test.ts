@@ -4,6 +4,7 @@ describe("pushMessage", () => {
   it("opens Einkauf and Haushalt for the matching module", () => {
     expect(pushLinkPath({ id: "l1", module: "shopping" })).toBe("einkauf");
     expect(pushLinkPath({ module: "household" })).toBe("haushalt");
+    expect(pushLinkPath({ module: "uni" })).toBe("uni");
   });
 
   it("ignores messages of other modules and odd data", () => {
@@ -16,5 +17,6 @@ describe("pushMessage", () => {
   it("refetches what the module shows", () => {
     expect(pushQueryRoots({ module: "shopping" })).toEqual(["shopping-lists", "dashboard"]);
     expect(pushQueryRoots({ module: "household" })).toEqual(["household", "dashboard"]);
+    expect(pushQueryRoots({ module: "uni" })).toEqual(["uni", "todos", "dashboard"]);
   });
 });

@@ -1,6 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import { HOUSEHOLD_CATEGORY, HOUSEHOLD_LATE_CATEGORY, REMINDER_ACTIONS, TODO_CATEGORY } from "./notificationKinds";
+import { HOUSEHOLD_CATEGORY, HOUSEHOLD_LATE_CATEGORY, REMINDER_ACTIONS, TODO_CATEGORY, WATCH_EPISODE_CATEGORY } from "./notificationKinds";
 import { HEALTH_WATER_CATEGORY } from "./requests/healthRequests";
 
 export const ADD_WATER_ACTION = "health-add-water";
@@ -30,6 +30,7 @@ export async function registerNotificationCategories() {
       { buttonTitle: "Morgen", identifier: REMINDER_ACTIONS.tomorrow, options: background }
     ]),
     Notifications.setNotificationCategoryAsync(HOUSEHOLD_CATEGORY, [DONE, { buttonTitle: "Heute Abend", identifier: REMINDER_ACTIONS.evening, options: background }, IN_ONE_HOUR]),
-    Notifications.setNotificationCategoryAsync(HOUSEHOLD_LATE_CATEGORY, [DONE, IN_ONE_HOUR])
+    Notifications.setNotificationCategoryAsync(HOUSEHOLD_LATE_CATEGORY, [DONE, IN_ONE_HOUR]),
+    Notifications.setNotificationCategoryAsync(WATCH_EPISODE_CATEGORY, [{ buttonTitle: "Gesehen", identifier: REMINDER_ACTIONS.watched, options: background }])
   ]);
 }
