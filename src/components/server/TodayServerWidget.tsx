@@ -1,53 +1,54 @@
 import { View } from "react-native";
-import { useMonitoredServices, useServerOverview } from "../../hooks/useServer";
+import { useServerOverview } from "../../hooks/useServer";
 import { ServerOverview } from "../../types";
-import { formatPercent } from "../../utils/server";
+import { formatPercent, heroCount, serverUsage } from "../../utils/server";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { Text } from "../ui/Text";
 
 const TONE = "ink";
 
-function share(part: number | null | undefined, total: number | null | undefined) {
-  return part != null && total ? Math.min(100, (part / total) * 100) : null;
-}
+/** "2 Server, CPU 12 % und 4 %", or the first problem: "CoC Tracker offline, kiranfin". */
+export function serverCaption(overview: ServerOverview) {
+  const offline = overview.services.find((service) => service.status === "offline");
+  const server = (id: string) => overview.servers.find((entry) => entry.id === id);
+  if (offline) return `${offline.name} offline, ${server(offline.serverId)?.name ?? "Server"}`;
 
-/** "CPU 12 %, RAM 48 %" for the last line. */
-function loadLine(overview: ServerOverview) {
-  const { cpuPercent, memory } = overview.system;
-  const ram = memory ? share(memory.totalBytes - memory.availableBytes, memory.totalBytes) : null;
-  return `CPU ${cpuPercent != null ? formatPercent(cpuPercent) : "k. A."}, RAM ${ram != null ? formatPercent(ram) : "k. A."}`;
+  const gone = overview.servers.find((entry) => entry.agent.state === "stale");
+  if (gone) return `Agent auf ${gone.name} weg`;
+
+  const cpu = overview.servers.map((entry) => serverUsage(entry.live).cpu).filter((value): value is number => value !== null);
+  const load = cpu.length ? `, CPU ${cpu.map((value) => formatPercent(value)).join(" und ")}` : "";
+  return `${overview.servers.length} Server${load}`;
 }
 
 /**
- * Server tile on Heute, half width next to the watchlist: how many backends are online and the load.
- * The dot turns red as soon as one backend is offline. Only for owners, the caller checks access first.
- * Renders nothing while loading or when the overview fails.
+ * Server tile on Heute, half width next to the watchlist: how many backends are online over all servers and a line
+ * about the load or the first problem. The dot turns red when a backend is offline and amber when an agent is gone.
+ * Only for owners, the caller checks access first. Renders nothing while loading or when the overview fails.
  */
 export function TodayServerWidget({ onPress }: { onPress: () => void }) {
   const overview = useServerOverview();
-  const services = useMonitoredServices();
 
   if (!overview.data) return null;
 
-  const active = (services.data ?? []).filter((service) => service.enabled);
-  const online = active.filter((service) => service.status === "online").length;
-  const offline = active.some((service) => service.status === "offline");
-  const count = services.isError ? "k. A." : `${online} / ${active.length}`;
-  const caption = services.isError ? "Backends nicht verfügbar" : "Backends online";
+  const { summary } = overview.data;
+  const count = heroCount(summary);
+  const caption = serverCaption(overview.data);
+  const dot = summary.offline ? "bg-danger" : summary.online + summary.slow < summary.total ? "bg-warning" : "bg-success";
 
   return (
-    <TodayWidget accessibilityLabel={`Server: ${count} ${caption}${offline ? ", ein Backend ist offline" : ""}`} onPress={onPress} size="half" tone={TONE}>
-      <TodayWidgetHeader right={<View className={`size-2.5 rounded-full ${offline ? "bg-danger" : "bg-success"}`} />} title={overview.data.server?.name ?? "Server"} tone={TONE} />
+    <TodayWidget accessibilityLabel={`Server: ${count} Backends online, ${caption}`} onPress={onPress} size="half" tone={TONE}>
+      <TodayWidgetHeader right={<View className={`size-2.5 rounded-full ${dot}`} />} title="Server" tone={TONE} />
       <View>
         <Text className={todayWidgetText[TONE]} tabular variant="h3">
           {count}
         </Text>
         <Text className={todayWidgetText[TONE]} numberOfLines={1} variant="bodyS">
-          {caption}
+          Backends online
         </Text>
       </View>
       <Text className={todayWidgetText[TONE]} numberOfLines={1} tabular variant="caption">
-        {loadLine(overview.data)}
+        {caption}
       </Text>
     </TodayWidget>
   );

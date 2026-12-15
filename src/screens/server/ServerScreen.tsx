@@ -1,156 +1,152 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
+import { AgentSetupSheet } from "../../components/server/AgentSetupSheet";
 import { BackendDetailSheet } from "../../components/server/BackendDetailSheet";
-import { BackendFormPrefill, BackendFormSheet } from "../../components/server/BackendFormSheet";
-import { BackendList, DiscoveredList } from "../../components/server/BackendList";
-import { MetricsChart } from "../../components/server/MetricsChart";
-import { ServerInfoCard, ServerStatTiles } from "../../components/server/ServerOverviewCards";
+import { BackendFormSheet } from "../../components/server/BackendFormSheet";
+import { BackendGroups } from "../../components/server/BackendGroups";
+import { ServerDetails } from "../../components/server/ServerDetails";
+import { ServerFormSheet } from "../../components/server/ServerFormSheet";
+import { ServerRows } from "../../components/server/ServerRows";
+import { ServerStatusHero } from "../../components/server/ServerStatusHero";
 import { Fab } from "../../components/ui/Fab";
-import { RefreshCw } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { Plus, RefreshCw, Server } from "../../components/ui/icons";
+import { NoticePanel } from "../../components/ui/NoticePanel";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import {
-  useDiscoveredServices,
-  useMonitoredServices,
-  useServerActions,
-  useServerOverview
-} from "../../hooks/useServer";
-import { DiscoveredService, MonitoredService, ServerOverview } from "../../types";
+import { useDiscoveredServices, useServerOverview } from "../../hooks/useServer";
+import { ServerOverview } from "../../types";
 import { formatAgo } from "../../utils/server";
+import { useServerFlows } from "./useServerFlows";
 
-type FormState = { key: number; open: boolean; prefill: BackendFormPrefill | null; service: MonitoredService | null };
-
-function summary(overview: ServerOverview | undefined, services: MonitoredService[]) {
-  const parts: string[] = [];
-  if (overview?.server) parts.push(overview.server.type.name, overview.server.location.city);
-  else if (overview) parts.push(overview.system.hostname);
-
-  const down = services.filter((service) => service.status === "offline").length;
-  parts.push(down ? `${down} Backend${down === 1 ? "" : "s"} offline` : services.length ? "Alles online" : "Keine Backends");
-  return parts.join(", ");
+function subtitle(overview: ServerOverview) {
+  const { servers, summary } = overview;
+  const gone = servers.find((server) => server.agent.state === "stale");
+  const count = `${servers.length} Server`;
+  if (gone) return `${count}, Agent auf ${gone.name} weg`;
+  if (summary.offline) return `${count}, ${summary.online + summary.slow} von ${summary.total} Backends online`;
+  if (!summary.total) return `${count}, keine Backends`;
+  return `${count}, alles online${summary.slow ? `, ${summary.slow} langsam` : ""}`;
 }
 
-/** Server: Hetzner info, load tiles, metrics chart and the monitored backends. Owner only. */
+/** Server: status hero, one row per server, the backends per server and the details of the selected one. Owner only. */
 export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }) {
   const queryClient = useQueryClient();
   const overview = useServerOverview();
-  const services = useMonitoredServices();
-  const discovered = useDiscoveredServices();
-  const actions = useServerActions();
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [form, setForm] = useState<FormState>({ key: 0, open: false, prefill: null, service: null });
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const data = overview.data;
+  const selected = data?.servers.find((server) => server.id === pickedId) ?? data?.servers[0] ?? null;
+  const flows = useServerFlows(selected?.id ?? null);
+  const { actions } = flows;
+  const found = useDiscoveredServices(selected?.id ?? null, selected?.agent.state === "online");
+  const formFound = useDiscoveredServices(flows.formServerId, flows.formServerId === selected?.id && selected?.agent.state === "online");
 
-  if (overview.isLoading || services.isLoading) return <StateView title="Server wird geladen" type="loading" />;
-  if (overview.isError) {
-    return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Server konnte nicht geladen werden" type="error" />;
+  if (overview.isLoading) return <StateView title="Server wird geladen" type="loading" />;
+  if (overview.isError || !data) {
+    return <StateView actionLabel="Erneut versuchen" message={overview.error?.message} onAction={() => overview.refetch()} title="Server konnte nicht geladen werden" type="error" />;
   }
 
-  const list = services.data ?? [];
-  const found = discovered.data ?? [];
-  const detail = list.find((service) => service.id === detailId) ?? null;
-  const refreshing = overview.isFetching || services.isFetching;
-
-  const openForm = (service: MonitoredService | null, prefill: BackendFormPrefill | null = null) => {
-    actions.resetTest();
-    setDetailId(null);
-    setForm((current) => ({ key: current.key + 1, open: true, prefill, service }));
-  };
-  const closeForm = () => setForm((current) => ({ ...current, open: false }));
-
-  const adopt = (item: DiscoveredService) =>
-    openForm(null, { healthUrl: item.suggestedUrl, name: item.name, source: "discovered" });
-
-  const confirmRemove = (service: MonitoredService) =>
-    Alert.alert(`${service.name} entfernen?`, "Der Verlauf der Checks wird mit gelöscht.", [
-      { style: "cancel", text: "Abbrechen" },
-      { onPress: () => actions.remove(service.id, () => setDetailId(null)), style: "destructive", text: "Entfernen" }
-    ]);
+  const detail = data.services.find((service) => service.id === flows.detailId) ?? null;
+  const setupServer = data.servers.find((server) => server.id === flows.setupState.serverId) ?? null;
+  const noAgentYet = data.servers.length > 0 && data.servers.every((server) => server.agent.state === "waiting");
+  const select = (id: string | null) => setPickedId(id);
 
   return (
     <>
       <View className="flex-1">
         <Screen fab>
-            <ScreenHeader
-              actions={
-                <IconButton
-                  accessibilityLabel="Aktualisieren"
-                  active={refreshing}
-                  icon={RefreshCw}
-                  onPress={() => void queryClient.invalidateQueries({ queryKey: ["server"] })}
-                />
-              }
-              onBack={() => navigation?.goBack()}
-              subtitle={summary(overview.data, list)}
-              title="Server"
-            />
-
-            {overview.data ? (
+          <ScreenHeader
+            actions={
               <>
-                <ServerInfoCard overview={overview.data} />
-                <ServerStatTiles overview={overview.data} />
-                <MetricsChart hetznerConfigured={overview.data.hetznerConfigured} />
+                <IconButton accessibilityLabel="Aktualisieren" active={overview.isFetching} icon={RefreshCw} onPress={() => void queryClient.invalidateQueries({ queryKey: ["server"] })} />
+                <IconButton accessibilityLabel="Server hinzufügen" icon={Plus} onPress={() => flows.openServer(null)} />
               </>
-            ) : null}
+            }
+            onBack={() => navigation?.goBack()}
+            subtitle={subtitle(data)}
+            title="Server"
+          />
 
-            {services.isError ? (
-              <StateView actionLabel="Erneut versuchen" message={services.error.message} onAction={() => services.refetch()} title="Backends konnten nicht geladen werden" />
-            ) : (
-              <BackendList onOpen={(service) => setDetailId(service.id)} services={list} />
-            )}
+          {noAgentYet && selected ? (
+            <NoticePanel actionLabel="Agent einrichten" icon={Server} message="Auf dem Server läuft noch kein Agent. Er misst die Werte und prüft deine Backends." onAction={() => flows.startSetup(selected)} title="Noch kein Agent verbunden" />
+          ) : (
+            <ServerStatusHero overview={data} />
+          )}
 
-            <DiscoveredList items={found} onAdopt={adopt} onDismiss={(item) => actions.dismiss(item.key)} />
+          <ServerRows onSelect={select} selectedId={selected?.id ?? null} servers={data.servers} />
+          <BackendGroups onOpen={flows.openDetail} servers={data.servers} services={data.services} />
 
-            {overview.data ? (
-              <Text className="mx-1" tone="muted" variant="caption">
-                {`Aktualisiert ${formatAgo(overview.data.updatedAt)}, ${
-                  overview.data.hetznerConfigured ? "Hetzner Cloud API und Prozess-Scan" : "Prozess-Scan"
-                }`}
-              </Text>
-            ) : null}
+          {selected ? (
+            <ServerDetails
+              discovered={found.data ?? []}
+              onAdopt={(item) => flows.adopt(item, selected.id)}
+              onDismiss={(item) => actions.dismiss(item.key, selected.id)}
+              onEdit={() => flows.openServer(selected)}
+              onSetup={() => flows.startSetup(selected)}
+              server={selected}
+            />
+          ) : null}
+
+          <Text className="mx-1" tone="muted" variant="caption">{`Aktualisiert ${formatAgo(data.updatedAt)}, Daten von den Agents`}</Text>
         </Screen>
 
         <View className="absolute inset-x-4 bottom-4">
-          <Fab label="Backend" onPress={() => openForm(null)} />
+          <Fab label="Backend" onPress={() => flows.openBackend(null)} />
         </View>
       </View>
 
       <BackendDetailSheet
         checking={actions.checking}
         onCheck={() => detail && actions.check(detail.id)}
-        onClose={() => setDetailId(null)}
-        onEdit={() => detail && openForm(detail)}
-        onRemove={() => detail && confirmRemove(detail)}
-        onTogglePause={() => detail && actions.update(detail.id, { enabled: !detail.enabled })}
+        onClose={flows.closeDetail}
+        onEdit={() => detail && flows.openBackend(detail)}
+        onRemove={() => detail && flows.confirmRemoveBackend(detail)}
+        onTogglePause={() => detail && actions.updateService(detail.id, { enabled: !detail.enabled })}
         saving={actions.saving}
+        server={data.servers.find((server) => server.id === detail?.serverId) ?? null}
         service={detail}
         visible={Boolean(detail)}
       />
 
       <BackendFormSheet
-        discovered={found}
-        key={form.key}
-        onClose={closeForm}
+        defaultServerId={flows.formServerId ?? selected?.id ?? ""}
+        discovered={formFound.data ?? []}
+        key={`backend-${flows.backend.key}`}
+        onClose={flows.closeBackend}
         onSave={(input) => {
-          if (form.service) {
+          if (flows.backend.service) {
             const { source: _source, ...update } = input;
-            actions.update(form.service.id, update, closeForm);
+            actions.updateService(flows.backend.service.id, update, flows.closeBackend);
             return;
           }
-          actions.create(input, closeForm);
+          actions.createService(input, flows.closeBackend);
         }}
+        onServerChange={flows.setFormServerId}
         onTest={actions.test}
-        prefill={form.prefill}
+        prefill={flows.backend.prefill}
         saving={actions.saving}
-        service={form.service}
+        servers={data.servers}
+        service={flows.backend.service}
         testError={actions.testError}
         testResult={actions.testResult}
         testing={actions.testing}
-        visible={form.open}
+        visible={flows.backend.open}
       />
+
+      <ServerFormSheet
+        key={`server-${flows.serverForm.key}`}
+        onClose={flows.closeServer}
+        onRemove={flows.serverForm.server ? () => flows.serverForm.server && flows.confirmRemoveServer(flows.serverForm.server, () => select(null)) : undefined}
+        onSave={(input) => flows.saveServer(input, select)}
+        saving={actions.saving}
+        server={flows.serverForm.server}
+        visible={flows.serverForm.open}
+      />
+
+      <AgentSetupSheet onClose={flows.closeSetup} server={setupServer} setup={flows.setupState.setup} visible={flows.setupState.open} />
     </>
   );
 }

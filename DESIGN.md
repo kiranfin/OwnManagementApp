@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Server, mehrere Server (board "Gewählt: B mit Übersicht und Details aus C" is the one to build, A, B and C are the variants it came from): https://claude.ai/artifact/BgTXsyDxJGknjZfC2cpkSg
 - Uni Widget Varianten (Heute variant E "Woche" and homescreen variant 3 "Woche" were chosen): https://claude.ai/artifact/2pMArTYg58dEK9VtsXjbzW
 - Uni Stundenplan und Abgaben (timetable, deadlines, exams, setup, assign; its Heute widget is replaced): https://claude.ai/artifact/ShEkyq5LzemAmgdSRXnzEn
 - CoC und Tischtennis 2 (war board, match ticket, Heute cards; replaces the first canvas): https://claude.ai/artifact/D9ceGQTeSSbyM5rRDRQm2s
@@ -228,6 +229,16 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   course color, a submission is a dashed `warning-text` outline, an exam is `bg-ink`. Days before today are faded. Below `TodayUniNextRow`
   (course tile or a flag on `warning-soft` for submissions due today, title, place, the big time or day count with a countdown) and
   `UniWeekLegend`. The data comes from `uni/today` plus the dates of the week (`useUniEvents`), the logic lives in `utils/uniWeek.ts`.
+
+## Server (`src/components/server`)
+
+Built from the board "Gewählt: B mit Übersicht und Details aus C" of the canvas. One agent per server reports to the backend, the page reads one overview (`useServerOverview`, polled every 30 s) and mutations write their answers into it.
+
+- `ServerStatusHero`: big count "5 / 5" of online backends (slow ones count as online), one sentence (`overviewSentence`) and the 30 day strip with the uptime. The box is `success-soft`, `warning-soft` when an agent is gone (backends are unknown) and `danger-soft` when a backend is offline. A gone agent is amber, never red: the backends are unknown, not down.
+- `ServerRows`: one row per server with the colored tile (`ServerTag`, seven tag colors, up to three characters), name, "provider, place, n Backends" and three `ProgressRing`s for CPU, RAM and disk (accent, warning from 65 percent, danger from 85 percent, label "CPU 12 Prozent"). A server without data shows the pill "Agent weg" or "Wartet auf Agent" instead of rings. A tap selects the server for the details.
+- `BackendGroups`: one card per server with a sunken header (tile, name, "3 online", "1 offline" or "Agent weg", chevron) that folds the group, and one row per backend: dot, name, meta line, `CheckStrip` of the last 12 checks, uptime 24 h. The detail sheet shows 30 checks.
+- `ServerDetails`: agent notice (amber, with "Agent einrichten"), three "now" tiles, `ServerChart` (CPU accent and RAM success on a fixed 0 to 100 axis, range chips 1 h, 24 h and 7 T at 44px), a facts card (rows without data are left out), "Neu erkannt auf <server>" with "Hinzufügen" and "Ignorieren", and the buttons "Server bearbeiten" and "Agent einrichten". The floating button "Backend" adds a backend, the server is chosen in the form ("Läuft auf", only with more than one server).
+- `ServerFormSheet` (name, Kürzel, color swatches, provider, place and address are free text, nothing is specific to one provider) leads into `AgentSetupSheet`: the install command is shown once and shared with the share sheet, the sheet waits for the first report and then says "Agent verbunden". The key is never shown again, a new one needs "Agent einrichten" and a confirmation while the agent runs.
 
 ## Benachrichtigungen (`src/notifications`)
 

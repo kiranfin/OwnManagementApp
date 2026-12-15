@@ -1,13 +1,14 @@
 import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { MonitoredService } from "../../types";
+import { MonitoredService, ServerView } from "../../types";
 import { formatClock, formatMs, formatPercent, reasonText, serviceStatus, SOURCE_LABEL } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { AlertCircle } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
-import { checkColor } from "./BackendList";
+import { checkColor } from "./CheckStrip";
+import { ServerTag } from "./ServerRows";
 
 type BackendDetailSheetProps = {
   checking: boolean;
@@ -17,6 +18,8 @@ type BackendDetailSheetProps = {
   onRemove: () => void;
   onTogglePause: () => void;
   saving: boolean;
+  /** The server the backend runs on, shown next to the name. */
+  server: ServerView | null;
   service: MonitoredService | null;
   visible: boolean;
 };
@@ -49,6 +52,7 @@ export function BackendDetailSheet({
   onRemove,
   onTogglePause,
   saving,
+  server,
   service,
   visible
 }: BackendDetailSheetProps) {
@@ -78,7 +82,10 @@ export function BackendDetailSheet({
     <BottomSheet onClose={onClose} visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 }}>
         <View className="gap-1">
-          <Text tone="muted" variant="caption">{`Backend, ${SOURCE_LABEL[service.source]}`}</Text>
+          <View className="flex-row items-center gap-1.5">
+            {server ? <ServerTag server={server} size={20} /> : null}
+            <Text tone="muted" variant="caption">{`Backend, ${SOURCE_LABEL[service.source]}${server ? `, auf ${server.name}` : ""}`}</Text>
+          </View>
           <View className="flex-row items-center gap-2.5">
             <Text className="shrink" numberOfLines={1} variant="h3">
               {service.name}

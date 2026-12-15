@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { ServiceInput, ServiceTestInput } from "../../api/server.api";
 import { useTokens } from "../../theme/useTokens";
-import { DiscoveredService, HealthCheckResult, MonitoredService, ServiceExpect } from "../../types";
+import { DiscoveredService, HealthCheckResult, MonitoredService, ServerView, ServiceExpect } from "../../types";
 import { formatMs } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
@@ -11,7 +11,7 @@ import { Field } from "../ui/Field";
 import { AlertCircle, Check } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
-import { discoveredMeta } from "./BackendList";
+import { discoveredMeta } from "./DiscoveredList";
 
 const EXPECT_OPTIONS: { id: ServiceExpect; label: string }[] = [
   { id: "2xx", label: "Jeder 2xx Status" },
@@ -21,10 +21,17 @@ const EXPECT_OPTIONS: { id: ServiceExpect; label: string }[] = [
 
 const TIMEOUT_OPTIONS = [3000, 5000, 10000];
 
-export type BackendFormPrefill = { name: string; healthUrl: string; source: "manual" | "discovered" };
+export type BackendFormPrefill = { name: string; healthUrl: string; serverId: string; source: "manual" | "discovered" };
 
 type BackendFormSheetProps = {
+  /** Found ports of the chosen server, offered while adding. */
   discovered: DiscoveredService[];
+  /** Server that is preselected when adding a backend (the one selected on the page). */
+  defaultServerId: string;
+  /** The server is picked from these, a single server needs no picker. */
+  servers: ServerView[];
+  /** Reports the chosen server so the page can load its finds. */
+  onServerChange: (serverId: string) => void;
   onClose: () => void;
   onSave: (input: ServiceInput) => void;
   onTest: (input: ServiceTestInput) => void;
@@ -51,12 +58,15 @@ function isValidUrl(value: string) {
  * Add or edit a backend. Mount it with a new `key` per opening, the initial values are read once.
  */
 export function BackendFormSheet({
+  defaultServerId,
   discovered,
   onClose,
+  onServerChange,
   onSave,
   onTest,
   prefill,
   saving,
+  servers,
   service,
   testError,
   testResult,
@@ -70,13 +80,15 @@ export function BackendFormSheet({
   const [timeoutMs, setTimeoutMs] = useState(service?.timeoutMs ?? 5000);
   const [source, setSource] = useState<"manual" | "discovered">(prefill?.source ?? "manual");
   const [tested, setTested] = useState(false);
+  const [serverId, setServerId] = useState(service?.serverId ?? prefill?.serverId ?? defaultServerId);
+  const server = servers.find((entry) => entry.id === serverId);
 
   const urlValid = isValidUrl(healthUrl.trim());
   const canSave = name.trim().length > 0 && urlValid && !saving;
 
   const test = () => {
     setTested(true);
-    onTest({ expect, healthUrl: healthUrl.trim(), timeoutMs });
+    onTest({ expect, healthUrl: healthUrl.trim(), serverId, timeoutMs });
   };
 
   const adopt = (item: DiscoveredService) => {
@@ -90,6 +102,27 @@ export function BackendFormSheet({
     <BottomSheet onClose={onClose} title={service ? "Backend bearbeiten" : "Backend hinzufügen"} visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20 }}>
         <Field label="Name" maxLength={60} onChangeText={setName} placeholder="z. B. TT Tracker" value={name} />
+        {servers.length > 1 ? (
+          <View className="gap-2">
+            <Text tone="soft" variant="labelS">
+              Läuft auf
+            </Text>
+            <ChipRow>
+              {servers.map((option) => (
+                <Chip
+                  active={serverId === option.id}
+                  key={option.id}
+                  label={option.name}
+                  onPress={() => {
+                    setServerId(option.id);
+                    setTested(false);
+                    onServerChange(option.id);
+                  }}
+                />
+              ))}
+            </ChipRow>
+          </View>
+        ) : null}
         <Field
           autoCapitalize="none"
           autoCorrect={false}
@@ -100,6 +133,7 @@ export function BackendFormSheet({
             setHealthUrl(value);
             setTested(false);
           }}
+          helper={`Der Agent auf ${server?.name ?? "dem Server"} prüft die URL, localhost geht also.`}
           placeholder="http://127.0.0.1:3001/api/health"
           value={healthUrl}
         />
@@ -188,7 +222,7 @@ export function BackendFormSheet({
           <Button
             disabled={!canSave}
             loading={saving}
-            onPress={() => onSave({ expect, healthUrl: healthUrl.trim(), name: name.trim(), source, timeoutMs })}
+            onPress={() => onSave({ expect, healthUrl: healthUrl.trim(), name: name.trim(), serverId, source, timeoutMs })}
             style={{ flex: 1 }}
           >
             Speichern

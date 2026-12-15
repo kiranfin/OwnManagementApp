@@ -1,0 +1,172 @@
+import { MonitoredService, ServerOverview, ServerView } from "../types";
+import {
+  agentStateLabel,
+  countServices,
+  formatSpan,
+  groupByServer,
+  heroCount,
+  heroTone,
+  overviewSentence,
+  reasonText,
+  serverUsage,
+  serviceStatus,
+  uptimeLabel,
+  usageTone
+} from "./server";
+import { dropServer, dropService, putService } from "./serverCache";
+
+const NOW = new Date("2026-12-16T12:00:00Z").getTime();
+const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+
+function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
+  return {
+    avgLatency24h: null,
+    enabled: true,
+    expect: "2xx",
+    failingSince: null,
+    healthUrl: "http://localhost:3000/health",
+    id: "s1",
+    lastCheck: null,
+    lastOkAt: null,
+    name: "Backend",
+    reason: null,
+    recent: [],
+    serverId: "a",
+    source: "manual",
+    status: "online",
+    timeoutMs: 5000,
+    uptime24h: null,
+    uptime7d: null,
+    ...overrides
+  };
+}
+
+function server(overrides: Partial<ServerView> = {}): ServerView {
+  return {
+    address: null,
+    agent: { lastSeenAt: minutesAgo(1), outdated: false, state: "online", version: "1.0.0" },
+    color: "blue",
+    counts: { offline: 0, online: 0, slow: 0, total: 0 },
+    id: "a",
+    info: null,
+    live: null,
+    location: null,
+    name: "Server 1",
+    provider: null,
+    short: "S1",
+    traffic: { inBytes: 0, month: null, outBytes: 0 },
+    ...overrides
+  };
+}
+
+function overview(services: MonitoredService[], servers = [server()], lastIncidentAt: string | null = null): ServerOverview {
+  return { days: [], lastIncidentAt, servers, services, summary: countServices(services), updatedAt: minutesAgo(0) };
+}
+
+describe("countServices", () => {
+  it("leaves paused backends out and counts an unknown one in the total only", () => {
+    const counts = countServices([
+      service({ status: "online" }),
+      service({ id: "2", status: "slow" }),
+      service({ id: "3", status: "offline" }),
+      service({ id: "4", status: "unknown" }),
+      service({ id: "5", status: "paused" })
+    ]);
+    expect(counts).toEqual({ offline: 1, online: 1, slow: 1, total: 4 });
+  });
+});
+
+describe("hero", () => {
+  it("counts slow backends as online", () => {
+    expect(heroCount({ offline: 0, online: 3, slow: 1, total: 5 })).toBe("4 / 5");
+  });
+
+  it("is red with an offline backend, amber with an unknown one and green otherwise", () => {
+    expect(heroTone({ offline: 1, online: 2, slow: 0, total: 3 })).toBe("danger");
+    expect(heroTone({ offline: 0, online: 2, slow: 0, total: 3 })).toBe("warning");
+    expect(heroTone({ offline: 0, online: 2, slow: 1, total: 3 })).toBe("success");
+  });
+});
+
+describe("overviewSentence", () => {
+  it("names an offline backend with its server and the time", () => {
+    const text = overviewSentence(overview([service({ failingSince: minutesAgo(14), name: "CoC Tracker", status: "offline" })]), NOW);
+    expect(text).toBe("CoC Tracker auf Server 1 ist offline, seit 14 Min.");
+  });
+
+  it("explains unknown backends with the gone agent", () => {
+    const gone = server({ agent: { lastSeenAt: minutesAgo(180), outdated: false, state: "stale", version: "1.0.0" } });
+    const text = overviewSentence(overview([service({ reason: "agent_offline", status: "unknown" })], [gone]), NOW);
+    expect(text).toContain("Agent auf Server 1 seit 3 Std. nicht gemeldet");
+  });
+
+  it("says all is well with the last incident", () => {
+    const text = overviewSentence(overview([service()], [server(), server({ id: "b" })], minutesAgo(60 * 24 * 6)), NOW);
+    expect(text).toBe("Alles läuft auf 2 Servern. Der letzte Ausfall war vor 6 Tagen.");
+  });
+});
+
+describe("formatSpan", () => {
+  it("picks minutes, hours and days", () => {
+    expect(formatSpan(minutesAgo(0), NOW)).toBe("1 Min.");
+    expect(formatSpan(minutesAgo(90), NOW)).toBe("2 Std.");
+    expect(formatSpan(minutesAgo(60 * 24), NOW)).toBe("1 Tag");
+  });
+});
+
+describe("usage", () => {
+  it("turns warning from 65 and danger from 85 percent", () => {
+    expect(usageTone(64)).toBe("accent");
+    expect(usageTone(65)).toBe("warning");
+    expect(usageTone(85)).toBe("danger");
+    expect(usageTone(null)).toBe("accent");
+  });
+
+  it("works out RAM and disk shares and keeps missing values null", () => {
+    const live = { at: "", cpu: 12, diskTotal: 100, diskUsed: 25, load: null, memTotal: 200, memUsed: 50, netIn: null, netOut: null };
+    expect(serverUsage(live)).toEqual({ cpu: 12, disk: 25, ram: 25 });
+    expect(serverUsage(null)).toEqual({ cpu: null, disk: null, ram: null });
+  });
+});
+
+describe("labels", () => {
+  it("shows the agent state", () => {
+    expect(agentStateLabel({ lastSeenAt: null, outdated: false, state: "waiting", version: null })).toBe("Wartet auf Agent");
+    expect(agentStateLabel({ lastSeenAt: null, outdated: false, state: "stale", version: null })).toBe("Agent weg");
+    expect(agentStateLabel({ lastSeenAt: null, outdated: true, state: "online", version: null })).toBe("Agent verbunden, Update möglich");
+  });
+
+  it("treats a gone agent as a warning, not as offline", () => {
+    const gone = service({ reason: "agent_offline", status: "unknown" });
+    expect(serviceStatus(gone)).toEqual({ label: "Agent weg", tone: "warning" });
+    expect(reasonText(gone)).toBe("Agent weg");
+  });
+
+  it("averages the uptime of the days with checks", () => {
+    expect(uptimeLabel([{ day: "1", state: "ok", uptime: 100 }, { day: "2", state: "slow", uptime: 99.5 }, { day: "3", state: "none", uptime: null }])).toBe("99,75 % Uptime");
+    expect(uptimeLabel([])).toBe("Noch kein Verlauf");
+  });
+});
+
+describe("groupByServer", () => {
+  it("keeps the servers' order and servers without backends", () => {
+    const groups = groupByServer([service({ id: "x", serverId: "b" })], [server(), server({ id: "b" })]);
+    expect(groups.map((group) => group.services.length)).toEqual([0, 1]);
+  });
+});
+
+describe("serverCache", () => {
+  it("recounts the server and the summary when a backend changes", () => {
+    const next = putService(overview([service()]), service({ status: "offline" }));
+    expect(next.servers[0].counts.offline).toBe(1);
+    expect(next.summary.online).toBe(0);
+  });
+
+  it("removes a backend and the backends of a removed server", () => {
+    const base = overview([service(), service({ id: "2", serverId: "b" })], [server(), server({ id: "b" })]);
+    expect(dropService(base, "s1").services).toHaveLength(1);
+    const without = dropServer(base, "b");
+    expect(without.servers).toHaveLength(1);
+    expect(without.services.map((entry) => entry.id)).toEqual(["s1"]);
+  });
+});
