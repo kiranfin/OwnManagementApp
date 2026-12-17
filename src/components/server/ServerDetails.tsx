@@ -82,7 +82,7 @@ function AgentNotice({ onReconnect, server }: { onReconnect: () => void; server:
           : `Zuletzt gesehen ${server.agent.lastSeenAt ? formatAgo(server.agent.lastSeenAt) : "nie"}. Die Werte unten sind der letzte Stand, die Backends dieses Servers zeigen "Unbekannt".`}
       </Text>
       <Button onPress={onReconnect} size="sm" style={{ alignSelf: "flex-start" }} variant="primary">
-        Neu verbinden
+        Erneut verbinden
       </Button>
     </View>
   );
@@ -138,7 +138,7 @@ export function ServerDetails({ discovered, onAdopt, onDismiss, onEdit, onReconn
           Server bearbeiten
         </Button>
         <Button onPress={onReconnect} style={{ flex: 1 }} variant="outline">
-          Neu verbinden
+          Erneut verbinden
         </Button>
       </View>
     </View>

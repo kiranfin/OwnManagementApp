@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { View } from "react-native";
 import { ChevronLeft, X } from "./icons";
 import { IconButton } from "./IconButton";
+import { LiveDot } from "./LiveDot";
 import { Text } from "./Text";
 
 type ScreenHeaderProps = {
@@ -11,25 +12,34 @@ type ScreenHeaderProps = {
   onBack?: () => void;
   /** Like onBack, but with a close icon. For editors that open on top of a screen. */
   onClose?: () => void;
+  /** Puts a pulsing green dot before the subtitle: the screen gets its data pushed right now. */
+  live?: boolean;
   subtitle?: ReactNode;
   title: string;
 };
+
+function Subtitle({ live, subtitle, variant }: { live?: boolean; subtitle: ReactNode; variant: "body" | "bodyS" }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      {live ? <LiveDot /> : null}
+      <Text className="shrink" numberOfLines={1} tone="muted" variant={variant}>
+        {subtitle}
+      </Text>
+    </View>
+  );
+}
 
 /**
  * The one header every screen uses.
  * Without onBack (tab start screens): subtitle above a large h1 title.
  * With onBack or onClose (sub screens): back or close button, h3 title and a short summary below it.
  */
-export function ScreenHeader({ actions, onBack, onClose, subtitle, title }: ScreenHeaderProps) {
+export function ScreenHeader({ actions, live, onBack, onClose, subtitle, title }: ScreenHeaderProps) {
   if (!onBack && !onClose) {
     return (
       <View className="flex-row items-end justify-between gap-3 pt-2">
         <View className="min-w-0 flex-1">
-          {subtitle ? (
-            <Text numberOfLines={1} tone="muted" variant="body">
-              {subtitle}
-            </Text>
-          ) : null}
+          {subtitle ? <Subtitle live={live} subtitle={subtitle} variant="body" /> : null}
           <Text numberOfLines={1} variant="h1">
             {title}
           </Text>
@@ -50,11 +60,7 @@ export function ScreenHeader({ actions, onBack, onClose, subtitle, title }: Scre
         <Text numberOfLines={1} variant="h3">
           {title}
         </Text>
-        {subtitle ? (
-          <Text numberOfLines={1} tone="muted" variant="bodyS">
-            {subtitle}
-          </Text>
-        ) : null}
+        {subtitle ? <Subtitle live={live} subtitle={subtitle} variant="bodyS" /> : null}
       </View>
       {actions ? <View className="flex-row items-center gap-1">{actions}</View> : null}
     </View>

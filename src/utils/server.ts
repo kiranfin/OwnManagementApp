@@ -78,15 +78,13 @@ export function formatTimeOfDay(iso: string) {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** The app asks for the servers of a command until one connected or the command ran out. */
+/** Without the live socket the app asks for a command's stage until the server reports or the command ran out. */
 export function shouldPollConnect(status: ConnectStatus | undefined, now = Date.now()) {
-  return !status || (status.servers.length === 0 && new Date(status.expiresAt).getTime() > now);
-}
-
-/** "kiranfin", "kiranfin und web-2", "kiranfin, web-2 und db". */
-export function joinNames(names: string[]) {
-  if (names.length < 2) return names.join("");
-  return `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}`;
+  if (!status) return true;
+  if (status.stage === "reporting") return false;
+  // Once the agent has its token only its first report is missing, however old the command is.
+  if (status.stage === "enrolled") return true;
+  return new Date(status.expiresAt).getTime() > now;
 }
 
 /** Port for local URLs ("Port 3001"), otherwise the host name. */

@@ -1,7 +1,8 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { ServerView } from "../../types";
+import { PendingConnect, ServerView } from "../../types";
 import { serverSubtitle, serverTagClasses, serverUsage, usageTone } from "../../utils/server";
+import { PendingRow } from "./PendingRow";
 import { ProgressRing } from "../ui/ProgressRing";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
@@ -58,10 +59,16 @@ function Rings({ server }: { server: ServerView }) {
   );
 }
 
-type ServerRowsProps = { onSelect: (id: string) => void; selectedId: string | null; servers: ServerView[] };
+type ServerRowsProps = {
+  onOpenPending: (pending: PendingConnect) => void;
+  onSelect: (id: string) => void;
+  pending: PendingConnect[];
+  selectedId: string | null;
+  servers: ServerView[];
+};
 
-/** One row per server: tag, name, provider and place, and three rings (or "Agent weg" / "Wartet auf Agent"). */
-export function ServerRows({ onSelect, selectedId, servers }: ServerRowsProps) {
+/** One row per server: tag, name, provider and place, and three rings (or "Agent weg" / "Wartet auf Agent"). Started connections wait below. */
+export function ServerRows({ onOpenPending, onSelect, pending, selectedId, servers }: ServerRowsProps) {
   return (
     <View className="gap-2.5">
       <SectionTitle>Server</SectionTitle>
@@ -90,6 +97,9 @@ export function ServerRows({ onSelect, selectedId, servers }: ServerRowsProps) {
               <StatusPill label={server.agent.state === "waiting" ? "Wartet auf Agent" : "Agent weg"} tone="warning" />
             )}
           </Pressable>
+        ))}
+        {pending.map((entry, index) => (
+          <PendingRow divided={servers.length > 0 || index > 0} key={entry.connectId} onOpen={onOpenPending} pending={entry} />
         ))}
       </View>
     </View>

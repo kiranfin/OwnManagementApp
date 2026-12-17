@@ -1,11 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { serverApi } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
+import { useLiveEvent, useLiveStatus } from "./useLive";
 import { useFocusedPollInterval } from "./useScreenTimers";
-import { ServerMetricRange } from "../types";
+import { ServerMetricRange, ServerOverview } from "../types";
 
 // The agents report every few seconds, the backend stores one value a minute, polling more often brings nothing.
 const OVERVIEW_POLL_MS = 30 * 1000;
+// With the live socket up the backend pushes every change, the poll is only a safety net (a server that went quiet pushes nothing).
+const OVERVIEW_LIVE_POLL_MS = 2 * 60 * 1000;
 const METRICS_POLL_MS = 5 * 60 * 1000;
 const METRICS_SHORT_POLL_MS = 60 * 1000;
 
@@ -15,10 +18,19 @@ function useToken() {
   return { enabled: Boolean(token && userId), token: token ?? "" };
 }
 
-/** Servers, backends and counts in one answer. It is the only source for the page, mutations write into it. */
+export type ServerOverviewEvent = { type: "server.overview"; overview: ServerOverview };
+
+/**
+ * Servers, backends and counts in one answer. It is the only source for the page, mutations and the live socket write
+ * into it. While the socket is up the poll is slow, otherwise it stays at 30 seconds.
+ */
 export function useServerOverview() {
   const { enabled, token } = useToken();
-  const pollInterval = useFocusedPollInterval(OVERVIEW_POLL_MS);
+  const queryClient = useQueryClient();
+  const live = useLiveStatus();
+  const pollInterval = useFocusedPollInterval(live ? OVERVIEW_LIVE_POLL_MS : OVERVIEW_POLL_MS);
+
+  useLiveEvent<ServerOverviewEvent>("server.overview", (event) => queryClient.setQueryData(["server", "overview"], event.overview));
 
   return useQuery({
     enabled,

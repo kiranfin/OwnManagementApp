@@ -36,7 +36,7 @@ type ServerFormSheetProps = {
   visible: boolean;
 };
 
-/** Edit a server: name, short name for the tile, color, provider, place and address. Servers are added with a command, see `ConnectPanel`. Mount with a new `key` per opening. */
+/** Edit a server: name, short name for the tile, color, provider, place and address. Servers are added with a command, see `ConnectSheet`. Mount with a new `key` per opening. */
 export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, visible }: ServerFormSheetProps) {
   const tokens = useTokens();
   const [name, setName] = useState(server.name);

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
-import { serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
+import { BulkServiceItem, serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
 import { dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
 import { HealthCheckResult, MonitoredService, ServerOverview, ServerView } from "../types";
@@ -51,6 +51,12 @@ export function useServerActions() {
     onSuccess: saveService
   });
 
+  const addServices = useMutation<MonitoredService[], Error, { items: BulkServiceItem[]; serverId: string }>({
+    mutationFn: ({ items, serverId }) => serverApi.addServices(token, serverId, items),
+    onError: fail("Backends konnten nicht hinzugefügt werden"),
+    onSuccess: (services) => change((overview) => services.reduce((current, service) => putService(current, service), overview))
+  });
+
   const updateService = useMutation<MonitoredService, Error, { id: string; input: ServiceUpdate }>({
     mutationFn: ({ id, input }) => serverApi.updateService(token, id, input),
     onError: fail("Backend konnte nicht gespeichert werden"),
@@ -81,6 +87,8 @@ export function useServerActions() {
   });
 
   return {
+    addServices: (serverId: string, items: BulkServiceItem[], onSuccess?: (added: number) => void) =>
+      addServices.mutate({ items, serverId }, { onSuccess: (services) => onSuccess?.(services.length) }),
     check: (id: string) => check.mutate(id),
     checking: check.isPending,
     createService: (input: ServiceInput, onSuccess?: () => void) => createService.mutate(input, withDone(onSuccess)),
@@ -93,6 +101,7 @@ export function useServerActions() {
       updateServer.isPending ||
       removeServer.isPending ||
       createService.isPending ||
+      addServices.isPending ||
       updateService.isPending ||
       removeService.isPending,
     test: (input: ServiceTestInput) => test.mutate(input),

@@ -32,6 +32,7 @@ function renderWidget(overview: ServerOverview) {
 const overviewOf = (servers: ServerView[]): ServerOverview => ({
   days: [],
   lastIncidentAt: null,
+  pending: [],
   servers,
   services: [],
   summary: { offline: 0, online: 0, slow: 0, total: 0 },

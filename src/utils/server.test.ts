@@ -1,4 +1,4 @@
-import { MonitoredService, ServerOverview, ServerView } from "../types";
+import { ConnectStatus, MonitoredService, ServerOverview, ServerView } from "../types";
 import {
   agentStateLabel,
   countServices,
@@ -6,7 +6,6 @@ import {
   groupByServer,
   heroCount,
   heroTone,
-  joinNames,
   overviewSentence,
   reasonText,
   serverUsage,
@@ -62,7 +61,7 @@ function server(overrides: Partial<ServerView> = {}): ServerView {
 }
 
 function overview(services: MonitoredService[], servers = [server()], lastIncidentAt: string | null = null): ServerOverview {
-  return { days: [], lastIncidentAt, servers, services, summary: countServices(services), updatedAt: minutesAgo(0) };
+  return { days: [], lastIncidentAt, pending: [], servers, services, summary: countServices(services), updatedAt: minutesAgo(0) };
 }
 
 describe("countServices", () => {
@@ -176,16 +175,21 @@ describe("serverCache", () => {
 describe("connect helpers", () => {
   const expiresAt = new Date(NOW + 30 * 60_000).toISOString();
 
-  it("polls until a server connected or the command expired", () => {
+  const status = (stage: ConnectStatus["stage"]): ConnectStatus => ({ addressMatch: null, expiresAt, failReason: null, servers: [], stage });
+
+  it("polls until the first report, and before that only while the command lives", () => {
     expect(shouldPollConnect(undefined, NOW)).toBe(true);
-    expect(shouldPollConnect({ expiresAt, servers: [] }, NOW)).toBe(true);
-    expect(shouldPollConnect({ expiresAt, servers: [{ id: "s1", name: "kiranfin" }] }, NOW)).toBe(false);
-    expect(shouldPollConnect({ expiresAt, servers: [] }, NOW + 31 * 60_000)).toBe(false);
+    expect(shouldPollConnect(status("open"), NOW)).toBe(true);
+    expect(shouldPollConnect(status("started"), NOW)).toBe(true);
+    expect(shouldPollConnect(status("failed"), NOW)).toBe(true);
+    expect(shouldPollConnect(status("reporting"), NOW)).toBe(false);
   });
 
-  it("joins server names the way people say them", () => {
-    expect(joinNames(["kiranfin"])).toBe("kiranfin");
-    expect(joinNames(["kiranfin", "web"])).toBe("kiranfin und web");
-    expect(joinNames(["kiranfin", "web", "db"])).toBe("kiranfin, web und db");
+  it("stops polling an expired command, but keeps waiting for the report of an enrolled agent", () => {
+    const late = NOW + 31 * 60_000;
+
+    expect(shouldPollConnect(status("open"), late)).toBe(false);
+    expect(shouldPollConnect(status("failed"), late)).toBe(false);
+    expect(shouldPollConnect(status("enrolled"), late)).toBe(true);
   });
 });

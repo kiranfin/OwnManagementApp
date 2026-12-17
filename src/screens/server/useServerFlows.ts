@@ -1,12 +1,22 @@
 import { useState } from "react";
 import { Alert } from "react-native";
 import { useServerActions } from "../../hooks/useServerActions";
-import { DiscoveredService, MonitoredService, ServerView } from "../../types";
+import { BulkServiceItem } from "../../api/server.api";
+import { ToastValue } from "../../components/ui/Toast";
+import { DiscoveredService, MonitoredService, PendingConnect, ServerView } from "../../types";
+import { addedLabel } from "../../utils/serverConnect";
 import { BackendFormPrefill } from "../../components/server/BackendFormSheet";
 
 type BackendForm = { key: number; open: boolean; prefill: BackendFormPrefill | null; service: MonitoredService | null };
 type ServerForm = { key: number; open: boolean; server: ServerView | null };
-type ConnectState = { open: boolean; server: { id: string; name: string } | null };
+type ConnectState = {
+  /** Name and address of a started connection that is continued. */
+  initial: { name: string; address: string } | null;
+  /** New for every opening, so the sheet starts over and asks for a fresh command. */
+  key: number;
+  open: boolean;
+  server: { id: string; name: string } | null;
+};
 
 /**
  * What the server page opens and how: the backend sheet and form, the server form and the connect sheet, with the
@@ -17,7 +27,8 @@ export function useServerFlows(selectedId: string | null) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [backend, setBackend] = useState<BackendForm>({ key: 0, open: false, prefill: null, service: null });
   const [serverForm, setServerForm] = useState<ServerForm>({ key: 0, open: false, server: null });
-  const [connect, setConnect] = useState<ConnectState>({ open: false, server: null });
+  const [connect, setConnect] = useState<ConnectState>({ initial: null, key: 0, open: false, server: null });
+  const [toast, setToast] = useState<ToastValue | null>(null);
   const [formServerId, setFormServerId] = useState<string | null>(null);
 
   const openBackend = (service: MonitoredService | null, prefill: BackendFormPrefill | null = null) => {
@@ -29,14 +40,36 @@ export function useServerFlows(selectedId: string | null) {
 
   const openServer = (server: ServerView) => setServerForm((current) => ({ key: current.key + 1, open: true, server }));
 
-  /** The plus button (no server) or "Neu verbinden". A running agent is only replaced after a confirmation. */
+  const startConnect = (server: { id: string; name: string } | null, initial: ConnectState["initial"] = null) =>
+    setConnect((current) => ({ initial, key: current.key + 1, open: true, server }));
+
+  /** The plus button (no server) or "Erneut verbinden". A running agent is only replaced after a confirmation. */
   const openConnect = (server: ServerView | null = null) => {
-    const run = () => setConnect({ open: true, server: server && { id: server.id, name: server.name } });
+    const run = () => startConnect(server && { id: server.id, name: server.name });
     if (!server || server.agent.state !== "online") return run();
-    Alert.alert("Neu verbinden?", `Der Agent auf ${server.name} läuft gerade. Mit dem neuen Befehl wird er ersetzt, bis dahin läuft er weiter.`, [
+    Alert.alert("Erneut verbinden?", `Der Agent auf ${server.name} läuft gerade. Mit dem neuen Befehl wird er ersetzt, bis dahin läuft er weiter.`, [
       { style: "cancel", text: "Abbrechen" },
-      { onPress: run, text: "Neu verbinden" }
+      { onPress: run, text: "Erneut verbinden" }
     ]);
+  };
+
+  /**
+   * A waiting row. The command itself is not stored (only its hash), so this asks for a new one with the same name and
+   * address, which replaces the old one.
+   */
+  const openPending = (pending: PendingConnect) => startConnect(null, { address: pending.address, name: pending.name });
+
+  /** The picked backends of step 3. Afterwards the sheet closes and the page says how many were added. */
+  const addBackends = (serverId: string, items: BulkServiceItem[], done: () => void) =>
+    actions.addServices(serverId, items, (added) => {
+      done();
+      setToast({ id: Date.now(), text: addedLabel(added) });
+    });
+
+  /** "Eigene URL hinzufügen" in step 3: the sheet gives way to the backend form of that server. */
+  const addCustomBackend = (serverId: string) => {
+    setConnect((current) => ({ ...current, open: false }));
+    openBackend(null, { healthUrl: "", name: "", serverId, source: "manual" });
   };
 
   const saveServer = (input: Parameters<typeof actions.updateServer>[1]) => {
@@ -70,6 +103,8 @@ export function useServerFlows(selectedId: string | null) {
   return {
     actions,
     adopt,
+    addBackends,
+    addCustomBackend,
     backend,
     closeBackend: () => setBackend((current) => ({ ...current, open: false })),
     closeDetail: () => setDetailId(null),
@@ -82,10 +117,13 @@ export function useServerFlows(selectedId: string | null) {
     formServerId,
     openBackend,
     openConnect,
+    openPending,
     openDetail: (service: MonitoredService) => setDetailId(service.id),
     openServer,
     saveServer,
     serverForm,
-    setFormServerId
+    setFormServerId,
+    setToast,
+    toast
   };
 }

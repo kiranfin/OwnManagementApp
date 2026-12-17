@@ -130,11 +130,47 @@ export type ServerOverview = {
   /** The last 30 days, oldest first. */
   days: UptimeDay[];
   lastIncidentAt: string | null;
+  /** Commands that wait for their server. */
+  pending: PendingConnect[];
   updatedAt: string;
 };
+
+/** Where a connect command stands. The backend moves it forward by itself: `failed` only before `enrolled`. */
+export type ConnectStage = "open" | "started" | "failed" | "enrolled" | "reporting";
+
+/** What the entered address looks like to the backend: format, what a domain points to, private network or not. */
+export type AddressCheck = {
+  kind: "ipv4" | "ipv6" | "hostname" | "invalid";
+  normalized: string;
+  resolved: string[];
+  private: boolean;
+  /** False for a domain that does not resolve. An IP is always found. */
+  found: boolean;
+};
+
+/** Whether the install came from the entered address. `from` is where it really came from. */
+export type AddressMatch = { matches: boolean; from: string };
 
 /** What "Server verbinden" shows: the command to run on the server. `code` is the readable form (7KQ4-MZ2P). */
 export type ConnectCommand = { connectId: string; code: string; command: string; expiresAt: string };
 
-/** The servers that connected with a command so far. */
-export type ConnectStatus = { expiresAt: string; servers: { id: string; name: string }[] };
+/** Where a command stands and what connected with it. `failReason` is German text from the backend. */
+export type ConnectStatus = {
+  expiresAt: string;
+  servers: { id: string; name: string }[];
+  stage: ConnectStage;
+  failReason: string | null;
+  addressMatch: AddressMatch | null;
+};
+
+/** The live socket's `connect.progress` event, one per stage change. */
+export type ConnectProgress = {
+  connectId: string;
+  stage: ConnectStage;
+  failReason: string | null;
+  addressMatch: AddressMatch | null;
+  server: { id: string; name: string } | null;
+};
+
+/** A command that no server used yet: shown as "wartet auf Verbindung". */
+export type PendingConnect = { connectId: string; name: string; address: string; expiresAt: string; stage: ConnectStage };
