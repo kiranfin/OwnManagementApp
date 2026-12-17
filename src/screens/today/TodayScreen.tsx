@@ -28,7 +28,6 @@ import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget"
 import { useBirthdays } from "../../hooks/useBirthdays";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useClockTick } from "../../hooks/useScreenTimers";
-import { useServerAccess } from "../../hooks/useServer";
 import { useTodayHousehold } from "../../hooks/useTodayHousehold";
 import { useTodayTransit } from "../../hooks/useTodayTransit";
 import { useTodoActions } from "../../hooks/useTodoActions";
@@ -60,12 +59,10 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const transit = useTodayTransit();
   const household = useTodayHousehold(dashboard.data?.household);
   const layout = useHomeLayoutStore();
-  const canSeeServer = useServerAccess().data?.allowed === true;
-  // The server widget is owner only and steps need Health Connect (Android). Otherwise they are left out, also in reorder mode.
+  // Steps need Health Connect (Android). Otherwise they are left out, also in reorder mode.
   const order = useMemo(
-    () =>
-      normalizeHomeWidgetOrder(layout.order).filter((id) => (id !== "server" || canSeeServer) && (id !== "steps" || Platform.OS === "android")),
-    [canSeeServer, layout.order]
+    () => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "steps" || Platform.OS === "android"),
+    [layout.order]
   );
   const [editing, setEditing] = useState(false);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
@@ -117,7 +114,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
       <TodayNotesWidget notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
     ),
     steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
-    server: () => (canSeeServer ? <TodayServerWidget onPress={() => navigation.navigate("Server")} /> : null),
+    server: () => <TodayServerWidget onPress={() => navigation.navigate("Server")} />,
     tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
     uni: () => <TodayUniWidget onOpen={() => navigation.navigate("Uni")} />,
     watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />

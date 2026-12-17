@@ -8,7 +8,7 @@ type ModuleLayoutState = {
   /** Modules the user does not need. They are left out of the Module page but stay reachable from Heute. */
   hidden: string[];
   order: string[];
-  /** Swaps with the next module in that direction. Modules not in `visible` (e.g. server without access) are skipped. */
+  /** Swaps with the next module in that direction. Modules not in `visible` (e.g. hidden ones) are skipped. */
   move: (id: string, direction: -1 | 1, visible?: string[]) => void;
   reset: () => void;
   toggleHidden: (id: string) => void;

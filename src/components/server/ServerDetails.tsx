@@ -67,7 +67,7 @@ export function serverFacts(server: ServerView, now = Date.now()) {
   return facts.filter((fact): fact is { label: string; value: string } => fact.value !== null);
 }
 
-function AgentNotice({ onSetup, server }: { onSetup: () => void; server: ServerView }) {
+function AgentNotice({ onReconnect, server }: { onReconnect: () => void; server: ServerView }) {
   const waiting = server.agent.state === "waiting";
   if (server.agent.state === "online") return null;
 
@@ -81,8 +81,8 @@ function AgentNotice({ onSetup, server }: { onSetup: () => void; server: ServerV
           ? "Ohne Agent gibt es keine Werte und keine Prüfungen für die Backends dieses Servers."
           : `Zuletzt gesehen ${server.agent.lastSeenAt ? formatAgo(server.agent.lastSeenAt) : "nie"}. Die Werte unten sind der letzte Stand, die Backends dieses Servers zeigen "Unbekannt".`}
       </Text>
-      <Button onPress={onSetup} size="sm" style={{ alignSelf: "flex-start" }} variant="primary">
-        Agent einrichten
+      <Button onPress={onReconnect} size="sm" style={{ alignSelf: "flex-start" }} variant="primary">
+        Neu verbinden
       </Button>
     </View>
   );
@@ -93,19 +93,19 @@ type ServerDetailsProps = {
   onAdopt: (item: DiscoveredService) => void;
   onDismiss: (item: DiscoveredService) => void;
   onEdit: () => void;
-  onSetup: () => void;
+  onReconnect: () => void;
   server: ServerView;
 };
 
 /** Everything about the selected server: agent notice, now tiles, chart, facts, new finds and the two buttons. */
-export function ServerDetails({ discovered, onAdopt, onDismiss, onEdit, onSetup, server }: ServerDetailsProps) {
+export function ServerDetails({ discovered, onAdopt, onDismiss, onEdit, onReconnect, server }: ServerDetailsProps) {
   const facts = serverFacts(server);
 
   return (
     <View className="gap-6">
       <View className="gap-3">
         <SectionTitle>{`Details, ${server.name}`}</SectionTitle>
-        <AgentNotice onSetup={onSetup} server={server} />
+        <AgentNotice onReconnect={onReconnect} server={server} />
         {server.live || server.agent.state === "online" ? (
           <View className="gap-3 rounded-md border border-line bg-surface p-4">
             <NowTiles server={server} />
@@ -137,8 +137,8 @@ export function ServerDetails({ discovered, onAdopt, onDismiss, onEdit, onSetup,
         <Button onPress={onEdit} style={{ flex: 1 }} variant="outline">
           Server bearbeiten
         </Button>
-        <Button onPress={onSetup} style={{ flex: 1 }} variant="outline">
-          Agent einrichten
+        <Button onPress={onReconnect} style={{ flex: 1 }} variant="outline">
+          Neu verbinden
         </Button>
       </View>
     </View>

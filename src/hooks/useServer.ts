@@ -12,19 +12,7 @@ const METRICS_SHORT_POLL_MS = 60 * 1000;
 function useToken() {
   const token = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id);
-  return { enabled: Boolean(token && userId), token: token ?? "", userId };
-}
-
-/** Whether this account may see the server module (OWNER_EMAILS in the backend). */
-export function useServerAccess() {
-  const { enabled, token, userId } = useToken();
-
-  return useQuery({
-    enabled,
-    queryFn: () => serverApi.access(token),
-    queryKey: ["server", "access", userId],
-    staleTime: 10 * 60 * 1000
-  });
+  return { enabled: Boolean(token && userId), token: token ?? "" };
 }
 
 /** Servers, backends and counts in one answer. It is the only source for the page, mutations write into it. */

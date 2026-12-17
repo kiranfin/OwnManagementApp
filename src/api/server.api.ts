@@ -1,11 +1,11 @@
 import { apiRequest } from "./client";
 import {
-  AgentSetup,
+  ConnectCommand,
+  ConnectStatus,
   DiscoveredService,
   HealthCheckResult,
   MonitoredService,
   ServerColor,
-  ServerCreated,
   ServerMetricRange,
   ServerMetrics,
   ServerOverview,
@@ -39,18 +39,17 @@ export type ServiceUpdate = Partial<Omit<ServiceInput, "source">> & { enabled?: 
 export type ServiceTestInput = Pick<ServiceInput, "expect" | "healthUrl" | "serverId" | "timeoutMs">;
 
 export const serverApi = {
-  access: (token: string) => apiRequest<{ allowed: boolean }>("/server/access", { token }),
   overview: (token: string) => apiRequest<ServerOverview>("/server/overview", { token }),
-  createServer: (token: string, input: ServerInput) =>
-    apiRequest<ServerCreated>("/server/servers", { body: input, method: "POST", token }),
+  /** A command for the server page. With `serverId` it is bound to that server ("Neu verbinden"). */
+  createConnect: (token: string, serverId?: string) =>
+    apiRequest<ConnectCommand>("/server/connect", { body: serverId ? { serverId } : {}, method: "POST", token }),
+  connectStatus: (token: string, connectId: string) => apiRequest<ConnectStatus>(`/server/connect/${connectId}`, { token }),
   updateServer: (token: string, id: string, input: Partial<ServerInput>) =>
     apiRequest<ServerView>(`/server/servers/${id}`, { body: input, method: "PATCH", token }),
   removeServer: (token: string, id: string) =>
     apiRequest<{ success: true }>(`/server/servers/${id}`, { method: "DELETE", token }),
   reorderServers: (token: string, ids: string[]) =>
     apiRequest<{ success: true }>("/server/servers/order", { body: { ids }, method: "PUT", token }),
-  rotateToken: (token: string, id: string) =>
-    apiRequest<AgentSetup>(`/server/servers/${id}/token`, { method: "POST", token }),
   metrics: (token: string, serverId: string, range: ServerMetricRange) =>
     apiRequest<ServerMetrics>(`/server/servers/${serverId}/metrics?range=${range}`, { token }),
   discovered: (token: string, serverId: string) =>

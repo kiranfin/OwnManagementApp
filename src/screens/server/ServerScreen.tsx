@@ -2,10 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
-import { AgentSetupSheet } from "../../components/server/AgentSetupSheet";
 import { BackendDetailSheet } from "../../components/server/BackendDetailSheet";
 import { BackendFormSheet } from "../../components/server/BackendFormSheet";
 import { BackendGroups } from "../../components/server/BackendGroups";
+import { ConnectPanel } from "../../components/server/ConnectPanel";
+import { ConnectSheet } from "../../components/server/ConnectSheet";
 import { ServerDetails } from "../../components/server/ServerDetails";
 import { ServerFormSheet } from "../../components/server/ServerFormSheet";
 import { ServerRows } from "../../components/server/ServerRows";
@@ -18,12 +19,14 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useDiscoveredServices, useServerOverview } from "../../hooks/useServer";
+import { useTokens } from "../../theme/useTokens";
 import { ServerOverview } from "../../types";
 import { formatAgo } from "../../utils/server";
 import { useServerFlows } from "./useServerFlows";
 
 function subtitle(overview: ServerOverview) {
   const { servers, summary } = overview;
+  if (!servers.length) return "Noch kein Server verbunden";
   const gone = servers.find((server) => server.agent.state === "stale");
   const count = `${servers.length} Server`;
   if (gone) return `${count}, Agent auf ${gone.name} weg`;
@@ -32,8 +35,9 @@ function subtitle(overview: ServerOverview) {
   return `${count}, alles online${summary.slow ? `, ${summary.slow} langsam` : ""}`;
 }
 
-/** Server: status hero, one row per server, the backends per server and the details of the selected one. Owner only. */
+/** Server: status hero, one row per server, the backends per server and the details of the selected one. Without a server the page is the command that connects the first one. */
 export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }) {
+  const tokens = useTokens();
   const queryClient = useQueryClient();
   const overview = useServerOverview();
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -50,7 +54,6 @@ export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }
   }
 
   const detail = data.services.find((service) => service.id === flows.detailId) ?? null;
-  const setupServer = data.servers.find((server) => server.id === flows.setupState.serverId) ?? null;
   const noAgentYet = data.servers.length > 0 && data.servers.every((server) => server.agent.state === "waiting");
   const select = (id: string | null) => setPickedId(id);
 
@@ -62,7 +65,7 @@ export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }
             actions={
               <>
                 <IconButton accessibilityLabel="Aktualisieren" active={overview.isFetching} icon={RefreshCw} onPress={() => void queryClient.invalidateQueries({ queryKey: ["server"] })} />
-                <IconButton accessibilityLabel="Server hinzufügen" icon={Plus} onPress={() => flows.openServer(null)} />
+                <IconButton accessibilityLabel="Server verbinden" icon={Plus} onPress={() => flows.openConnect()} />
               </>
             }
             onBack={() => navigation?.goBack()}
@@ -70,32 +73,42 @@ export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }
             title="Server"
           />
 
-          {noAgentYet && selected ? (
-            <NoticePanel actionLabel="Agent einrichten" icon={Server} message="Auf dem Server läuft noch kein Agent. Er misst die Werte und prüft deine Backends." onAction={() => flows.startSetup(selected)} title="Noch kein Agent verbunden" />
+          {!selected ? (
+            <View className="gap-4 rounded-lg border border-line bg-surface p-4">
+              <View className="flex-row items-center gap-2.5">
+                <Server color={tokens.accentText} size={22} />
+                <Text variant="h5">Server verbinden</Text>
+              </View>
+              <ConnectPanel onConnected={(server) => select(server.id)} />
+            </View>
           ) : (
-            <ServerStatusHero overview={data} />
+            <>
+              {noAgentYet ? (
+                <NoticePanel actionLabel="Neu verbinden" icon={Server} message="Auf dem Server läuft noch kein Agent. Er misst die Werte und prüft deine Backends." onAction={() => flows.openConnect(selected)} title="Noch kein Agent verbunden" />
+              ) : (
+                <ServerStatusHero overview={data} />
+              )}
+
+              <ServerRows onSelect={select} selectedId={selected.id} servers={data.servers} />
+              <BackendGroups onOpen={flows.openDetail} servers={data.servers} services={data.services} />
+              <ServerDetails
+                discovered={found.data ?? []}
+                onAdopt={(item) => flows.adopt(item, selected.id)}
+                onDismiss={(item) => actions.dismiss(item.key, selected.id)}
+                onEdit={() => flows.openServer(selected)}
+                onReconnect={() => flows.openConnect(selected)}
+                server={selected}
+              />
+              <Text className="mx-1" tone="muted" variant="caption">{`Aktualisiert ${formatAgo(data.updatedAt)}, Daten von den Agents`}</Text>
+            </>
           )}
-
-          <ServerRows onSelect={select} selectedId={selected?.id ?? null} servers={data.servers} />
-          <BackendGroups onOpen={flows.openDetail} servers={data.servers} services={data.services} />
-
-          {selected ? (
-            <ServerDetails
-              discovered={found.data ?? []}
-              onAdopt={(item) => flows.adopt(item, selected.id)}
-              onDismiss={(item) => actions.dismiss(item.key, selected.id)}
-              onEdit={() => flows.openServer(selected)}
-              onSetup={() => flows.startSetup(selected)}
-              server={selected}
-            />
-          ) : null}
-
-          <Text className="mx-1" tone="muted" variant="caption">{`Aktualisiert ${formatAgo(data.updatedAt)}, Daten von den Agents`}</Text>
         </Screen>
 
-        <View className="absolute inset-x-4 bottom-4">
-          <Fab label="Backend" onPress={() => flows.openBackend(null)} />
-        </View>
+        {selected ? (
+          <View className="absolute inset-x-4 bottom-4">
+            <Fab label="Backend" onPress={() => flows.openBackend(null)} />
+          </View>
+        ) : null}
       </View>
 
       <BackendDetailSheet
@@ -136,17 +149,19 @@ export function ServerScreen({ navigation }: { navigation?: { goBack(): void } }
         visible={flows.backend.open}
       />
 
-      <ServerFormSheet
-        key={`server-${flows.serverForm.key}`}
-        onClose={flows.closeServer}
-        onRemove={flows.serverForm.server ? () => flows.serverForm.server && flows.confirmRemoveServer(flows.serverForm.server, () => select(null)) : undefined}
-        onSave={(input) => flows.saveServer(input, select)}
-        saving={actions.saving}
-        server={flows.serverForm.server}
-        visible={flows.serverForm.open}
-      />
+      {flows.serverForm.server ? (
+        <ServerFormSheet
+          key={`server-${flows.serverForm.key}`}
+          onClose={flows.closeServer}
+          onRemove={() => flows.serverForm.server && flows.confirmRemoveServer(flows.serverForm.server, () => select(null))}
+          onSave={flows.saveServer}
+          saving={actions.saving}
+          server={flows.serverForm.server}
+          visible={flows.serverForm.open}
+        />
+      ) : null}
 
-      <AgentSetupSheet onClose={flows.closeSetup} server={setupServer} setup={flows.setupState.setup} visible={flows.setupState.open} />
+      <ConnectSheet onClose={flows.closeConnect} onConnected={(server) => select(server.id)} server={flows.connect.server} visible={flows.connect.open} />
     </>
   );
 }

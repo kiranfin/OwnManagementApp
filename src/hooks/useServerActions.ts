@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import { serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
 import { dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
-import { AgentSetup, HealthCheckResult, MonitoredService, ServerCreated, ServerOverview, ServerView } from "../types";
+import { HealthCheckResult, MonitoredService, ServerOverview, ServerView } from "../types";
 
 const OVERVIEW_KEY = ["server", "overview"];
 
@@ -26,12 +26,6 @@ export function useServerActions() {
   const withDone = (done?: () => void) => ({ onSuccess: () => done?.() });
   const saveService = (service: MonitoredService) => change((overview) => putService(overview, service));
 
-  const createServer = useMutation<ServerCreated, Error, ServerInput>({
-    mutationFn: (input) => serverApi.createServer(token, input),
-    onError: fail("Server konnte nicht gespeichert werden"),
-    onSuccess: ({ server }) => change((overview) => putServer(overview, server))
-  });
-
   const updateServer = useMutation<ServerView, Error, { id: string; input: Partial<ServerInput> }>({
     mutationFn: ({ id, input }) => serverApi.updateServer(token, id, input),
     onError: fail("Server konnte nicht gespeichert werden"),
@@ -49,13 +43,6 @@ export function useServerActions() {
     onError: fail("Reihenfolge konnte nicht gespeichert werden"),
     onMutate: (ids) => change((overview) => orderServers(overview, ids)),
     onSettled: reload
-  });
-
-  const rotateToken = useMutation<AgentSetup, Error, string>({
-    mutationFn: (id) => serverApi.rotateToken(token, id),
-    onError: fail("Neuer Schlüssel konnte nicht erstellt werden"),
-    // The old agent is locked out now, so the state of the server changes.
-    onSuccess: reload
   });
 
   const createService = useMutation<MonitoredService, Error, ServiceInput>({
@@ -96,21 +83,15 @@ export function useServerActions() {
   return {
     check: (id: string) => check.mutate(id),
     checking: check.isPending,
-    createServer: (input: ServerInput, onSuccess?: (created: ServerCreated) => void) =>
-      createServer.mutate(input, { onSuccess: (created) => onSuccess?.(created) }),
     createService: (input: ServiceInput, onSuccess?: () => void) => createService.mutate(input, withDone(onSuccess)),
     dismiss: (key: string, serverId: string) => dismiss.mutate({ key, serverId }),
     removeServer: (id: string, onSuccess?: () => void) => removeServer.mutate(id, withDone(onSuccess)),
     removeService: (id: string, onSuccess?: () => void) => removeService.mutate(id, withDone(onSuccess)),
     reorder: (ids: string[]) => reorder.mutate(ids),
     resetTest: test.reset,
-    rotateToken: (id: string, onSuccess?: (setup: AgentSetup) => void) =>
-      rotateToken.mutate(id, { onSuccess: (setup) => onSuccess?.(setup) }),
     saving:
-      createServer.isPending ||
       updateServer.isPending ||
       removeServer.isPending ||
-      rotateToken.isPending ||
       createService.isPending ||
       updateService.isPending ||
       removeService.isPending,

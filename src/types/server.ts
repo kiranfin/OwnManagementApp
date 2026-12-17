@@ -27,7 +27,7 @@ export type MonitoredService = {
   expect: ServiceExpect;
   timeoutMs: number;
   enabled: boolean;
-  source: "self" | "manual" | "discovered";
+  source: "manual" | "discovered";
   status: ServiceStatus;
   reason: ServiceReason | null;
   lastCheck: {
@@ -133,7 +133,8 @@ export type ServerOverview = {
   updatedAt: string;
 };
 
-/** Shown once after adding a server or asking for a new token. `installCommand` is null without PUBLIC_BASE_URL. */
-export type AgentSetup = { agentToken: string; installCommand: string | null };
+/** What "Server verbinden" shows: the command to run on the server. `code` is the readable form (7KQ4-MZ2P). */
+export type ConnectCommand = { connectId: string; code: string; command: string; expiresAt: string };
 
-export type ServerCreated = AgentSetup & { server: ServerView };
+/** The servers that connected with a command so far. */
+export type ConnectStatus = { expiresAt: string; servers: { id: string; name: string }[] };

@@ -6,10 +6,12 @@ import {
   groupByServer,
   heroCount,
   heroTone,
+  joinNames,
   overviewSentence,
   reasonText,
   serverUsage,
   serviceStatus,
+  shouldPollConnect,
   uptimeLabel,
   usageTone
 } from "./server";
@@ -168,5 +170,22 @@ describe("serverCache", () => {
     const without = dropServer(base, "b");
     expect(without.servers).toHaveLength(1);
     expect(without.services.map((entry) => entry.id)).toEqual(["s1"]);
+  });
+});
+
+describe("connect helpers", () => {
+  const expiresAt = new Date(NOW + 30 * 60_000).toISOString();
+
+  it("polls until a server connected or the command expired", () => {
+    expect(shouldPollConnect(undefined, NOW)).toBe(true);
+    expect(shouldPollConnect({ expiresAt, servers: [] }, NOW)).toBe(true);
+    expect(shouldPollConnect({ expiresAt, servers: [{ id: "s1", name: "kiranfin" }] }, NOW)).toBe(false);
+    expect(shouldPollConnect({ expiresAt, servers: [] }, NOW + 31 * 60_000)).toBe(false);
+  });
+
+  it("joins server names the way people say them", () => {
+    expect(joinNames(["kiranfin"])).toBe("kiranfin");
+    expect(joinNames(["kiranfin", "web"])).toBe("kiranfin und web");
+    expect(joinNames(["kiranfin", "web", "db"])).toBe("kiranfin, web und db");
   });
 });

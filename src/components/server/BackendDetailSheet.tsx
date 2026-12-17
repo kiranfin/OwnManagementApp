@@ -175,11 +175,9 @@ export function BackendDetailSheet({
               {service.enabled ? "Pausieren" : "Fortsetzen"}
             </Button>
           </View>
-          {service.source !== "self" ? (
-            <Button disabled={saving} onPress={onRemove} variant="danger-soft">
-              Entfernen
-            </Button>
-          ) : null}
+          <Button disabled={saving} onPress={onRemove} variant="danger-soft">
+            Entfernen
+          </Button>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

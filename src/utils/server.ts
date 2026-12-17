@@ -1,6 +1,7 @@
 import { StatusTone } from "../components/ui/StatusPill";
 import { tagClasses } from "../components/ui/Tag";
 import {
+  ConnectStatus,
   MonitoredService,
   ServerColor,
   ServerLive,
@@ -71,6 +72,23 @@ export function formatClock(iso: string) {
   return date.toDateString() === today.toDateString() ? `Heute ${time}` : `${date.getDate()}.${date.getMonth() + 1}. ${time}`;
 }
 
+/** "14:20", the clock time of a moment today (a connect command lives an hour). */
+export function formatTimeOfDay(iso: string) {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** The app asks for the servers of a command until one connected or the command ran out. */
+export function shouldPollConnect(status: ConnectStatus | undefined, now = Date.now()) {
+  return !status || (status.servers.length === 0 && new Date(status.expiresAt).getTime() > now);
+}
+
+/** "kiranfin", "kiranfin und web-2", "kiranfin, web-2 und db". */
+export function joinNames(names: string[]) {
+  if (names.length < 2) return names.join("");
+  return `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}`;
+}
+
 /** Port for local URLs ("Port 3001"), otherwise the host name. */
 export function serviceTarget(url: string) {
   try {
@@ -131,8 +149,7 @@ export function serviceMeta(service: MonitoredService) {
 
 export const SOURCE_LABEL: Record<MonitoredService["source"], string> = {
   discovered: "Erkannt",
-  manual: "Manuell",
-  self: "Dieses Backend"
+  manual: "Manuell"
 };
 
 /** Tag tile colors of a server (the server colors are a subset of the tag tones). */

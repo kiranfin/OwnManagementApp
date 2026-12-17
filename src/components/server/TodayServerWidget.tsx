@@ -24,12 +24,12 @@ export function serverCaption(overview: ServerOverview) {
 /**
  * Server tile on Heute, half width next to the watchlist: how many backends are online over all servers and a line
  * about the load or the first problem. The dot turns red when a backend is offline and amber when an agent is gone.
- * Only for owners, the caller checks access first. Renders nothing while loading or when the overview fails.
+ * Renders nothing while loading, when the overview fails and for a user who has not added a server yet.
  */
 export function TodayServerWidget({ onPress }: { onPress: () => void }) {
   const overview = useServerOverview();
 
-  if (!overview.data) return null;
+  if (!overview.data?.servers.length) return null;
 
   const { summary } = overview.data;
   const count = heroCount(summary);
