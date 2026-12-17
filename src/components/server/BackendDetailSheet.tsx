@@ -1,11 +1,13 @@
 import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { MonitoredService, ServerView } from "../../types";
-import { formatClock, formatMs, formatPercent, reasonText, serviceStatus, SOURCE_LABEL } from "../../utils/server";
+import { MonitoredService, ServerView, ServiceExpect } from "../../types";
+import { backendStatusLine, backendStatusText, checkResultLine, formatMs, formatPercent } from "../../utils/server";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
-import { AlertCircle } from "../ui/icons";
-import { StatusPill } from "../ui/StatusPill";
+import { IconButton } from "../ui/IconButton";
+import { Pencil, Trash2 } from "../ui/icons";
+import { statusToneColors } from "../ui/StatusPill";
+import { Switch } from "../ui/Switch";
 import { Text } from "../ui/Text";
 import { checkColor } from "./CheckStrip";
 import { ServerTag } from "./ServerRows";
@@ -16,51 +18,28 @@ type BackendDetailSheetProps = {
   onClose: () => void;
   onEdit: () => void;
   onRemove: () => void;
-  onTogglePause: () => void;
+  /** The switch "Regelmäßig prüfen": false pauses the backend. */
+  onToggleEnabled: (enabled: boolean) => void;
   saving: boolean;
-  /** The server the backend runs on, shown next to the name. */
+  /** The server the backend runs on, shown above the name. */
   server: ServerView | null;
   service: MonitoredService | null;
   visible: boolean;
 };
 
-const EXPECT_LABEL = { "200": "Nur 200", "2xx": "Jeder 2xx Status", json: "status: ok im JSON" } as const;
+const EXPECT_TEXT: Record<ServiceExpect, string> = { "200": "nur bei Status 200", "2xx": "bei jedem 2xx Status", json: "bei status: ok im JSON" };
 
-function outageText(service: MonitoredService) {
-  const reason = reasonText(service);
-  if (!reason || !service.failingSince) return null;
-
-  const since = formatClock(service.failingSince);
-  if (service.reason === "process_missing") {
-    return {
-      body: `Auf diesem Port hört seit ${since} kein Prozess mehr.${service.lastOkAt ? ` Zuletzt online: ${formatClock(service.lastOkAt)}.` : ""}`,
-      title: reason
-    };
-  }
-
-  return {
-    body: `Fehlschläge seit ${since}.${service.lastCheck?.error ? ` Letzter Fehler: ${service.lastCheck.error}.` : ""}`,
-    title: reason
-  };
-}
-
-export function BackendDetailSheet({
-  checking,
-  onCheck,
-  onClose,
-  onEdit,
-  onRemove,
-  onTogglePause,
-  saving,
-  server,
-  service,
-  visible
-}: BackendDetailSheetProps) {
+/**
+ * One backend: status first, then the numbers and the last checks, the health URL, the switch for regular checks and one
+ * button "Jetzt prüfen" with its result line. Edit and remove are the two icons next to the name.
+ */
+export function BackendDetailSheet({ checking, onCheck, onClose, onEdit, onRemove, onToggleEnabled, saving, server, service, visible }: BackendDetailSheetProps) {
   const tokens = useTokens();
   if (!service) return null;
 
-  const status = serviceStatus(service);
-  const outage = outageText(service);
+  const status = backendStatusLine(service);
+  const dot = statusToneColors(status.tone, tokens).fill;
+  const result = checkResultLine(service);
   const bars = service.recent;
   const maxLatency = Math.max(100, ...bars.map((check) => check.latencyMs ?? 0));
 
@@ -70,72 +49,53 @@ export function BackendDetailSheet({
     { label: "Ø Antwort", value: service.avgLatency24h != null ? formatMs(service.avgLatency24h) : "k. A." }
   ];
 
-  const info = [
-    { label: "Health-URL", value: service.healthUrl },
-    { label: "Gilt als online bei", value: EXPECT_LABEL[service.expect] },
-    { label: "Quelle", value: SOURCE_LABEL[service.source] },
-    { label: "Zuletzt geprüft", value: service.lastCheck ? formatClock(service.lastCheck.checkedAt) : "Noch nie" },
-    { label: "Zuletzt online", value: service.lastOkAt ? formatClock(service.lastOkAt) : "Noch nie" }
-  ];
-
   return (
     <BottomSheet onClose={onClose} visible={visible}>
-      <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 }}>
-        <View className="gap-1">
-          <View className="flex-row items-center gap-1.5">
-            {server ? <ServerTag server={server} size={20} /> : null}
-            <Text tone="muted" variant="caption">{`Backend, ${SOURCE_LABEL[service.source]}${server ? `, auf ${server.name}` : ""}`}</Text>
-          </View>
-          <View className="flex-row items-center gap-2.5">
-            <Text className="shrink" numberOfLines={1} variant="h3">
+      <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 }}>
+        <View className="flex-row items-center gap-2">
+          <View className="min-w-0 flex-1 gap-1">
+            {server ? (
+              <View className="flex-row items-center gap-1.5">
+                <ServerTag server={server} size={20} />
+                <Text numberOfLines={1} tone="muted" variant="caption">{`auf ${server.name}`}</Text>
+              </View>
+            ) : null}
+            <Text numberOfLines={1} variant="h3">
               {service.name}
             </Text>
-            <StatusPill label={status.label} tone={status.tone} />
           </View>
+          <IconButton accessibilityLabel="Backend bearbeiten" disabled={saving} icon={Pencil} onPress={onEdit} tone="sunken" />
+          <IconButton accessibilityLabel="Backend entfernen" disabled={saving} icon={Trash2} onPress={onRemove} tone="sunken" />
         </View>
 
-        {outage ? (
-          <View className="flex-row gap-3 rounded-md bg-danger-soft px-3.5 py-3">
-            <AlertCircle color={tokens.dangerText} size={20} />
-            <View className="flex-1 gap-0.5">
-              <Text tone="danger" variant="h6">
-                {outage.title}
-              </Text>
-              <Text tone="soft" variant="bodyS">
-                {outage.body}
-              </Text>
-            </View>
+        <View className="gap-1.5">
+          <View className="flex-row items-center gap-2.5">
+            <View className="size-3 rounded-full" style={{ backgroundColor: dot }} />
+            <Text tone={status.tone === "neutral" ? "muted" : status.tone} variant="h2">
+              {status.label}
+            </Text>
           </View>
-        ) : null}
+          <Text tone="muted" variant="bodyS">
+            {backendStatusText(service)}
+          </Text>
+        </View>
 
-        <View className="flex-row gap-2">
-          {stats.map((stat) => (
-            <View className="flex-1 gap-0.5 rounded-sm bg-surface-sunken px-3 py-2.5" key={stat.label}>
+        <View className="flex-row">
+          {stats.map((stat, index) => (
+            <View className={`flex-1 gap-0.5 ${index > 0 ? "border-l border-line pl-3.5" : ""}`} key={stat.label}>
+              <Text tabular variant="h4">
+                {stat.value}
+              </Text>
               <Text tone="muted" variant="caption">
                 {stat.label}
-              </Text>
-              <Text tabular variant="h5">
-                {stat.value}
               </Text>
             </View>
           ))}
         </View>
 
         <View className="gap-2">
-          <View className="flex-row items-center justify-between">
-            <Text tone="muted" variant="caption">{`Antwortzeit, ${bars.length} Checks`}</Text>
-            <View className="flex-row items-center gap-1.5">
-              <View className="size-2 rounded-[2px] bg-accent" />
-              <Text tone="soft" variant="caption">
-                OK
-              </Text>
-              <View className="ml-1.5 size-2 rounded-[2px] bg-danger" />
-              <Text tone="soft" variant="caption">
-                Ausfall
-              </Text>
-            </View>
-          </View>
-          <View accessibilityLabel={`Antwortzeiten der letzten ${bars.length} Checks`} accessible className="h-[84px] flex-row items-end gap-[3px] rounded-sm bg-paper p-2.5">
+          <Text tone="muted" variant="caption">{`Antwortzeit der letzten ${bars.length} Prüfungen`}</Text>
+          <View accessibilityLabel={`Antwortzeiten der letzten ${bars.length} Prüfungen`} accessible className="h-[84px] flex-row items-end gap-[3px] rounded-sm bg-paper p-2.5">
             {bars.map((check) => (
               <View
                 className="flex-1 rounded-[2px]"
@@ -151,33 +111,30 @@ export function BackendDetailSheet({
         </View>
 
         <View className="rounded-md bg-paper px-3.5">
-          {info.map((row, index) => (
-            <View className={`min-h-[46px] flex-row items-center justify-between gap-3 ${index > 0 ? "border-t border-line" : ""}`} key={row.label}>
-              <Text tone="muted" variant="bodyS">
-                {row.label}
-              </Text>
-              <Text className="shrink text-right" numberOfLines={1} variant="labelS">
-                {row.value}
-              </Text>
+          <View className="min-h-[46px] flex-row items-center justify-between gap-3">
+            <Text tone="muted" variant="bodyS">
+              Health-URL
+            </Text>
+            <Text className="shrink text-right" numberOfLines={1} variant="labelS">
+              {service.healthUrl}
+            </Text>
+          </View>
+          <View className="min-h-[58px] flex-row items-center justify-between gap-3 border-t border-line">
+            <View className="min-w-0 flex-1">
+              <Text variant="labelS">Regelmäßig prüfen</Text>
+              <Text tone="muted" variant="caption">{`Jede Minute, online ${EXPECT_TEXT[service.expect]}`}</Text>
             </View>
-          ))}
+            <Switch accessibilityLabel="Regelmäßig prüfen" disabled={saving} onChange={onToggleEnabled} value={service.enabled} />
+          </View>
         </View>
 
         <View className="gap-2">
           <Button loading={checking} onPress={onCheck}>
             Jetzt prüfen
           </Button>
-          <View className="flex-row gap-2">
-            <Button onPress={onEdit} style={{ flex: 1 }} variant="secondary">
-              Bearbeiten
-            </Button>
-            <Button disabled={saving} onPress={onTogglePause} style={{ flex: 1 }} variant="secondary">
-              {service.enabled ? "Pausieren" : "Fortsetzen"}
-            </Button>
-          </View>
-          <Button disabled={saving} onPress={onRemove} variant="danger-soft">
-            Entfernen
-          </Button>
+          <Text className="text-center" tone={result.ok === null ? "muted" : result.ok ? "success" : "danger"} variant="bodyS">
+            {result.text}
+          </Text>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

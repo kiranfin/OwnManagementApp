@@ -18,9 +18,11 @@ type ConnectSheetProps = {
   initial: ConnectTargetInput | null;
   onAdd: (serverId: string, items: BulkServiceItem[]) => void;
   onAddCustom: (serverId: string) => void;
-  /** Closing; the id is the connected server, once there is one, so the page can select it. */
+  /** "Abbrechen" on a new connection: withdraw the command and close. For "Agent neu installieren" the sheet only closes. */
+  onCancelConnect: (connectId: string) => void;
+  /** Closing; the id is the connected server, once there is one. */
   onClose: (connectedServerId?: string) => void;
-  /** Set for "Erneut verbinden": the command is bound to this server, there is no step 1 and 3. */
+  /** Set for "Agent neu installieren": the command is bound to this server, there is no step 1 and 3. */
   server: { id: string; name: string } | null;
   servers: ServerView[];
   visible: boolean;
@@ -40,10 +42,10 @@ function StepBar({ step }: { step: Step }) {
 }
 
 /**
- * Three steps in one sheet: address, command, backends. "Erneut verbinden" skips straight to the command. The parent
+ * Three steps in one sheet: address, command, backends. "Agent neu installieren" skips straight to the command. The parent
  * gives it a new `key` for every opening, so each opening starts with fresh state and asks for a fresh command.
  */
-export function ConnectSheet({ adding, initial, onAdd, onAddCustom, onClose, server, servers, visible }: ConnectSheetProps) {
+export function ConnectSheet({ adding, initial, onAdd, onAddCustom, onCancelConnect, onClose, server, servers, visible }: ConnectSheetProps) {
   const [step, setStep] = useState<Step>(server || initial ? 2 : 1);
   const [target, setTarget] = useState<ConnectTargetInput | null>(initial);
   const [connected, setConnected] = useState<{ id: string; name: string } | null>(null);
@@ -53,7 +55,7 @@ export function ConnectSheet({ adding, initial, onAdd, onAddCustom, onClose, ser
   const commandTarget = server ? { serverId: server.id } : target;
 
   return (
-    <BottomSheet onClose={close} title={server ? "Erneut verbinden" : "Server verbinden"} visible={visible}>
+    <BottomSheet onClose={close} title={server ? "Agent neu installieren" : "Server verbinden"} visible={visible}>
       {server ? null : <StepBar step={step} />}
       <BottomSheetScrollView contentContainerStyle={{ paddingBottom: 32, paddingHorizontal: 20 }}>
         {!visible ? null : step === 1 ? (
@@ -68,6 +70,7 @@ export function ConnectSheet({ adding, initial, onAdd, onAddCustom, onClose, ser
           <ConnectCommandStep
             address={target?.address ?? null}
             name={name}
+            onCancel={(connectId) => (server ? close() : onCancelConnect(connectId))}
             onNext={(reported) => {
               if (server) return onClose(reported.id);
               setConnected(reported);

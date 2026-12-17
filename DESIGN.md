@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Server Modul UX Redesign (server page, overview with plus menu, backend sheet and form, agent reinstall; approved 2026-12-18, plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq
 - Server verbinden (empty first open with only "Neu verbinden", 3 step connect sheet with name and address, live status, backend pick; approved 2026-12-17, plan `plans/server-connect-2.md`): https://claude.ai/artifact/1QDK2yHVx7oeQ8hPX2M9mW
 - Server, mehrere Server (board "Gewählt: B mit Übersicht und Details aus C" is the one to build, A, B and C are the variants it came from): https://claude.ai/artifact/BgTXsyDxJGknjZfC2cpkSg
 - Uni Widget Varianten (Heute variant E "Woche" and homescreen variant 3 "Woche" were chosen): https://claude.ai/artifact/2pMArTYg58dEK9VtsXjbzW
@@ -231,18 +232,38 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   (course tile or a flag on `warning-soft` for submissions due today, title, place, the big time or day count with a countdown) and
   `UniWeekLegend`. The data comes from `uni/today` plus the dates of the week (`useUniEvents`), the logic lives in `utils/uniWeek.ts`.
 
-## Server (`src/components/server`)
+## Server (`src/components/server`, `src/screens/server`)
 
-Built from the board "Gewählt: B mit Übersicht und Details aus C" of the canvas. One agent per server reports to the backend, the page reads one overview (`useServerOverview`, pushed over the live socket, polled every 2 min as a fallback and every 30 s without a socket) and mutations write their answers into it.
+Redesign approved 2026-12-18, canvas "Server Modul UX Redesign" (plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq. One agent per server reports to the backend, the pages read one overview (`useServerOverview`, pushed over the live socket, polled every 2 min as a fallback and every 30 s without a socket) and mutations write their answers into it. The overview page is a list, every server has its own page (`ServerDetailScreen`, route `ServerDetail`, deep link `server/:serverId`), sheets do the rest.
 
+**Overview (`ServerScreen`)**
+
+- Header with one `+` (accent soft round) that opens `AddChoiceSheet` ("Was möchtest du hinzufügen?", rows Backend and Server). No floating button, no refresh button: pull to refresh does it, the live socket does the rest.
 - `ServerStatusHero`: big count "5 / 5" of online backends (slow ones count as online), one sentence (`overviewSentence`) and the 30 day strip with the uptime. The box is `success-soft`, `warning-soft` when an agent is gone (backends are unknown) and `danger-soft` when a backend is offline. A gone agent is amber, never red: the backends are unknown, not down.
-- `ServerRows`: one row per server with the colored tile (`ServerTag`, seven tag colors, up to three characters), name, "provider, place, n Backends" and three `ProgressRing`s for CPU, RAM and disk (accent, warning from 65 percent, danger from 85 percent, label "CPU 12 Prozent"). A server without data shows the pill "Agent weg" or "Wartet auf Agent" instead of rings. A tap selects the server for the details.
+- `ServerRows`: one row per server with the colored tile (`ServerTag`, seven tag colors, up to three characters), name, "provider, place, n Backends", three `ProgressRing`s for CPU, RAM and disk (accent, warning from 65 percent, danger from 85 percent) or the pill "Agent weg" / "Wartet auf Agent", and a chevron: a tap opens the server page. Started connections wait below as `PendingRow` (dashed tile, "Wartet auf Verbindung, bis 14:20", link "Befehl" and an x "Verbindung abbrechen" that withdraws the command, the row vanishes at once).
+- `NewFindsRow`: a slim accent soft line "2 neue Dienste auf kiranfin-2" with "Ansehen", only when some server has finds (`useAllFinds`). It opens that server's page.
 - `BackendGroups`: one card per server with a sunken header (tile, name, "3 online", "1 offline" or "Agent weg", chevron) that folds the group, and one row per backend: dot, name, meta line, `CheckStrip` of the last 12 checks, uptime 24 h. The detail sheet shows 30 checks.
-- `ServerDetails`: agent notice (amber, with "Erneut verbinden"), three "now" tiles, `ServerChart` (CPU accent and RAM success on a fixed 0 to 100 axis, range chips 1 h, 24 h and 7 T at 44px), a facts card (rows without data are left out), "Neu erkannt auf <server>" with "Hinzufügen" and "Ignorieren", and the buttons "Server bearbeiten" and "Erneut verbinden". The floating button "Backend" adds a backend, the server is chosen in the form ("Läuft auf", only with more than one server).
-- `ServerEmptyState` (board "Server verbinden", approved 2026-12-17): no server means no header buttons and no subtitle, only an icon on a dot grid, "Noch kein Server", one sentence and the button "Neu verbinden". Started connections wait under "Angefangen" as `PendingRow` (dashed tile with two letters, name, "Wartet auf Verbindung, bis 14:20", link "Befehl"); with servers they sit below the server rows. There is no default server: a server exists when its agent reported.
+- Backend rows are `BackendRow`, also used on the server page.
+
+**Server page (`ServerDetailScreen`)**
+
+- Header: back, `ServerTag`, name, state line ("Online", "Agent weg seit 14:10", `serverStateLine`) and a pencil that opens `ServerFormSheet`.
+- `AgentNotice`: amber, only while the agent is waiting or gone, with "Agent neu installieren". A gone agent is amber, never red: the backends are unknown, not down.
+- One card: `UsageMeters` (CPU, RAM and disk as bars with absolute values, accent, warning from 65 percent, danger from 85) and `ServerChart` (CPU accent and RAM success on a fixed 0 to 100 axis, range chips 1 h, 24 h and 7 T).
+- `DiscoveredList` "Neu gefunden": only rendered with finds, accent soft box, name first, one short meta line ("Port 3000, /api/health antwortet 200", no command), "Ignorieren" and "Hinzufügen". A find with a real name (`nameSource` is not "port") and a health route is added at once, anything else opens the backend form prefilled (`canAddDirectly`).
+- Backends of this server (`BackendRow`) and a last row "Backend hinzufügen" (the server is fixed, the form shows no "Läuft auf" chips).
+- `ServerFactsCard` "Über den Server" (rows without data are left out) and `AgentCard`: "om-agent 1.3.0", last seen, and the row "Agent neu installieren" ("Zum Aktualisieren oder wenn er hängt", "Neue Version verfügbar" when the bundled agent is newer).
+
+**Sheets**
+
+- `BackendDetailSheet`: server tag line, title, pencil and trash icon buttons (the trash asks first). A large status line (`backendStatusLine`: "Online", "Offline seit 14:02", "Pausiert") with the reason below, three inline stats without boxes, the check bars, the health URL, the switch "Regelmäßig prüfen" (pausing is the switch, there is no Pausieren button) and one button "Jetzt prüfen" with the result line under it ("Gerade geprüft: 200 OK in 41 ms"). No "Quelle" and no "Zuletzt online" row.
+- `BackendFormSheet`: found services of the chosen server as chips on top (a tap fills name and URL), Name, Health-URL with an automatic test when a valid URL loses focus (result line under the field, no "Testen" button), "Erweitert" folded ("Gilt als online bei", Timeout) and one button ("Hinzufügen" or "Speichern").
+- `ServerFormSheet` only edits: live tag preview, Name and Kürzel in one row, color swatches, Anbieter and Ort side by side (free text, nothing is specific to one provider), Adresse, "Speichern" and then "Server entfernen" as `danger-text` with one line of explanation. Removing goes back to the overview.
+- `ServerEmptyState` (board "Server verbinden", approved 2026-12-17): no server means no header buttons and no subtitle, only an icon on a dot grid, "Noch kein Server", one sentence and the button "Neu verbinden". Started connections wait under "Angefangen" as `PendingRow` (with the x to cancel); with servers they sit below the server rows. There is no default server: a server exists when its agent reported.
 - `ConnectSheet`, three steps with a three part bar and "Schritt 2 von 3, Befehl": `ConnectAddressStep` (fields "Name" and "IP oder Domain", the name follows the domain until edited, the line under the address says ok, "Adresse im Heimnetz" or a warning, an invalid address is red and blocks, an unknown domain turns the button into "Trotzdem weiter"), `ConnectCommandStep` ("Auf kiranfin ausführen", the command block with "Kopieren" and "Teilen", "Gültig bis 14:20, nur für kiranfin", "Neuer Befehl", then `ConnectStages` with the three rows and their times, an amber box when the server reported from another address, a red box with the reason and "Neuer Befehl" when the install failed, an amber box for an expired command, "Backends wählen" at the end) and `ConnectBackendsStep` (green box "kiranfin ist verbunden", the found HTTP backends ticked, "n Backends hinzufügen", "Eigene URL hinzufügen", "Später"). "Erneut verbinden" skips step 1, has no bar and ends with "Fertig". The sheet gets a new `key` for every opening, so each opening asks for a fresh command.
+- "Agent neu installieren" (`ConnectSheet` with a server): no steps, no confirmation first, the sheet starts at the command ("Holt die neueste Version, Name, Farbe und Backends bleiben. Der alte Agent läuft weiter, bis der neue übernimmt.") and ends with "Fertig".
+- `ConnectCommandStep` has a ghost button "Abbrechen" under the checklist while the stage is open, started or failed. On a new connection it withdraws the command, closes the sheet and the page says "Verbindung abgebrochen". When reinstalling it only closes (the running agent stays).
 - `LiveDot` (pulsing green dot, still for "Bewegung reduzieren" and on a hidden screen) sits before the subtitle of the page header (`ScreenHeader` prop `live`) while the live socket is up.
-- `ServerFormSheet` only edits (name, Kürzel, color swatches, provider, place and address are free text, nothing is specific to one provider): name, Kürzel, color, provider and address come from the machine when it connects, the user changes them here.
 
 ## Benachrichtigungen (`src/notifications`)
 

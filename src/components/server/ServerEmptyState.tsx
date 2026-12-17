@@ -14,6 +14,7 @@ const DOT_GAP = 14;
 const ICON_TILE = 64;
 
 type ServerEmptyStateProps = {
+  onCancelPending: (pending: PendingConnect) => void;
   onConnect: () => void;
   onOpenPending: (pending: PendingConnect) => void;
   pending: PendingConnect[];
@@ -41,7 +42,7 @@ function DotGrid() {
  * No server yet: there is no default one, a server appears when its agent reports. Started connections stay listed
  * under "Angefangen", so a closed sheet does not lose them.
  */
-export function ServerEmptyState({ onConnect, onOpenPending, pending }: ServerEmptyStateProps) {
+export function ServerEmptyState({ onCancelPending, onConnect, onOpenPending, pending }: ServerEmptyStateProps) {
   const tokens = useTokens();
 
   return (
@@ -67,7 +68,7 @@ export function ServerEmptyState({ onConnect, onOpenPending, pending }: ServerEm
           <SectionTitle>Angefangen</SectionTitle>
           <View className="rounded-md border border-line bg-surface px-3.5">
             {pending.map((entry, index) => (
-              <PendingRow divided={index > 0} key={entry.connectId} onOpen={onOpenPending} pending={entry} />
+              <PendingRow divided={index > 0} key={entry.connectId} onCancel={onCancelPending} onOpen={onOpenPending} pending={entry} />
             ))}
           </View>
         </View>

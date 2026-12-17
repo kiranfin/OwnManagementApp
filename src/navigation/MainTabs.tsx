@@ -12,6 +12,7 @@ import { NewsArticleScreen } from "../screens/news/NewsArticleScreen";
 import { NewsScreen } from "../screens/news/NewsScreen";
 import { NewsStoriesScreen } from "../screens/news/NewsStoriesScreen";
 import { RandomizerScreen } from "../screens/more/RandomizerScreen";
+import { ServerDetailScreen } from "../screens/server/ServerDetailScreen";
 import { ServerScreen } from "../screens/server/ServerScreen";
 import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { SettingsScreen } from "../screens/more/SettingsScreen";
@@ -49,6 +50,7 @@ type TodayStackParamList = NoteRoutes & HealthRoutes & {
   NewsArticle: NewsArticleParams;
   NewsStories: NewsStoriesParams;
   Server: undefined;
+  ServerDetail: { serverId: string };
   Shopping: { create?: boolean; market?: string } | undefined;
   Tischtennis: undefined;
   Transit: undefined;
@@ -65,6 +67,7 @@ type MoreStackParamList = NoteRoutes & HealthRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
+  ServerDetail: { serverId: string };
   Birthdays: undefined;
   Canteen: undefined;
   Coc: undefined;
@@ -123,6 +126,7 @@ function TodayNavigator() {
       <TodayStack.Screen name="NewsStories" component={NewsStoriesScreen} options={storyScreenOptions} />
       <TodayStack.Screen name="Transit" component={TransitScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
+      <TodayStack.Screen name="ServerDetail" component={ServerDetailScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NotesList" component={NotesScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NoteDetail" component={NoteDetailScreen} options={{ headerShown: false }} />
       <TodayStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: false }} />
@@ -147,6 +151,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="MoreHome" component={MoreScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Randomizer" component={RandomizerScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Server" component={ServerScreen} options={{ headerShown: false }} />
+      <MoreStack.Screen name="ServerDetail" component={ServerDetailScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Birthdays" component={BirthdaysScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Canteen" component={CanteenScreen} options={{ headerShown: false }} />
       <MoreStack.Screen name="Coc" component={CocScreen} options={{ headerShown: false }} />

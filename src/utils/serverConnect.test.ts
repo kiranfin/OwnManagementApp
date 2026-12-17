@@ -87,6 +87,7 @@ describe("backends of step 3", () => {
     healthPath,
     key: `s1:port:${port}`,
     name: `app-${port}`,
+    nameSource: "package",
     port,
     statusCode: healthPath ? 200 : null,
     suggestedUrl: `http://127.0.0.1:${port}${healthPath ?? "/health"}`,

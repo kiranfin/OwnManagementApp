@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { BulkServiceItem, serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
-import { dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
+import { dropPending, dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
 import { HealthCheckResult, MonitoredService, ServerOverview, ServerView } from "../types";
 
 const OVERVIEW_KEY = ["server", "overview"];
@@ -24,6 +24,9 @@ export function useServerActions() {
   const reload = () => queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
   const fail = (title: string) => (error: Error) => Alert.alert(title, errorMessage(error));
   const withDone = (done?: () => void) => ({ onSuccess: () => done?.() });
+  /** A find that was dismissed or added is no find any more, so it leaves the list before the next scan. */
+  const forgetFind = (key: string, serverId: string) =>
+    queryClient.setQueryData<{ key: string }[]>(["server", "discovered", serverId], (list) => list?.filter((entry) => entry.key !== key));
   const saveService = (service: MonitoredService) => change((overview) => putService(overview, service));
 
   const updateServer = useMutation<ServerView, Error, { id: string; input: Partial<ServerInput> }>({
@@ -36,6 +39,12 @@ export function useServerActions() {
     mutationFn: (id) => serverApi.removeServer(token, id),
     onError: fail("Server konnte nicht entfernt werden"),
     onSuccess: (_result, id) => change((overview) => dropServer(overview, id))
+  });
+
+  const cancelConnect = useMutation<void, Error, string>({
+    mutationFn: (connectId) => serverApi.cancelConnect(token, connectId),
+    onError: fail("Verbindung konnte nicht abgebrochen werden"),
+    onSuccess: (_result, connectId) => change((overview) => dropPending(overview, connectId))
   });
 
   const reorder = useMutation<{ success: true }, Error, string[]>({
@@ -78,8 +87,7 @@ export function useServerActions() {
   const dismiss = useMutation<{ success: true }, Error, { key: string; serverId: string }>({
     mutationFn: ({ key }) => serverApi.dismiss(token, key),
     onError: fail("Konnte nicht ignoriert werden"),
-    onSuccess: (_result, { key, serverId }) =>
-      queryClient.setQueryData<{ key: string }[]>(["server", "discovered", serverId], (list) => list?.filter((entry) => entry.key !== key))
+    onSuccess: (_result, { key, serverId }) => forgetFind(key, serverId)
   });
 
   const test = useMutation<HealthCheckResult, Error, ServiceTestInput>({
@@ -89,9 +97,12 @@ export function useServerActions() {
   return {
     addServices: (serverId: string, items: BulkServiceItem[], onSuccess?: (added: number) => void) =>
       addServices.mutate({ items, serverId }, { onSuccess: (services) => onSuccess?.(services.length) }),
+    cancelConnect: (connectId: string, onSuccess?: () => void) => cancelConnect.mutate(connectId, withDone(onSuccess)),
+    cancelling: cancelConnect.isPending,
     check: (id: string) => check.mutate(id),
     checking: check.isPending,
     createService: (input: ServiceInput, onSuccess?: () => void) => createService.mutate(input, withDone(onSuccess)),
+    forgetFind,
     dismiss: (key: string, serverId: string) => dismiss.mutate({ key, serverId }),
     removeServer: (id: string, onSuccess?: () => void) => removeServer.mutate(id, withDone(onSuccess)),
     removeService: (id: string, onSuccess?: () => void) => removeService.mutate(id, withDone(onSuccess)),

@@ -12,6 +12,7 @@ const item = (port: number, name: string, healthPath: string | null = "/health")
   healthPath,
   key: `s1:port:${port}`,
   name,
+  nameSource: "package",
   port,
   statusCode: healthPath ? 200 : null,
   suggestedUrl: `http://203.0.113.7:${port}${healthPath ?? ""}`,

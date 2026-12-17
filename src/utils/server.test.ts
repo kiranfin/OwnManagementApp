@@ -1,20 +1,28 @@
-import { ConnectStatus, MonitoredService, ServerOverview, ServerView } from "../types";
+import { ConnectStatus, DiscoveredService, MonitoredService, ServerOverview, ServerView } from "../types";
 import {
   agentStateLabel,
+  backendStatusLine,
+  backendStatusText,
+  canAddDirectly,
+  checkResultLine,
   countServices,
+  discoveredMeta,
   formatSpan,
   groupByServer,
   heroCount,
   heroTone,
   overviewSentence,
+  findsSentence,
   reasonText,
+  serverFacts,
+  serverStateLine,
   serverUsage,
   serviceStatus,
   shouldPollConnect,
   uptimeLabel,
   usageTone
 } from "./server";
-import { dropServer, dropService, putService } from "./serverCache";
+import { dropPending, dropServer, dropService, putService } from "./serverCache";
 
 const NOW = new Date("2026-12-16T12:00:00Z").getTime();
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -191,5 +199,87 @@ describe("connect helpers", () => {
     expect(shouldPollConnect(status("open"), late)).toBe(false);
     expect(shouldPollConnect(status("failed"), late)).toBe(false);
     expect(shouldPollConnect(status("enrolled"), late)).toBe(true);
+  });
+});
+
+describe("backend sheet helpers", () => {
+  it("names the status in one line", () => {
+    expect(backendStatusLine(service()).label).toBe("Online");
+    expect(backendStatusLine(service({ status: "paused" })).label).toBe("Pausiert");
+    const since = new Date(2026, 11, 18, 14, 2).toISOString();
+    expect(backendStatusLine(service({ failingSince: since, status: "offline" })).label).toBe("Offline seit 14:02");
+  });
+
+  it("explains the status below", () => {
+    expect(backendStatusText(service({ enabled: false, status: "paused" }))).toBe("Keine Prüfungen. Der Verlauf bleibt erhalten.");
+    expect(backendStatusText(service({ reason: "process_missing", status: "offline" }))).toMatch(/hört kein Prozess mehr/);
+    expect(backendStatusText(service({ reason: "agent_offline", status: "unknown" }))).toMatch(/Agent/);
+    const lastCheck = { checkedAt: minutesAgo(0), error: null, latencyMs: 41, ok: true, processRunning: true, statusCode: 200 };
+    expect(backendStatusText(service({ lastCheck }))).toBe("Antwortet gerade in 41 ms.");
+  });
+
+  it("tells the last check under the button", () => {
+    expect(checkResultLine(service(), NOW)).toEqual({ ok: null, text: "Noch nie geprüft" });
+    const ok = { checkedAt: new Date(NOW - 5000).toISOString(), error: null, latencyMs: 41, ok: true, processRunning: true, statusCode: 200 };
+    expect(checkResultLine(service({ lastCheck: ok }), NOW)).toEqual({ ok: true, text: "Gerade geprüft: 200 OK in 41 ms" });
+    expect(checkResultLine(service({ lastCheck: { ...ok, error: "keine Antwort nach 5 s", ok: false } }), NOW)).toEqual({ ok: false, text: "Gerade geprüft: keine Antwort nach 5 s" });
+    expect(checkResultLine(service({ lastCheck: { ...ok, checkedAt: minutesAgo(5) } }), NOW).text).toBe("Zuletzt geprüft vor 5 min: 200 OK in 41 ms");
+  });
+});
+
+describe("finds", () => {
+  const find = (overrides: Partial<DiscoveredService> = {}): DiscoveredService => ({
+    command: "node /home/k/app/dist/main.js",
+    directory: null,
+    healthPath: "/api/health",
+    key: "a:port:3000",
+    name: "Grafana",
+    nameSource: "health",
+    port: 3000,
+    statusCode: 200,
+    suggestedUrl: "http://127.0.0.1:3000/api/health",
+    via: "process",
+    ...overrides
+  });
+
+  it("describes a find in one short line", () => {
+    expect(discoveredMeta(find())).toBe("Port 3000, /api/health antwortet 200");
+    expect(discoveredMeta(find({ healthPath: null, port: 3010, statusCode: null }))).toBe("Port 3010, keine Health-Route");
+  });
+
+  it("adds right away only with a real name and a health route", () => {
+    expect(canAddDirectly(find())).toBe(true);
+    expect(canAddDirectly(find({ nameSource: "port" }))).toBe(false);
+    expect(canAddDirectly(find({ healthPath: null }))).toBe(false);
+  });
+
+  it("counts them in a sentence", () => {
+    expect(findsSentence(1, "kiranfin-2")).toBe("1 neuer Dienst auf kiranfin-2");
+    expect(findsSentence(2, "kiranfin-2")).toBe("2 neue Dienste auf kiranfin-2");
+  });
+});
+
+describe("server page helpers", () => {
+  it("lists only the facts that are known", () => {
+    const facts = serverFacts(server({ address: "198.51.100.24", location: "Wien", provider: "Netcup" }), NOW);
+
+    expect(facts).toEqual([
+      { label: "Anbieter", value: "Netcup, Wien" },
+      { label: "Adresse", value: "198.51.100.24" }
+    ]);
+  });
+
+  it("tells how the server is doing", () => {
+    expect(serverStateLine(server())).toBe("Online");
+    expect(serverStateLine(server({ agent: { lastSeenAt: null, outdated: false, state: "waiting", version: null } }))).toBe("Wartet auf Agent");
+    const seen = new Date(2026, 11, 18, 14, 10).toISOString();
+    expect(serverStateLine(server({ agent: { lastSeenAt: seen, outdated: false, state: "stale", version: "1.3.0" } }))).toBe("Agent weg seit 14:10");
+  });
+
+  it("drops a withdrawn command from the waiting rows", () => {
+    const pending = { address: "a", connectId: "c1", expiresAt: minutesAgo(-30), name: "kiranfin", stage: "started" as const };
+    const result = dropPending({ ...overview([]), pending: [pending, { ...pending, connectId: "c2" }] }, "c1");
+
+    expect(result.pending.map((entry) => entry.connectId)).toEqual(["c2"]);
   });
 });

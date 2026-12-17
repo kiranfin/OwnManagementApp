@@ -4,13 +4,12 @@ import { BulkServiceItem } from "../../api/server.api";
 import { useDiscoveredServices } from "../../hooks/useServer";
 import { useTokens } from "../../theme/useTokens";
 import { DiscoveredService, ServerView } from "../../types";
-import { formatBytes } from "../../utils/server";
+import { discoveredMeta, formatBytes } from "../../utils/server";
 import { addLabel, checkedBackends, hiddenNote, offeredBackends } from "../../utils/serverConnect";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
 import { CheckCircle2, Plus } from "../ui/icons";
 import { Text } from "../ui/Text";
-import { discoveredMeta } from "./DiscoveredList";
 
 /** The agent sends its first scan with its second report, so an empty list is asked for again for this long. */
 const SEARCH_MS = 30 * 1000;

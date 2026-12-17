@@ -8,7 +8,7 @@ const pending: PendingConnect = { address: "kiranfin.duckdns.org", connectId: "c
 describe("ServerEmptyState", () => {
   it("explains that there is no server and starts the connect flow", () => {
     const onConnect = jest.fn();
-    render(<ServerEmptyState onConnect={onConnect} onOpenPending={jest.fn()} pending={[]} />);
+    render(<ServerEmptyState onCancelPending={jest.fn()} onConnect={onConnect} onOpenPending={jest.fn()} pending={[]} />);
 
     expect(screen.getByText("Noch kein Server")).toBeTruthy();
     expect(screen.queryByText("Angefangen")).toBeNull();
@@ -18,11 +18,22 @@ describe("ServerEmptyState", () => {
 
   it("lists started connections and opens one", () => {
     const onOpenPending = jest.fn();
-    render(<ServerEmptyState onConnect={jest.fn()} onOpenPending={onOpenPending} pending={[pending]} />);
+    render(<ServerEmptyState onCancelPending={jest.fn()} onConnect={jest.fn()} onOpenPending={onOpenPending} pending={[pending]} />);
 
     expect(screen.getByText("Angefangen")).toBeTruthy();
     expect(screen.getByText("Wartet auf Verbindung, bis 14:20")).toBeTruthy();
     fireEvent.press(screen.getByText("kiranfin"));
     expect(onOpenPending).toHaveBeenCalledWith(pending);
+  });
+
+  it("cancels a started connection with the x of its row", () => {
+    const onCancelPending = jest.fn();
+    const onOpenPending = jest.fn();
+    render(<ServerEmptyState onCancelPending={onCancelPending} onConnect={jest.fn()} onOpenPending={onOpenPending} pending={[pending]} />);
+
+    fireEvent.press(screen.getByLabelText("Verbindung abbrechen, kiranfin"));
+
+    expect(onCancelPending).toHaveBeenCalledWith(pending);
+    expect(onOpenPending).not.toHaveBeenCalled();
   });
 });

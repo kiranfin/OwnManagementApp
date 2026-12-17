@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Alert } from "react-native";
-import { useServerActions } from "../../hooks/useServerActions";
 import { BulkServiceItem } from "../../api/server.api";
-import { ToastValue } from "../../components/ui/Toast";
-import { DiscoveredService, MonitoredService, PendingConnect, ServerView } from "../../types";
-import { addedLabel } from "../../utils/serverConnect";
 import { BackendFormPrefill } from "../../components/server/BackendFormSheet";
+import { ToastValue } from "../../components/ui/Toast";
+import { useServerActions } from "../../hooks/useServerActions";
+import { DiscoveredService, MonitoredService, PendingConnect, ServerView } from "../../types";
+import { canAddDirectly } from "../../utils/server";
+import { addedLabel } from "../../utils/serverConnect";
 
 type BackendForm = { key: number; open: boolean; prefill: BackendFormPrefill | null; service: MonitoredService | null };
 type ServerForm = { key: number; open: boolean; server: ServerView | null };
@@ -18,11 +19,14 @@ type ConnectState = {
   server: { id: string; name: string } | null;
 };
 
+export type ServerFlows = ReturnType<typeof useServerFlows>;
+
 /**
- * What the server page opens and how: the backend sheet and form, the server form and the connect sheet, with the
- * confirmations in between (removing, replacing a running agent). The page only draws what this hands back.
+ * What the server pages open and how: the backend sheet and form, the server form and the connect sheet, with the
+ * confirmations in between (removing). `serverId` is the server a server page belongs to, the overview passes null.
+ * The pages only draw what this hands back.
  */
-export function useServerFlows(selectedId: string | null) {
+export function useServerFlows(serverId: string | null) {
   const actions = useServerActions();
   const [detailId, setDetailId] = useState<string | null>(null);
   const [backend, setBackend] = useState<BackendForm>({ key: 0, open: false, prefill: null, service: null });
@@ -31,10 +35,12 @@ export function useServerFlows(selectedId: string | null) {
   const [toast, setToast] = useState<ToastValue | null>(null);
   const [formServerId, setFormServerId] = useState<string | null>(null);
 
+  const say = (text: string) => setToast({ id: Date.now(), text });
+
   const openBackend = (service: MonitoredService | null, prefill: BackendFormPrefill | null = null) => {
     actions.resetTest();
     setDetailId(null);
-    setFormServerId(service?.serverId ?? prefill?.serverId ?? selectedId);
+    setFormServerId(service?.serverId ?? prefill?.serverId ?? serverId);
     setBackend((current) => ({ key: current.key + 1, open: true, prefill, service }));
   };
 
@@ -43,15 +49,10 @@ export function useServerFlows(selectedId: string | null) {
   const startConnect = (server: { id: string; name: string } | null, initial: ConnectState["initial"] = null) =>
     setConnect((current) => ({ initial, key: current.key + 1, open: true, server }));
 
-  /** The plus button (no server) or "Erneut verbinden". A running agent is only replaced after a confirmation. */
-  const openConnect = (server: ServerView | null = null) => {
-    const run = () => startConnect(server && { id: server.id, name: server.name });
-    if (!server || server.agent.state !== "online") return run();
-    Alert.alert("Erneut verbinden?", `Der Agent auf ${server.name} läuft gerade. Mit dem neuen Befehl wird er ersetzt, bis dahin läuft er weiter.`, [
-      { style: "cancel", text: "Abbrechen" },
-      { onPress: run, text: "Erneut verbinden" }
-    ]);
-  };
+  const closeConnect = () => setConnect((current) => ({ ...current, open: false }));
+
+  /** "Server" in the plus menu (no server given) or "Agent neu installieren" (a server). */
+  const openConnect = (server: Pick<ServerView, "id" | "name"> | null = null) => startConnect(server && { id: server.id, name: server.name });
 
   /**
    * A waiting row. The command itself is not stored (only its hash), so this asks for a new one with the same name and
@@ -59,17 +60,26 @@ export function useServerFlows(selectedId: string | null) {
    */
   const openPending = (pending: PendingConnect) => startConnect(null, { address: pending.address, name: pending.name });
 
+  /** The x on a waiting row, or "Abbrechen" in the connect sheet: the command stops working and the row goes. */
+  const cancelPending = (pending: PendingConnect) => actions.cancelConnect(pending.connectId);
+
+  const cancelConnect = (connectId: string) =>
+    actions.cancelConnect(connectId, () => {
+      closeConnect();
+      say("Verbindung abgebrochen");
+    });
+
   /** The picked backends of step 3. Afterwards the sheet closes and the page says how many were added. */
   const addBackends = (serverId: string, items: BulkServiceItem[], done: () => void) =>
     actions.addServices(serverId, items, (added) => {
       done();
-      setToast({ id: Date.now(), text: addedLabel(added) });
+      say(addedLabel(added));
     });
 
   /** "Eigene URL hinzufügen" in step 3: the sheet gives way to the backend form of that server. */
-  const addCustomBackend = (serverId: string) => {
-    setConnect((current) => ({ ...current, open: false }));
-    openBackend(null, { healthUrl: "", name: "", serverId, source: "manual" });
+  const addCustomBackend = (id: string) => {
+    closeConnect();
+    openBackend(null, { healthUrl: "", name: "", serverId: id, source: "manual" });
   };
 
   const saveServer = (input: Parameters<typeof actions.updateServer>[1]) => {
@@ -77,14 +87,15 @@ export function useServerFlows(selectedId: string | null) {
     if (edited) actions.updateServer(edited.id, input, () => setServerForm((current) => ({ ...current, open: false })));
   };
 
-  const confirmRemoveServer = (server: ServerView, select: () => void) =>
+  /** Asks first, then removes. `removed` runs afterwards (the server page goes back to the overview). */
+  const confirmRemoveServer = (server: ServerView, removed: () => void) =>
     Alert.alert(`${server.name} entfernen?`, "Die Backends dieses Servers und ihr Verlauf werden mit gelöscht. Den Agent auf dem Server musst du selbst stoppen.", [
       { style: "cancel", text: "Abbrechen" },
       {
         onPress: () =>
           actions.removeServer(server.id, () => {
             setServerForm((current) => ({ ...current, open: false }));
-            select();
+            removed();
           }),
         style: "destructive",
         text: "Entfernen"
@@ -97,8 +108,20 @@ export function useServerFlows(selectedId: string | null) {
       { onPress: () => actions.removeService(service.id, () => setDetailId(null)), style: "destructive", text: "Entfernen" }
     ]);
 
-  const adopt = (item: DiscoveredService, serverId: string) =>
-    openBackend(null, { healthUrl: item.suggestedUrl, name: item.name, serverId, source: "discovered" });
+  /**
+   * "Hinzufügen" on a find. With a real name and a health route it is added right away, otherwise the form opens
+   * with what the agent found, so the owner can fix the name or the URL first.
+   */
+  const adopt = (item: DiscoveredService, id: string) => {
+    if (canAddDirectly(item)) {
+      actions.addServices(id, [{ healthUrl: item.suggestedUrl, name: item.name }], (added) => {
+        actions.forgetFind(item.key, id);
+        say(addedLabel(added));
+      });
+      return;
+    }
+    openBackend(null, { healthUrl: item.suggestedUrl, name: item.name, serverId: id, source: "discovered" });
+  };
 
   return {
     actions,
@@ -106,10 +129,12 @@ export function useServerFlows(selectedId: string | null) {
     addBackends,
     addCustomBackend,
     backend,
+    cancelConnect,
+    cancelPending,
     closeBackend: () => setBackend((current) => ({ ...current, open: false })),
+    closeConnect,
     closeDetail: () => setDetailId(null),
     closeServer: () => setServerForm((current) => ({ ...current, open: false })),
-    closeConnect: () => setConnect((current) => ({ ...current, open: false })),
     confirmRemoveBackend,
     confirmRemoveServer,
     connect,
@@ -117,8 +142,8 @@ export function useServerFlows(selectedId: string | null) {
     formServerId,
     openBackend,
     openConnect,
-    openPending,
     openDetail: (service: MonitoredService) => setDetailId(service.id),
+    openPending,
     openServer,
     saveServer,
     serverForm,

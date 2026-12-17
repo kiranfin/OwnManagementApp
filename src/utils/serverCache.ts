@@ -39,3 +39,8 @@ export function orderServers(overview: ServerOverview, ids: string[]) {
   const position = (id: string) => ids.indexOf(id);
   return { ...overview, servers: [...overview.servers].sort((a, b) => position(a.id) - position(b.id)) };
 }
+
+/** A withdrawn command leaves the waiting rows at once, before the overview push arrives. */
+export function dropPending(overview: ServerOverview, connectId: string): ServerOverview {
+  return { ...overview, pending: overview.pending.filter((entry) => entry.connectId !== connectId) };
+}

@@ -19,8 +19,10 @@ type ConnectCommandStepProps = {
   address: string | null;
   /** Shown in the title and the validity line. */
   name: string;
-  /** "Erneut verbinden": the command is bound to a server that exists. */
+  /** "Agent neu installieren": the command is bound to a server that exists. */
   reconnect: boolean;
+  /** "Abbrechen" while nothing is connected yet: withdraws the command (or only closes the sheet, the owner decides). */
+  onCancel: (connectId: string) => void;
   /** Called with the server that reported, from the button at the end. */
   onNext: (server: { id: string; name: string }) => void;
   target: ConnectTarget;
@@ -30,7 +32,7 @@ type ConnectCommandStepProps = {
  * Step 2: the command for one server, and what happens with it. Copy or share it, run it on the server, and the
  * checklist follows the live events. It asks for a command when it mounts, so mount it anew for each opening.
  */
-export function ConnectCommandStep({ address, name, onNext, reconnect, target }: ConnectCommandStepProps) {
+export function ConnectCommandStep({ address, name, onCancel, onNext, reconnect, target }: ConnectCommandStepProps) {
   const { command, creating, failed, refresh } = useConnectCommand(target);
   const status = useConnectStatus(command?.connectId ?? null).data;
   const times = useStageTimes(command?.connectId ?? null, status?.stage);
@@ -84,7 +86,7 @@ export function ConnectCommandStep({ address, name, onNext, reconnect, target }:
         <Text variant="h5">{`Auf ${name} ausführen`}</Text>
         <Text tone="muted" variant="bodyS">
           {reconnect
-            ? "Der Befehl ersetzt den Agent auf dem Server und verbindet ihn neu. Linux mit systemd, als root oder mit sudo."
+            ? "Holt die neueste Version, Name, Farbe und Backends bleiben. Der alte Agent läuft weiter, bis der neue übernimmt."
             : "Linux mit systemd, als root oder mit sudo. Der Befehl installiert einen kleinen Agent, der die Auslastung misst und deine Backends prüft."}
         </Text>
       </View>
@@ -141,6 +143,12 @@ export function ConnectCommandStep({ address, name, onNext, reconnect, target }:
             Neuer Befehl
           </Button>
         </View>
+      ) : null}
+
+      {stage === "open" || stage === "started" || stage === "failed" ? (
+        <Button onPress={() => onCancel(command.connectId)} variant="ghost">
+          Abbrechen
+        </Button>
       ) : null}
 
       {stage === "reporting" && server ? (

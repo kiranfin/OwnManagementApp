@@ -59,11 +59,15 @@ export type HealthCheckResult = {
   bodyPreview: string | null;
 };
 
+/** How a found service got its name: "port" means nothing better than "Dienst auf Port N" was found. */
+export type NameSource = "docker" | "package" | "env" | "systemd" | "health" | "path" | "port";
+
 export type DiscoveredService = {
   /** "<serverId>:port:4100", also the key for "Ignorieren". */
   key: string;
   via: "process" | "docker";
   name: string;
+  nameSource: NameSource;
   port: number;
   command: string | null;
   directory: string | null;

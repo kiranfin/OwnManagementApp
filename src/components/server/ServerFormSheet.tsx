@@ -9,6 +9,7 @@ import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { Check } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { ServerTag } from "./ServerRows";
 
 const COLOR_LABEL: Record<ServerColor, string> = {
   amber: "Bernstein",
@@ -51,21 +52,21 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
   return (
     <BottomSheet onClose={onClose} title="Server bearbeiten" visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20 }}>
-        <Field
-          label="Name"
-          maxLength={40}
-          onChangeText={setName}
-          placeholder="z. B. kiranfin-2"
-          value={name}
-        />
-        <Field
-          autoCapitalize="characters"
-          helper="Bis zu drei Zeichen für die Kachel"
-          label="Kürzel"
-          maxLength={SHORT_LENGTH}
-          onChangeText={(value) => setShort(value.toUpperCase())}
-          value={short}
-        />
+        <View className="flex-row items-center gap-3">
+          <ServerTag server={{ color, short: short || "?" }} size={48} />
+          <Text className="flex-1" numberOfLines={1} variant="h5">
+            {name.trim() || "Server"}
+          </Text>
+        </View>
+
+        <View className="flex-row gap-3">
+          <View className="flex-[2]">
+            <Field label="Name" maxLength={40} onChangeText={setName} placeholder="z. B. kiranfin-2" value={name} />
+          </View>
+          <View className="flex-1">
+            <Field autoCapitalize="characters" label="Kürzel" maxLength={SHORT_LENGTH} onChangeText={(value) => setShort(value.toUpperCase())} value={short} />
+          </View>
+        </View>
 
         <View className="gap-2">
           <Text tone="soft" variant="labelS">
@@ -91,8 +92,14 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
           </View>
         </View>
 
-        <Field label="Anbieter" maxLength={60} onChangeText={setProvider} placeholder="optional, z. B. Hetzner" value={provider} />
-        <Field label="Ort" maxLength={60} onChangeText={setLocation} placeholder="optional, z. B. Nürnberg" value={location} />
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Field label="Anbieter" maxLength={60} onChangeText={setProvider} placeholder="z. B. Hetzner" value={provider} />
+          </View>
+          <View className="flex-1">
+            <Field label="Ort" maxLength={60} onChangeText={setLocation} placeholder="z. B. Nürnberg" value={location} />
+          </View>
+        </View>
         <Field
           autoCapitalize="none"
           autoCorrect={false}
@@ -103,26 +110,30 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
           value={address}
         />
 
-        <View className="mt-1 gap-2">
-          <Button
-            disabled={!canSave}
-            loading={saving}
-            onPress={() =>
-              onSave({
-                address: nullIfEmpty(address),
-                color,
-                location: nullIfEmpty(location),
-                name: name.trim(),
-                provider: nullIfEmpty(provider),
-                short: short.trim()
-              })
-            }
-          >
-            Speichern
-          </Button>
-          <Button disabled={saving} onPress={onRemove} variant="danger-soft">
+        <Button
+          disabled={!canSave}
+          loading={saving}
+          onPress={() =>
+            onSave({
+              address: nullIfEmpty(address),
+              color,
+              location: nullIfEmpty(location),
+              name: name.trim(),
+              provider: nullIfEmpty(provider),
+              short: short.trim()
+            })
+          }
+        >
+          Speichern
+        </Button>
+
+        <View className="items-center gap-1 pt-2">
+          <Button disabled={saving} onPress={onRemove} variant="danger-text">
             Server entfernen
           </Button>
+          <Text className="text-center" tone="muted" variant="caption">
+            Die Backends dieses Servers und ihr Verlauf werden mit gelöscht. Den Agent auf dem Server stoppst du selbst.
+          </Text>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>

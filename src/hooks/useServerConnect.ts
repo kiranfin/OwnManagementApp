@@ -32,7 +32,7 @@ export function useAddressCheck() {
 
 /**
  * Asks the backend for a command when step 2 opens, and again on `refresh` ("Neuer Befehl", which stops the old one).
- * The target is a new server (name and address) or, for "Erneut verbinden", an existing one. Mount step 2 anew for every opening.
+ * The target is a new server (name and address) or, for "Agent neu installieren", an existing one. Mount step 2 anew for every opening.
  */
 export function useConnectCommand(target: ConnectTarget) {
   const token = useAuthStore((state) => state.accessToken) ?? "";

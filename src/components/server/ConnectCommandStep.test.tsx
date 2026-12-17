@@ -26,7 +26,7 @@ const showStatus = (extra: Partial<ConnectStatus> = {}) =>
   } as ReturnType<typeof useConnectStatus>);
 
 const renderStep = (props: Partial<Parameters<typeof ConnectCommandStep>[0]> = {}) =>
-  render(<ConnectCommandStep address="kiranfin.duckdns.org" name="kiranfin" onNext={jest.fn()} reconnect={false} target={{ address: "kiranfin.duckdns.org", name: "kiranfin" }} {...props} />);
+  render(<ConnectCommandStep address="kiranfin.duckdns.org" name="kiranfin" onCancel={jest.fn()} onNext={jest.fn()} reconnect={false} target={{ address: "kiranfin.duckdns.org", name: "kiranfin" }} {...props} />);
 
 describe("ConnectCommandStep", () => {
   beforeEach(() => {
@@ -123,5 +123,22 @@ describe("ConnectCommandStep", () => {
     expect(screen.getByText("Der Befehl ist abgelaufen")).toBeTruthy();
     fireEvent.press(screen.getByText("Neuen Befehl holen"));
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it.each(["open", "started", "failed"] as const)("lets the user cancel the connection while it is %s", (stage) => {
+    const onCancel = jest.fn();
+    showStatus({ stage });
+    renderStep({ onCancel });
+
+    fireEvent.press(screen.getByText("Abbrechen"));
+
+    expect(onCancel).toHaveBeenCalledWith("c1");
+  });
+
+  it("has no cancel once the server exists", () => {
+    showStatus({ servers: [{ id: "s1", name: "kiranfin" }], stage: "enrolled" });
+    renderStep();
+
+    expect(screen.queryByText("Abbrechen")).toBeNull();
   });
 });

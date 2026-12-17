@@ -53,6 +53,8 @@ export const serverApi = {
   /** A command for one server. A new one with the same name replaces the old one. */
   createConnect: (token: string, target: ConnectTarget) =>
     apiRequest<ConnectCommand>("/server/connect", { body: target, method: "POST", token }),
+  /** Withdraws a command before its server exists (409 once it does). */
+  cancelConnect: (token: string, connectId: string) => apiRequest<void>(`/server/connect/${connectId}`, { method: "DELETE", token }),
   connectStatus: (token: string, connectId: string) => apiRequest<ConnectStatus>(`/server/connect/${connectId}`, { token }),
   updateServer: (token: string, id: string, input: Partial<ServerInput>) =>
     apiRequest<ServerView>(`/server/servers/${id}`, { body: input, method: "PATCH", token }),

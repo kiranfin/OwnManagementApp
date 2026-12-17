@@ -2,6 +2,7 @@ import { StatusTone } from "../components/ui/StatusPill";
 import { tagClasses } from "../components/ui/Tag";
 import {
   ConnectStatus,
+  DiscoveredService,
   MonitoredService,
   ServerColor,
   ServerLive,
@@ -145,11 +146,6 @@ export function serviceMeta(service: MonitoredService) {
   return target;
 }
 
-export const SOURCE_LABEL: Record<MonitoredService["source"], string> = {
-  discovered: "Erkannt",
-  manual: "Manuell"
-};
-
 /** Tag tile colors of a server (the server colors are a subset of the tag tones). */
 export function serverTagClasses(color: ServerColor) {
   return tagClasses[color];
@@ -267,4 +263,87 @@ export function agentStateLabel(agent: ServerView["agent"]) {
 /** "182 GB raus", the outgoing traffic of the month, which is what the providers count. */
 export function formatTraffic(traffic: ServerView["traffic"]) {
   return traffic.month ? `${formatBytes(traffic.outBytes, 0)} raus, ${formatBytes(traffic.inBytes, 0)} rein` : "Noch keine Daten";
+}
+
+/** "Port 3000, /api/health antwortet 200": what the agent found, short. The full command stays in the form. */
+export function discoveredMeta(item: DiscoveredService) {
+  const health = item.healthPath ? `${item.healthPath} antwortet ${item.statusCode ?? 200}` : "keine Health-Route";
+  return `Port ${item.port}, ${health}`;
+}
+
+/** A find with a real name and a health route can be added without asking, anything else needs a look at the form first. */
+export function canAddDirectly(item: DiscoveredService) {
+  return item.nameSource !== "port" && Boolean(item.healthPath);
+}
+
+/** The big line of the backend sheet: "Online", "Offline seit 14:02", "Pausiert". */
+export function backendStatusLine(service: MonitoredService): { label: string; tone: StatusTone } {
+  const status = serviceStatus(service);
+  if (service.status === "offline" && service.failingSince) return { label: `Offline seit ${formatTimeOfDay(service.failingSince)}`, tone: status.tone };
+  return status;
+}
+
+/** The sentence under the status line: why it is down, or how it is doing. */
+export function backendStatusText(service: MonitoredService) {
+  if (!service.enabled || service.status === "paused") return "Keine Prüfungen. Der Verlauf bleibt erhalten.";
+  if (service.reason === "agent_offline") return "Der Agent auf dem Server meldet sich nicht, darum ist der Stand unbekannt.";
+
+  if (service.status === "offline" || service.status === "slow") {
+    const reason = reasonText(service);
+    const lastOk = service.lastOkAt ? ` Zuletzt online: ${formatClock(service.lastOkAt)}.` : "";
+    if (service.reason === "process_missing") return `Auf diesem Port hört kein Prozess mehr.${lastOk}`;
+    if (reason && service.status === "offline") return `${reason}.${lastOk}`;
+  }
+
+  if (service.lastCheck?.latencyMs != null) return `Antwortet gerade in ${formatMs(service.lastCheck.latencyMs)}.`;
+  return "Noch nicht geprüft.";
+}
+
+/** Result line under "Jetzt prüfen": the last check, "Gerade geprüft: 200 OK in 41 ms". */
+export function checkResultLine(service: MonitoredService, now = Date.now()) {
+  const check = service.lastCheck;
+  if (!check) return { ok: null, text: "Noch nie geprüft" };
+
+  const fresh = now - new Date(check.checkedAt).getTime() < 60 * 1000;
+  const prefix = fresh ? "Gerade geprüft" : `Zuletzt geprüft ${formatAgo(check.checkedAt, now)}`;
+  if (!check.ok) return { ok: false, text: `${prefix}: ${check.error ?? "keine Antwort"}` };
+  return { ok: true, text: `${prefix}: ${check.statusCode ?? 200} OK${check.latencyMs != null ? ` in ${formatMs(check.latencyMs)}` : ""}` };
+}
+
+function hardware(server: ServerView) {
+  const { info } = server;
+  if (!info) return null;
+  const parts = [
+    info.cpuCount ? `${info.cpuCount} vCPU` : null,
+    info.memTotal ? `${formatBytes(info.memTotal, 1)} RAM` : null,
+    info.diskTotal ? formatBytes(info.diskTotal, 0) : null
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}
+
+/** Rows of "Über den Server". Missing facts are left out, a server without data shows only what the owner typed in. */
+export function serverFacts(server: ServerView, now = Date.now()) {
+  const place = [server.provider, server.location].filter(Boolean).join(", ");
+  const bootedAt = server.info?.bootedAt;
+  const facts: { label: string; value: string | null }[] = [
+    { label: "Anbieter", value: place || null },
+    { label: "Adresse", value: server.address },
+    { label: "Hardware", value: hardware(server) },
+    { label: "System", value: server.info?.os ?? null },
+    { label: "Läuft seit", value: bootedAt ? formatUptime((now - new Date(bootedAt).getTime()) / 1000) : null },
+    { label: "Traffic im Monat", value: server.traffic.month ? formatTraffic(server.traffic) : null }
+  ];
+  return facts.filter((fact): fact is { label: string; value: string } => fact.value !== null);
+}
+
+/** The state line under the server name: "Online", "Agent weg seit 14:10" or "Wartet auf Agent". */
+export function serverStateLine(server: ServerView) {
+  if (server.agent.state === "waiting") return "Wartet auf Agent";
+  if (server.agent.state === "stale") return `Agent weg${server.agent.lastSeenAt ? ` seit ${formatTimeOfDay(server.agent.lastSeenAt)}` : ""}`;
+  return "Online";
+}
+
+/** "2 neue Dienste auf kiranfin-2", the line of the finds row on the overview. */
+export function findsSentence(count: number, serverName: string) {
+  return `${count} ${count === 1 ? "neuer Dienst" : "neue Dienste"} auf ${serverName}`;
 }
