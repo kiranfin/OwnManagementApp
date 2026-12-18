@@ -112,17 +112,20 @@ export function stageRows(stage: ConnectStage, times: Partial<Record<ConnectStag
   });
 }
 
-/** Backends that answered on HTTP, the ones step 3 offers. Everything else (a database port) stays hidden. */
+/**
+ * The finds step 3 offers: websites that answered on a health route, Minecraft servers and open ports. Units and
+ * containers need a look at the form (which unit, which name), so they are left for "Backend hinzufügen".
+ */
 export function offeredBackends(found: DiscoveredService[]): DiscoveredService[] {
-  return found.filter((item) => item.healthPath !== null);
+  return found.filter((item) => (item.kind === "http" ? item.healthPath !== null : item.kind === "minecraft" || item.kind === "tcp"));
 }
 
-/** "Port 5432 antwortet nicht auf HTTP und ist ausgeblendet", null when nothing is hidden. */
+/** "2 weitere Dienste stehen unter Backend hinzufügen", null when everything found is offered. */
 export function hiddenNote(found: DiscoveredService[]): string | null {
-  const ports = [...new Set(found.filter((item) => item.healthPath === null).map((item) => item.port))].sort((a, b) => a - b);
-  if (!ports.length) return null;
+  const hidden = found.length - offeredBackends(found).length;
+  if (hidden <= 0) return null;
 
-  return ports.length === 1 ? `Port ${ports[0]} antwortet nicht auf HTTP und ist ausgeblendet` : `Ports ${ports.slice(0, -1).join(", ")} und ${ports[ports.length - 1]} antworten nicht auf HTTP und sind ausgeblendet`;
+  return hidden === 1 ? "1 weiterer Dienst steht unter Backend hinzufügen" : `${hidden} weitere Dienste stehen unter Backend hinzufügen`;
 }
 
 /** The keys that start checked: every offered backend. The user unticks, so the set holds what is off. */

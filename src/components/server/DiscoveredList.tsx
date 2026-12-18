@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { DiscoveredService } from "../../types";
-import { discoveredMeta } from "../../utils/server";
+import { discoveredMeta } from "../../utils/serviceText";
 import { Button } from "../ui/Button";
 import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";

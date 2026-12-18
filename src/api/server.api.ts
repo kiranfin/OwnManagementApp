@@ -4,6 +4,8 @@ import {
   ConnectCommand,
   ConnectStatus,
   DiscoveredService,
+  CheckKind,
+  CheckOptions,
   HealthCheckResult,
   MonitoredService,
   ServerColor,
@@ -29,21 +31,24 @@ export type ServerInput = {
 export type ServiceInput = {
   serverId: string;
   name: string;
-  healthUrl: string;
-  expect: ServiceExpect;
-  timeoutMs: number;
+  kind: CheckKind;
+  target: string;
+  options?: CheckOptions;
+  expect?: ServiceExpect;
+  timeoutMs?: number;
   source?: "manual" | "discovered";
 };
 
-export type ServiceUpdate = Partial<Omit<ServiceInput, "source">> & { enabled?: boolean };
+/** The kind cannot be changed after creating a backend. */
+export type ServiceUpdate = Partial<Omit<ServiceInput, "kind" | "source">> & { enabled?: boolean };
 
 /** What a command is for: a new server by name and address, or an existing one ("Erneut verbinden"). */
 export type ConnectTarget = { name: string; address: string } | { serverId: string };
 
 /** One backend picked after connecting. */
-export type BulkServiceItem = { name: string; healthUrl: string };
+export type BulkServiceItem = { name: string; kind: CheckKind; target: string };
 
-export type ServiceTestInput = Pick<ServiceInput, "expect" | "healthUrl" | "serverId" | "timeoutMs">;
+export type ServiceTestInput = Pick<ServiceInput, "expect" | "kind" | "options" | "serverId" | "target" | "timeoutMs">;
 
 export const serverApi = {
   overview: (token: string) => apiRequest<ServerOverview>("/server/overview", { token }),

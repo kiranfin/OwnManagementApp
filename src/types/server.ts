@@ -16,20 +16,74 @@ export type ServerMetrics = {
 };
 
 export type ServiceExpect = "2xx" | "200" | "json";
-export type ServiceStatus = "online" | "slow" | "offline" | "unknown" | "paused";
-export type ServiceReason = "process_missing" | "timeout" | "refused" | "http_status" | "unexpected_body" | "error" | "agent_offline";
+
+/** What a backend checks: a website, a Minecraft server, a TCP port, a systemd unit or a Docker container. */
+export type CheckKind = "http" | "minecraft" | "tcp" | "systemd" | "docker";
+
+/** `warning` is online with something to look at (certificate, full server, restarting). */
+export type ServiceStatus = "online" | "slow" | "warning" | "offline" | "unknown" | "paused";
+export type ServiceReason =
+  | "process_missing"
+  | "timeout"
+  | "refused"
+  | "http_status"
+  | "unexpected_body"
+  | "not_minecraft"
+  | "unit_missing"
+  | "unit_failed"
+  | "container_missing"
+  | "container_stopped"
+  | "docker_unreadable"
+  | "error"
+  | "agent_offline"
+  | "agent_outdated";
+
+/** What a service in `warning` status has to show. */
+export type ServiceWarning = "cert_expiring" | "full" | "restarting";
+
+/** Settings that only some kinds read. The backend fills the defaults. */
+export type CheckOptions = {
+  /** Websites: follow redirects (default true). */
+  followRedirects?: boolean;
+  /** Websites: warn this many days before the certificate ends, 0 is off (default 14). */
+  certWarnDays?: number;
+  /** Minecraft: keep the player count of every check (default true). */
+  trackPlayers?: boolean;
+  /** systemd and Docker: warn from this many restarts per hour (default 3). */
+  restartWarnPerHour?: number;
+};
+
+/** What a check found besides up or down. Only the fields of its kind are set. */
+export type CheckDetails = {
+  version?: string;
+  motd?: string;
+  players?: { online: number; max: number; sample?: string[] };
+  certExpiresAt?: string;
+  redirectedTo?: string;
+  activeState?: string;
+  subState?: string;
+  activeSince?: string;
+  memoryBytes?: number;
+  restarts?: number;
+  image?: string;
+  health?: string;
+};
 
 export type MonitoredService = {
   id: string;
   serverId: string;
   name: string;
-  healthUrl: string;
+  kind: CheckKind;
+  /** URL, host:port, unit name or container name, depending on `kind`. */
+  target: string;
+  options: CheckOptions;
   expect: ServiceExpect;
   timeoutMs: number;
   enabled: boolean;
   source: "manual" | "discovered";
   status: ServiceStatus;
   reason: ServiceReason | null;
+  warning: ServiceWarning | null;
   lastCheck: {
     checkedAt: string;
     ok: boolean;
@@ -37,6 +91,7 @@ export type MonitoredService = {
     latencyMs: number | null;
     error: string | null;
     processRunning: boolean | null;
+    details: CheckDetails | null;
   } | null;
   lastOkAt: string | null;
   /** Start of the current outage, null while online. */
@@ -46,6 +101,8 @@ export type MonitoredService = {
   avgLatency24h: number | null;
   /** Oldest first, at most 40. */
   recent: { checkedAt: string; state: "ok" | "slow" | "fail"; latencyMs: number | null }[];
+  /** Minecraft: highest player count per hour of the last 24 hours, oldest first. Null for other kinds. */
+  players24h: number[] | null;
 };
 
 export type HealthCheckResult = {
@@ -54,9 +111,10 @@ export type HealthCheckResult = {
   statusCode: number | null;
   latencyMs: number | null;
   error: string | null;
-  reason: Exclude<ServiceReason, "agent_offline"> | null;
+  reason: Exclude<ServiceReason, "agent_offline" | "agent_outdated"> | null;
   processRunning: boolean | null;
   bodyPreview: string | null;
+  details: CheckDetails | null;
 };
 
 /** How a found service got its name: "port" means nothing better than "Dienst auf Port N" was found. */
@@ -68,12 +126,17 @@ export type DiscoveredService = {
   via: "process" | "docker";
   name: string;
   nameSource: NameSource;
-  port: number;
+  kind: CheckKind;
+  /** Null for a container without a published port. */
+  port: number | null;
+  /** What the probe saw, e.g. version and players of a Minecraft server. */
+  details: CheckDetails | null;
   command: string | null;
   directory: string | null;
   healthPath: string | null;
   statusCode: number | null;
-  suggestedUrl: string;
+  /** What goes into the target field of the backend. */
+  suggestedTarget: string;
 };
 
 export type ServerAgentState = "waiting" | "online" | "stale";

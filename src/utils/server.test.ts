@@ -1,23 +1,17 @@
-import { ConnectStatus, DiscoveredService, MonitoredService, ServerOverview, ServerView } from "../types";
+import { makeService } from "../test/serverFixtures";
+import { ConnectStatus, MonitoredService, ServerOverview, ServerView } from "../types";
 import {
   agentStateLabel,
-  backendStatusLine,
-  backendStatusText,
-  canAddDirectly,
-  checkResultLine,
   countServices,
-  discoveredMeta,
   formatSpan,
   groupByServer,
   heroCount,
   heroTone,
   overviewSentence,
   findsSentence,
-  reasonText,
   serverFacts,
   serverStateLine,
   serverUsage,
-  serviceStatus,
   shouldPollConnect,
   uptimeLabel,
   usageTone
@@ -27,28 +21,7 @@ import { dropPending, dropServer, dropService, putService } from "./serverCache"
 const NOW = new Date("2026-12-16T12:00:00Z").getTime();
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 
-function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
-  return {
-    avgLatency24h: null,
-    enabled: true,
-    expect: "2xx",
-    failingSince: null,
-    healthUrl: "http://localhost:3000/health",
-    id: "s1",
-    lastCheck: null,
-    lastOkAt: null,
-    name: "Backend",
-    reason: null,
-    recent: [],
-    serverId: "a",
-    source: "manual",
-    status: "online",
-    timeoutMs: 5000,
-    uptime24h: null,
-    uptime7d: null,
-    ...overrides
-  };
-}
+const service = makeService;
 
 function server(overrides: Partial<ServerView> = {}): ServerView {
   return {
@@ -83,6 +56,10 @@ describe("countServices", () => {
     ]);
     expect(counts).toEqual({ offline: 1, online: 1, slow: 1, total: 4 });
   });
+
+  it("counts a warning as slow", () => {
+    expect(countServices([service({ status: "online" }), service({ id: "2", status: "warning", warning: "full" })])).toEqual({ offline: 0, online: 1, slow: 1, total: 2 });
+  });
 });
 
 describe("hero", () => {
@@ -107,6 +84,11 @@ describe("overviewSentence", () => {
     const gone = server({ agent: { lastSeenAt: minutesAgo(180), outdated: false, state: "stale", version: "1.0.0" } });
     const text = overviewSentence(overview([service({ reason: "agent_offline", status: "unknown" })], [gone]), NOW);
     expect(text).toContain("Agent auf Server 1 seit 3 Std. nicht gemeldet");
+  });
+
+  it("asks for a look at a backend with a warning", () => {
+    const text = overviewSentence(overview([service({ name: "Minecraft", status: "warning", warning: "full" })]), NOW);
+    expect(text).toBe("Alles läuft auf 1 Server. Minecraft braucht einen Blick.");
   });
 
   it("says all is well with the last incident", () => {
@@ -143,12 +125,6 @@ describe("labels", () => {
     expect(agentStateLabel({ lastSeenAt: null, outdated: false, state: "waiting", version: null })).toBe("Wartet auf Agent");
     expect(agentStateLabel({ lastSeenAt: null, outdated: false, state: "stale", version: null })).toBe("Agent weg");
     expect(agentStateLabel({ lastSeenAt: null, outdated: true, state: "online", version: null })).toBe("Agent verbunden, Update möglich");
-  });
-
-  it("treats a gone agent as a warning, not as offline", () => {
-    const gone = service({ reason: "agent_offline", status: "unknown" });
-    expect(serviceStatus(gone)).toEqual({ label: "Agent weg", tone: "warning" });
-    expect(reasonText(gone)).toBe("Agent weg");
   });
 
   it("averages the uptime of the days with checks", () => {
@@ -202,57 +178,7 @@ describe("connect helpers", () => {
   });
 });
 
-describe("backend sheet helpers", () => {
-  it("names the status in one line", () => {
-    expect(backendStatusLine(service()).label).toBe("Online");
-    expect(backendStatusLine(service({ status: "paused" })).label).toBe("Pausiert");
-    const since = new Date(2026, 11, 18, 14, 2).toISOString();
-    expect(backendStatusLine(service({ failingSince: since, status: "offline" })).label).toBe("Offline seit 14:02");
-  });
-
-  it("explains the status below", () => {
-    expect(backendStatusText(service({ enabled: false, status: "paused" }))).toBe("Keine Prüfungen. Der Verlauf bleibt erhalten.");
-    expect(backendStatusText(service({ reason: "process_missing", status: "offline" }))).toMatch(/hört kein Prozess mehr/);
-    expect(backendStatusText(service({ reason: "agent_offline", status: "unknown" }))).toMatch(/Agent/);
-    const lastCheck = { checkedAt: minutesAgo(0), error: null, latencyMs: 41, ok: true, processRunning: true, statusCode: 200 };
-    expect(backendStatusText(service({ lastCheck }))).toBe("Antwortet gerade in 41 ms.");
-  });
-
-  it("tells the last check under the button", () => {
-    expect(checkResultLine(service(), NOW)).toEqual({ ok: null, text: "Noch nie geprüft" });
-    const ok = { checkedAt: new Date(NOW - 5000).toISOString(), error: null, latencyMs: 41, ok: true, processRunning: true, statusCode: 200 };
-    expect(checkResultLine(service({ lastCheck: ok }), NOW)).toEqual({ ok: true, text: "Gerade geprüft: 200 OK in 41 ms" });
-    expect(checkResultLine(service({ lastCheck: { ...ok, error: "keine Antwort nach 5 s", ok: false } }), NOW)).toEqual({ ok: false, text: "Gerade geprüft: keine Antwort nach 5 s" });
-    expect(checkResultLine(service({ lastCheck: { ...ok, checkedAt: minutesAgo(5) } }), NOW).text).toBe("Zuletzt geprüft vor 5 min: 200 OK in 41 ms");
-  });
-});
-
 describe("finds", () => {
-  const find = (overrides: Partial<DiscoveredService> = {}): DiscoveredService => ({
-    command: "node /home/k/app/dist/main.js",
-    directory: null,
-    healthPath: "/api/health",
-    key: "a:port:3000",
-    name: "Grafana",
-    nameSource: "health",
-    port: 3000,
-    statusCode: 200,
-    suggestedUrl: "http://127.0.0.1:3000/api/health",
-    via: "process",
-    ...overrides
-  });
-
-  it("describes a find in one short line", () => {
-    expect(discoveredMeta(find())).toBe("Port 3000, /api/health antwortet 200");
-    expect(discoveredMeta(find({ healthPath: null, port: 3010, statusCode: null }))).toBe("Port 3010, keine Health-Route");
-  });
-
-  it("adds right away only with a real name and a health route", () => {
-    expect(canAddDirectly(find())).toBe(true);
-    expect(canAddDirectly(find({ nameSource: "port" }))).toBe(false);
-    expect(canAddDirectly(find({ healthPath: null }))).toBe(false);
-  });
-
   it("counts them in a sentence", () => {
     expect(findsSentence(1, "kiranfin-2")).toBe("1 neuer Dienst auf kiranfin-2");
     expect(findsSentence(2, "kiranfin-2")).toBe("2 neue Dienste auf kiranfin-2");

@@ -31,7 +31,7 @@ function subtitle(overview: ServerOverview) {
   if (gone) return `${count}, Agent auf ${gone.name} weg`;
   if (summary.offline) return `${count}, ${summary.online + summary.slow} von ${summary.total} Backends online`;
   if (!summary.total) return `${count}, keine Backends`;
-  return `${count}, alles online${summary.slow ? `, ${summary.slow} langsam` : ""}`;
+  return `${count}, alles online${summary.slow ? `, ${summary.slow} mit Hinweis` : ""}`;
 }
 
 /**

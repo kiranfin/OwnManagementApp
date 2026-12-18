@@ -2,12 +2,13 @@ import { View } from "react-native";
 import { useServerOverview } from "../../hooks/useServer";
 import { ServerOverview } from "../../types";
 import { formatPercent, heroCount, serverUsage } from "../../utils/server";
+import { serviceStatus } from "../../utils/serviceText";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { Text } from "../ui/Text";
 
 const TONE = "ink";
 
-/** "2 Server, CPU 12 % und 4 %", or the first problem: "CoC Tracker offline, kiranfin". */
+/** "2 Server, CPU 12 % und 4 %", or the first problem: "CoC Tracker offline, kiranfin" or "Survival: Voll, kiranfin". */
 export function serverCaption(overview: ServerOverview) {
   const offline = overview.services.find((service) => service.status === "offline");
   const server = (id: string) => overview.servers.find((entry) => entry.id === id);
@@ -15,6 +16,9 @@ export function serverCaption(overview: ServerOverview) {
 
   const gone = overview.servers.find((entry) => entry.agent.state === "stale");
   if (gone) return `Agent auf ${gone.name} weg`;
+
+  const warned = overview.services.find((service) => service.status === "warning");
+  if (warned) return `${warned.name}: ${serviceStatus(warned).label}, ${server(warned.serverId)?.name ?? "Server"}`;
 
   const cpu = overview.servers.map((entry) => serverUsage(entry.live).cpu).filter((value): value is number => value !== null);
   const load = cpu.length ? `, CPU ${cpu.map((value) => formatPercent(value)).join(" und ")}` : "";

@@ -1,20 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { renderWithProviders as render } from "../../test/render";
-import { DiscoveredService } from "../../types";
+import { makeFind } from "../../test/serverFixtures";
 import { DiscoveredList } from "./DiscoveredList";
 
-const find: DiscoveredService = {
-  command: "node /home/k/grafana/dist/main.js",
-  directory: null,
-  healthPath: "/api/health",
-  key: "s1:port:3000",
-  name: "Grafana",
-  nameSource: "health",
-  port: 3000,
-  statusCode: 200,
-  suggestedUrl: "http://127.0.0.1:3000/api/health",
-  via: "process"
-};
+const find = makeFind({ key: "s1:port:3000" });
 
 describe("DiscoveredList", () => {
   it("renders nothing without finds", () => {
@@ -42,5 +31,14 @@ describe("DiscoveredList", () => {
 
     expect(onAdopt).toHaveBeenCalledWith(find);
     expect(onDismiss).toHaveBeenCalledWith(find);
+  });
+
+  it("describes Minecraft, port and container finds in their own words", () => {
+    const minecraft = makeFind({ details: { players: { max: 20, online: 2 }, version: "Paper 1.8.8" }, key: "m", kind: "minecraft", name: "Survival", port: 25565 });
+    const container = makeFind({ key: "c", kind: "docker", name: "web", port: null });
+    render(<DiscoveredList items={[minecraft, container]} onAdopt={jest.fn()} onDismiss={jest.fn()} />);
+
+    expect(screen.getByText("Port 25565, Minecraft Paper 1.8.8, 2 von 20 Spielern")).toBeTruthy();
+    expect(screen.getByText("Container, ohne Port")).toBeTruthy();
   });
 });

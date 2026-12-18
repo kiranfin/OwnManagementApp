@@ -1,30 +1,26 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { renderWithProviders as render } from "../../test/render";
-import { MonitoredService } from "../../types";
+import { makeCheck, makeService } from "../../test/serverFixtures";
+import { MonitoredService, ServerView } from "../../types";
 import { BackendDetailSheet } from "./BackendDetailSheet";
+
+const service = (overrides: Partial<MonitoredService> = {}): MonitoredService =>
+  makeService({
+    avgLatency24h: 52,
+    id: "b1",
+    lastCheck: makeCheck(),
+    lastOkAt: new Date().toISOString(),
+    name: "CoC Tracker",
+    serverId: "s1",
+    target: "http://127.0.0.1:3002/healthz",
+    uptime24h: 100,
+    uptime7d: 99.6,
+    ...overrides
+  });
 
 const NOW = Date.now();
 
-const service = (overrides: Partial<MonitoredService> = {}): MonitoredService => ({
-  avgLatency24h: 52,
-  enabled: true,
-  expect: "2xx",
-  failingSince: null,
-  healthUrl: "http://127.0.0.1:3002/healthz",
-  id: "b1",
-  lastCheck: { checkedAt: new Date(NOW - 5000).toISOString(), error: null, latencyMs: 41, ok: true, processRunning: true, statusCode: 200 },
-  lastOkAt: new Date(NOW - 5000).toISOString(),
-  name: "CoC Tracker",
-  reason: null,
-  recent: [],
-  serverId: "s1",
-  source: "manual",
-  status: "online",
-  timeoutMs: 5000,
-  uptime24h: 100,
-  uptime7d: 99.6,
-  ...overrides
-});
+const serverView = { color: "blue", name: "oracle", short: "OR" } as ServerView;
 
 const renderSheet = (value: MonitoredService, props: Partial<Parameters<typeof BackendDetailSheet>[0]> = {}) =>
   render(
@@ -33,6 +29,7 @@ const renderSheet = (value: MonitoredService, props: Partial<Parameters<typeof B
       onCheck={jest.fn()}
       onClose={jest.fn()}
       onEdit={jest.fn()}
+      onReinstallAgent={jest.fn()}
       onRemove={jest.fn()}
       onToggleEnabled={jest.fn()}
       saving={false}
@@ -93,5 +90,73 @@ describe("BackendDetailSheet", () => {
 
     expect(onEdit).toHaveBeenCalled();
     expect(onRemove).toHaveBeenCalled();
+  });
+
+  it("shows players, version and the player bars of a Minecraft server", () => {
+    const hours = Array.from({ length: 24 }, (_, index) => (index % 5 === 0 ? 4 : 1));
+    renderSheet(
+      service({
+        kind: "minecraft",
+        lastCheck: makeCheck({ latencyMs: 12 }, { players: { max: 20, online: 2, sample: ["Kiranfin", "Lukas"] }, version: "Paper 1.8.8" }),
+        players24h: hours,
+        target: "localhost:25565"
+      }),
+      { server: serverView }
+    );
+
+    expect(screen.getByText("Minecraft auf oracle")).toBeTruthy();
+    expect(screen.getByText("2 / 20")).toBeTruthy();
+    expect(screen.getByText("Spieler in den letzten 24 Stunden")).toBeTruthy();
+    expect(screen.getByText("max. 4")).toBeTruthy();
+    expect(screen.getByText("Paper 1.8.8")).toBeTruthy();
+    expect(screen.getByText("Kiranfin und Lukas")).toBeTruthy();
+    expect(screen.getByText("Jede Minute, mit Spielerzahl")).toBeTruthy();
+  });
+
+  it("shows the warning of a full server in amber with its text", () => {
+    renderSheet(
+      service({
+        kind: "minecraft",
+        lastCheck: makeCheck({}, { players: { max: 20, online: 20 }, version: "Paper 1.8.8" }),
+        status: "warning",
+        target: "localhost:25565",
+        warning: "full"
+      })
+    );
+
+    expect(screen.getByText("Voll")).toBeTruthy();
+    expect(screen.getByText("20 von 20 Spielern. Neue Spieler kommen gerade nicht mehr rein.")).toBeTruthy();
+  });
+
+  it("shows unit and start of a systemd service", () => {
+    const since = new Date(NOW - 3 * 86_400_000).toISOString();
+    renderSheet(service({ kind: "systemd", lastCheck: makeCheck({}, { activeSince: since, activeState: "active", memoryBytes: 84 * 1024 * 1024, restarts: 1, subState: "running" }), target: "nginx.service" }));
+
+    expect(screen.getByText("Läuft")).toBeTruthy();
+    expect(screen.getByText("nginx.service")).toBeTruthy();
+    expect(screen.getByText("systemd")).toBeTruthy();
+    expect(screen.getByText("Gerade geprüft: active (running)")).toBeTruthy();
+  });
+
+  it("shows address and check of a port", () => {
+    renderSheet(service({ kind: "tcp", target: "localhost:5432", timeoutMs: 3000 }));
+
+    expect(screen.getByText("Nimmt der Port Verbindungen an")).toBeTruthy();
+    expect(screen.getByText("Jede Minute, Timeout 3 s")).toBeTruthy();
+  });
+
+  it("offers to reinstall an agent that is too old", () => {
+    const onReinstallAgent = jest.fn();
+    renderSheet(service({ kind: "minecraft", lastCheck: null, reason: "agent_outdated", status: "unknown", target: "localhost:25565" }), { onReinstallAgent });
+
+    fireEvent.press(screen.getByText("Agent neu installieren"));
+
+    expect(onReinstallAgent).toHaveBeenCalled();
+  });
+
+  it("shows no reinstall hint for an agent that is fine", () => {
+    renderSheet(service());
+
+    expect(screen.queryByText("Agent neu installieren")).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { makeFind } from "../test/serverFixtures";
 import { AddressCheck, DiscoveredService } from "../types";
 import { addedLabel, addLabel, addressKind, addressNote, checkedBackends, hiddenNote, offeredBackends, pendingShort, stageRows, suggestName } from "./serverConnect";
 
@@ -81,32 +82,39 @@ describe("stageRows", () => {
 });
 
 describe("backends of step 3", () => {
-  const found = (port: number, healthPath: string | null): DiscoveredService => ({
-    command: null,
-    directory: null,
-    healthPath,
-    key: `s1:port:${port}`,
-    name: `app-${port}`,
-    nameSource: "package",
-    port,
-    statusCode: healthPath ? 200 : null,
-    suggestedUrl: `http://127.0.0.1:${port}${healthPath ?? "/health"}`,
-    via: "process"
-  });
+  const found = (port: number, healthPath: string | null): DiscoveredService =>
+    makeFind({
+      healthPath,
+      key: `s1:port:${port}`,
+      kind: healthPath ? "http" : "tcp",
+      name: `app-${port}`,
+      nameSource: "package",
+      port,
+      statusCode: healthPath ? 200 : null,
+      suggestedTarget: healthPath ? `http://127.0.0.1:${port}${healthPath}` : `127.0.0.1:${port}`
+    });
+  const minecraft = makeFind({ key: "s1:port:25565", kind: "minecraft", port: 25565 });
+  const container = makeFind({ key: "s1:docker:web", kind: "docker", port: null });
   const list = [found(3001, "/health"), found(5432, null), found(3002, "/healthz"), found(6379, null)];
 
-  it("offers the ones that answer on HTTP and names the hidden ports", () => {
-    expect(offeredBackends(list).map((item) => item.port)).toEqual([3001, 3002]);
-    expect(hiddenNote(list)).toBe("Ports 5432 und 6379 antworten nicht auf HTTP und sind ausgeblendet");
-    expect(hiddenNote([found(5432, null)])).toBe("Port 5432 antwortet nicht auf HTTP und ist ausgeblendet");
-    expect(hiddenNote([found(3001, "/health")])).toBeNull();
+  it("offers websites with a health route, Minecraft servers and open ports", () => {
+    expect(offeredBackends(list).map((item) => item.port)).toEqual([3001, 5432, 3002, 6379]);
+    expect(offeredBackends([minecraft]).map((item) => item.kind)).toEqual(["minecraft"]);
+    expect(offeredBackends([makeFind({ healthPath: null })])).toEqual([]);
+  });
+
+  it("leaves units and containers for the form and says how many", () => {
+    expect(offeredBackends([container])).toEqual([]);
+    expect(hiddenNote([container])).toBe("1 weiterer Dienst steht unter Backend hinzufügen");
+    expect(hiddenNote([container, makeFind({ healthPath: null }), found(3001, "/health")])).toBe("2 weitere Dienste stehen unter Backend hinzufügen");
+    expect(hiddenNote(list)).toBeNull();
   });
 
   it("starts with everything checked and removes what the user unticked", () => {
     const offered = offeredBackends(list);
 
-    expect(checkedBackends(offered, new Set()).map((item) => item.port)).toEqual([3001, 3002]);
-    expect(checkedBackends(offered, new Set(["s1:port:3001"])).map((item) => item.port)).toEqual([3002]);
+    expect(checkedBackends(offered, new Set()).map((item) => item.port)).toEqual([3001, 5432, 3002, 6379]);
+    expect(checkedBackends(offered, new Set(["s1:port:3001"])).map((item) => item.port)).toEqual([5432, 3002, 6379]);
   });
 
   it("words the button and the toast", () => {

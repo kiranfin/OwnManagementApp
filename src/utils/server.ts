@@ -1,15 +1,12 @@
-import { StatusTone } from "../components/ui/StatusPill";
 import { tagClasses } from "../components/ui/Tag";
 import {
   ConnectStatus,
-  DiscoveredService,
   MonitoredService,
   ServerColor,
   ServerLive,
   ServerOverview,
   ServerView,
   ServiceCounts,
-  ServiceReason,
   UptimeDay
 } from "../types";
 
@@ -88,64 +85,6 @@ export function shouldPollConnect(status: ConnectStatus | undefined, now = Date.
   return new Date(status.expiresAt).getTime() > now;
 }
 
-/** Port for local URLs ("Port 3001"), otherwise the host name. */
-export function serviceTarget(url: string) {
-  try {
-    const parsed = new URL(url);
-    const local = ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(parsed.hostname);
-    if (local) return `Port ${parsed.port || (parsed.protocol === "https:" ? "443" : "80")}`;
-    return parsed.host;
-  } catch {
-    return url;
-  }
-}
-
-const REASON_TEXT: Record<ServiceReason, string> = {
-  agent_offline: "Agent weg",
-  error: "Fehler",
-  http_status: "Falscher Status",
-  process_missing: "Prozess läuft nicht",
-  refused: "Verbindung abgelehnt",
-  timeout: "Keine Antwort",
-  unexpected_body: "Unerwartete Antwort"
-};
-
-export function reasonText(service: Pick<MonitoredService, "reason" | "lastCheck">) {
-  if (!service.reason) return null;
-  if (service.reason === "http_status" && service.lastCheck?.statusCode) return `Status ${service.lastCheck.statusCode}`;
-  if (service.reason === "error" && service.lastCheck?.error) return service.lastCheck.error;
-  return REASON_TEXT[service.reason];
-}
-
-export function serviceStatus(service: MonitoredService): { label: string; tone: StatusTone } {
-  switch (service.status) {
-    case "online":
-      return { label: "Online", tone: "success" };
-    case "slow":
-      // "slow" also covers a single failed check before it counts as offline.
-      return service.lastCheck?.ok ? { label: "Langsam", tone: "warning" } : { label: "Gestört", tone: "warning" };
-    case "offline":
-      return { label: "Offline", tone: "danger" };
-    case "paused":
-      return { label: "Pausiert", tone: "neutral" };
-    case "unknown":
-      return service.reason === "agent_offline" ? { label: "Agent weg", tone: "warning" } : { label: "Noch nicht geprüft", tone: "neutral" };
-    default:
-      return { label: "Noch nicht geprüft", tone: "neutral" };
-  }
-}
-
-/** Second line of a backend row, e.g. "Port 3000, 38 ms" or "Port 3002, Prozess läuft nicht". */
-export function serviceMeta(service: MonitoredService) {
-  const target = serviceTarget(service.healthUrl);
-  if (!service.enabled) return `${target}, Pausiert`;
-
-  const reason = reasonText(service);
-  if (reason) return `${target}, ${reason}`;
-  if (service.lastCheck?.latencyMs != null) return `${target}, ${formatMs(service.lastCheck.latencyMs)}`;
-  return target;
-}
-
 /** Tag tile colors of a server (the server colors are a subset of the tag tones). */
 export function serverTagClasses(color: ServerColor) {
   return tagClasses[color];
@@ -173,11 +112,11 @@ export function serverUsage(live: ServerLive | null) {
   };
 }
 
-/** Paused services are left out, an unknown one (agent gone) counts in the total only. Same rule as the backend. */
+/** Paused services are left out, an unknown one (agent gone) counts in the total only, a warning counts as slow. Same rule as the backend. */
 export function countServices(services: MonitoredService[]): ServiceCounts {
   const active = services.filter((service) => service.status !== "paused");
-  const count = (status: MonitoredService["status"]) => active.filter((service) => service.status === status).length;
-  return { offline: count("offline"), online: count("online"), slow: count("slow"), total: active.length };
+  const count = (...statuses: MonitoredService["status"][]) => active.filter((service) => statuses.includes(service.status)).length;
+  return { offline: count("offline"), online: count("online"), slow: count("slow", "warning"), total: active.length };
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -216,10 +155,12 @@ export function overviewSentence(overview: ServerOverview, now = Date.now()) {
   }
 
   const slow = active.filter((service) => service.status === "slow");
+  const warned = active.filter((service) => service.status === "warning");
   const where = `Alles läuft auf ${servers.length} ${servers.length === 1 ? "Server" : "Servern"}.`;
   const slowText = slow.length ? ` ${slow.map((service) => service.name).join(" und ")} ${slow.length === 1 ? "ist" : "sind"} gerade langsam.` : "";
+  const warnText = warned.length ? ` ${warned.map((service) => service.name).join(" und ")} ${warned.length === 1 ? "braucht" : "brauchen"} einen Blick.` : "";
   const incident = lastIncidentAt ? ` Der letzte Ausfall war vor ${formatSpan(lastIncidentAt, now)}.` : "";
-  return `${where}${slowText}${incident}`;
+  return `${where}${slowText}${warnText}${incident}`;
 }
 
 export type HeroTone = "success" | "warning" | "danger";
@@ -230,7 +171,7 @@ export function heroTone(summary: ServiceCounts): HeroTone {
   return summary.online + summary.slow < summary.total ? "warning" : "success";
 }
 
-/** Slow backends still answer, so they count as online in the big "5 / 5". */
+/** Slow backends and those with a warning still answer, so they count as online in the big "5 / 5". */
 export function heroCount(summary: ServiceCounts) {
   return `${summary.online + summary.slow} / ${summary.total}`;
 }
@@ -263,51 +204,6 @@ export function agentStateLabel(agent: ServerView["agent"]) {
 /** "182 GB raus", the outgoing traffic of the month, which is what the providers count. */
 export function formatTraffic(traffic: ServerView["traffic"]) {
   return traffic.month ? `${formatBytes(traffic.outBytes, 0)} raus, ${formatBytes(traffic.inBytes, 0)} rein` : "Noch keine Daten";
-}
-
-/** "Port 3000, /api/health antwortet 200": what the agent found, short. The full command stays in the form. */
-export function discoveredMeta(item: DiscoveredService) {
-  const health = item.healthPath ? `${item.healthPath} antwortet ${item.statusCode ?? 200}` : "keine Health-Route";
-  return `Port ${item.port}, ${health}`;
-}
-
-/** A find with a real name and a health route can be added without asking, anything else needs a look at the form first. */
-export function canAddDirectly(item: DiscoveredService) {
-  return item.nameSource !== "port" && Boolean(item.healthPath);
-}
-
-/** The big line of the backend sheet: "Online", "Offline seit 14:02", "Pausiert". */
-export function backendStatusLine(service: MonitoredService): { label: string; tone: StatusTone } {
-  const status = serviceStatus(service);
-  if (service.status === "offline" && service.failingSince) return { label: `Offline seit ${formatTimeOfDay(service.failingSince)}`, tone: status.tone };
-  return status;
-}
-
-/** The sentence under the status line: why it is down, or how it is doing. */
-export function backendStatusText(service: MonitoredService) {
-  if (!service.enabled || service.status === "paused") return "Keine Prüfungen. Der Verlauf bleibt erhalten.";
-  if (service.reason === "agent_offline") return "Der Agent auf dem Server meldet sich nicht, darum ist der Stand unbekannt.";
-
-  if (service.status === "offline" || service.status === "slow") {
-    const reason = reasonText(service);
-    const lastOk = service.lastOkAt ? ` Zuletzt online: ${formatClock(service.lastOkAt)}.` : "";
-    if (service.reason === "process_missing") return `Auf diesem Port hört kein Prozess mehr.${lastOk}`;
-    if (reason && service.status === "offline") return `${reason}.${lastOk}`;
-  }
-
-  if (service.lastCheck?.latencyMs != null) return `Antwortet gerade in ${formatMs(service.lastCheck.latencyMs)}.`;
-  return "Noch nicht geprüft.";
-}
-
-/** Result line under "Jetzt prüfen": the last check, "Gerade geprüft: 200 OK in 41 ms". */
-export function checkResultLine(service: MonitoredService, now = Date.now()) {
-  const check = service.lastCheck;
-  if (!check) return { ok: null, text: "Noch nie geprüft" };
-
-  const fresh = now - new Date(check.checkedAt).getTime() < 60 * 1000;
-  const prefix = fresh ? "Gerade geprüft" : `Zuletzt geprüft ${formatAgo(check.checkedAt, now)}`;
-  if (!check.ok) return { ok: false, text: `${prefix}: ${check.error ?? "keine Antwort"}` };
-  return { ok: true, text: `${prefix}: ${check.statusCode ?? 200} OK${check.latencyMs != null ? ` in ${formatMs(check.latencyMs)}` : ""}` };
 }
 
 function hardware(server: ServerView) {

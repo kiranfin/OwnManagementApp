@@ -28,6 +28,11 @@ export function ServerSheets({ flows, overview, serverLocked = false }: ServerSh
         onCheck={() => detail && actions.check(detail.id)}
         onClose={flows.closeDetail}
         onEdit={() => detail && flows.openBackend(detail)}
+        onReinstallAgent={() => {
+          const host = overview.servers.find((server) => server.id === detail?.serverId);
+          flows.closeDetail();
+          if (host) flows.openConnect(host);
+        }}
         onRemove={() => detail && flows.confirmRemoveBackend(detail)}
         onToggleEnabled={(enabled) => detail && actions.updateService(detail.id, { enabled })}
         saving={actions.saving}
@@ -43,7 +48,7 @@ export function ServerSheets({ flows, overview, serverLocked = false }: ServerSh
         onClose={flows.closeBackend}
         onSave={(input) => {
           if (flows.backend.service) {
-            const { source: _source, ...update } = input;
+            const { kind: _kind, source: _source, ...update } = input;
             actions.updateService(flows.backend.service.id, update, flows.closeBackend);
             return;
           }

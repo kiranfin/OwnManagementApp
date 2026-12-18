@@ -4,7 +4,8 @@ import { BulkServiceItem } from "../../api/server.api";
 import { useDiscoveredServices } from "../../hooks/useServer";
 import { useTokens } from "../../theme/useTokens";
 import { DiscoveredService, ServerView } from "../../types";
-import { discoveredMeta, formatBytes } from "../../utils/server";
+import { formatBytes } from "../../utils/server";
+import { discoveredMeta } from "../../utils/serviceText";
 import { addLabel, checkedBackends, hiddenNote, offeredBackends } from "../../utils/serverConnect";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
@@ -42,7 +43,7 @@ function hostLine(server: ServerView | null) {
 }
 
 function toItem(entry: DiscoveredService): BulkServiceItem {
-  return { healthUrl: entry.suggestedUrl, name: entry.name };
+  return { kind: entry.kind, name: entry.name, target: entry.suggestedTarget };
 }
 
 /** Step 3: the connected server and the backends the agent found on it, all ticked. */

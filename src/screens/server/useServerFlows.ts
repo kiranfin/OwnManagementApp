@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Alert } from "react-native";
 import { BulkServiceItem } from "../../api/server.api";
-import { BackendFormPrefill } from "../../components/server/BackendFormSheet";
+import { BackendFormPrefill } from "../../components/server/useBackendForm";
 import { ToastValue } from "../../components/ui/Toast";
 import { useServerActions } from "../../hooks/useServerActions";
 import { DiscoveredService, MonitoredService, PendingConnect, ServerView } from "../../types";
-import { canAddDirectly } from "../../utils/server";
+import { canAddDirectly } from "../../utils/serviceText";
 import { addedLabel } from "../../utils/serverConnect";
 
 type BackendForm = { key: number; open: boolean; prefill: BackendFormPrefill | null; service: MonitoredService | null };
@@ -79,7 +79,7 @@ export function useServerFlows(serverId: string | null) {
   /** "Eigene URL hinzufügen" in step 3: the sheet gives way to the backend form of that server. */
   const addCustomBackend = (id: string) => {
     closeConnect();
-    openBackend(null, { healthUrl: "", name: "", serverId: id, source: "manual" });
+    openBackend(null, { kind: "http", name: "", serverId: id, source: "manual", target: "" });
   };
 
   const saveServer = (input: Parameters<typeof actions.updateServer>[1]) => {
@@ -109,18 +109,18 @@ export function useServerFlows(serverId: string | null) {
     ]);
 
   /**
-   * "Hinzufügen" on a find. With a real name and a health route it is added right away, otherwise the form opens
-   * with what the agent found, so the owner can fix the name or the URL first.
+   * "Hinzufügen" on a find. A website with a real name and health route, a Minecraft server and a port are added right
+   * away, anything else opens the form with what the agent found, so the owner can fix the name or the target first.
    */
   const adopt = (item: DiscoveredService, id: string) => {
     if (canAddDirectly(item)) {
-      actions.addServices(id, [{ healthUrl: item.suggestedUrl, name: item.name }], (added) => {
+      actions.addServices(id, [{ kind: item.kind, name: item.name, target: item.suggestedTarget }], (added) => {
         actions.forgetFind(item.key, id);
         say(addedLabel(added));
       });
       return;
     }
-    openBackend(null, { healthUrl: item.suggestedUrl, name: item.name, serverId: id, source: "discovered" });
+    openBackend(null, { kind: item.kind, name: item.name, serverId: id, source: "discovered", target: item.suggestedTarget });
   };
 
   return {
