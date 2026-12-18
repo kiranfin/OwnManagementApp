@@ -66,6 +66,9 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
     [finish, open, reducedMotion]
   );
 
+  // The drag gesture is a worklet: it calls this JS function through runOnJS instead of reaching into the `haptic` object.
+  const tick = useCallback(() => haptic.tick(), []);
+
   /** Plays the exit animation, then tells the parent to close. */
   const close = useCallback(() => animateOut(true), [animateOut]);
 
@@ -108,7 +111,7 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
           const past = event.translationY > CLOSE_DISTANCE;
           if (past !== crossed.value) {
             crossed.value = past;
-            if (past) runOnJS(haptic.tick)();
+            if (past) runOnJS(tick)();
           }
         })
         .onEnd((event) => {
@@ -116,7 +119,7 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
           if (shouldCloseSheet(event.translationY, event.velocityY)) runOnJS(close)();
           else dragY.value = withSpring(0, spring);
         }),
-    [close, crossed, dragY]
+    [close, crossed, dragY, tick]
   );
 
   return { close, level, mounted, pan, scrimStyle, sheetStyle, slideIn };

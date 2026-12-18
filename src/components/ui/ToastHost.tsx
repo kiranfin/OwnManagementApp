@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -37,6 +37,10 @@ export function ToastHost({ level = 0 }: ToastHostProps) {
   // A sheet has no tab bar below it. The tab bar's height already contains the bottom inset.
   const restingOffset = (level === 0 && tabBarHeight > 0 ? tabBarHeight : insets.bottom) + GAP;
 
+  // Runs on the JS thread. The animation callback below is a worklet on the UI thread, where the store does not exist,
+  // so it may only call this function (through runOnJS) and never read the store itself.
+  const showCurrent = useCallback(() => setShown(useToastStore.getState().toast), []);
+
   useEffect(() => {
     const fade = reducedMotion ? 0 : duration.base;
     if (toast) {
@@ -46,9 +50,9 @@ export function ToastHost({ level = 0 }: ToastHostProps) {
     }
     // The toast is gone: fade out first, then drop its content so the next one starts fresh.
     visible.value = withTiming(0, { duration: reducedMotion ? 0 : duration.fast, easing: easing.exit }, (finished) => {
-      if (finished) runOnJS(setShown)(useToastStore.getState().toast);
+      if (finished) runOnJS(showCurrent)();
     });
-  }, [reducedMotion, toast, visible]);
+  }, [reducedMotion, showCurrent, toast, visible]);
 
   const style = useAnimatedStyle(() => ({
     opacity: visible.value,
