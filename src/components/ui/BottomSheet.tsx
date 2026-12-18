@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Keyboard, Modal, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
@@ -31,10 +31,13 @@ export function useBottomSheetKeyboard() {
  * Bottom sheet in its own window that covers the whole screen, system bars included (so no tab bar peeks out below the scrim).
  * The scrim fades while the sheet slides, the handle and title row can be dragged down to close it, the keyboard pushes the
  * content up and the toast stays visible above it. The back button first closes the keyboard, then the sheet.
+ * A plain surface continues below the sheet to the end of the screen, so nothing behind it (the tab bar) shows when the sheet
+ * is lifted by the keyboard, a drag or the spring of the slide.
  */
 export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose, onClosed, showHandle = true, title, visible = true }: BottomSheetProps) {
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const keyboardVisible = useBottomSheetKeyboard();
   const { close, level, mounted, pan, scrimStyle, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
 
@@ -55,6 +58,7 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
               <SheetHeader onClose={close} pan={pan} showHandle={showHandle} title={title} />
               {children}
             </View>
+            <View className="absolute inset-x-0 bg-surface" pointerEvents="none" style={{ height: windowHeight, top: "100%" }} />
           </Animated.View>
         </KeyboardAvoidingView>
         <ToastHost level={level} />

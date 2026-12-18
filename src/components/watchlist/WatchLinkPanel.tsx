@@ -20,15 +20,16 @@ type WatchLinkPanelProps = {
 
 /** Confirmation text. A result of another kind of media switches the entry to that type, which the text says. */
 export function linkConfirmMessage(item: Pick<WatchItem, "mediaType">, result: Pick<WatchLookupResult, "mediaType">) {
-  const base = "Cover, Genres und Plattform werden ergänzt, Folgen und Termine danach von selbst aktualisiert. Gesehene Folgen und eigene Notizen bleiben.";
+  const base = "Cover, Genres, Plattform und Datum werden mit den neuen Infos überschrieben, Folgen und Termine danach von selbst aktualisiert. Titel, Notizen und gesehene Folgen bleiben.";
   if (result.mediaType === item.mediaType) return base;
 
   return `Der Eintrag wird zu ${mediaLabels[result.mediaType]} (bisher ${mediaLabels[item.mediaType]}). ${base}`;
 }
 
 /**
- * Links an entry without database id (older entries, typed by hand) to a search result, shown in place of the detail
- * content. The search starts with the title of the entry. A movie picked from IMDb gets its genres and date loaded first.
+ * Links an entry to a search result (older entries without database id, or a wrong match), shown in place of the detail
+ * content. The search starts with the title of the entry and the pick works like adding a new entry, only that the old one
+ * is overwritten with the result. A movie picked from IMDb gets its genres and date loaded first.
  */
 export function WatchLinkPanel({ item, linking, onBack, onLink }: WatchLinkPanelProps) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -67,7 +68,7 @@ export function WatchLinkPanel({ item, linking, onBack, onLink }: WatchLinkPanel
         {linking || loadingDetails ? <LoadingIndicator size="inline" /> : null}
       </View>
       <Text tone="muted" variant="bodyS">
-        Wähle den passenden Treffer. Gesehene Folgen und eigene Einträge bleiben erhalten.
+        Wähle den passenden Treffer. Er überschreibt Cover, Genres und Infos, Titel, Notizen und gesehene Folgen bleiben.
       </Text>
       <Field label="Suche" onChangeText={setQuery} placeholder="Titel" returnKeyType="search" value={query} />
       <WatchLookupList onPick={pick} query={query} />

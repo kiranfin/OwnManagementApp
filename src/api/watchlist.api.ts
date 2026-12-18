@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { apiRequest } from "./client";
+import { toApiDate } from "../utils/watchlist";
 import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../types";
 
 /** Creating with a link and linking later make the backend read the whole source and all its episodes. */
@@ -97,7 +98,7 @@ function linkBody(result: WatchLookupResult) {
     genres: result.genres.length ? result.genres : undefined,
     mediaType: result.mediaType,
     platform: result.platform ?? undefined,
-    releaseDate: result.releaseDate ?? undefined,
+    releaseDate: result.releaseDate ? toApiDate(result.releaseDate) : undefined,
     totalEpisodes: result.totalEpisodes ?? undefined
   };
 }
@@ -155,8 +156,7 @@ export const watchlistApi = {
     apiRequest<WatchEpisode>(`/watchlist/episodes/${id}`, { body: input, method: "PATCH", token }),
   updateSeason: (token: string, id: string, input: UpdateWatchSeasonInput) =>
     apiRequest<WatchSeason>(`/watchlist/seasons/${id}`, { body: input, method: "PATCH", token }),
-  /** Links an existing entry to a database entry and syncs it once. */
-  /** Links an entry to a search result. The result's type, cover, platform, genres, date and episode count fill what the entry is missing. */
+  /** Links an entry to a search result and syncs it once. Type, cover, platform, genres, date and episode count overwrite the entry's, like a new entry from the result. */
   link: (token: string, id: string, result: WatchLookupResult) =>
     apiRequest<WatchItem>(`/watchlist/${id}/link`, { body: linkBody(result), method: "POST", timeoutMs: WATCHLIST_SYNC_TIMEOUT_MS, token }),
   /** Updates seasons and episodes from the source now (the backend allows it once a minute per entry). */

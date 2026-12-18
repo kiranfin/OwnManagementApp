@@ -103,7 +103,7 @@ export function StepsScreen() {
           subtitle={`${relativeDayLabel(day, today)}, ${formatDayTitle(day)}`}
           title="Schritte"
         />
-        <DaySwipe onDragStart={prefetchNeighbours} onStep={swipeTo} pageKey={day} pending={dayQuery.isPlaceholderData || rangeQuery.isPlaceholderData}>
+        <DaySwipe onDragStart={prefetchNeighbours} onStep={swipeTo} pageKey={day} pending={dayQuery.isPlaceholderData || rangeQuery.isPlaceholderData} slide={false}>
           {body()}
         </DaySwipe>
       </Screen>

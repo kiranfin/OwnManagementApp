@@ -173,7 +173,7 @@ export function HealthScreen() {
         />
         {online ? null : <OfflineBanner pending={pending} />}
         <NutritionDayStrip days={days} onSelect={setDay} selected={day} stats={statsByDay} />
-        <DaySwipe onStep={(direction) => setDay(shiftDay(day, direction))} pageKey={day} pending={query.isPlaceholderData}>
+        <DaySwipe onStep={(direction) => setDay(shiftDay(day, direction))} pageKey={day} pending={query.isPlaceholderData} slide={false}>
           {body()}
         </DaySwipe>
       </Screen>

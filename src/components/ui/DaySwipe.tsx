@@ -31,6 +31,11 @@ type DaySwipeProps = {
   pageKey: string;
   /** The content still shows the last unit while the new one loads: it is faded until then. */
   pending?: boolean;
+  /**
+   * false keeps the content in place: it neither follows the finger nor slides in, only the fade stays (and the numbers inside
+   * count to their new value). For screens where moving the whole page sideways looks restless.
+   */
+  slide?: boolean;
 };
 
 /**
@@ -38,7 +43,7 @@ type DaySwipeProps = {
  * The content follows the finger damped, and every change of `pageKey` slides the new content in from its side, so a
  * day change never looks like text that was just swapped. Children are laid out in a column with the screen gap.
  */
-export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = false }: DaySwipeProps) {
+export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = false, slide = true }: DaySwipeProps) {
   const x = useSharedValue(0);
   const width = useSharedValue(0);
   const opacity = useSharedValue(1);
@@ -59,9 +64,11 @@ export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = fal
       x.value = 0;
       return;
     }
-    x.value = direction * ENTER_OFFSET;
+    if (slide) {
+      x.value = direction * ENTER_OFFSET;
+      x.value = withTiming(0, { duration: duration.base, easing: easing.standard });
+    }
     opacity.value = ENTER_OPACITY;
-    x.value = withTiming(0, { duration: duration.base, easing: easing.standard });
     opacity.value = withTiming(pending ? PENDING_OPACITY : 1, { duration: duration.base, easing: easing.standard });
     // Only a new key starts the slide, `pending` is handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,13 +85,13 @@ export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = fal
       if (onDragStart) runOnJS(onDragStart)();
     })
     .onUpdate((event) => {
-      x.value = event.translationX * DRAG_DAMPING;
+      if (slide) x.value = event.translationX * DRAG_DAMPING;
     })
     .onEnd((event) => {
       const direction = swipeDirection(event.translationX, event.velocityX, width.value);
       // Back to the middle in any case: a step that is not possible (no future days) just snaps back, a real one is
       // overtaken by the slide of the new key.
-      x.value = withSpring(0, spring);
+      if (slide) x.value = withSpring(0, spring);
       if (direction !== 0) runOnJS(commit)(direction);
     });
 
