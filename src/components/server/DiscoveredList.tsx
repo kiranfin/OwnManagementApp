@@ -1,31 +1,33 @@
 import { View } from "react-native";
 import { DiscoveredService } from "../../types";
-import { Text } from "../ui/Text";
+import { discoveredMeta } from "../../utils/serviceText";
 import { Button } from "../ui/Button";
+import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
-
-export function discoveredMeta(item: DiscoveredService) {
-  const origin = item.via === "docker" ? `Docker, ${item.command ?? "Container"}` : item.command ?? "Prozess unbekannt";
-  const health = item.healthPath ? `${item.healthPath} antwortet ${item.statusCode ?? 200}` : "Keine Health-Route gefunden";
-  return `Port ${item.port}, ${origin}, ${health}`;
-}
 
 type DiscoveredListProps = {
   items: DiscoveredService[];
   onAdopt: (item: DiscoveredService) => void;
   onDismiss: (item: DiscoveredService) => void;
-  serverName: string;
 };
 
-/** "Neu erkannt auf <server>": ports the agent found that are not a backend yet. */
-export function DiscoveredList({ items, onAdopt, onDismiss, serverName }: DiscoveredListProps) {
+/** "Neu gefunden": services the agent found that are not a backend yet. Nothing is rendered without finds. */
+export function DiscoveredList({ items, onAdopt, onDismiss }: DiscoveredListProps) {
+  if (!items.length) return null;
+
   return (
     <View className="gap-2.5">
-      <SectionTitle>{`Neu erkannt auf ${serverName}`}</SectionTitle>
-      <View className="rounded-md border border-line bg-surface px-3.5">
-        {items.length ? (
-          items.map((item, index) => (
-            <View className={`flex-row items-center gap-2.5 py-3 ${index > 0 ? "border-t border-line" : ""}`} key={item.key}>
+      <View className="gap-0.5">
+        <SectionTitle>Neu gefunden</SectionTitle>
+        <Text className="mx-1" tone="muted" variant="bodyS">
+          Der Agent hat Dienste entdeckt, die noch nicht geprüft werden.
+        </Text>
+      </View>
+      <View className="rounded-md bg-accent-soft px-3.5">
+        {items.map((item, index) => (
+          <View className="relative" key={item.key}>
+            {index > 0 ? <View className="absolute inset-x-0 top-0 h-px bg-accent opacity-20" /> : null}
+            <View className="flex-row items-center gap-2 py-3">
               <View className="min-w-0 flex-1">
                 <Text numberOfLines={1} variant="h6">
                   {item.name}
@@ -41,12 +43,8 @@ export function DiscoveredList({ items, onAdopt, onDismiss, serverName }: Discov
                 Hinzufügen
               </Button>
             </View>
-          ))
-        ) : (
-          <Text className="py-3.5" tone="muted" variant="bodyS">
-            Nichts Neues erkannt. Der Agent sucht alle 2 Minuten.
-          </Text>
-        )}
+          </View>
+        ))}
       </View>
     </View>
   );

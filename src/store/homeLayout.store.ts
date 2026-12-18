@@ -5,7 +5,7 @@ import { defaultHomeWidgetOrder, HomeWidgetId, moveHomeWidget, normalizeHomeWidg
 
 type HomeLayoutState = {
   order: HomeWidgetId[];
-  /** Swaps with the next widget in that direction. Widgets not in `visible` (e.g. server without access) are skipped. */
+  /** Swaps with the next widget in that direction. Widgets not in `visible` (e.g. steps on iOS) are skipped. */
   move: (id: HomeWidgetId, direction: -1 | 1, visible?: HomeWidgetId[]) => void;
   reset: () => void;
 };

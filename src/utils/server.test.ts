@@ -1,4 +1,5 @@
-import { MonitoredService, ServerOverview, ServerView } from "../types";
+import { makeService } from "../test/serverFixtures";
+import { ConnectStatus, MonitoredService, ServerOverview, ServerView } from "../types";
 import {
   agentStateLabel,
   countServices,
@@ -7,39 +8,20 @@ import {
   heroCount,
   heroTone,
   overviewSentence,
-  reasonText,
+  findsSentence,
+  serverFacts,
+  serverStateLine,
   serverUsage,
-  serviceStatus,
+  shouldPollConnect,
   uptimeLabel,
   usageTone
 } from "./server";
-import { dropServer, dropService, putService } from "./serverCache";
+import { dropPending, dropServer, dropService, putService } from "./serverCache";
 
 const NOW = new Date("2026-12-16T12:00:00Z").getTime();
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 
-function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
-  return {
-    avgLatency24h: null,
-    enabled: true,
-    expect: "2xx",
-    failingSince: null,
-    healthUrl: "http://localhost:3000/health",
-    id: "s1",
-    lastCheck: null,
-    lastOkAt: null,
-    name: "Backend",
-    reason: null,
-    recent: [],
-    serverId: "a",
-    source: "manual",
-    status: "online",
-    timeoutMs: 5000,
-    uptime24h: null,
-    uptime7d: null,
-    ...overrides
-  };
-}
+const service = makeService;
 
 function server(overrides: Partial<ServerView> = {}): ServerView {
   return {
@@ -60,7 +42,7 @@ function server(overrides: Partial<ServerView> = {}): ServerView {
 }
 
 function overview(services: MonitoredService[], servers = [server()], lastIncidentAt: string | null = null): ServerOverview {
-  return { days: [], lastIncidentAt, servers, services, summary: countServices(services), updatedAt: minutesAgo(0) };
+  return { days: [], lastIncidentAt, pending: [], servers, services, summary: countServices(services), updatedAt: minutesAgo(0) };
 }
 
 describe("countServices", () => {
@@ -73,6 +55,10 @@ describe("countServices", () => {
       service({ id: "5", status: "paused" })
     ]);
     expect(counts).toEqual({ offline: 1, online: 1, slow: 1, total: 4 });
+  });
+
+  it("counts a warning as slow", () => {
+    expect(countServices([service({ status: "online" }), service({ id: "2", status: "warning", warning: "full" })])).toEqual({ offline: 0, online: 1, slow: 1, total: 2 });
   });
 });
 
@@ -98,6 +84,11 @@ describe("overviewSentence", () => {
     const gone = server({ agent: { lastSeenAt: minutesAgo(180), outdated: false, state: "stale", version: "1.0.0" } });
     const text = overviewSentence(overview([service({ reason: "agent_offline", status: "unknown" })], [gone]), NOW);
     expect(text).toContain("Agent auf Server 1 seit 3 Std. nicht gemeldet");
+  });
+
+  it("asks for a look at a backend with a warning", () => {
+    const text = overviewSentence(overview([service({ name: "Minecraft", status: "warning", warning: "full" })]), NOW);
+    expect(text).toBe("Alles läuft auf 1 Server. Minecraft braucht einen Blick.");
   });
 
   it("says all is well with the last incident", () => {
@@ -136,12 +127,6 @@ describe("labels", () => {
     expect(agentStateLabel({ lastSeenAt: null, outdated: true, state: "online", version: null })).toBe("Agent verbunden, Update möglich");
   });
 
-  it("treats a gone agent as a warning, not as offline", () => {
-    const gone = service({ reason: "agent_offline", status: "unknown" });
-    expect(serviceStatus(gone)).toEqual({ label: "Agent weg", tone: "warning" });
-    expect(reasonText(gone)).toBe("Agent weg");
-  });
-
   it("averages the uptime of the days with checks", () => {
     expect(uptimeLabel([{ day: "1", state: "ok", uptime: 100 }, { day: "2", state: "slow", uptime: 99.5 }, { day: "3", state: "none", uptime: null }])).toBe("99,75 % Uptime");
     expect(uptimeLabel([])).toBe("Noch kein Verlauf");
@@ -168,5 +153,59 @@ describe("serverCache", () => {
     const without = dropServer(base, "b");
     expect(without.servers).toHaveLength(1);
     expect(without.services.map((entry) => entry.id)).toEqual(["s1"]);
+  });
+});
+
+describe("connect helpers", () => {
+  const expiresAt = new Date(NOW + 30 * 60_000).toISOString();
+
+  const status = (stage: ConnectStatus["stage"]): ConnectStatus => ({ addressMatch: null, expiresAt, failReason: null, servers: [], stage });
+
+  it("polls until the first report, and before that only while the command lives", () => {
+    expect(shouldPollConnect(undefined, NOW)).toBe(true);
+    expect(shouldPollConnect(status("open"), NOW)).toBe(true);
+    expect(shouldPollConnect(status("started"), NOW)).toBe(true);
+    expect(shouldPollConnect(status("failed"), NOW)).toBe(true);
+    expect(shouldPollConnect(status("reporting"), NOW)).toBe(false);
+  });
+
+  it("stops polling an expired command, but keeps waiting for the report of an enrolled agent", () => {
+    const late = NOW + 31 * 60_000;
+
+    expect(shouldPollConnect(status("open"), late)).toBe(false);
+    expect(shouldPollConnect(status("failed"), late)).toBe(false);
+    expect(shouldPollConnect(status("enrolled"), late)).toBe(true);
+  });
+});
+
+describe("finds", () => {
+  it("counts them in a sentence", () => {
+    expect(findsSentence(1, "kiranfin-2")).toBe("1 neuer Dienst auf kiranfin-2");
+    expect(findsSentence(2, "kiranfin-2")).toBe("2 neue Dienste auf kiranfin-2");
+  });
+});
+
+describe("server page helpers", () => {
+  it("lists only the facts that are known", () => {
+    const facts = serverFacts(server({ address: "198.51.100.24", location: "Wien", provider: "Netcup" }), NOW);
+
+    expect(facts).toEqual([
+      { label: "Anbieter", value: "Netcup, Wien" },
+      { label: "Adresse", value: "198.51.100.24" }
+    ]);
+  });
+
+  it("tells how the server is doing", () => {
+    expect(serverStateLine(server())).toBe("Online");
+    expect(serverStateLine(server({ agent: { lastSeenAt: null, outdated: false, state: "waiting", version: null } }))).toBe("Wartet auf Agent");
+    const seen = new Date(2026, 11, 18, 14, 10).toISOString();
+    expect(serverStateLine(server({ agent: { lastSeenAt: seen, outdated: false, state: "stale", version: "1.3.0" } }))).toBe("Agent weg seit 14:10");
+  });
+
+  it("drops a withdrawn command from the waiting rows", () => {
+    const pending = { address: "a", connectId: "c1", expiresAt: minutesAgo(-30), name: "kiranfin", stage: "started" as const };
+    const result = dropPending({ ...overview([]), pending: [pending, { ...pending, connectId: "c2" }] }, "c1");
+
+    expect(result.pending.map((entry) => entry.connectId)).toEqual(["c2"]);
   });
 });

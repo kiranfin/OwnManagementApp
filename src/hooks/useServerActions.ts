@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
-import { serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
+import { BulkServiceItem, serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
-import { dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
-import { AgentSetup, HealthCheckResult, MonitoredService, ServerCreated, ServerOverview, ServerView } from "../types";
+import { dropPending, dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
+import { HealthCheckResult, MonitoredService, ServerOverview, ServerView } from "../types";
 
 const OVERVIEW_KEY = ["server", "overview"];
 
@@ -24,13 +24,10 @@ export function useServerActions() {
   const reload = () => queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
   const fail = (title: string) => (error: Error) => Alert.alert(title, errorMessage(error));
   const withDone = (done?: () => void) => ({ onSuccess: () => done?.() });
+  /** A find that was dismissed or added is no find any more, so it leaves the list before the next scan. */
+  const forgetFind = (key: string, serverId: string) =>
+    queryClient.setQueryData<{ key: string }[]>(["server", "discovered", serverId], (list) => list?.filter((entry) => entry.key !== key));
   const saveService = (service: MonitoredService) => change((overview) => putService(overview, service));
-
-  const createServer = useMutation<ServerCreated, Error, ServerInput>({
-    mutationFn: (input) => serverApi.createServer(token, input),
-    onError: fail("Server konnte nicht gespeichert werden"),
-    onSuccess: ({ server }) => change((overview) => putServer(overview, server))
-  });
 
   const updateServer = useMutation<ServerView, Error, { id: string; input: Partial<ServerInput> }>({
     mutationFn: ({ id, input }) => serverApi.updateServer(token, id, input),
@@ -44,6 +41,12 @@ export function useServerActions() {
     onSuccess: (_result, id) => change((overview) => dropServer(overview, id))
   });
 
+  const cancelConnect = useMutation<void, Error, string>({
+    mutationFn: (connectId) => serverApi.cancelConnect(token, connectId),
+    onError: fail("Verbindung konnte nicht abgebrochen werden"),
+    onSuccess: (_result, connectId) => change((overview) => dropPending(overview, connectId))
+  });
+
   const reorder = useMutation<{ success: true }, Error, string[]>({
     mutationFn: (ids) => serverApi.reorderServers(token, ids),
     onError: fail("Reihenfolge konnte nicht gespeichert werden"),
@@ -51,17 +54,16 @@ export function useServerActions() {
     onSettled: reload
   });
 
-  const rotateToken = useMutation<AgentSetup, Error, string>({
-    mutationFn: (id) => serverApi.rotateToken(token, id),
-    onError: fail("Neuer Schlüssel konnte nicht erstellt werden"),
-    // The old agent is locked out now, so the state of the server changes.
-    onSuccess: reload
-  });
-
   const createService = useMutation<MonitoredService, Error, ServiceInput>({
     mutationFn: (input) => serverApi.createService(token, input),
     onError: fail("Backend konnte nicht gespeichert werden"),
     onSuccess: saveService
+  });
+
+  const addServices = useMutation<MonitoredService[], Error, { items: BulkServiceItem[]; serverId: string }>({
+    mutationFn: ({ items, serverId }) => serverApi.addServices(token, serverId, items),
+    onError: fail("Backends konnten nicht hinzugefügt werden"),
+    onSuccess: (services) => change((overview) => services.reduce((current, service) => putService(current, service), overview))
   });
 
   const updateService = useMutation<MonitoredService, Error, { id: string; input: ServiceUpdate }>({
@@ -85,8 +87,7 @@ export function useServerActions() {
   const dismiss = useMutation<{ success: true }, Error, { key: string; serverId: string }>({
     mutationFn: ({ key }) => serverApi.dismiss(token, key),
     onError: fail("Konnte nicht ignoriert werden"),
-    onSuccess: (_result, { key, serverId }) =>
-      queryClient.setQueryData<{ key: string }[]>(["server", "discovered", serverId], (list) => list?.filter((entry) => entry.key !== key))
+    onSuccess: (_result, { key, serverId }) => forgetFind(key, serverId)
   });
 
   const test = useMutation<HealthCheckResult, Error, ServiceTestInput>({
@@ -94,24 +95,24 @@ export function useServerActions() {
   });
 
   return {
+    addServices: (serverId: string, items: BulkServiceItem[], onSuccess?: (added: number) => void) =>
+      addServices.mutate({ items, serverId }, { onSuccess: (services) => onSuccess?.(services.length) }),
+    cancelConnect: (connectId: string, onSuccess?: () => void) => cancelConnect.mutate(connectId, withDone(onSuccess)),
+    cancelling: cancelConnect.isPending,
     check: (id: string) => check.mutate(id),
     checking: check.isPending,
-    createServer: (input: ServerInput, onSuccess?: (created: ServerCreated) => void) =>
-      createServer.mutate(input, { onSuccess: (created) => onSuccess?.(created) }),
     createService: (input: ServiceInput, onSuccess?: () => void) => createService.mutate(input, withDone(onSuccess)),
+    forgetFind,
     dismiss: (key: string, serverId: string) => dismiss.mutate({ key, serverId }),
     removeServer: (id: string, onSuccess?: () => void) => removeServer.mutate(id, withDone(onSuccess)),
     removeService: (id: string, onSuccess?: () => void) => removeService.mutate(id, withDone(onSuccess)),
     reorder: (ids: string[]) => reorder.mutate(ids),
     resetTest: test.reset,
-    rotateToken: (id: string, onSuccess?: (setup: AgentSetup) => void) =>
-      rotateToken.mutate(id, { onSuccess: (setup) => onSuccess?.(setup) }),
     saving:
-      createServer.isPending ||
       updateServer.isPending ||
       removeServer.isPending ||
-      rotateToken.isPending ||
       createService.isPending ||
+      addServices.isPending ||
       updateService.isPending ||
       removeService.isPending,
     test: (input: ServiceTestInput) => test.mutate(input),

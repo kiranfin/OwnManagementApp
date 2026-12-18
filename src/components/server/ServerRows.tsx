@@ -1,8 +1,10 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { ServerView } from "../../types";
+import { PendingConnect, ServerView } from "../../types";
 import { serverSubtitle, serverTagClasses, serverUsage, usageTone } from "../../utils/server";
+import { PendingRow } from "./PendingRow";
 import { ProgressRing } from "../ui/ProgressRing";
+import { ChevronRight } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
@@ -58,10 +60,18 @@ function Rings({ server }: { server: ServerView }) {
   );
 }
 
-type ServerRowsProps = { onSelect: (id: string) => void; selectedId: string | null; servers: ServerView[] };
+type ServerRowsProps = {
+  onCancelPending: (pending: PendingConnect) => void;
+  onOpen: (server: ServerView) => void;
+  onOpenPending: (pending: PendingConnect) => void;
+  pending: PendingConnect[];
+  servers: ServerView[];
+};
 
-/** One row per server: tag, name, provider and place, and three rings (or "Agent weg" / "Wartet auf Agent"). */
-export function ServerRows({ onSelect, selectedId, servers }: ServerRowsProps) {
+/** One row per server: tag, name, provider and place, three rings (or "Agent weg" / "Wartet auf Agent") and a chevron to its page. Started connections wait below. */
+export function ServerRows({ onCancelPending, onOpen, onOpenPending, pending, servers }: ServerRowsProps) {
+  const tokens = useTokens();
+
   return (
     <View className="gap-2.5">
       <SectionTitle>Server</SectionTitle>
@@ -70,10 +80,9 @@ export function ServerRows({ onSelect, selectedId, servers }: ServerRowsProps) {
           <Pressable
             accessibilityLabel={`${server.name}, ${serverSubtitle(server)}`}
             accessibilityRole="button"
-            accessibilityState={{ selected: server.id === selectedId }}
             className={`min-h-16 flex-row items-center gap-3 py-3.5 active:opacity-70 ${index > 0 ? "border-t border-line" : ""}`}
             key={server.id}
-            onPress={() => onSelect(server.id)}
+            onPress={() => onOpen(server)}
           >
             <ServerTag server={server} />
             <View className="min-w-0 flex-1">
@@ -89,7 +98,11 @@ export function ServerRows({ onSelect, selectedId, servers }: ServerRowsProps) {
             ) : (
               <StatusPill label={server.agent.state === "waiting" ? "Wartet auf Agent" : "Agent weg"} tone="warning" />
             )}
+            <ChevronRight color={tokens.inkMuted} size={18} />
           </Pressable>
+        ))}
+        {pending.map((entry, index) => (
+          <PendingRow divided={servers.length > 0 || index > 0} key={entry.connectId} onCancel={onCancelPending} onOpen={onOpenPending} pending={entry} />
         ))}
       </View>
     </View>

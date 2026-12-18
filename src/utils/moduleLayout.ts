@@ -25,7 +25,7 @@ export function normalizeHiddenModules(hidden: unknown, defaults: string[]): str
   return hidden.filter((id, index): id is string => typeof id === "string" && known.has(id) && hidden.indexOf(id) === index);
 }
 
-/** Swaps the module with its neighbour in that direction. Ids not in `visible` (e.g. owner only modules) are skipped. */
+/** Swaps the module with its neighbour in that direction. Ids not in `visible` (e.g. modules the user hid) are skipped. */
 export function moveModule(order: string[], id: string, direction: -1 | 1, visible?: string[]): string[] {
   const next = [...order];
   const from = next.indexOf(id);

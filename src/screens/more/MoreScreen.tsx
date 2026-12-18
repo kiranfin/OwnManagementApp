@@ -8,7 +8,6 @@ import { ArrowUpDown, Check } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Text } from "../../components/ui/Text";
-import { useServerAccess } from "../../hooks/useServer";
 import { useModuleLayoutStore } from "../../store/moduleLayout.store";
 import { normalizeModuleOrder } from "../../utils/moduleLayout";
 
@@ -18,16 +17,12 @@ const modulesById = new Map(modules.map((module) => [module.id, module]));
 
 /** Module: tiles for every module, in the saved order. Edit mode reorders them and hides the ones that are not needed. */
 export function MoreScreen({ navigation }: { navigation: MoreNavigation }) {
-  const serverAccess = useServerAccess();
   const layout = useModuleLayoutStore();
   const [editing, setEditing] = useState(false);
-  // Owner only modules are left out for everyone else, also in edit mode.
-  const ordered = useMemo(() => {
-    const allowed = (module: Module) => !module.ownerOnly || serverAccess.data?.allowed;
-    return normalizeModuleOrder(layout.order, moduleIds)
-      .map((id) => modulesById.get(id))
-      .filter((module): module is Module => module !== undefined && Boolean(allowed(module)));
-  }, [layout.order, serverAccess.data?.allowed]);
+  const ordered = useMemo(
+    () => normalizeModuleOrder(layout.order, moduleIds).map((id) => modulesById.get(id)).filter((module): module is Module => module !== undefined),
+    [layout.order]
+  );
   const shown = ordered.filter((module) => !layout.hidden.includes(module.id));
   const available = shown.filter((module) => module.route);
   const upcoming = shown.filter((module) => !module.route);

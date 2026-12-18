@@ -2,12 +2,13 @@ import { View } from "react-native";
 import { useServerOverview } from "../../hooks/useServer";
 import { ServerOverview } from "../../types";
 import { formatPercent, heroCount, serverUsage } from "../../utils/server";
+import { serviceStatus } from "../../utils/serviceText";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { Text } from "../ui/Text";
 
 const TONE = "ink";
 
-/** "2 Server, CPU 12 % und 4 %", or the first problem: "CoC Tracker offline, kiranfin". */
+/** "2 Server, CPU 12 % und 4 %", or the first problem: "CoC Tracker offline, kiranfin" or "Survival: Voll, kiranfin". */
 export function serverCaption(overview: ServerOverview) {
   const offline = overview.services.find((service) => service.status === "offline");
   const server = (id: string) => overview.servers.find((entry) => entry.id === id);
@@ -15,6 +16,9 @@ export function serverCaption(overview: ServerOverview) {
 
   const gone = overview.servers.find((entry) => entry.agent.state === "stale");
   if (gone) return `Agent auf ${gone.name} weg`;
+
+  const warned = overview.services.find((service) => service.status === "warning");
+  if (warned) return `${warned.name}: ${serviceStatus(warned).label}, ${server(warned.serverId)?.name ?? "Server"}`;
 
   const cpu = overview.servers.map((entry) => serverUsage(entry.live).cpu).filter((value): value is number => value !== null);
   const load = cpu.length ? `, CPU ${cpu.map((value) => formatPercent(value)).join(" und ")}` : "";
@@ -24,12 +28,12 @@ export function serverCaption(overview: ServerOverview) {
 /**
  * Server tile on Heute, half width next to the watchlist: how many backends are online over all servers and a line
  * about the load or the first problem. The dot turns red when a backend is offline and amber when an agent is gone.
- * Only for owners, the caller checks access first. Renders nothing while loading or when the overview fails.
+ * Renders nothing while loading, when the overview fails and for a user who has not added a server yet.
  */
 export function TodayServerWidget({ onPress }: { onPress: () => void }) {
   const overview = useServerOverview();
 
-  if (!overview.data) return null;
+  if (!overview.data?.servers.length) return null;
 
   const { summary } = overview.data;
   const count = heroCount(summary);

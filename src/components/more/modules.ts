@@ -29,8 +29,6 @@ export type Module = {
   route?: string;
   /** Identity color of the module tile. */
   tone: TagTone;
-  /** Only shown when the backend says this account is the owner (OWNER_EMAILS). */
-  ownerOnly?: boolean;
 };
 
 /** Every module in its default order. */
@@ -45,7 +43,7 @@ export const modules: Module[] = [
   { id: "birthdays", label: "Geburtstage", icon: Cake, tone: "red", desc: "Erinnerungen", route: "Birthdays" },
   { id: "kantine", label: "Kantine", icon: Utensils, tone: "amber", desc: "Mensa Speiseplan", route: "Canteen" },
   { id: "news", label: "News", icon: Newspaper, tone: "stone", desc: "Tagesschau Kurzmeldungen", route: "News" },
-  { id: "server", label: "Server", icon: Server, tone: "teal", desc: "Hetzner Status", route: "Server", ownerOnly: true },
+  { id: "server", label: "Server", icon: Server, tone: "teal", desc: "Status deiner Server", route: "Server" },
   { id: "randomizer", label: "Randomizer", icon: Dices, tone: "plum", desc: "Zufällig entscheiden", route: "Randomizer" },
   { id: "health", label: "Health", icon: Activity, tone: "red", desc: "Kalorien und Wasser", route: "Health" },
   { id: "coc", label: "Clash of Clans", icon: Sword, tone: "amber", desc: "Krieg und Profil", route: "Coc" },

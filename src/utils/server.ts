@@ -1,13 +1,12 @@
-import { StatusTone } from "../components/ui/StatusPill";
 import { tagClasses } from "../components/ui/Tag";
 import {
+  ConnectStatus,
   MonitoredService,
   ServerColor,
   ServerLive,
   ServerOverview,
   ServerView,
   ServiceCounts,
-  ServiceReason,
   UptimeDay
 } from "../types";
 
@@ -71,69 +70,20 @@ export function formatClock(iso: string) {
   return date.toDateString() === today.toDateString() ? `Heute ${time}` : `${date.getDate()}.${date.getMonth() + 1}. ${time}`;
 }
 
-/** Port for local URLs ("Port 3001"), otherwise the host name. */
-export function serviceTarget(url: string) {
-  try {
-    const parsed = new URL(url);
-    const local = ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(parsed.hostname);
-    if (local) return `Port ${parsed.port || (parsed.protocol === "https:" ? "443" : "80")}`;
-    return parsed.host;
-  } catch {
-    return url;
-  }
+/** "14:20", the clock time of a moment today (a connect command lives an hour). */
+export function formatTimeOfDay(iso: string) {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-const REASON_TEXT: Record<ServiceReason, string> = {
-  agent_offline: "Agent weg",
-  error: "Fehler",
-  http_status: "Falscher Status",
-  process_missing: "Prozess läuft nicht",
-  refused: "Verbindung abgelehnt",
-  timeout: "Keine Antwort",
-  unexpected_body: "Unerwartete Antwort"
-};
-
-export function reasonText(service: Pick<MonitoredService, "reason" | "lastCheck">) {
-  if (!service.reason) return null;
-  if (service.reason === "http_status" && service.lastCheck?.statusCode) return `Status ${service.lastCheck.statusCode}`;
-  if (service.reason === "error" && service.lastCheck?.error) return service.lastCheck.error;
-  return REASON_TEXT[service.reason];
+/** Without the live socket the app asks for a command's stage until the server reports or the command ran out. */
+export function shouldPollConnect(status: ConnectStatus | undefined, now = Date.now()) {
+  if (!status) return true;
+  if (status.stage === "reporting") return false;
+  // Once the agent has its token only its first report is missing, however old the command is.
+  if (status.stage === "enrolled") return true;
+  return new Date(status.expiresAt).getTime() > now;
 }
-
-export function serviceStatus(service: MonitoredService): { label: string; tone: StatusTone } {
-  switch (service.status) {
-    case "online":
-      return { label: "Online", tone: "success" };
-    case "slow":
-      // "slow" also covers a single failed check before it counts as offline.
-      return service.lastCheck?.ok ? { label: "Langsam", tone: "warning" } : { label: "Gestört", tone: "warning" };
-    case "offline":
-      return { label: "Offline", tone: "danger" };
-    case "paused":
-      return { label: "Pausiert", tone: "neutral" };
-    case "unknown":
-      return service.reason === "agent_offline" ? { label: "Agent weg", tone: "warning" } : { label: "Noch nicht geprüft", tone: "neutral" };
-    default:
-      return { label: "Noch nicht geprüft", tone: "neutral" };
-  }
-}
-
-/** Second line of a backend row, e.g. "Port 3000, 38 ms" or "Port 3002, Prozess läuft nicht". */
-export function serviceMeta(service: MonitoredService) {
-  const target = serviceTarget(service.healthUrl);
-  if (!service.enabled) return `${target}, Pausiert`;
-
-  const reason = reasonText(service);
-  if (reason) return `${target}, ${reason}`;
-  if (service.lastCheck?.latencyMs != null) return `${target}, ${formatMs(service.lastCheck.latencyMs)}`;
-  return target;
-}
-
-export const SOURCE_LABEL: Record<MonitoredService["source"], string> = {
-  discovered: "Erkannt",
-  manual: "Manuell",
-  self: "Dieses Backend"
-};
 
 /** Tag tile colors of a server (the server colors are a subset of the tag tones). */
 export function serverTagClasses(color: ServerColor) {
@@ -162,11 +112,11 @@ export function serverUsage(live: ServerLive | null) {
   };
 }
 
-/** Paused services are left out, an unknown one (agent gone) counts in the total only. Same rule as the backend. */
+/** Paused services are left out, an unknown one (agent gone) counts in the total only, a warning counts as slow. Same rule as the backend. */
 export function countServices(services: MonitoredService[]): ServiceCounts {
   const active = services.filter((service) => service.status !== "paused");
-  const count = (status: MonitoredService["status"]) => active.filter((service) => service.status === status).length;
-  return { offline: count("offline"), online: count("online"), slow: count("slow"), total: active.length };
+  const count = (...statuses: MonitoredService["status"][]) => active.filter((service) => statuses.includes(service.status)).length;
+  return { offline: count("offline"), online: count("online"), slow: count("slow", "warning"), total: active.length };
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -205,10 +155,12 @@ export function overviewSentence(overview: ServerOverview, now = Date.now()) {
   }
 
   const slow = active.filter((service) => service.status === "slow");
+  const warned = active.filter((service) => service.status === "warning");
   const where = `Alles läuft auf ${servers.length} ${servers.length === 1 ? "Server" : "Servern"}.`;
   const slowText = slow.length ? ` ${slow.map((service) => service.name).join(" und ")} ${slow.length === 1 ? "ist" : "sind"} gerade langsam.` : "";
+  const warnText = warned.length ? ` ${warned.map((service) => service.name).join(" und ")} ${warned.length === 1 ? "braucht" : "brauchen"} einen Blick.` : "";
   const incident = lastIncidentAt ? ` Der letzte Ausfall war vor ${formatSpan(lastIncidentAt, now)}.` : "";
-  return `${where}${slowText}${incident}`;
+  return `${where}${slowText}${warnText}${incident}`;
 }
 
 export type HeroTone = "success" | "warning" | "danger";
@@ -219,7 +171,7 @@ export function heroTone(summary: ServiceCounts): HeroTone {
   return summary.online + summary.slow < summary.total ? "warning" : "success";
 }
 
-/** Slow backends still answer, so they count as online in the big "5 / 5". */
+/** Slow backends and those with a warning still answer, so they count as online in the big "5 / 5". */
 export function heroCount(summary: ServiceCounts) {
   return `${summary.online + summary.slow} / ${summary.total}`;
 }
@@ -252,4 +204,42 @@ export function agentStateLabel(agent: ServerView["agent"]) {
 /** "182 GB raus", the outgoing traffic of the month, which is what the providers count. */
 export function formatTraffic(traffic: ServerView["traffic"]) {
   return traffic.month ? `${formatBytes(traffic.outBytes, 0)} raus, ${formatBytes(traffic.inBytes, 0)} rein` : "Noch keine Daten";
+}
+
+function hardware(server: ServerView) {
+  const { info } = server;
+  if (!info) return null;
+  const parts = [
+    info.cpuCount ? `${info.cpuCount} vCPU` : null,
+    info.memTotal ? `${formatBytes(info.memTotal, 1)} RAM` : null,
+    info.diskTotal ? formatBytes(info.diskTotal, 0) : null
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}
+
+/** Rows of "Über den Server". Missing facts are left out, a server without data shows only what the owner typed in. */
+export function serverFacts(server: ServerView, now = Date.now()) {
+  const place = [server.provider, server.location].filter(Boolean).join(", ");
+  const bootedAt = server.info?.bootedAt;
+  const facts: { label: string; value: string | null }[] = [
+    { label: "Anbieter", value: place || null },
+    { label: "Adresse", value: server.address },
+    { label: "Hardware", value: hardware(server) },
+    { label: "System", value: server.info?.os ?? null },
+    { label: "Läuft seit", value: bootedAt ? formatUptime((now - new Date(bootedAt).getTime()) / 1000) : null },
+    { label: "Traffic im Monat", value: server.traffic.month ? formatTraffic(server.traffic) : null }
+  ];
+  return facts.filter((fact): fact is { label: string; value: string } => fact.value !== null);
+}
+
+/** The state line under the server name: "Online", "Agent weg seit 14:10" or "Wartet auf Agent". */
+export function serverStateLine(server: ServerView) {
+  if (server.agent.state === "waiting") return "Wartet auf Agent";
+  if (server.agent.state === "stale") return `Agent weg${server.agent.lastSeenAt ? ` seit ${formatTimeOfDay(server.agent.lastSeenAt)}` : ""}`;
+  return "Online";
+}
+
+/** "2 neue Dienste auf kiranfin-2", the line of the finds row on the overview. */
+export function findsSentence(count: number, serverName: string) {
+  return `${count} ${count === 1 ? "neuer Dienst" : "neue Dienste"} auf ${serverName}`;
 }

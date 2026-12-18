@@ -9,6 +9,7 @@ import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { Check } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { ServerTag } from "./ServerRows";
 
 const COLOR_LABEL: Record<ServerColor, string> = {
   amber: "Bernstein",
@@ -22,14 +23,6 @@ const COLOR_LABEL: Record<ServerColor, string> = {
 
 const SHORT_LENGTH = 3;
 
-/** "kiranfin-2" -> "K2", "Home Lab" -> "HL": the first letters of the words and the digits. */
-export function suggestShort(name: string) {
-  const parts = name.trim().split(/[\s\-_]+/).filter(Boolean);
-  if (!parts.length) return "";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return parts.map((part) => part[0]).join("").slice(0, SHORT_LENGTH).toUpperCase();
-}
-
 function nullIfEmpty(value: string) {
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
@@ -37,51 +30,43 @@ function nullIfEmpty(value: string) {
 
 type ServerFormSheetProps = {
   onClose: () => void;
-  onRemove?: () => void;
+  onRemove: () => void;
   onSave: (input: ServerInput) => void;
   saving: boolean;
-  /** Set when editing an existing server. */
-  server: ServerView | null;
+  server: ServerView;
   visible: boolean;
 };
 
-/** Add or edit a server: name, short name for the tile, color, provider, place and address. Mount with a new `key` per opening. */
+/** Edit a server: name, short name for the tile, color, provider, place and address. Servers are added with a command, see `ConnectSheet`. Mount with a new `key` per opening. */
 export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, visible }: ServerFormSheetProps) {
   const tokens = useTokens();
-  const [name, setName] = useState(server?.name ?? "");
-  const [short, setShort] = useState(server?.short ?? "");
-  const [shortTouched, setShortTouched] = useState(Boolean(server));
-  const [color, setColor] = useState<ServerColor>(server?.color ?? "blue");
-  const [provider, setProvider] = useState(server?.provider ?? "");
-  const [location, setLocation] = useState(server?.location ?? "");
-  const [address, setAddress] = useState(server?.address ?? "");
+  const [name, setName] = useState(server.name);
+  const [short, setShort] = useState(server.short);
+  const [color, setColor] = useState<ServerColor>(server.color);
+  const [provider, setProvider] = useState(server.provider ?? "");
+  const [location, setLocation] = useState(server.location ?? "");
+  const [address, setAddress] = useState(server.address ?? "");
 
   const canSave = name.trim().length > 0 && short.trim().length > 0 && !saving;
 
   return (
-    <BottomSheet onClose={onClose} title={server ? "Server bearbeiten" : "Server hinzufügen"} visible={visible}>
+    <BottomSheet onClose={onClose} title="Server bearbeiten" visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20 }}>
-        <Field
-          label="Name"
-          maxLength={40}
-          onChangeText={(value) => {
-            setName(value);
-            if (!shortTouched) setShort(suggestShort(value));
-          }}
-          placeholder="z. B. kiranfin-2"
-          value={name}
-        />
-        <Field
-          autoCapitalize="characters"
-          helper="Bis zu drei Zeichen für die Kachel"
-          label="Kürzel"
-          maxLength={SHORT_LENGTH}
-          onChangeText={(value) => {
-            setShortTouched(true);
-            setShort(value.toUpperCase());
-          }}
-          value={short}
-        />
+        <View className="flex-row items-center gap-3">
+          <ServerTag server={{ color, short: short || "?" }} size={48} />
+          <Text className="flex-1" numberOfLines={1} variant="h5">
+            {name.trim() || "Server"}
+          </Text>
+        </View>
+
+        <View className="flex-row gap-3">
+          <View className="flex-[2]">
+            <Field label="Name" maxLength={40} onChangeText={setName} placeholder="z. B. kiranfin-2" value={name} />
+          </View>
+          <View className="flex-1">
+            <Field autoCapitalize="characters" label="Kürzel" maxLength={SHORT_LENGTH} onChangeText={(value) => setShort(value.toUpperCase())} value={short} />
+          </View>
+        </View>
 
         <View className="gap-2">
           <Text tone="soft" variant="labelS">
@@ -107,8 +92,14 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
           </View>
         </View>
 
-        <Field label="Anbieter" maxLength={60} onChangeText={setProvider} placeholder="optional, z. B. Hetzner" value={provider} />
-        <Field label="Ort" maxLength={60} onChangeText={setLocation} placeholder="optional, z. B. Nürnberg" value={location} />
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Field label="Anbieter" maxLength={60} onChangeText={setProvider} placeholder="z. B. Hetzner" value={provider} />
+          </View>
+          <View className="flex-1">
+            <Field label="Ort" maxLength={60} onChangeText={setLocation} placeholder="z. B. Nürnberg" value={location} />
+          </View>
+        </View>
         <Field
           autoCapitalize="none"
           autoCorrect={false}
@@ -119,28 +110,30 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
           value={address}
         />
 
-        <View className="mt-1 gap-2">
-          <Button
-            disabled={!canSave}
-            loading={saving}
-            onPress={() =>
-              onSave({
-                address: nullIfEmpty(address),
-                color,
-                location: nullIfEmpty(location),
-                name: name.trim(),
-                provider: nullIfEmpty(provider),
-                short: short.trim()
-              })
-            }
-          >
-            {server ? "Speichern" : "Weiter zum Agent"}
+        <Button
+          disabled={!canSave}
+          loading={saving}
+          onPress={() =>
+            onSave({
+              address: nullIfEmpty(address),
+              color,
+              location: nullIfEmpty(location),
+              name: name.trim(),
+              provider: nullIfEmpty(provider),
+              short: short.trim()
+            })
+          }
+        >
+          Speichern
+        </Button>
+
+        <View className="items-center gap-1 pt-2">
+          <Button disabled={saving} onPress={onRemove} variant="danger-text">
+            Server entfernen
           </Button>
-          {server && onRemove ? (
-            <Button disabled={saving} onPress={onRemove} variant="danger-soft">
-              Server entfernen
-            </Button>
-          ) : null}
+          <Text className="text-center" tone="muted" variant="caption">
+            Die Backends dieses Servers und ihr Verlauf werden mit gelöscht. Den Agent auf dem Server stoppst du selbst.
+          </Text>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>
