@@ -1,7 +1,12 @@
-import { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
+import { ReactNode, useCallback, useEffect, useState } from "react";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { twMerge } from "tailwind-merge";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { duration, easing } from "../../theme/motion";
+import { useTokens } from "../../theme/useTokens";
 
 type DialogProps = {
   children: ReactNode;
@@ -13,20 +18,60 @@ type DialogProps = {
   visible: boolean;
 };
 
+/** The card starts a little smaller and grows to full size while it fades in. */
+const START_SCALE = 0.96;
+
 /**
  * Centered card on a scrim for pickers and short confirmations (date, time, day popup).
- * Radius 24, surface with hairline edge, no shadow. The root is a gesture root, because modals
- * render outside the app's root and swipes would not work on Android otherwise.
+ * Radius 24, surface with hairline edge, no shadow. The window covers the whole screen (system bars included) and fades on
+ * the UI thread. The root is a gesture root, because modals render outside the app's root and swipes would not work on Android otherwise.
  */
 export function Dialog({ children, className, onClose, onDismiss, visible }: DialogProps) {
+  const tokens = useTokens();
+  const reducedMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(visible);
+  const progress = useSharedValue(0);
+
+  const unmount = useCallback(() => {
+    setMounted(false);
+    onDismiss?.();
+  }, [onDismiss]);
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      return;
+    }
+    progress.value = withTiming(0, { duration: reducedMotion ? 0 : duration.fast, easing: easing.exit }, (finished) => {
+      if (finished) runOnJS(unmount)();
+    });
+  }, [progress, reducedMotion, unmount, visible]);
+
+  const fadeIn = useCallback(() => {
+    progress.value = withTiming(1, { duration: reducedMotion ? 0 : duration.base, easing: easing.standard });
+  }, [progress, reducedMotion]);
+
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const cardStyle = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scale: interpolate(progress.value, [0, 1], [START_SCALE, 1]) }] }));
+
   return (
-    <Modal animationType="fade" onDismiss={onDismiss} onRequestClose={onClose} transparent visible={visible}>
-      <GestureHandlerRootView className="flex-1">
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1 items-center justify-center">
-          <Pressable accessibilityLabel="Schließen" className="absolute inset-0 bg-scrim" onPress={onClose} />
-          <View className={twMerge("w-[88%] gap-3 rounded-lg border border-line bg-surface p-4", className)}>{children}</View>
+    <Modal animationType="none" navigationBarTranslucent onRequestClose={onClose} onShow={fadeIn} statusBarTranslucent transparent visible={mounted}>
+      <GestureHandlerRootView style={styles.fill}>
+        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+          <Pressable accessibilityLabel="Schließen" onPress={onClose} style={StyleSheet.absoluteFill}>
+            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />
+          </Pressable>
+          <Animated.View pointerEvents="box-none" style={[styles.center, cardStyle]}>
+            <View className={twMerge("w-[88%] gap-3 rounded-lg border border-line bg-surface p-4", className)}>{children}</View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  // The card sits in a full size box so percentage widths and max heights of `className` have something to refer to.
+  center: { alignItems: "center", flex: 1, justifyContent: "center", width: "100%" },
+  fill: { flex: 1 }
+});

@@ -14,10 +14,10 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { Toast, ToastValue } from "../../components/ui/Toast";
 import { useCombos, useCustomFoods, useFavoriteFoods, useRecentFoods } from "../../hooks/useFoodLists";
 import { useFoodSearch } from "../../hooks/useFoodSearch";
 import { useNutritionActions } from "../../hooks/useNutritionActions";
+import { showToast } from "../../store/toast.store";
 import { useHealthNavigation, useHealthRoute } from "../../navigation/healthRoutes";
 import { Combo, Food, Meal } from "../../types";
 import { MEAL_META, MEAL_SEGMENTS, quickAmount } from "../../utils/nutrition";
@@ -48,7 +48,9 @@ export function FoodSearchScreen() {
   const [text, setText] = useState("");
   const [kind, setKind] = useState<ListKind>("recent");
   const [selected, setSelected] = useState<Selected | null>(null);
-  const [toast, setToast] = useState<ToastValue | null>(null);
+  // A toast for an entry added from the amount sheet waits here until the sheet has slid out (it would flicker behind it).
+  const queuedToast = useRef<string | null>(null);
+  const sheetBusy = useRef(false);
   const actions = useNutritionActions();
   const search = useFoodSearch(text);
   const recent = useRecentFoods();
@@ -56,7 +58,11 @@ export function FoodSearchScreen() {
   const custom = useCustomFoods();
   const combos = useCombos();
 
-  const added = (name: string, target: Meal) => setToast({ id: Date.now(), text: `${name} ${MEAL_META[target].toLabel} hinzugefügt` });
+  const added = (name: string, target: Meal) => {
+    const text = `${name} ${MEAL_META[target].toLabel} hinzugefügt`;
+    if (sheetBusy.current) queuedToast.current = text;
+    else showToast({ text });
+  };
 
   // The toast comes as soon as the entry shows in the diary. A failure rolls it back with an alert.
   const quickAdd = (food: Food, lastAmount?: number, lastPortionLabel?: string | null) =>
@@ -78,9 +84,14 @@ export function FoodSearchScreen() {
     }
   };
 
+  const openAmount = (next: Selected) => {
+    sheetBusy.current = true;
+    setSelected(next);
+  };
+
   const searching = search.active || search.pending;
   const foodRows = (foods: Food[], lastAmounts?: Map<string, number>) =>
-    foods.map((food) => <FoodRow food={food} key={food.id ?? food.offCode ?? food.name} lastAmount={lastAmounts?.get(food.id ?? "")} onAdd={() => void quickAdd(food, lastAmounts?.get(food.id ?? ""))} onOpen={() => setSelected({ food, lastAmount: lastAmounts?.get(food.id ?? "") })} />);
+    foods.map((food) => <FoodRow food={food} key={food.id ?? food.offCode ?? food.name} lastAmount={lastAmounts?.get(food.id ?? "")} onAdd={() => void quickAdd(food, lastAmounts?.get(food.id ?? ""))} onOpen={() => openAmount({ food, lastAmount: lastAmounts?.get(food.id ?? "") })} />);
 
   const list = () => {
     if (searching) {
@@ -143,8 +154,12 @@ export function FoodSearchScreen() {
           await actions.addEntry(food, { day, onShown: () => added(food.name, entry.meal), ...entry });
         }}
         onClose={() => setSelected(null)}
+        onClosed={() => {
+          sheetBusy.current = false;
+          if (queuedToast.current) showToast({ text: queuedToast.current });
+          queuedToast.current = null;
+        }}
       />
-      <Toast onHide={() => setToast(null)} toast={toast} />
     </View>
   );
 }

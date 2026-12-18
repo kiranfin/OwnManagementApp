@@ -2,7 +2,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import { Alert } from "react-native";
 import { CreateNoteInput, NoteFilters, UpdateNoteInput, notesApi } from "../api/notes.api";
 import { useAuthStore } from "../store/auth.store";
-import { useNoteDeletionStore } from "../store/noteDeletion.store";
+import { useUndoableDeletionStore } from "../store/undoableDeletion.store";
 import { Note } from "../types";
 import { sortNotes } from "../utils/notes";
 
@@ -146,13 +146,13 @@ function restore(queryClient: QueryClient, userId: string | undefined, snapshot:
 
 /**
  * Deleting hides the note at once and offers "Rückgängig" for a few seconds. The backend can not
- * restore a note, so the delete request is only sent when that time is over (see `noteDeletion.store`).
+ * restore a note, so the delete request is only sent when that time is over (see `undoableDeletion.store`).
  */
 export function useDeleteNote() {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
-  const start = useNoteDeletionStore((state) => state.start);
+  const start = useUndoableDeletionStore((state) => state.start);
 
   return async (note: Note) => {
     await queryClient.cancelQueries({ queryKey: listsKey(userId) });

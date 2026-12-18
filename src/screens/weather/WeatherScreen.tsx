@@ -51,7 +51,7 @@ export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; n
   const switching = forecast.isPlaceholderData;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => forecast.refetch()}>
       <ScreenHeader
         actions={
           <>

@@ -1,12 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { memo, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { WatchLookupResult, watchlistApi } from "../../api/watchlist.api";
 import { useAuthStore } from "../../store/auth.store";
-import { useTokens } from "../../theme/useTokens";
 import { mediaLabels } from "../../utils/watchlist";
 import { Text } from "../ui/Text";
 import { CoverImage, WatchCover } from "./WatchCover";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 /** Waits until typing pauses, so not every key press asks the backend. */
 const DEBOUNCE_MS = 450;
@@ -30,7 +30,6 @@ function useDebouncedValue(value: string, delay: number) {
  * Picking one fills in the form (type, genres, cover, release date, platform).
  */
 export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLookupResult) => void; query: string }) {
-  const tokens = useTokens();
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const term = useDebouncedValue(query.trim(), DEBOUNCE_MS);
   const [expanded, setExpanded] = useState(false);
@@ -60,7 +59,7 @@ export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLooku
         <Text tone="muted" variant="caption">
           Online gefunden
         </Text>
-        {waiting ? <ActivityIndicator color={tokens.inkMuted} size="small" /> : null}
+        {waiting ? <LoadingIndicator size="inline" /> : null}
       </View>
 
       {results.isError && !list.length ? (
@@ -78,7 +77,7 @@ export function WatchLookupList({ onPick, query }: { onPick: (result: WatchLooku
       ))}
 
       {hidden > 0 ? (
-        <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center border-t border-line active:opacity-60" onPress={() => setExpanded(true)}>
+        <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center border-t border-line active:opacity-70" onPress={() => setExpanded(true)}>
           <Text tone="accent" variant="labelS">{`Weitere ${hidden} anzeigen`}</Text>
         </Pressable>
       ) : null}
@@ -93,7 +92,7 @@ const LookupRow = memo(function LookupRow({ onPick, result }: { onPick: (result:
     <Pressable
       accessibilityLabel={`${result.title}, ${mediaLabels[result.mediaType]}${result.year ? `, ${result.year}` : ""} übernehmen`}
       accessibilityRole="button"
-      className="min-h-[72px] flex-row items-center gap-3 border-t border-line px-3 py-2 active:opacity-60"
+      className="min-h-[72px] flex-row items-center gap-3 border-t border-line px-3 py-2 active:opacity-70"
       onPress={() => onPick(result)}
     >
       <LookupCover result={result} />

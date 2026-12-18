@@ -34,7 +34,7 @@ export function TodayHealthWidget({ onOpen }: { onOpen: () => void }) {
 
   return (
     <TodayWidget className="gap-3" tone={TONE}>
-      <Pressable accessibilityLabel={`Health, ${summary}`} accessibilityRole="button" className="gap-2.5 active:opacity-80" onPress={onOpen}>
+      <Pressable accessibilityLabel={`Health, ${summary}`} accessibilityRole="button" className="gap-2.5 active:opacity-70" onPress={onOpen}>
         <TodayWidgetHeader icon={Flame} right={missing ? <Text className={todayWidgetText[TONE]} variant="bodyS">{`${MEAL_META[missing].label} fehlt`}</Text> : undefined} title="Health" tone={TONE} />
         <Text className={todayWidgetText[TONE]} tabular variant="h2">
           {summary}

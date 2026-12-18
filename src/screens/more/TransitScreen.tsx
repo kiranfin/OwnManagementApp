@@ -101,7 +101,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
 
   return (
     <>
-      <Screen>
+      <Screen onRefresh={() => overview.refetch()}>
         <ScreenHeader
           actions={
             <>

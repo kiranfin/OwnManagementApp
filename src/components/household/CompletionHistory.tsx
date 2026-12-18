@@ -6,7 +6,7 @@ import { completionTimeText, personName } from "../../utils/people";
 import { Button } from "../ui/Button";
 import { LoadingIndicator } from "../ui/LoadingIndicator";
 import { Text } from "../ui/Text";
-import { PersonBadge } from "./PersonBadge";
+import { Avatar } from "../ui/Avatar";
 
 /** Entries shown before "Alle anzeigen". */
 const PREVIEW_COUNT = 3;
@@ -25,7 +25,7 @@ export function CompletionHistory({ taskId }: { taskId: string }) {
       <View className="flex-row items-center justify-between">
         <Text variant="h6">Verlauf</Text>
         {more && !showAll ? (
-          <Pressable accessibilityRole="button" className="min-h-11 justify-center active:opacity-60" onPress={() => setShowAll(true)}>
+          <Pressable accessibilityRole="button" className="min-h-11 justify-center active:opacity-70" onPress={() => setShowAll(true)}>
             <Text tone="accent" variant="labelS">
               Alle anzeigen
             </Text>
@@ -47,7 +47,7 @@ export function CompletionHistory({ taskId }: { taskId: string }) {
 
       {shown.map((completion, index) => (
         <View className={`h-11 flex-row items-center gap-2.5 ${index < shown.length - 1 ? "border-b border-line" : ""}`} key={completion.id}>
-          {completion.user ? <PersonBadge mine={completion.user.id === myId} person={completion.user} /> : <View className="size-6" />}
+          {completion.user ? <Avatar person={completion.user} size={24} /> : <View className="size-6" />}
           <Text className="flex-1" numberOfLines={1} variant="body">
             {completion.user ? (completion.user.id === myId ? "Du" : personName(completion.user, myId)) : "Unbekannt"}
           </Text>

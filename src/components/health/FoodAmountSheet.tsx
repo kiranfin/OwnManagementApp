@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useFoodActions } from "../../hooks/useFoodActions";
 import { useTokens } from "../../theme/useTokens";
@@ -20,6 +20,8 @@ type FoodAmountSheetProps = {
   meal: Meal;
   onAdd: (food: Food, entry: { amount: number; meal: Meal; portionLabel?: string }) => void;
   onClose: () => void;
+  /** Fires once the sheet has slid out completely, e.g. to show a toast that must not appear over the sheet. */
+  onClosed?: () => void;
   food: Food | null;
   /** Replaces "Zum Abendessen hinzufügen" and hides the meal switch, for picking an ingredient of a combo. */
   submitLabel?: string;
@@ -55,23 +57,27 @@ function Per100Cell({ label, value }: { label: string; value: string }) {
  * The amount of a food in a bottom sheet (not a screen): grams with a stepper and portion chips, the result
  * updates live, then the food is added to a meal. Board "Menge anpassen".
  */
-export function FoodAmountSheet({ food, lastAmount, meal: initialMeal, onAdd, onClose, submitLabel }: FoodAmountSheetProps) {
+export function FoodAmountSheet({ food: openFood, lastAmount, meal: initialMeal, onAdd, onClose, onClosed, submitLabel }: FoodAmountSheetProps) {
   const tokens = useTokens();
   const { setFavorite } = useFoodActions();
   const [amount, setAmount] = useState(100);
   const [portionLabel, setPortionLabel] = useState<string | undefined>();
   const [meal, setMeal] = useState(initialMeal);
   const [favorite, setFavoriteState] = useState(false);
+  // The parent clears the food to close the sheet. The last food stays drawn while the sheet slides out.
+  const lastFood = useRef(openFood);
+  if (openFood) lastFood.current = openFood;
+  const food = openFood ?? lastFood.current;
 
   useEffect(() => {
-    if (!food) return;
+    if (!openFood) return;
     setAmount(lastAmount ?? 100);
     setPortionLabel(undefined);
     setMeal(initialMeal);
-    setFavoriteState(food.favorite);
+    setFavoriteState(openFood.favorite);
     // Only reset when another food is opened, not when the meal switch of the parent changes under the sheet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [food]);
+  }, [openFood]);
 
   const values = useMemo(() => (food ? scaleValues(food, amount) : null), [amount, food]);
   if (!food || !values) return null;
@@ -97,7 +103,7 @@ export function FoodAmountSheet({ food, lastAmount, meal: initialMeal, onAdd, on
   ].filter((cell): cell is { label: string; value: string } => cell !== null);
 
   return (
-    <BottomSheet onClose={onClose} visible>
+    <BottomSheet onClose={onClose} onClosed={onClosed} visible={openFood !== null}>
       <BottomSheetScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View className="gap-4 px-5 pt-2">
           <View className="flex-row items-start gap-2">

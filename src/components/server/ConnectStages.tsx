@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { ConnectStage } from "../../types";
 import { formatTimeOfDay } from "../../utils/server";
 import { stageRows, StageRow } from "../../utils/serverConnect";
 import { AlertCircle, Check, Circle } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 type StageTimes = Partial<Record<ConnectStage, string>>;
 
@@ -31,7 +32,7 @@ function RowIcon({ state }: { state: StageRow["state"] }) {
   const tokens = useTokens();
   if (state === "done") return <Check color={tokens.successText} size={18} />;
   if (state === "failed") return <AlertCircle color={tokens.dangerText} size={18} />;
-  if (state === "active") return <ActivityIndicator color={tokens.accentText} size="small" />;
+  if (state === "active") return <LoadingIndicator size="inline" />;
   return <Circle color={tokens.inkFaint} size={18} />;
 }
 

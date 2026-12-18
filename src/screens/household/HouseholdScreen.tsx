@@ -21,6 +21,7 @@ import { useHouseholdTaskCache } from "../../hooks/useHouseholdTaskCache";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
 import { userErrorMessage } from "../../utils/errors";
+import { useLinkAction } from "../../hooks/useLinkAction";
 
 const REFRESH_MS = 30_000;
 /** Space between the tiles, matches `gap-3`. */
@@ -28,7 +29,7 @@ const GRID_GAP = 12;
 
 type HouseholdScreenProps = {
   navigation?: { goBack(): void };
-  route?: { params?: { editTaskId?: string } };
+  route?: { params?: { create?: boolean; editTaskId?: string } };
 };
 
 /** Haushalt: routines as a two column grid of status tinted tiles, create and edit sheets. */
@@ -59,6 +60,9 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
   });
   const sortedTasks = useMemo(() => sortHouseholdTasks(tasks.data ?? []), [tasks.data]);
   const editTaskId = route?.params?.editTaskId;
+  const params = route?.params;
+  // The long press on the Heute widget opens the form right away.
+  useLinkAction(params?.create ? params : null, () => setCreateOpen(true));
 
   useEffect(() => {
     if (!editTaskId || handledEditTaskId === editTaskId || !tasks.data) return;
@@ -129,7 +133,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
 
   return (
     <View className="flex-1">
-      <Screen fab>
+      <Screen fab onRefresh={() => tasks.refetch()}>
         <ScreenHeader
           onBack={() => navigation?.goBack()}
           subtitle={summary || "Nichts fällig"}
@@ -190,7 +194,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         visible={Boolean(editingTask)}
       />
       <HouseholdTaskDetailSheet
-        loading={Boolean(selectedTask && (actions.completing.has(selectedTask.id) || actions.removing.has(selectedTask.id))) || updateMutation.isPending}
+        loading={Boolean(selectedTask && actions.completing.has(selectedTask.id)) || updateMutation.isPending}
         onClose={() => setSelectedTask(null)}
         onComplete={actions.complete}
         onDelete={actions.remove}

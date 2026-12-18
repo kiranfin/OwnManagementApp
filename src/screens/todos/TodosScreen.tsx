@@ -24,6 +24,7 @@ import { useLinkAction } from "../../hooks/useLinkAction";
 import { useTodos } from "../../hooks/useTodos";
 import { Todo } from "../../types";
 import { coversDay, isOverdue } from "../../utils/todoRange";
+import { useRememberedState } from "../../hooks/useRememberedState";
 
 const FILTERS: LaneFilter[] = ["ALL", "MAIN", "SIDE", "UNI_WORK"];
 
@@ -52,8 +53,8 @@ type TodosScreenProps = {
 export function TodosScreen({ navigation, route }: TodosScreenProps) {
   const todos = useTodos();
   const actions = useTodoActions();
-  const [lane, setLane] = useState<LaneFilter>("ALL");
-  const [view, setView] = useState<ViewMode>("calendar");
+  const [lane, setLane] = useRememberedState<LaneFilter>("todos.lane", "ALL");
+  const [view, setView] = useRememberedState<ViewMode>("todos.view", "calendar");
   const [showAdd, setShowAdd] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -95,7 +96,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
       disabled={Boolean(todo.source)}
       key={todo.id}
       onComplete={() => actions.toggle(todo)}
-      onDelete={() => actions.confirmRemove(todo)}
+      onDelete={() => actions.removeTodo(todo)}
       onTomorrow={group === "tomorrow" ? undefined : () => actions.moveToTomorrow(todo)}
     >
       <TodoListRow group={group} onOpen={() => setSelectedId(todo.id)} onToggle={() => actions.toggle(todo)} todo={todo} />
@@ -145,8 +146,9 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
           {controls}
           <TodoCalendar
             defaultLane={lane === "ALL" ? "MAIN" : lane}
+            detailOpen={selectedId !== null}
             onCreate={actions.create}
-            onDelete={(todo) => actions.confirmRemove(todo)}
+            onDelete={(todo) => actions.removeTodo(todo)}
             onMoveToTomorrow={actions.moveToTomorrow}
             onOpen={(todo) => setSelectedId(todo.id)}
             onToggle={actions.toggle}
@@ -155,7 +157,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
         </View>
         <TodoDetailSheet
           onClose={() => setSelectedId(null)}
-          onDelete={(todo) => actions.confirmRemove(todo, () => setSelectedId(null))}
+          onDelete={(todo) => actions.removeTodo(todo, () => setSelectedId(null))}
           onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
           onTakeOver={(todo) => actions.takeOver(todo, (created) => setSelectedId(created.id))}
           onToggle={actions.toggle}
@@ -168,7 +170,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
 
   return (
     <View className="flex-1">
-      <Screen fab>
+      <Screen fab onRefresh={() => todos.refetch()}>
         {header}
         {controls}
 
@@ -201,7 +203,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
             {showDone ? (
               <ListGroup>
                 {done.map((todo) => (
-                  <SwipeableTodoRow key={todo.id} onComplete={() => actions.toggle(todo)} onDelete={() => actions.confirmRemove(todo)} reopen>
+                  <SwipeableTodoRow key={todo.id} onComplete={() => actions.toggle(todo)} onDelete={() => actions.removeTodo(todo)} reopen>
                     <TodoListRow done onOpen={() => setSelectedId(todo.id)} onToggle={() => actions.toggle(todo)} todo={todo} />
                   </SwipeableTodoRow>
                 ))}
@@ -225,7 +227,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
 
       <TodoDetailSheet
         onClose={() => setSelectedId(null)}
-        onDelete={(todo) => actions.confirmRemove(todo, () => setSelectedId(null))}
+        onDelete={(todo) => actions.removeTodo(todo, () => setSelectedId(null))}
         onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
         onTakeOver={(todo) => actions.takeOver(todo, (created) => setSelectedId(created.id))}
         onToggle={actions.toggle}

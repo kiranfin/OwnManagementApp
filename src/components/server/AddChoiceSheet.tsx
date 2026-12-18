@@ -1,8 +1,9 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { BottomSheet } from "../ui/BottomSheet";
 import { ChevronRight, LucideIcon, Server, Activity } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { PressableScale } from "../ui/PressableScale";
 
 type AddChoiceSheetProps = {
   onBackend: () => void;
@@ -15,7 +16,7 @@ function ChoiceRow({ description, icon: Icon, label, onPress }: { description: s
   const tokens = useTokens();
 
   return (
-    <Pressable accessibilityRole="button" className="min-h-16 flex-row items-center gap-3 rounded-md bg-surface-sunken px-3.5 py-3 active:opacity-70" onPress={onPress}>
+    <PressableScale accessibilityRole="button" className="min-h-16 flex-row items-center gap-3 rounded-md bg-surface-sunken px-3.5 py-3" onPress={onPress}>
       <View className="size-10 items-center justify-center rounded-sm bg-accent-soft">
         <Icon color={tokens.accentText} size={20} />
       </View>
@@ -26,7 +27,7 @@ function ChoiceRow({ description, icon: Icon, label, onPress }: { description: s
         </Text>
       </View>
       <ChevronRight color={tokens.inkMuted} size={18} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

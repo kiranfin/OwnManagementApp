@@ -1,15 +1,16 @@
+import { haptic } from "../utils/haptics";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { householdApi } from "../api/household.api";
 import { useAuthStore } from "../store/auth.store";
 import { HouseholdTask } from "../types";
 import { completedHouseholdTask } from "../utils/householdOptimistic";
 import { removeById, replaceById } from "../utils/listCache";
+import { deleteWithUndo } from "../utils/deleteWithUndo";
 import { optimisticChange } from "../utils/optimistic";
 import { useHouseholdTaskCache } from "./useHouseholdTaskCache";
 import { usePendingIds } from "./usePendingIds";
 
 const COMPLETE_KEY = ["household", "complete"] as const;
-const REMOVE_KEY = ["household", "remove"] as const;
 
 const taskId = (task: HouseholdTask) => task.id;
 
@@ -21,9 +22,9 @@ type TaskActionOptions = {
 };
 
 /**
- * Complete and remove for a routine, shared by the Haushalt grid and Heute. Both change the cached list at once and
+ * Complete and remove (with undo) for a routine, shared by the Haushalt grid and Heute. Both change the cached list at once and
  * are taken back with an alert when the request fails; the answer then replaces the placeholder. Pending state is per
- * routine (`completing`, `removing`), so a tap dims only its own tile.
+ * routine (`completing`), so a tap dims only its own tile.
  */
 export function useHouseholdTaskActions({ onChanged, onRemoved }: TaskActionOptions = {}) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -34,6 +35,7 @@ export function useHouseholdTaskActions({ onChanged, onRemoved }: TaskActionOpti
 
   const completeMutation = useMutation({
     mutationFn: async (task: HouseholdTask) => {
+      haptic.light();
       const placeholder = completedHouseholdTask(task, new Date(), user ? { displayName: user.displayName ?? "", id: user.id } : null);
       onChanged?.(placeholder);
       const saved = await optimisticChange<HouseholdTask[], HouseholdTask>(
@@ -52,31 +54,27 @@ export function useHouseholdTaskActions({ onChanged, onRemoved }: TaskActionOpti
     }
   });
 
-  const removeMutation = useMutation({
-    mutationFn: async (task: HouseholdTask) => {
-      onRemoved?.();
-      const result = await optimisticChange<HouseholdTask[], { success: true }>(
-        queryClient,
-        filters,
-        (list) => removeById(list, task.id),
-        () => householdApi.remove(token, task.id),
-        "Aufgabe konnte nicht gelöscht werden"
-      );
-      return result && task.id;
-    },
-    mutationKey: REMOVE_KEY,
-    onSuccess: (removedId) => {
-      if (removedId) cache.removed(removedId);
-    }
-  });
+  // Deleting hides the routine at once and waits for the undo time before the request goes out.
+  const remove = (task: HouseholdTask) => {
+    onRemoved?.();
+    return deleteWithUndo<HouseholdTask[]>({
+      change: (list) => removeById(list, task.id),
+      errorTitle: "Aufgabe konnte nicht gelöscht werden",
+      filters,
+      queryClient,
+      request: async () => {
+        await householdApi.remove(token, task.id);
+        cache.removed(task.id);
+      },
+      text: "Routine gelöscht"
+    });
+  };
 
   const completing = usePendingIds(COMPLETE_KEY, taskId);
-  const removing = usePendingIds(REMOVE_KEY, taskId);
 
   return {
     complete: (task: HouseholdTask) => completeMutation.mutate(task),
     completing,
-    remove: (task: HouseholdTask) => removeMutation.mutate(task),
-    removing
+    remove
   };
 }

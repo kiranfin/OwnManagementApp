@@ -39,6 +39,9 @@ export const typography = {
   overline: { fontSize: 12, fontFamily: fonts.semibold, letterSpacing: 0.7, lineHeight: 16, textTransform: "uppercase" }
 } satisfies Record<string, TextStyle>;
 
+/** How strongly the tag color covers a photo behind a Heute widget (0 = photo only, 1 = color only). The photo stays only lightly visible. */
+export const widgetCoverLayerOpacity = 0.85;
+
 /** Size of every tappable round icon button. */
 export const touchTarget = 44;
 

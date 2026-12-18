@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
-import { WatchLookupResult } from "../../api/watchlist.api";
-import { useTokens } from "../../theme/useTokens";
+import { Alert, View } from "react-native";
+import { WatchLookupResult, watchlistApi } from "../../api/watchlist.api";
+import { useAuthStore } from "../../store/auth.store";
 import { WatchItem } from "../../types";
 import { mediaLabels } from "../../utils/watchlist";
 import { Field } from "../ui/Field";
@@ -9,34 +9,52 @@ import { IconButton } from "../ui/IconButton";
 import { ArrowLeft } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { WatchLookupList } from "./WatchLookupList";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 type WatchLinkPanelProps = {
   item: WatchItem;
   linking: boolean;
   onBack: () => void;
-  onLink: (externalId: string) => void;
+  onLink: (result: WatchLookupResult) => void;
 };
 
-/** Confirmation text, with a warning when the picked result is another kind of media than the entry. */
-function confirmMessage(item: WatchItem, result: WatchLookupResult) {
-  const base = "Folgen und Termine werden danach von selbst aktualisiert.";
+/** Confirmation text. A result of another kind of media switches the entry to that type, which the text says. */
+export function linkConfirmMessage(item: Pick<WatchItem, "mediaType">, result: Pick<WatchLookupResult, "mediaType">) {
+  const base = "Cover, Genres und Plattform werden ergänzt, Folgen und Termine danach von selbst aktualisiert. Gesehene Folgen und eigene Notizen bleiben.";
   if (result.mediaType === item.mediaType) return base;
 
-  return `Der Treffer ist als ${mediaLabels[result.mediaType]} eingetragen, dein Eintrag als ${mediaLabels[item.mediaType]}. ${base}`;
+  return `Der Eintrag wird zu ${mediaLabels[result.mediaType]} (bisher ${mediaLabels[item.mediaType]}). ${base}`;
 }
 
 /**
  * Links an entry without database id (older entries, typed by hand) to a search result, shown in place of the detail
- * content. The search starts with the title of the entry.
+ * content. The search starts with the title of the entry. A movie picked from IMDb gets its genres and date loaded first.
  */
 export function WatchLinkPanel({ item, linking, onBack, onLink }: WatchLinkPanelProps) {
-  const tokens = useTokens();
+  const token = useAuthStore((state) => state.accessToken) ?? "";
   const [query, setQuery] = useState(item.title);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+
+  const link = async (result: WatchLookupResult) => {
+    let picked = result;
+    if (result.needsDetails) {
+      setLoadingDetails(true);
+      try {
+        const details = await watchlistApi.lookupDetails(token, result.id);
+        picked = { ...result, genres: details.genres, releaseDate: details.releaseDate ?? result.releaseDate };
+      } catch {
+        // Genres and date are optional, the entry is linked without them and the backend tries again.
+      } finally {
+        setLoadingDetails(false);
+      }
+    }
+    onLink(picked);
+  };
 
   const pick = (result: WatchLookupResult) =>
-    Alert.alert(`Mit „${result.title}“ verknüpfen?`, confirmMessage(item, result), [
+    Alert.alert(`Mit „${result.title}“ verknüpfen?`, linkConfirmMessage(item, result), [
       { style: "cancel", text: "Abbrechen" },
-      { onPress: () => onLink(result.id), text: "Verknüpfen" }
+      { onPress: () => void link(result), text: "Verknüpfen" }
     ]);
 
   return (
@@ -44,9 +62,9 @@ export function WatchLinkPanel({ item, linking, onBack, onLink }: WatchLinkPanel
       <View className="flex-row items-center gap-2">
         <IconButton accessibilityLabel="Zurück" icon={ArrowLeft} onPress={onBack} tone="sunken" />
         <Text className="flex-1" variant="h4">
-          Mit Datenbank verknüpfen
+          Online suchen
         </Text>
-        {linking ? <ActivityIndicator color={tokens.inkMuted} size="small" /> : null}
+        {linking || loadingDetails ? <LoadingIndicator size="inline" /> : null}
       </View>
       <Text tone="muted" variant="bodyS">
         Wähle den passenden Treffer. Gesehene Folgen und eigene Einträge bleiben erhalten.

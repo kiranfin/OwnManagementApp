@@ -1,3 +1,4 @@
+import { haptic } from "../utils/haptics";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { CreateTodoInput, todosApi, UpdateTodoInput } from "../api/todos.api";
@@ -6,6 +7,7 @@ import { useAuthStore } from "../store/auth.store";
 import { Todo } from "../types";
 import { createTempId, isTempId } from "../offline/tempId";
 import { userErrorMessage } from "../utils/errors";
+import { deleteWithUndo } from "../utils/deleteWithUndo";
 import { removeById, replaceById } from "../utils/listCache";
 import { applyCompletion, dropFollowUp, optimisticTodo, splitCompletion } from "../utils/todoCache";
 import { localDateTimeWithOffset, shiftTodoToTomorrow } from "../utils/todoDates";
@@ -56,10 +58,12 @@ export function useTodoActions() {
     mutationFn: (todo) => (todo.status === "DONE" ? todosApi.reopen(token, todo.id) : todosApi.complete(token, todo.id)),
     onError: (error, _todo, context) => {
       rollback(context);
+      haptic.error();
       Alert.alert("Todo konnte nicht aktualisiert werden", userErrorMessage(error));
     },
     onMutate: (todo) => {
       const status = todo.status === "DONE" ? "OPEN" : "DONE";
+      if (status === "DONE") haptic.light();
       const completedAt = status === "DONE" ? new Date().toISOString() : null;
       return patchCache(todo.id, (item) => ({ ...item, completedAt, status }));
     },
@@ -115,9 +119,13 @@ export function useTodoActions() {
     mutationFn: ({ series, todo }) => todosApi.remove(token, todo.id, series),
     onError: (error, _vars, context) => {
       rollback(context);
+      haptic.error();
       Alert.alert("Todo konnte nicht gelöscht werden", userErrorMessage(error));
     },
-    onMutate: ({ todo }) => patchCache(todo.id, () => null),
+    onMutate: ({ todo }) => {
+      haptic.medium();
+      return patchCache(todo.id, () => null);
+    },
     onSettled: refresh
   });
 
@@ -166,10 +174,10 @@ export function useTodoActions() {
       onCreated?.();
     },
     /**
-     * Asks for confirmation first; `onDeleted` runs right after the user confirms. A repeating todo asks which part to
-     * remove: "Nur diesen Termin" skips to the next occurrence, "Ganze Serie" ends the series.
+     * Deletes at once with "Rückgängig" (`onDeleted` runs right away). A repeating todo asks which part to
+     * remove first: "Nur diesen Termin" skips to the next occurrence, "Ganze Serie" ends the series.
      */
-    confirmRemove: (todo: Todo, onDeleted?: () => void) => {
+    removeTodo: (todo: Todo, onDeleted?: () => void) => {
       if (!editable(todo)) return false;
 
       const confirmed = (action: () => void) => () => {
@@ -186,10 +194,17 @@ export function useTodoActions() {
         return true;
       }
 
-      Alert.alert("Todo löschen?", `„${todo.title}“ wird endgültig gelöscht.`, [
-        { style: "cancel", text: "Abbrechen" },
-        { onPress: confirmed(() => remove.mutate({ todo })), style: "destructive", text: "Löschen" }
-      ]);
+      // A single todo needs no question: it goes at once and "Rückgängig" brings it back for a few seconds.
+      onDeleted?.();
+      void deleteWithUndo<Todo[]>({
+        change: (list) => removeById(list, todo.id),
+        errorTitle: "Todo konnte nicht gelöscht werden",
+        filters: { exact: true, queryKey },
+        onSettled: refresh,
+        queryClient,
+        request: () => todosApi.remove(token, todo.id),
+        text: "Todo gelöscht"
+      });
       return true;
     },
     /** Device calendar entries only. `onCreated` gets the new todo, e.g. to open it for editing. */

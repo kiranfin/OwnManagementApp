@@ -1,5 +1,6 @@
+import { haptic } from "../../utils/haptics";
 import { useMemo, useState } from "react";
-import { Alert, Platform, Pressable, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import { CalorieSummary } from "../../components/health/CalorieSummary";
 import { CopyMealSheet } from "../../components/health/CopyMealSheet";
 import { StepsCard } from "../../components/health/StepsCard";
@@ -13,13 +14,15 @@ import { ChartColumn, ChevronRight, Scale, Target, WifiOff } from "../../compone
 import { IconButton } from "../../components/ui/IconButton";
 import { IconTile } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { DaySwipe } from "../../components/ui/DaySwipe";
 import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { Toast, ToastValue } from "../../components/ui/Toast";
+import { showToast } from "../../store/toast.store";
+import { useAfterTransition } from "../../hooks/useAfterTransition";
 import { useCopyFromYesterday } from "../../hooks/useMealCopy";
 import { useNutritionActions } from "../../hooks/useNutritionActions";
-import { useNutritionDay, useWaterGoal } from "../../hooks/useNutritionDay";
+import { useNutritionDay, usePrefetchNutritionDay, useWaterGoal } from "../../hooks/useNutritionDay";
 import { useNutritionStats } from "../../hooks/useNutritionStats";
 import { useConnectSteps, useStepsConnected } from "../../hooks/useSteps";
 import { useWeight } from "../../hooks/useWeight";
@@ -29,7 +32,8 @@ import { useNutritionOutboxStore } from "../../store/nutritionOutbox.store";
 import { useTokens } from "../../theme/useTokens";
 import { DiaryEntry, Meal } from "../../types";
 import { formatNumber, MEAL_ORDER, mealEntries } from "../../utils/nutrition";
-import { formatDayTitle, relativeDayLabel, stripDays, todayDay } from "../../utils/nutritionDay";
+import { formatDayTitle, relativeDayLabel, shiftDay, stripDays, todayDay } from "../../utils/nutritionDay";
+import { PressableScale } from "../../components/ui/PressableScale";
 
 function OfflineBanner({ pending }: { pending: number }) {
   const tokens = useTokens();
@@ -49,7 +53,7 @@ function WeightRow({ kg, onPress }: { kg: number | null; onPress: () => void }) 
   const tokens = useTokens();
 
   return (
-    <Pressable accessibilityRole="button" className="min-h-14 flex-row items-center gap-3 rounded-md border border-line bg-surface px-3.5 active:opacity-70" onPress={onPress}>
+    <PressableScale accessibilityRole="button" className="min-h-14 flex-row items-center gap-3 rounded-md border border-line bg-surface px-3.5" onPress={onPress}>
       <IconTile icon={Scale} size={36} tone="plum" />
       <View className="min-w-0 flex-1">
         <Text variant="h6">Gewicht</Text>
@@ -58,7 +62,7 @@ function WeightRow({ kg, onPress }: { kg: number | null; onPress: () => void }) 
         </Text>
       </View>
       <ChevronRight color={tokens.inkMuted} size={20} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -66,8 +70,11 @@ function WeightRow({ kg, onPress }: { kg: number | null; onPress: () => void }) 
 export function HealthScreen() {
   const navigation = useHealthNavigation();
   const today = todayDay();
+  // The meals below the rings mount after the slide into the screen has finished.
+  const settled = useAfterTransition();
   const [day, setDay] = useState(today);
   const query = useNutritionDay(day);
+  const prefetchDay = usePrefetchNutritionDay();
   const days = useMemo(() => stripDays(day, today), [day, today]);
   const stats = useNutritionStats(days[0], days[days.length - 1]);
   const statsByDay = useMemo(() => new Map((stats.data?.days ?? []).map((entry) => [entry.day, entry])), [stats.data]);
@@ -78,15 +85,17 @@ export function HealthScreen() {
   const connectSteps = useConnectSteps();
   const online = useIsOnline();
   const pending = useNutritionOutboxStore((state) => state.ops.length);
-  const notice = useNutritionOutboxStore((state) => state.notice);
-  const dismissNotice = useNutritionOutboxStore((state) => state.dismissNotice);
   const [openEntry, setOpenEntry] = useState<DiaryEntry | null>(null);
   const [menuMeal, setMenuMeal] = useState<Meal | null>(null);
   const [copyMeal, setCopyMeal] = useState<Meal | null>(null);
-  const [copyToast, setCopyToast] = useState<ToastValue | null>(null);
   const waterGoal = useWaterGoal(day, query.data?.goal.waterMl, query.data?.goal.hotDayBonus);
   const lastWeight = weight.data?.length ? weight.data[weight.data.length - 1].kg : null;
   const data = query.data;
+
+  const prefetchNeighbours = () => {
+    prefetchDay(shiftDay(day, -1));
+    prefetchDay(shiftDay(day, 1));
+  };
 
   const addTo = (meal: Meal) => navigation.navigate("FoodSearch", { day, meal });
 
@@ -94,7 +103,14 @@ export function HealthScreen() {
     setMenuMeal(null);
     Alert.alert("Mahlzeit leeren?", "Alle Einträge dieser Mahlzeit werden gelöscht.", [
       { style: "cancel", text: "Abbrechen" },
-      { onPress: () => void actions.clearMeal(day, meal), style: "destructive", text: "Leeren" }
+      {
+        onPress: () => {
+          haptic.medium();
+          void actions.clearMeal(day, meal);
+        },
+        style: "destructive",
+        text: "Leeren"
+      }
     ]);
   };
 
@@ -115,7 +131,7 @@ export function HealthScreen() {
         <CalorieSummary day={data} />
         {Platform.OS === "android" ? <StepsCard connected={stepsConnected} day={data} onConnect={() => void connectSteps()} onOpen={() => navigation.navigate("Steps", { day })} /> : null}
         <WaterCard goalMl={waterGoal ?? data.goal.waterMl} ml={data.water.totalMl} onAdd={(ml) => void actions.addWater(day, ml)} onOpen={() => navigation.navigate("Water", { day })} />
-        {MEAL_ORDER.map((meal) => {
+        {settled ? MEAL_ORDER.map((meal) => {
           const entries = mealEntries(data, meal);
           return (
             <MealSection
@@ -125,15 +141,15 @@ export function HealthScreen() {
               meal={meal}
               onAdd={() => addTo(meal)}
               onCopyFromYesterday={() => {
-                setCopyToast({ id: Date.now(), text: "Einträge von gestern werden kopiert" });
+                showToast({ text: "Einträge von gestern werden kopiert" });
                 void copyFromYesterday(day, meal);
               }}
               onMenu={() => setMenuMeal(meal)}
               onOpenEntry={setOpenEntry}
             />
           );
-        })}
-        <WeightRow kg={lastWeight} onPress={() => navigation.navigate("Weight")} />
+        }) : null}
+        {settled ? <WeightRow kg={lastWeight} onPress={() => navigation.navigate("Weight")} /> : null}
       </>
     );
   };
@@ -154,7 +170,9 @@ export function HealthScreen() {
         />
         {online ? null : <OfflineBanner pending={pending} />}
         <NutritionDayStrip days={days} onSelect={setDay} selected={day} stats={statsByDay} />
-        {body()}
+        <DaySwipe onDragStart={prefetchNeighbours} onStep={(direction) => setDay(shiftDay(day, direction))}>
+          {body()}
+        </DaySwipe>
       </Screen>
 
       <DiaryEntrySheet
@@ -179,8 +197,6 @@ export function HealthScreen() {
         title="Kopieren nach"
         visible={copyMeal !== null}
       />
-      <Toast onHide={dismissNotice} toast={notice} />
-      <Toast onHide={() => setCopyToast(null)} toast={copyToast} />
     </View>
   );
 }

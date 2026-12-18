@@ -1,9 +1,10 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { DiscoveredService, ServerView } from "../../types";
 import { findsSentence } from "../../utils/server";
 import { ChevronRight, Search } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { PressableScale } from "../ui/PressableScale";
 
 type NewFindsRowProps = {
   finds: { server: ServerView; items: DiscoveredService[] }[];
@@ -18,10 +19,10 @@ export function NewFindsRow({ finds, onOpen }: NewFindsRowProps) {
   return (
     <View className="gap-2">
       {finds.map(({ items, server }) => (
-        <Pressable
+        <PressableScale
           accessibilityLabel={`${findsSentence(items.length, server.name)}, ansehen`}
           accessibilityRole="button"
-          className="min-h-12 flex-row items-center gap-2.5 rounded-md bg-accent-soft px-3.5 py-2.5 active:opacity-70"
+          className="min-h-12 flex-row items-center gap-2.5 rounded-md bg-accent-soft px-3.5 py-2.5"
           key={server.id}
           onPress={() => onOpen(server)}
         >
@@ -33,7 +34,7 @@ export function NewFindsRow({ finds, onOpen }: NewFindsRowProps) {
             Ansehen
           </Text>
           <ChevronRight color={tokens.accentText} size={16} />
-        </Pressable>
+        </PressableScale>
       ))}
     </View>
   );

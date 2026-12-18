@@ -2,6 +2,8 @@ export type User = {
   id: string;
   email: string;
   displayName: string | null;
+  /** Path of the profile picture on the backend, null or missing without one. */
+  avatarUrl?: string | null;
   /** Push messages about the other household member's changes. Missing counts as on. */
   pushSharedEnabled?: boolean;
 };
@@ -10,10 +12,13 @@ export type User = {
 export type PersonRef = {
   id: string;
   displayName: string;
+  /** Path of the profile picture on the backend, null or missing without one. */
+  avatarUrl?: string | null;
 };
 
 export type HouseholdMember = {
   id: string;
+  avatarUrl?: string | null;
   displayName: string;
   email: string;
   role: "MEMBER" | "OWNER";

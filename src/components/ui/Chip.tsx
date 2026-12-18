@@ -12,11 +12,13 @@ type ChipProps = {
   /** Small icon in front of the label, e.g. the GPS icon for the own location in Wetter. */
   icon?: LucideIcon;
   label: string;
+  /** Free content in front of the label, e.g. a small avatar. Replaces the dot and the icon. */
+  leading?: ReactNode;
   onPress?: () => void;
 };
 
 /** Filter chip, 36px. Selected = soft accent background with accent text. */
-export function Chip({ active, count, dotColor, icon: Icon, label, onPress }: ChipProps) {
+export function Chip({ active, count, dotColor, icon: Icon, label, leading, onPress }: ChipProps) {
   const tokens = useTokens();
   const contentColor = active ? tokens.accentText : tokens.inkSoft;
 
@@ -27,6 +29,7 @@ export function Chip({ active, count, dotColor, icon: Icon, label, onPress }: Ch
       className={`h-9 flex-row items-center gap-1.5 rounded-full px-3 active:opacity-70 ${active ? "bg-accent-soft" : "border border-line bg-surface"}`}
       onPress={onPress}
     >
+      {leading}
       {dotColor ? <View className="size-2 rounded-full" style={{ backgroundColor: dotColor }} /> : null}
       {Icon ? <Icon color={contentColor} size={14} /> : null}
       <Text tone={active ? "accent" : "soft"} variant="labelS">

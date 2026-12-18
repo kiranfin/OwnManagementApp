@@ -109,7 +109,7 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
               <Pressable
                 accessibilityLabel="Weniger"
                 accessibilityRole="button"
-                className={`size-11 items-center justify-center active:opacity-50 ${amount === null ? "opacity-50" : ""}`}
+                className={`size-11 items-center justify-center active:opacity-70 ${amount === null ? "opacity-50" : ""}`}
                 disabled={amount === null}
                 onPress={less}
               >
@@ -118,7 +118,7 @@ export function ShoppingItemSheet({ item, lists, onClose, onDelete, onSave, visi
               <Text className="min-w-14 text-center" tabular variant="label">
                 {amount === null ? "Offen" : formatAmount(amount)}
               </Text>
-              <Pressable accessibilityLabel="Mehr" accessibilityRole="button" className="size-11 items-center justify-center active:opacity-50" onPress={more}>
+              <Pressable accessibilityLabel="Mehr" accessibilityRole="button" className="size-11 items-center justify-center active:opacity-70" onPress={more}>
                 <Plus color={tokens.inkSoft} size={18} />
               </Pressable>
             </View>

@@ -1,8 +1,8 @@
-import { ActivityIndicator, View } from "react-native";
-import { useTokens } from "../../theme/useTokens";
+import { View } from "react-native";
 import { CheckKind, HealthCheckResult } from "../../types";
 import { testHint, testResultText } from "../../utils/serviceText";
 import { Text } from "../ui/Text";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 type BackendTestLineProps = {
   error: Error | null;
@@ -14,12 +14,11 @@ type BackendTestLineProps = {
 
 /** The line under the target fields: what the automatic test found, or what the agent will do with the target. */
 export function BackendTestLine({ error, kind, result, serverName, testing }: BackendTestLineProps) {
-  const tokens = useTokens();
 
   if (testing) {
     return (
       <View className="flex-row items-center gap-2">
-        <ActivityIndicator color={tokens.accentText} size="small" />
+        <LoadingIndicator size="inline" />
         <Text tone="muted" variant="bodyS">
           Wird geprüft
         </Text>

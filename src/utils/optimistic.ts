@@ -1,6 +1,7 @@
 import { QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { userErrorMessage } from "./errors";
+import { haptic } from "./haptics";
 
 /** What the cache held before an optimistic change, to put back when the request fails. */
 export type CacheSnapshot = [QueryKey, unknown][];
@@ -42,6 +43,7 @@ export async function optimisticChange<TData, TAnswer>(
     return await request();
   } catch (error) {
     restoreSnapshot(queryClient, snapshot);
+    haptic.error();
     Alert.alert(errorTitle, userErrorMessage(error));
     return null;
   }

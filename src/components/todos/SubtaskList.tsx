@@ -44,7 +44,7 @@ export function SubtaskList({ entries, onAdd, onMove, onRemove, onRename, onTogg
         ) : null}
         <View className="flex-1" />
         {canSort ? (
-          <Pressable accessibilityRole="button" className="min-h-11 justify-center px-1 active:opacity-60" hitSlop={4} onPress={() => setSorting((value) => !value)}>
+          <Pressable accessibilityRole="button" className="min-h-11 justify-center px-1 active:opacity-70" hitSlop={4} onPress={() => setSorting((value) => !value)}>
             <Text tone="accent" variant="labelS">
               {sorting ? "Fertig" : "Sortieren"}
             </Text>

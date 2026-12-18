@@ -13,6 +13,8 @@ type TodayHouseholdWidgetProps = {
   /** Ids of the routines whose completion is on its way, only their tiles dim. */
   completing: ReadonlySet<string>;
   onComplete: (task: HouseholdTask) => void;
+  /** Long press on the widget: a new routine. */
+  onCreate: () => void;
   onOpen: (task: HouseholdTask) => void;
   onShowAll: () => void;
   /** Every task, sorted by due date. The widget shows the first few. */
@@ -23,7 +25,7 @@ type TodayHouseholdWidgetProps = {
  * Haushalt on Heute: the green widget with "x von y ok" and "Alle" in its header and up to three cards of a third
  * of the row each (a single task does not stretch).
  */
-export function TodayHouseholdWidget({ completing, onComplete, onOpen, onShowAll, tasks }: TodayHouseholdWidgetProps) {
+export function TodayHouseholdWidget({ completing, onComplete, onCreate, onOpen, onShowAll, tasks }: TodayHouseholdWidgetProps) {
   const tokens = useTokens();
   const shown = tasks.slice(0, PREVIEW_COUNT);
   const okCount = tasks.filter(isHouseholdOk).length;
@@ -35,7 +37,7 @@ export function TodayHouseholdWidget({ completing, onComplete, onOpen, onShowAll
   );
 
   return (
-    <TodayWidget tone={TONE}>
+    <TodayWidget createLabel="Aufgabe anlegen" onCreate={onCreate} tone={TONE}>
       <TodayWidgetHeader icon={Home} right={summary} title="Haushalt" tone={TONE} />
       {shown.length ? (
         <View className="flex-row gap-2.5">

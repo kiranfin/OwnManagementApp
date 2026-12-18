@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 import { useServerMetrics } from "../../hooks/useServer";
 import { useTokens } from "../../theme/useTokens";
 import { ServerMetricRange } from "../../types";
 import { Text } from "../ui/Text";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 const CHART_HEIGHT = 110;
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -94,7 +95,7 @@ export function ServerChart({ serverId }: { serverId: string }) {
           ) : null}
           {metrics.isLoading ? (
             <View className="absolute inset-0 items-center justify-center">
-              <ActivityIndicator color={tokens.accentText} />
+              <LoadingIndicator />
             </View>
           ) : null}
           {empty ? (

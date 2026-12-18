@@ -10,8 +10,11 @@ import { HeroUINativeProvider } from "heroui-native";
 import { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CalendarSync } from "./calendar/CalendarSync";
 import { StateView } from "./components/ui/StateView";
+import { ToastHost } from "./components/ui/ToastHost";
 import { setupFocusManager, setupOnlineManager } from "./offline/network";
 import { queryClient } from "./offline/queryClient";
 import { persistOptions } from "./offline/queryPersister";
@@ -57,21 +60,26 @@ export function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <HeroUINativeProvider>
-        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-          <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
-          <NotificationScheduler />
-          <NotificationActions />
-          <HealthConnectSync />
-          <CalendarSync />
-          <ShoppingOutboxSync />
-          <NutritionOutboxSync />
-          <SessionKeeper />
-          <WidgetSync />
-          <RootNavigator />
-          <PushSync />
-        </PersistQueryClientProvider>
-      </HeroUINativeProvider>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <HeroUINativeProvider>
+            <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+              <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
+              <NotificationScheduler />
+              <NotificationActions />
+              <HealthConnectSync />
+              <CalendarSync />
+              <ShoppingOutboxSync />
+              <NutritionOutboxSync />
+              <SessionKeeper />
+              <WidgetSync />
+              <RootNavigator />
+              <ToastHost />
+              <PushSync />
+            </PersistQueryClientProvider>
+          </HeroUINativeProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

@@ -1,9 +1,11 @@
+import { haptic } from "../utils/haptics";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import {
   CreateWatchEpisodeInput,
   CreateWatchSeasonInput,
   WatchlistImportFile,
+  WatchLookupResult,
   watchlistApi
 } from "../api/watchlist.api";
 import { toCreateInput, toItemInput, WatchItemForm } from "../components/watchlist/watchForm";
@@ -11,6 +13,7 @@ import { useAuthStore } from "../store/auth.store";
 import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../types";
 import { userErrorMessage } from "../utils/errors";
 import { removeById, replaceById } from "../utils/listCache";
+import { deleteWithUndo } from "../utils/deleteWithUndo";
 import { optimisticChange } from "../utils/optimistic";
 import { addEpisodeTo, addSeasonTo, dropEpisode, dropSeason, putEpisode, setEpisodeWatched } from "../utils/watchCache";
 import { usePendingIds } from "./usePendingIds";
@@ -145,12 +148,18 @@ export function useWatchlistActions(handlers: WatchlistHandlers) {
     }
   });
 
-  const remove = useMutation({
-    mutationFn: async (item: WatchItem) => {
-      handlers.onRemoved();
-      await optimistic((items) => removeById(items, item.id), () => watchlistApi.remove(token, item.id), "Eintrag konnte nicht gelöscht werden");
-    }
-  });
+  // Deleting hides the entry at once and waits for the undo time before the request goes out.
+  const remove = (item: WatchItem) => {
+    handlers.onRemoved();
+    return deleteWithUndo<WatchItem[]>({
+      change: (items) => removeById(items, item.id),
+      errorTitle: "Eintrag konnte nicht gelöscht werden",
+      filters: itemsFilter,
+      queryClient,
+      request: () => watchlistApi.remove(token, item.id),
+      text: `${item.title} gelöscht`
+    });
+  };
 
   const addSeason = useMutation({
     mutationFn: ({ input, itemId }: { input: CreateWatchSeasonInput; itemId: string }) => watchlistApi.createSeason(token, itemId, input),
@@ -172,6 +181,7 @@ export function useWatchlistActions(handlers: WatchlistHandlers) {
   // Keyed per episode (`markingIds`), so a tap on one episode never dims the others.
   const setWatched = useMutation({
     mutationFn: async ({ episode, watched }: { episode: WatchEpisode; watched: boolean }) => {
+      if (watched) haptic.light();
       const saved = await optimistic(
         (items) => setEpisodeWatched(items, episode.id, watched),
         () => watchlistApi.updateEpisode(token, episode.id, { watched }),
@@ -188,7 +198,7 @@ export function useWatchlistActions(handlers: WatchlistHandlers) {
   });
 
   const link = useMutation({
-    mutationFn: ({ externalId, item }: { externalId: string; item: WatchItem }) => watchlistApi.link(token, item.id, externalId),
+    mutationFn: ({ item, result }: { item: WatchItem; result: WatchLookupResult }) => watchlistApi.link(token, item.id, result),
     onError: failure("Eintrag konnte nicht verknüpft werden"),
     onSuccess: putItem
   });

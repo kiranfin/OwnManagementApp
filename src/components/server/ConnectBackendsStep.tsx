@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { BulkServiceItem } from "../../api/server.api";
 import { useDiscoveredServices } from "../../hooks/useServer";
 import { useTokens } from "../../theme/useTokens";
@@ -11,6 +11,7 @@ import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
 import { CheckCircle2, Plus } from "../ui/icons";
 import { Text } from "../ui/Text";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 /** The agent sends its first scan with its second report, so an empty list is asked for again for this long. */
 const SEARCH_MS = 30 * 1000;
@@ -122,7 +123,7 @@ export function ConnectBackendsStep({ adding, onAdd, onAddCustom, onSkip, server
         </View>
       ) : searching ? (
         <View className="flex-row items-center gap-2.5 rounded-md bg-surface-sunken p-3.5">
-          <ActivityIndicator color={tokens.accentText} size="small" />
+          <LoadingIndicator size="inline" />
           <Text tone="soft" variant="bodyS">
             Der Agent sucht nach Backends
           </Text>

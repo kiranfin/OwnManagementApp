@@ -85,10 +85,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
 
   const confirmDelete = () => {
     if (!birthday) return;
-    Alert.alert("Geburtstag löschen?", `„${birthday.name}“ wird endgültig gelöscht.`, [
-      { style: "cancel", text: "Abbrechen" },
-      { onPress: () => onDelete(birthday), style: "destructive", text: "Löschen" }
-    ]);
+    onDelete(birthday);
   };
 
   return (

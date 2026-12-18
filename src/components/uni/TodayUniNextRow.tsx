@@ -1,9 +1,10 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { UniNextUp } from "../../utils/uniWeek";
 import { Flag } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { UniCourseTile } from "./UniCourseTile";
+import { PressableScale } from "../ui/PressableScale";
 
 /** Submissions due today have no single course, they get a flag on a warning tile instead. */
 function DueTile() {
@@ -19,10 +20,10 @@ function DueTile() {
 /** The next thing under the week: tile, what and where, and the big time or day count with a countdown. Opens the Uni page. */
 export function TodayUniNextRow({ next, onPress }: { next: UniNextUp; onPress: () => void }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityLabel={`${next.title}, ${next.detail}, ${next.value}, ${next.when}`}
       accessibilityRole="button"
-      className="min-h-14 flex-row items-center gap-2.5 rounded-md bg-surface px-3 py-2.5 active:opacity-80"
+      className="min-h-14 flex-row items-center gap-2.5 rounded-md bg-surface px-3 py-2.5"
       onPress={onPress}
     >
       {next.course ? <UniCourseTile {...next.course} /> : <DueTile />}
@@ -42,6 +43,6 @@ export function TodayUniNextRow({ next, onPress }: { next: UniNextUp; onPress: (
           {next.when}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -20,6 +20,7 @@ import { ProgressBar } from "../ui/ProgressBar";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
 import { WatchCover } from "./WatchCover";
+import { PressableScale } from "../ui/PressableScale";
 
 /** Release pills are accented when the date is close, neutral otherwise. */
 const SOON_DAYS = 30;
@@ -93,7 +94,7 @@ export function ContinueCard({
   const subtitle = next ? `S${next.season.seasonNumber}, Folge ${next.episode.episodeNumber} von ${next.seasonTotal}` : progress?.label ?? mediaLabels[item.mediaType];
 
   return (
-    <Pressable accessibilityRole="button" className="w-[150px] gap-2 rounded-md border border-line bg-surface p-2.5 active:opacity-80" onPress={() => onPress(item)}>
+    <PressableScale accessibilityRole="button" className="w-[150px] gap-2 rounded-md border border-line bg-surface p-2.5" onPress={() => onPress(item)}>
       <WatchCover item={item} size="card" />
       <View>
         <Text numberOfLines={1} variant="labelS">
@@ -109,7 +110,7 @@ export function ContinueCard({
           {`Folge ${next.episode.episodeNumber}`}
         </Button>
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 

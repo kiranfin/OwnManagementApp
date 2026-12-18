@@ -25,6 +25,7 @@ import { addDays } from "../../utils/todoDates";
 import { groupLinks, startOfWeek } from "../../utils/uni";
 import { deadlinesOfWeek, isUniDeadline } from "../../utils/uniDeadlines";
 import { semesterLabel, standLabel } from "../../utils/uniEvents";
+import { useRememberedState } from "../../hooks/useRememberedState";
 
 type Tab = "deadlines" | "exams" | "subjects" | "week";
 
@@ -44,7 +45,7 @@ type UniScreenProps = {
  * points at the setup instead.
  */
 export function UniScreen({ navigation }: UniScreenProps) {
-  const [tab, setTab] = useState<Tab>("week");
+  const [tab, setTab] = useRememberedState<Tab>("uni.tab", "week");
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   // `null` = closed, `{ course: null }` = ask for the course first.
   const [creating, setCreating] = useState<{ course: UniCourse | null } | null>(null);

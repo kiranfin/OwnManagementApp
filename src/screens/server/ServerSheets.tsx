@@ -1,7 +1,6 @@
 import { BackendDetailSheet } from "../../components/server/BackendDetailSheet";
 import { BackendFormSheet } from "../../components/server/BackendFormSheet";
 import { ConnectSheet } from "../../components/server/ConnectSheet";
-import { Toast } from "../../components/ui/Toast";
 import { useDiscoveredServices } from "../../hooks/useServer";
 import { ServerOverview } from "../../types";
 import { ServerFlows } from "./useServerFlows";
@@ -13,7 +12,7 @@ type ServerSheetsProps = {
   serverLocked?: boolean;
 };
 
-/** The sheets both server pages share: backend details, backend form, connect and the toast. */
+/** The sheets both server pages share: backend details, backend form and connect. */
 export function ServerSheets({ flows, overview, serverLocked = false }: ServerSheetsProps) {
   const { actions } = flows;
   const detail = overview.services.find((service) => service.id === flows.detailId) ?? null;
@@ -79,7 +78,6 @@ export function ServerSheets({ flows, overview, serverLocked = false }: ServerSh
         servers={overview.servers}
         visible={flows.connect.open}
       />
-      <Toast onHide={() => flows.setToast(null)} toast={flows.toast} />
     </>
   );
 }

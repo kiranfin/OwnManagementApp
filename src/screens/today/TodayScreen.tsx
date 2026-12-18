@@ -27,6 +27,7 @@ import { StateView } from "../../components/ui/StateView";
 import { TodayWatchlistWidget } from "../../components/watchlist/TodayWatchlistWidget";
 import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget";
 import { useBirthdays } from "../../hooks/useBirthdays";
+import { useAfterTransition } from "../../hooks/useAfterTransition";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
 import { useClockTick } from "../../hooks/useScreenTimers";
 import { useTodayHousehold } from "../../hooks/useTodayHousehold";
@@ -37,6 +38,7 @@ import { useHomeLayoutStore } from "../../store/homeLayout.store";
 import { birthdaysSoon } from "../../utils/birthdays";
 import { HomeWidgetId, normalizeHomeWidgetOrder } from "../../utils/homeLayout";
 import { openNewsItem } from "../../utils/news";
+import { useStaleQueries } from "../../hooks/useStaleQueries";
 
 /** Navigation of the Heute stack. Typed loosely on purpose until the stack param lists are shared. */
 type TodayNavigation = {
@@ -45,6 +47,8 @@ type TodayNavigation = {
 };
 
 const MINUTE_TICK_MS = 30_000;
+/** Widgets drawn in the first commit. The rest mounts after the first interactions so the screen shows up quickly. */
+const FIRST_WIDGET_COUNT = 4;
 const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis", "uni"];
 
 /**
@@ -54,6 +58,7 @@ const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition",
 export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const queryClient = useQueryClient();
   const dashboard = useDashboardToday();
+  const staleQueries = useStaleQueries();
   const todos = useTodos();
   const birthdays = useBirthdays();
   const todoActions = useTodoActions();
@@ -65,6 +70,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     () => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "steps" || Platform.OS === "android"),
     [layout.order]
   );
+  const settled = useAfterTransition();
   const [editing, setEditing] = useState(false);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
   const { readLocation } = transit;
@@ -105,6 +111,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
       <TodayHouseholdWidget
         completing={household.completing}
         onComplete={household.complete}
+        onCreate={() => navigation.navigate("Household", { create: true })}
         onOpen={household.select}
         onShowAll={() => navigation.navigate("Household")}
         tasks={household.tasks}
@@ -112,13 +119,13 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     ),
     news: () => <TodayNewsWidget onOpenItem={(item) => openNewsItem(navigation, item)} onShowAll={() => navigation.navigate("News")} />,
     notes: () => (
-      <TodayNotesWidget notes={data?.notes.pinned ?? []} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
+      <TodayNotesWidget notes={data?.notes.pinned ?? []} onCreate={() => navigation.navigate("NoteEditor")} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
     ),
     steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
     server: () => <TodayServerWidget onPress={() => navigation.navigate("Server")} />,
     tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,
     uni: () => <TodayUniWidget onOpen={() => navigation.navigate("Uni")} />,
-    watchlist: () => <TodayWatchlistWidget onPress={() => navigation.navigate("Watchlist")} />
+    watchlist: () => <TodayWatchlistWidget onCreate={() => navigation.navigate("Watchlist", { create: true })} onPress={() => navigation.navigate("Watchlist")} />
   };
 
   if (dashboard.isLoading) return <StateView title="Dashboard wird geladen" type="loading" />;
@@ -132,7 +139,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
         action={<IconButton accessibilityLabel={editing ? "Anordnen beenden" : "Widgets anordnen"} active={editing} icon={editing ? Check : ArrowUpDown} onPress={() => setEditing((value) => !value)} />}
         date={new Date()}
       />
-      <StaleNotice query={dashboard} />
+      <StaleNotice query={staleQueries} />
 
       {editing ? (
         <TodayReorderList onMove={(id, direction) => layout.move(id, direction, order)} onReset={layout.reset} order={order} />
@@ -148,11 +155,11 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
               walkMinutes={transit.walkMinutes}
               wide={!hasBirthday}
             />
-            {hasBirthday ? <TodayBirthdayWidget onPress={() => navigation.navigate("Birthdays")} today={soonBirthdays.today} tomorrow={soonBirthdays.tomorrow} /> : null}
+            {hasBirthday ? <TodayBirthdayWidget onCreate={() => navigation.navigate("Birthdays", { create: true })} onPress={() => navigation.navigate("Birthdays")} today={soonBirthdays.today} tomorrow={soonBirthdays.tomorrow} /> : null}
           </TodayWidgetGrid>
           <TodayTodoCalendarCard
             onCreate={todoActions.create}
-            onDelete={(todo) => todoActions.confirmRemove(todo)}
+            onDelete={(todo) => todoActions.removeTodo(todo)}
             onMoveToTomorrow={todoActions.moveToTomorrow}
             onOpen={(todo) => openTodo(todo.id)}
             onShowAll={() => navigation.navigate("TodosList")}
@@ -160,7 +167,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
             todos={todoList}
           />
           <TodayWidgetGrid>
-            {order.map((id) => (
+            {(settled ? order : order.slice(0, FIRST_WIDGET_COUNT)).map((id) => (
               <Fragment key={id}>{widgets[id]()}</Fragment>
             ))}
           </TodayWidgetGrid>
@@ -169,7 +176,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
 
       <TodoDetailSheet
         onClose={() => setSelectedTodoId(null)}
-        onDelete={(todo) => todoActions.confirmRemove(todo, () => setSelectedTodoId(null))}
+        onDelete={(todo) => todoActions.removeTodo(todo, () => setSelectedTodoId(null))}
         onSave={(todo, form) => todoActions.update(todo, detailFormToUpdate(form))}
         onTakeOver={(todo) => todoActions.takeOver(todo, (created) => openTodo(created.id))}
         onToggle={todoActions.toggle}
@@ -178,7 +185,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
       />
 
       <HouseholdTaskDetailSheet
-        loading={Boolean(household.selected && (household.completing.has(household.selected.id) || household.removing.has(household.selected.id)))}
+        loading={Boolean(household.selected && household.completing.has(household.selected.id))}
         onClose={() => household.select(null)}
         onComplete={household.complete}
         onDelete={household.remove}

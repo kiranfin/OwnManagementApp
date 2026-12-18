@@ -4,6 +4,8 @@ import { birthdaysApi, CreateBirthdayInput, ImportBirthdayEntry, ImportBirthdays
 import { useAuthStore } from "../store/auth.store";
 import { Birthday } from "../types";
 import { importChunks } from "../utils/contactImport";
+import { deleteWithUndo } from "../utils/deleteWithUndo";
+import { removeById } from "../utils/listCache";
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Fehler";
@@ -23,6 +25,7 @@ export function useBirthdays() {
 /** Create, update and remove. Every mutation invalidates ["birthdays"] so the list, Heute and the reminders refresh. */
 export function useBirthdayActions() {
   const token = useAuthStore((state) => state.accessToken) ?? "";
+  const userId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["birthdays"] });
 
@@ -38,16 +41,24 @@ export function useBirthdayActions() {
     onSettled: refresh
   });
 
-  const remove = useMutation<{ success: true }, Error, Birthday>({
-    mutationFn: (birthday) => birthdaysApi.remove(token, birthday.id),
-    onError: (error) => Alert.alert("Geburtstag konnte nicht gelöscht werden", errorMessage(error)),
-    onSettled: refresh
-  });
+  // Deleting hides the birthday at once and waits for the undo time before the request goes out.
+  const remove = (birthday: Birthday, onDeleted?: () => void) => {
+    onDeleted?.();
+    return deleteWithUndo<Birthday[]>({
+      change: (list) => removeById(list, birthday.id),
+      errorTitle: "Geburtstag konnte nicht gelöscht werden",
+      filters: { exact: true, queryKey: ["birthdays", userId] },
+      onSettled: refresh,
+      queryClient,
+      request: () => birthdaysApi.remove(token, birthday.id),
+      text: "Geburtstag gelöscht"
+    });
+  };
 
   return {
     create: (input: CreateBirthdayInput, onSuccess?: () => void) => create.mutate(input, { onSuccess: () => onSuccess?.() }),
-    remove: (birthday: Birthday, onSuccess?: () => void) => remove.mutate(birthday, { onSuccess: () => onSuccess?.() }),
-    saving: create.isPending || update.isPending || remove.isPending,
+    remove,
+    saving: create.isPending || update.isPending,
     update: (id: string, input: UpdateBirthdayInput, onSuccess?: () => void) =>
       update.mutate({ id, input }, { onSuccess: () => onSuccess?.() })
   };

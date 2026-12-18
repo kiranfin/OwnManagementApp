@@ -37,7 +37,6 @@ export function useTodayHousehold(fallback: { dueToday: HouseholdTask[]; overdue
     complete: actions.complete,
     completing: actions.completing,
     remove: actions.remove,
-    removing: actions.removing,
     select: setSelected,
     selected,
     // Heute only shows what is for the user: assigned to them or to both.

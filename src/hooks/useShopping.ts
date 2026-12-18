@@ -1,3 +1,4 @@
+import { haptic } from "../utils/haptics";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { ShoppingItemInput, ShoppingItemPatch, ShoppingListPatch, shoppingApi } from "../api/shopping.api";
@@ -90,6 +91,7 @@ export function useShoppingActions() {
         return undefined;
       }
       write(previous);
+      haptic.error();
       Alert.alert(errorTitle, userErrorMessage(error));
       return null;
     } finally {
@@ -124,8 +126,9 @@ export function useShoppingActions() {
     if (created) write(mapItems(read(), (items) => items.map((item) => (item.id === tempId ? created : item))));
   };
 
-  const updateItem = (item: ShoppingItem, patch: ShoppingItemPatch) =>
-    run(
+  const updateItem = (item: ShoppingItem, patch: ShoppingItemPatch) => {
+    if (patch.checked && !item.checked) haptic.light();
+    return run(
       "Eintrag konnte nicht gespeichert werden",
       (lists) => {
         const updated: ShoppingItem = { ...item, ...patch, ...checkedFields(item, patch.checked, me) } as ShoppingItem;
@@ -140,17 +143,21 @@ export function useShoppingActions() {
       () => shoppingApi.updateItem(token, item.id, patch),
       { itemId: item.id, patch, type: "update" }
     );
+  };
 
-  const removeItem = (item: ShoppingItem) =>
-    run(
+  const removeItem = (item: ShoppingItem) => {
+    haptic.medium();
+    return run(
       "Eintrag konnte nicht gelöscht werden",
       (lists) => mapItems(lists, (items) => items.filter((entry) => entry.id !== item.id)),
       () => shoppingApi.removeItem(token, item.id),
       { itemId: item.id, type: "remove" }
     );
+  };
 
   /** Deletes all items of a market or only the checked ones. Returns what was removed, for "Rückgängig". */
   const clearList = async (list: ShoppingList, onlyChecked: boolean) => {
+    haptic.medium();
     const removed = list.items.filter((item) => !onlyChecked || item.checked);
     const result = await run(
       "Markt konnte nicht geleert werden",

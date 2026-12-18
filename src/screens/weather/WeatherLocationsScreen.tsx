@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { Alert } from "react-native";
-import { Check, LocateFixed, MapPin, Trash2 } from "../../components/ui/icons";
+import { Alert, View } from "react-native";
+import { AlertCircle, Check, LocateFixed, MapPin, SearchX, Trash2 } from "../../components/ui/icons";
 import { weatherApi } from "../../api/weather.api";
 import { Screen } from "../../components/layout/Screen";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
+import { NoticePanel } from "../../components/ui/NoticePanel";
 import { SearchField } from "../../components/ui/SearchField";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useAuthStore } from "../../store/auth.store";
@@ -157,6 +159,20 @@ export function WeatherLocationsScreen({ navigation }: { navigation?: { goBack()
 
       <SectionTitle>Stadt suchen</SectionTitle>
       <SearchField onChangeText={setSearch} placeholder="Stadt suchen" value={search} />
+
+      {locationSearch.isLoading ? (
+        <View className="items-center py-4">
+          <LoadingIndicator />
+        </View>
+      ) : null}
+
+      {locationSearch.isError ? (
+        <NoticePanel actionLabel="Erneut versuchen" icon={AlertCircle} message={locationSearch.error.message} onAction={() => void locationSearch.refetch()} title="Suche fehlgeschlagen" />
+      ) : null}
+
+      {locationSearch.data && !locationSearch.data.locations.length ? (
+        <NoticePanel icon={SearchX} message="Prüfe die Schreibweise oder suche nach einer größeren Stadt in der Nähe." title="Kein Ort gefunden" />
+      ) : null}
 
       {locationSearch.data?.locations.length ? (
         <ListGroup>

@@ -1,7 +1,10 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
-import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
+import { Alert } from "react-native";
+import { authApi, AvatarUpload, LoginInput, RegisterInput } from "../api/auth.api";
 import { ApiError, PROACTIVE_REFRESH_MS, setAuthRefreshHandler } from "../api/client";
+import { userErrorMessage } from "../utils/errors";
+import { haptic } from "../utils/haptics";
 import { expiresWithin } from "../utils/jwt";
 import { unregisterPush } from "../notifications/pushRegistration";
 import { clearOfflineData } from "../offline/clearOfflineData";
@@ -28,6 +31,8 @@ export type SavedAccount = {
 
 type AuthState = {
   accessToken: string | null;
+  /** Local copy of the profile picture the user just chose, shown at once instead of downloading it again. */
+  avatarPreviewUri: string | null;
   error: string | null;
   loading: boolean;
   refreshToken: string | null;
@@ -41,6 +46,10 @@ type AuthState = {
   removeSavedAccount: (userId: string) => Promise<void>;
   showLogin: () => Promise<void>;
   switchAccount: (userId: string) => Promise<void>;
+  /** Sets the profile picture (a resized local file). It shows at once and is taken back with an alert when the upload fails. */
+  setAvatar: (file: AvatarUpload) => Promise<void>;
+  /** Removes the profile picture, same optimistic behavior. */
+  removeAvatar: () => Promise<void>;
   /** Saves the display name and the shared push setting and updates the cached user. */
   updateProfile: (input: { displayName?: string; pushSharedEnabled?: boolean }) => Promise<void>;
 };
@@ -149,8 +158,34 @@ export async function restoreStoredSession() {
   return session;
 }
 
+type StoreSet = (partial: Partial<AuthState>) => void;
+type StoreGet = () => AuthState;
+
+/**
+ * Shared flow of setting and removing the profile picture. The change shows at once (`next`), the request runs, the answer
+ * replaces the cached user. A failure puts everything back and tells the user in a German alert.
+ */
+async function changeAvatar(set: StoreSet, get: StoreGet, next: { avatarUrl: string | null; preview: string | null }, request: (token: string) => Promise<User>, errorTitle: string) {
+  const { accessToken, avatarPreviewUri, refreshToken, savedAccounts, user: previousUser } = get();
+  if (!accessToken || !previousUser) throw new Error("Nicht angemeldet");
+
+  set({ avatarPreviewUri: next.preview, user: { ...previousUser, avatarUrl: next.avatarUrl } });
+
+  try {
+    const user = await request(accessToken);
+    // A refresh may have swapped the tokens while the request ran, so the newest ones are written back.
+    const current = { accessToken: get().accessToken ?? accessToken, refreshToken: get().refreshToken ?? refreshToken ?? "", user };
+    set({ savedAccounts: await persistAuth(current, savedAccounts), user });
+  } catch (error) {
+    if (get().user?.id === previousUser.id) set({ avatarPreviewUri, user: previousUser });
+    haptic.error();
+    Alert.alert(errorTitle, userErrorMessage(error));
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
+  avatarPreviewUri: null,
   error: null,
   loading: false,
   refreshToken: null,
@@ -336,6 +371,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw error;
     }
   },
+
+  setAvatar: (file) =>
+    changeAvatar(set, get, { avatarUrl: get().user?.avatarUrl ?? null, preview: file.uri }, (token) => authApi.uploadAvatar(token, file), "Profilbild konnte nicht gespeichert werden"),
+
+  removeAvatar: () => changeAvatar(set, get, { avatarUrl: null, preview: null }, (token) => authApi.removeAvatar(token), "Profilbild konnte nicht entfernt werden"),
 
   switchAccount: async (userId) => {
     const account = get().savedAccounts.find((item) => item.user.id === userId);

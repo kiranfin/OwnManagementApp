@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native";
-import { useAuthStore } from "../../store/auth.store";
+import { PressableScale } from "../ui/PressableScale";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask } from "../../types";
 import { Check } from "../ui/icons";
@@ -7,7 +7,7 @@ import { Text } from "../ui/Text";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { statusInk, statusTextTone } from "./householdStatusStyle";
 import { householdDueState, householdStatusTone, householdTileStatus } from "./householdTask";
-import { PersonBadge } from "./PersonBadge";
+import { Avatar } from "../ui/Avatar";
 
 type HouseholdTaskTileProps = {
   loading: boolean;
@@ -34,7 +34,6 @@ function tilePerson(task: HouseholdTask, done: boolean) {
 /** Tile of the Haushalt grid: icon, round check, title and one status line, tinted by how due the routine is. Done today gets a light green. */
 export function HouseholdTaskTile({ loading, onComplete, onOpen, showPeople, task }: HouseholdTaskTileProps) {
   const tokens = useTokens();
-  const myId = useAuthStore((auth) => auth.user?.id);
   const { kind } = householdDueState(task);
   const done = kind === "doneToday";
   const tone = householdStatusTone(kind);
@@ -42,18 +41,18 @@ export function HouseholdTaskTile({ loading, onComplete, onOpen, showPeople, tas
   const person = showPeople ? tilePerson(task, done) : null;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityLabel={`${task.title}, ${status}`}
       accessibilityRole="button"
-      className={`min-h-[144px] flex-1 justify-between gap-3 rounded-md border py-3.5 pl-3.5 pr-2.5 active:opacity-80 ${done ? "border-success-soft bg-transparent" : tileClass[tone]}`}
+      className={`min-h-[144px] flex-1 justify-between gap-3 rounded-md border py-3.5 pl-3.5 pr-2.5 ${done ? "border-success-soft bg-transparent" : tileClass[tone]}`}
       onPress={onOpen}
     >
       <View className="flex-row items-start justify-between">
         <View className={`size-12 items-center justify-center rounded-sm ${done ? "bg-success-soft" : tone === "neutral" ? "bg-surface-sunken" : "bg-surface"}`}>
           <HouseholdIcon color={done ? tokens.successText : statusInk(tone, tokens)} icon={householdIconValue(task)} size={26} textStyle={{ fontSize: 24, lineHeight: 28 }} />
           {person ? (
-            <View className="absolute -bottom-2 -right-2 rounded-full border-2 border-surface">
-              <PersonBadge mine={person.id === myId} person={person} />
+            <View className="absolute -bottom-2 -right-2">
+              <Avatar person={person} ring size={24} />
             </View>
           ) : null}
         </View>
@@ -77,6 +76,6 @@ export function HouseholdTaskTile({ loading, onComplete, onOpen, showPeople, tas
           {status}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

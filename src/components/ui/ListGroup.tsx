@@ -1,7 +1,8 @@
 import { Children, Fragment, isValidElement, ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { ChevronRight, LucideIcon } from "./icons";
+import { PRESS_SCALE, PressableScale } from "./PressableScale";
 import { TagTone } from "./Tag";
 import { Text } from "./Text";
 
@@ -67,6 +68,8 @@ type ListRowProps = {
   dimmed?: boolean;
   icon?: LucideIcon;
   iconTone?: TileProps["tone"];
+  /** Free content in front of the title (an avatar). Replaces the icon tile. */
+  leading?: ReactNode;
   onPress?: () => void;
   /** Free content on the right (Switch, swatches, pills). */
   right?: ReactNode;
@@ -77,11 +80,11 @@ type ListRowProps = {
 };
 
 /** One row of a ListGroup: optional tile, title with subtitle, value, custom content and chevron. Min height 56. */
-export function ListRow({ chevron, destructive, dimmed, icon, iconTone, onPress, right, subtitle, title, value }: ListRowProps) {
+export function ListRow({ chevron, destructive, dimmed, icon, iconTone, leading, onPress, right, subtitle, title, value }: ListRowProps) {
   const tokens = useTokens();
   const content = (
     <>
-      {icon ? <IconTile icon={icon} tone={destructive ? "danger" : iconTone} /> : null}
+      {leading ?? (icon ? <IconTile icon={icon} tone={destructive ? "danger" : iconTone} /> : null)}
       <View className="min-w-0 flex-1 gap-0.5">
         <Text numberOfLines={1} tone={destructive ? "danger" : "ink"} variant="body">
           {title}
@@ -105,9 +108,9 @@ export function ListRow({ chevron, destructive, dimmed, icon, iconTone, onPress,
 
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" className={`${classes} active:opacity-70`} onPress={onPress}>
+      <PressableScale accessibilityRole="button" className={classes} onPress={onPress} pressedScale={PRESS_SCALE.row}>
         {content}
-      </Pressable>
+      </PressableScale>
     );
   }
 

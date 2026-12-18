@@ -11,15 +11,12 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { Toast, ToastValue } from "../../components/ui/Toast";
+import { showToast } from "../../store/toast.store";
 import { useHousehold } from "../../hooks/useHousehold";
 import { useShoppingActions, useShoppingLists } from "../../hooks/useShopping";
-import { useShoppingOutboxStore } from "../../store/shoppingOutbox.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { marketColor, nextMarketColor, parseEntry } from "../../utils/shopping";
-
-type Undo = ToastValue & { items: ShoppingItem[]; listId: string };
 
 function summary(lists: ShoppingList[]) {
   if (!lists.length) return "Noch keine Märkte";
@@ -38,8 +35,6 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const query = useShoppingLists({ poll: true });
   const inHousehold = Boolean(useHousehold().household);
   const actions = useShoppingActions();
-  const notice = useShoppingOutboxStore((state) => state.notice);
-  const dismissNotice = useShoppingOutboxStore((state) => state.dismissNotice);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [addingIn, setAddingIn] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -49,7 +44,6 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   /** Market the sheet opens in edit mode, null when it opens from the header. */
   const [marketsEditId, setMarketsEditId] = useState<string | null>(null);
   const [addingMarket, setAddingMarket] = useState(false);
-  const [undo, setUndo] = useState<Undo | null>(null);
   const params = route?.params;
   const handledParams = useRef<typeof params>(undefined);
 
@@ -71,7 +65,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const detailItem = allItems.find((item) => item.id === detail.id) ?? null;
 
   const showUndo = (text: string, listId: string, items: ShoppingItem[]) => {
-    if (items.length) setUndo({ id: Date.now(), items, listId, text });
+    if (items.length) showToast({ actionIcon: RotateCcw, actionLabel: "Rückgängig", onAction: () => actions.restoreItems(listId, items), text });
   };
 
   const deleteItem = (item: ShoppingItem) => {
@@ -115,7 +109,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   return (
     <>
       <View className="flex-1">
-        <Screen>
+        <Screen onRefresh={() => query.refetch()}>
             <ScreenHeader
               actions={
                 <IconButton
@@ -184,7 +178,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
                   setAddingIn(null);
                   setAddingMarket(true);
                 }}
-                className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed border-line-strong active:opacity-60"
+                className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed border-line-strong active:opacity-70"
               >
                 <Plus color={tokens.inkSoft} size={18} />
                 <Text tone="soft" variant="label">
@@ -194,19 +188,6 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
             )}
         </Screen>
 
-        <View className="absolute inset-x-4 bottom-0">
-          <Toast
-            actionIcon={RotateCcw}
-            actionLabel="Rückgängig"
-            onAction={() => {
-              if (undo) actions.restoreItems(undo.listId, undo.items);
-              setUndo(null);
-            }}
-            onHide={() => setUndo(null)}
-            toast={undo}
-          />
-          <Toast onHide={dismissNotice} toast={undo ? null : notice} />
-        </View>
       </View>
 
       <ShoppingClearSheet list={clearTarget} onClear={clear} onClose={() => setClearTarget(null)} />

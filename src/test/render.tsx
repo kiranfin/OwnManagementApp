@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, RenderOptions } from "@testing-library/react-native";
 import { HeroUINativeProvider } from "heroui-native";
 import { ReactElement, ReactNode } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+const TEST_INSETS = { frame: { height: 800, width: 400, x: 0, y: 0 }, insets: { bottom: 0, left: 0, right: 0, top: 0 } };
 
 /** A query client for one test: no retries and no cache between tests, so failures show up at once. */
 export function createTestQueryClient() {
@@ -15,9 +18,11 @@ export function createTestQueryClient() {
 export function renderWithProviders(ui: ReactElement, { queryClient = createTestQueryClient(), ...options }: RenderOptions & { queryClient?: QueryClient } = {}) {
   function Providers({ children }: { children: ReactNode }) {
     return (
-      <HeroUINativeProvider config={{ devInfo: { stylingPrinciples: false } }}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </HeroUINativeProvider>
+      <SafeAreaProvider initialMetrics={TEST_INSETS}>
+        <HeroUINativeProvider config={{ devInfo: { stylingPrinciples: false } }}>
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        </HeroUINativeProvider>
+      </SafeAreaProvider>
     );
   }
 

@@ -1,122 +1,73 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  ScrollViewProps,
-  StyleProp,
-  StyleSheet,
-  View,
-  ViewStyle
-} from "react-native";
-import { X } from "./icons";
+import { ReactNode } from "react";
+import { Keyboard, Modal, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTokens } from "../../theme/useTokens";
-import { Text } from "./Text";
+import { SheetHeader } from "./sheet/SheetHeader";
+import { useSheetMotion } from "./sheet/useSheetMotion";
+import { ToastHost } from "./ToastHost";
 
 type BottomSheetProps = {
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   maxHeight?: ViewStyle["maxHeight"];
+  /** Called after the exit animation, when the user closed the sheet (button, scrim, drag down, back). The parent then sets `visible` to false. */
   onClose: () => void;
+  /** Fires once the sheet is completely gone. Use it to do something that must not happen while the sheet still slides out. */
+  onClosed?: () => void;
   showHandle?: boolean;
   title?: string;
   visible?: boolean;
 };
 
-type BottomSheetScrollViewProps = ScrollViewProps & {
-  keyboardPaddingBottom?: number;
-};
-
-const BottomSheetKeyboardContext = createContext(false);
-
+/** True while the keyboard is open. */
 export function useBottomSheetKeyboard() {
-  return useContext(BottomSheetKeyboardContext);
+  return useKeyboardState((state) => state.isVisible);
 }
 
-export function BottomSheet({
-  children,
-  contentStyle,
-  maxHeight = "88%",
-  onClose,
-  showHandle = true,
-  title,
-  visible = true
-}: BottomSheetProps) {
+/**
+ * Bottom sheet in its own window that covers the whole screen, system bars included (so no tab bar peeks out below the scrim).
+ * The scrim fades while the sheet slides, the handle and title row can be dragged down to close it, the keyboard pushes the
+ * content up and the toast stays visible above it. The back button first closes the keyboard, then the sheet.
+ */
+export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose, onClosed, showHandle = true, title, visible = true }: BottomSheetProps) {
   const tokens = useTokens();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useBottomSheetKeyboard();
+  const { close, level, mounted, pan, scrimStyle, sheetStyle, slideIn } = useSheetMotion({ onClose, onClosed, visible });
 
-  useEffect(() => {
-    const showSubscription = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
-    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
-
-  const handleRequestClose = () => {
-    if (keyboardVisible) {
-      Keyboard.dismiss();
-      return;
-    }
-
-    onClose();
+  const requestClose = () => {
+    if (keyboardVisible) Keyboard.dismiss();
+    else close();
   };
 
   return (
-    <Modal animationType="slide" onRequestClose={handleRequestClose} transparent visible={visible}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
-        <Pressable accessibilityLabel="Schließen" onPress={handleRequestClose} style={[styles.backdrop, { backgroundColor: tokens.scrim }]} />
-        <View className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[{ maxHeight }, contentStyle]}>
-          {showHandle ? (
-            <View className="items-center pb-1 pt-3">
-              <View className="h-[5px] w-9 rounded-full bg-line-strong opacity-50" />
+    <Modal animationType="none" navigationBarTranslucent onRequestClose={requestClose} onShow={slideIn} statusBarTranslucent transparent visible={mounted}>
+      <GestureHandlerRootView style={styles.root}>
+        <KeyboardAvoidingView behavior="padding" style={styles.root}>
+          <Pressable accessibilityLabel="Schließen" onPress={requestClose} style={StyleSheet.absoluteFill}>
+            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />
+          </Pressable>
+          <Animated.View style={sheetStyle}>
+            <View className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[{ maxHeight, paddingBottom: insets.bottom }, contentStyle]}>
+              <SheetHeader onClose={close} pan={pan} showHandle={showHandle} title={title} />
+              {children}
             </View>
-          ) : null}
-          {title ? (
-            <View className="flex-row items-center justify-between px-5 pb-4">
-              <Text variant="h3">{title}</Text>
-              <Pressable accessibilityLabel="Schließen" accessibilityRole="button" className="size-11 items-center justify-center rounded-full bg-surface-sunken" hitSlop={6} onPress={onClose}>
-                <X color={tokens.inkSoft} size={18} />
-              </Pressable>
-            </View>
-          ) : null}
-          <BottomSheetKeyboardContext.Provider value={keyboardVisible}>{children}</BottomSheetKeyboardContext.Provider>
-        </View>
-      </KeyboardAvoidingView>
+          </Animated.View>
+        </KeyboardAvoidingView>
+        <ToastHost level={level} />
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
-export function BottomSheetScrollView({
-  contentContainerStyle,
-  keyboardPaddingBottom = 120,
-  keyboardShouldPersistTaps = "handled",
-  showsVerticalScrollIndicator = false,
-  ...props
-}: BottomSheetScrollViewProps) {
-  const keyboardVisible = useBottomSheetKeyboard();
-
-  return (
-    <ScrollView
-      {...props}
-      contentContainerStyle={[contentContainerStyle, keyboardVisible && { paddingBottom: keyboardPaddingBottom }]}
-      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      showsVerticalScrollIndicator={showsVerticalScrollIndicator}
-    />
-  );
+/** ScrollView for sheet content: taps on buttons work while the keyboard is open. The keyboard itself is handled by the sheet. */
+export function BottomSheetScrollView({ keyboardShouldPersistTaps = "handled", showsVerticalScrollIndicator = false, ...props }: ScrollViewProps) {
+  return <ScrollView {...props} keyboardShouldPersistTaps={keyboardShouldPersistTaps} showsVerticalScrollIndicator={showsVerticalScrollIndicator} />;
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: "flex-end"
-  }
+  root: { flex: 1, justifyContent: "flex-end" }
 });

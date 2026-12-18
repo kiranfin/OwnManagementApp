@@ -115,7 +115,7 @@ export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onR
                 <View className={index > 0 ? "border-t border-line" : ""} key={list.id}>
                   <View className="min-h-[60px] flex-row items-center gap-1.5 pl-3.5 pr-1">
                     <View className="size-3 rounded-xs" style={{ backgroundColor: editing ? editColor : color }} />
-                    <Pressable accessibilityLabel={`${list.name} bearbeiten`} accessibilityRole="button" className="ml-1.5 min-w-0 flex-1 gap-0.5 py-2 active:opacity-60" onPress={toggleEdit}>
+                    <Pressable accessibilityLabel={`${list.name} bearbeiten`} accessibilityRole="button" className="ml-1.5 min-w-0 flex-1 gap-0.5 py-2 active:opacity-70" onPress={toggleEdit}>
                       <Text numberOfLines={1} variant="h6">
                         {list.name}
                       </Text>
@@ -182,7 +182,7 @@ function SmallButton({ disabled, icon, label, onPress }: { disabled?: boolean; i
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      className={`h-11 w-9 items-center justify-center active:opacity-60 ${disabled ? "opacity-30" : ""}`}
+      className={`h-11 w-9 items-center justify-center active:opacity-70 ${disabled ? "opacity-30" : ""}`}
       disabled={disabled}
       hitSlop={2}
       onPress={onPress}

@@ -4,7 +4,8 @@ import { useHousehold, useHouseholdActions } from "../../hooks/useHousehold";
 import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdMember } from "../../types";
-import { Crown, KeyRound, LogOut, UserPlus, UserRound, Users } from "../ui/icons";
+import { Avatar } from "../ui/Avatar";
+import { Crown, KeyRound, LogOut, UserPlus, Users } from "../ui/icons";
 import { ListGroup, ListRow } from "../ui/ListGroup";
 import { Text } from "../ui/Text";
 import { InviteSheet } from "./InviteSheet";
@@ -49,8 +50,7 @@ export function HouseholdSettings({ onEnterCode }: HouseholdSettingsProps) {
             return (
               <ListRow
                 dimmed={removing}
-                icon={UserRound}
-                iconTone={member.id === userId ? "accent" : "plum"}
+                leading={<Avatar person={member} size={32} />}
                 key={member.id}
                 onPress={isOwner && member.id !== userId && !removing ? () => confirmRemove(member) : undefined}
                 right={member.role === "OWNER" ? <Crown color={tokens.tagAmberText} size={18} /> : undefined}

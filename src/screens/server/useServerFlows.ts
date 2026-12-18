@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert } from "react-native";
 import { BulkServiceItem } from "../../api/server.api";
 import { BackendFormPrefill } from "../../components/server/useBackendForm";
-import { ToastValue } from "../../components/ui/Toast";
+import { showToast } from "../../store/toast.store";
 import { useServerActions } from "../../hooks/useServerActions";
 import { DiscoveredService, MonitoredService, PendingConnect, ServerView } from "../../types";
 import { canAddDirectly } from "../../utils/serviceText";
@@ -40,10 +40,9 @@ export function useServerFlows(serverId: string | null) {
   const [backend, setBackend] = useState<BackendForm>({ key: 0, open: false, prefill: null, service: null });
   const [serverForm, setServerForm] = useState<ServerForm>({ key: 0, open: false, server: null });
   const [connect, setConnect] = useState<ConnectState>({ initial: null, key: 0, open: false, server: null });
-  const [toast, setToast] = useState<ToastValue | null>(null);
   const [formServerId, setFormServerId] = useState<string | null>(null);
 
-  const say = (text: string) => setToast({ id: Date.now(), text });
+  const say = (text: string) => showToast({ text });
 
   const openBackend = (service: MonitoredService | null, prefill: BackendFormPrefill | null = null) => {
     actions.resetTest();
@@ -153,7 +152,5 @@ export function useServerFlows(serverId: string | null) {
     saveServer,
     serverForm,
     setFormServerId,
-    setToast,
-    toast
   };
 }
