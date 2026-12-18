@@ -11,7 +11,7 @@ const NOW = "2026-12-17T12:00:00.000Z";
 
 const server: ServerView = {
   address: null,
-  agent: { lastSeenAt: NOW, outdated: false, state: "online", version: "1.0.0" },
+  agent: { lastSeenAt: NOW, outdated: false, sharedWithOtherAccounts: false, state: "online", version: "1.0.0" },
   color: "blue",
   counts: { offline: 0, online: 0, slow: 0, total: 0 },
   id: "a",

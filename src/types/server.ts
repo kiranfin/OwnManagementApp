@@ -176,7 +176,14 @@ export type ServerView = {
   provider: string | null;
   location: string | null;
   address: string | null;
-  agent: { state: ServerAgentState; lastSeenAt: string | null; version: string | null; outdated: boolean };
+  agent: {
+    state: ServerAgentState;
+    lastSeenAt: string | null;
+    version: string | null;
+    outdated: boolean;
+    /** The agent also reports for another account (only that fact, never whose). */
+    sharedWithOtherAccounts: boolean;
+  };
   info: ServerHostInfo | null;
   live: ServerLive | null;
   traffic: { month: string | null; inBytes: number; outBytes: number };

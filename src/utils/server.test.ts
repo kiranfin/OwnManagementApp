@@ -26,7 +26,7 @@ const service = makeService;
 function server(overrides: Partial<ServerView> = {}): ServerView {
   return {
     address: null,
-    agent: { lastSeenAt: minutesAgo(1), outdated: false, state: "online", version: "1.0.0" },
+    agent: { lastSeenAt: minutesAgo(1), outdated: false, sharedWithOtherAccounts: false, state: "online", version: "1.0.0" },
     color: "blue",
     counts: { offline: 0, online: 0, slow: 0, total: 0 },
     id: "a",
@@ -81,7 +81,7 @@ describe("overviewSentence", () => {
   });
 
   it("explains unknown backends with the gone agent", () => {
-    const gone = server({ agent: { lastSeenAt: minutesAgo(180), outdated: false, state: "stale", version: "1.0.0" } });
+    const gone = server({ agent: { lastSeenAt: minutesAgo(180), outdated: false, sharedWithOtherAccounts: false, state: "stale", version: "1.0.0" } });
     const text = overviewSentence(overview([service({ reason: "agent_offline", status: "unknown" })], [gone]), NOW);
     expect(text).toContain("Agent auf Server 1 seit 3 Std. nicht gemeldet");
   });
@@ -122,9 +122,9 @@ describe("usage", () => {
 
 describe("labels", () => {
   it("shows the agent state", () => {
-    expect(agentStateLabel({ lastSeenAt: null, outdated: false, state: "waiting", version: null })).toBe("Wartet auf Agent");
-    expect(agentStateLabel({ lastSeenAt: null, outdated: false, state: "stale", version: null })).toBe("Agent weg");
-    expect(agentStateLabel({ lastSeenAt: null, outdated: true, state: "online", version: null })).toBe("Agent verbunden, Update möglich");
+    expect(agentStateLabel({ lastSeenAt: null, outdated: false, sharedWithOtherAccounts: false, state: "waiting", version: null })).toBe("Wartet auf Agent");
+    expect(agentStateLabel({ lastSeenAt: null, outdated: false, sharedWithOtherAccounts: false, state: "stale", version: null })).toBe("Agent weg");
+    expect(agentStateLabel({ lastSeenAt: null, outdated: true, sharedWithOtherAccounts: false, state: "online", version: null })).toBe("Agent verbunden, Update möglich");
   });
 
   it("averages the uptime of the days with checks", () => {
@@ -197,9 +197,9 @@ describe("server page helpers", () => {
 
   it("tells how the server is doing", () => {
     expect(serverStateLine(server())).toBe("Online");
-    expect(serverStateLine(server({ agent: { lastSeenAt: null, outdated: false, state: "waiting", version: null } }))).toBe("Wartet auf Agent");
+    expect(serverStateLine(server({ agent: { lastSeenAt: null, outdated: false, sharedWithOtherAccounts: false, state: "waiting", version: null } }))).toBe("Wartet auf Agent");
     const seen = new Date(2026, 11, 18, 14, 10).toISOString();
-    expect(serverStateLine(server({ agent: { lastSeenAt: seen, outdated: false, state: "stale", version: "1.3.0" } }))).toBe("Agent weg seit 14:10");
+    expect(serverStateLine(server({ agent: { lastSeenAt: seen, outdated: false, sharedWithOtherAccounts: false, state: "stale", version: "1.3.0" } }))).toBe("Agent weg seit 14:10");
   });
 
   it("drops a withdrawn command from the waiting rows", () => {

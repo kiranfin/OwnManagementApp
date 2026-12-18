@@ -19,6 +19,14 @@ type ConnectState = {
   server: { id: string; name: string } | null;
 };
 
+/** The agent may also report for another account: then it must keep running, so the text says not to stop it. */
+export function removeServerText(server: ServerView): string {
+  const lost = "Die Backends dieses Servers und ihr Verlauf werden mit gelöscht.";
+  return server.agent.sharedWithOtherAccounts
+    ? `${lost} Der Agent meldet auch an ein weiteres Konto, stoppe ihn nicht.`
+    : `${lost} Den Agent auf dem Server musst du selbst stoppen.`;
+}
+
 export type ServerFlows = ReturnType<typeof useServerFlows>;
 
 /**
@@ -89,7 +97,7 @@ export function useServerFlows(serverId: string | null) {
 
   /** Asks first, then removes. `removed` runs afterwards (the server page goes back to the overview). */
   const confirmRemoveServer = (server: ServerView, removed: () => void) =>
-    Alert.alert(`${server.name} entfernen?`, "Die Backends dieses Servers und ihr Verlauf werden mit gelöscht. Den Agent auf dem Server musst du selbst stoppen.", [
+    Alert.alert(`${server.name} entfernen?`, removeServerText(server), [
       { style: "cancel", text: "Abbrechen" },
       {
         onPress: () =>

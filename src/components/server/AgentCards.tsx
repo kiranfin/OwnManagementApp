@@ -7,6 +7,9 @@ import { ChevronRight, RefreshCw } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
 
+/** Shown in the agent card when the machine's agent also reports for another account. */
+export const SHARED_AGENT_HINT = "Der Agent meldet auch an ein weiteres Konto";
+
 /** Amber notice, only while the agent is waiting for its first connection or has not reported for a while. */
 export function AgentNotice({ onReinstall, server }: { onReinstall: () => void; server: ServerView }) {
   if (server.agent.state === "online") return null;
@@ -43,6 +46,11 @@ export function AgentCard({ onReinstall, server }: { onReinstall: () => void; se
           <Text tone="muted" variant="bodyS">
             {agent.lastSeenAt ? `Zuletzt gesehen ${formatAgo(agent.lastSeenAt)}` : "Noch nicht gemeldet"}
           </Text>
+          {agent.sharedWithOtherAccounts ? (
+            <Text tone="muted" variant="bodyS">
+              {SHARED_AGENT_HINT}
+            </Text>
+          ) : null}
         </View>
         <Pressable
           accessibilityRole="button"

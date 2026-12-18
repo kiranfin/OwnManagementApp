@@ -5,7 +5,7 @@ import { ServerFormSheet } from "./ServerFormSheet";
 
 const server: ServerView = {
   address: "10.0.0.5",
-  agent: { lastSeenAt: null, outdated: false, state: "online", version: "1.1.0" },
+  agent: { lastSeenAt: null, outdated: false, sharedWithOtherAccounts: false, state: "online", version: "1.1.0" },
   color: "blue",
   counts: { offline: 0, online: 0, slow: 0, total: 0 },
   id: "s1",
