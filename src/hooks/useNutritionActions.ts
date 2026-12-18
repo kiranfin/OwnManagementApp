@@ -9,12 +9,19 @@ import { useNutritionOutboxStore } from "../store/nutritionOutbox.store";
 import { DiaryEntry, DrinkKind, Food, Meal, NutritionDay, WaterEntry } from "../types";
 import { isNetworkError, userErrorMessage } from "../utils/errors";
 import { DRINK_KINDS, DRINK_LABELS, foodRef, scaleValues } from "../utils/nutrition";
-import { addEntryToDay, addWaterToDay, clearMealInDay, patchEntry, removeEntryFromDay, removeWaterFromDay, replaceEntryInDay, updateEntryInDay } from "../utils/nutritionCache";
+import { addEntryToDay, addWaterToDay, clearMealInDay, patchEntry, removeEntryFromDay, removeWaterFromDay, replaceEntriesInDay, replaceEntryInDay, updateEntryInDay } from "../utils/nutritionCache";
 
 /** Changes that are on their way to the backend right now, over all screens. */
 const runningChanges = { current: 0 };
 
-export type NewEntry = { amount: number; day: string; meal: Meal; portionLabel?: string };
+export type NewEntry = {
+  amount: number;
+  day: string;
+  meal: Meal;
+  /** Called as soon as the entry shows in the cached day, before the backend answered (for the confirmation toast). */
+  onShown?: () => void;
+  portionLabel?: string;
+};
 
 /**
  * Diary and water changes. Every change is written into the cached day right away, so logging feels instant.
@@ -64,7 +71,7 @@ export function useNutritionActions() {
   }
 
   /** Logs a food. Resolves to false when it failed (the entry is rolled back). */
-  const addEntry = async (food: Food, { amount, day, meal, portionLabel }: NewEntry) => {
+  const addEntry = async (food: Food, { amount, day, meal, onShown, portionLabel }: NewEntry) => {
     const clientId = createTempId();
     const input: EntryInput = { amount, clientId, day, meal, portionLabel, ...foodRef(food) };
     const temp: DiaryEntry = {
@@ -84,7 +91,10 @@ export function useNutritionActions() {
     };
     const created = await run(
       "Eintrag konnte nicht gespeichert werden",
-      () => patchDay(day, (value) => addEntryToDay(value, temp)),
+      () => {
+        patchDay(day, (value) => addEntryToDay(value, temp));
+        onShown?.();
+      },
       () => nutritionApi.createEntry(token, input),
       { input, type: "createEntry" }
     );
@@ -140,8 +150,24 @@ export function useNutritionActions() {
       { type: "removeWater", waterId: water.id }
     );
 
-  const copyEntries = (entryIds: string[], toDay: string, toMeal: Meal) =>
-    run("Einträge konnten nicht kopiert werden", () => undefined, () => nutritionApi.copyEntries(token, entryIds, toDay, toMeal));
+  /** Copies entries into a meal of a day. The copies show at once as temporary entries and are swapped for the real ones. */
+  const copyEntries = async (entries: DiaryEntry[], toDay: string, toMeal: Meal) => {
+    const copies = entries.map<DiaryEntry>((entry) => {
+      const id = createTempId();
+      return { ...entry, clientId: id, day: toDay, id, meal: toMeal };
+    });
+    const created = await run(
+      "Einträge konnten nicht kopiert werden",
+      () => patchDay(toDay, (value) => copies.reduce(addEntryToDay, value)),
+      () => nutritionApi.copyEntries(token, entries.map((entry) => entry.id), toDay, toMeal)
+    );
+    if (created) {
+      patchDay(toDay, (value) =>
+        replaceEntriesInDay(value, copies.map((copy) => copy.id), created)
+      );
+    }
+    return created;
+  };
 
   const clearMeal = (day: string, meal: Meal) =>
     run("Mahlzeit konnte nicht geleert werden", () => patchDay(day, (value) => clearMealInDay(value, meal)), () => nutritionApi.clearMeal(token, day, meal));

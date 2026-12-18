@@ -2,10 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { BulkServiceItem, serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
+import { applyOptimistic, CacheSnapshot, restoreSnapshot } from "../utils/optimistic";
 import { dropPending, dropServer, dropService, orderServers, putServer, putService } from "../utils/serverCache";
-import { HealthCheckResult, MonitoredService, ServerOverview, ServerView } from "../types";
+import { DiscoveredService, HealthCheckResult, MonitoredService, ServerOverview, ServerView } from "../types";
+import { usePendingIds } from "./usePendingIds";
 
 const OVERVIEW_KEY = ["server", "overview"];
+const ADOPT_KEY = ["server", "adopt"] as const;
+
+type Adoption = { item: DiscoveredService; serverId: string };
+
+const adoptionKey = ({ item }: Adoption) => item.key;
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Fehler";
@@ -24,9 +31,12 @@ export function useServerActions() {
   const reload = () => queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
   const fail = (title: string) => (error: Error) => Alert.alert(title, errorMessage(error));
   const withDone = (done?: () => void) => ({ onSuccess: () => done?.() });
-  /** A find that was dismissed or added is no find any more, so it leaves the list before the next scan. */
+  /**
+   * A find that was dismissed or added is no find any more, so it leaves the list at once instead of before the next
+   * scan. The snapshot puts it back when the request fails.
+   */
   const forgetFind = (key: string, serverId: string) =>
-    queryClient.setQueryData<{ key: string }[]>(["server", "discovered", serverId], (list) => list?.filter((entry) => entry.key !== key));
+    applyOptimistic<{ key: string }[]>(queryClient, { exact: true, queryKey: ["server", "discovered", serverId] }, (list) => list.filter((entry) => entry.key !== key));
   const saveService = (service: MonitoredService) => change((overview) => putService(overview, service));
 
   const updateServer = useMutation<ServerView, Error, { id: string; input: Partial<ServerInput> }>({
@@ -84,17 +94,50 @@ export function useServerActions() {
     onSuccess: saveService
   });
 
-  const dismiss = useMutation<{ success: true }, Error, { key: string; serverId: string }>({
+  const dismiss = useMutation<{ success: true }, Error, { key: string; serverId: string }, { snapshot: CacheSnapshot }>({
     mutationFn: ({ key }) => serverApi.dismiss(token, key),
-    onError: fail("Konnte nicht ignoriert werden"),
-    onSuccess: (_result, { key, serverId }) => forgetFind(key, serverId)
+    onError: (error, _vars, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      Alert.alert("Konnte nicht ignoriert werden", errorMessage(error));
+    },
+    onMutate: async ({ key, serverId }) => ({ snapshot: await forgetFind(key, serverId) })
   });
+
+  // "Hinzufügen" on a find that can be added as it is: the find leaves the list at once, the backend appears in the
+  // overview with the answer. Keyed per find (`adopting`), so a second tap on the same one is ignored.
+  const adopt = useMutation<MonitoredService[], Error, Adoption, { snapshot: CacheSnapshot }>({
+    mutationFn: ({ item, serverId }) => serverApi.addServices(token, serverId, [{ kind: item.kind, name: item.name, target: item.suggestedTarget }]),
+    mutationKey: ADOPT_KEY,
+    onError: (error, _vars, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      Alert.alert("Backend konnte nicht hinzugefügt werden", errorMessage(error));
+    },
+    onMutate: async ({ item, serverId }) => ({ snapshot: await forgetFind(item.key, serverId) }),
+    onSuccess: (services) => change((overview) => services.reduce((current, service) => putService(current, service), overview))
+  });
+
+  // The switch "Regelmäßig prüfen" moves at once, without waiting for the answer and without blocking other buttons.
+  const toggleEnabled = useMutation<MonitoredService, Error, MonitoredService, { snapshot: CacheSnapshot }>({
+    mutationFn: (service) => serverApi.updateService(token, service.id, { enabled: !service.enabled }),
+    onError: (error, _service, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      Alert.alert("Backend konnte nicht gespeichert werden", errorMessage(error));
+    },
+    onMutate: async (service) => ({
+      snapshot: await applyOptimistic<ServerOverview>(queryClient, { exact: true, queryKey: OVERVIEW_KEY }, (overview) => putService(overview, { ...service, enabled: !service.enabled }))
+    }),
+    onSuccess: saveService
+  });
+
+  const adopting = usePendingIds(ADOPT_KEY, adoptionKey);
 
   const test = useMutation<HealthCheckResult, Error, ServiceTestInput>({
     mutationFn: (input) => serverApi.testService(token, input)
   });
 
   return {
+    adopt: (serverId: string, item: DiscoveredService, onSuccess?: () => void) => adopt.mutate({ item, serverId }, withDone(onSuccess)),
+    adopting,
     addServices: (serverId: string, items: BulkServiceItem[], onSuccess?: (added: number) => void) =>
       addServices.mutate({ items, serverId }, { onSuccess: (services) => onSuccess?.(services.length) }),
     cancelConnect: (connectId: string, onSuccess?: () => void) => cancelConnect.mutate(connectId, withDone(onSuccess)),
@@ -102,7 +145,6 @@ export function useServerActions() {
     check: (id: string) => check.mutate(id),
     checking: check.isPending,
     createService: (input: ServiceInput, onSuccess?: () => void) => createService.mutate(input, withDone(onSuccess)),
-    forgetFind,
     dismiss: (key: string, serverId: string) => dismiss.mutate({ key, serverId }),
     removeServer: (id: string, onSuccess?: () => void) => removeServer.mutate(id, withDone(onSuccess)),
     removeService: (id: string, onSuccess?: () => void) => removeService.mutate(id, withDone(onSuccess)),
@@ -116,6 +158,7 @@ export function useServerActions() {
       updateService.isPending ||
       removeService.isPending,
     test: (input: ServiceTestInput) => test.mutate(input),
+    toggleEnabled: (service: MonitoredService) => toggleEnabled.mutate(service),
     testError: test.error,
     testResult: test.data ?? null,
     testing: test.isPending,

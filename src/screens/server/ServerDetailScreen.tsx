@@ -76,7 +76,7 @@ export function ServerDetailScreen({ navigation, route }: ServerDetailScreenProp
         ) : null}
 
         {server.agent.state === "online" ? (
-          <DiscoveredList items={found.data ?? []} onAdopt={(item) => flows.adopt(item, serverId)} onDismiss={(item) => actions.dismiss(item.key, serverId)} />
+          <DiscoveredList busyKeys={actions.adopting} items={found.data ?? []} onAdopt={(item) => flows.adopt(item, serverId)} onDismiss={(item) => actions.dismiss(item.key, serverId)} />
         ) : null}
 
         <View className="gap-2.5">

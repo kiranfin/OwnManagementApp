@@ -8,6 +8,7 @@ import { ShoppingSection } from "../../components/shopping/ShoppingSection";
 import { ArrowUpDown, Plus, RotateCcw, ShoppingBasket } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { Toast, ToastValue } from "../../components/ui/Toast";
@@ -61,7 +62,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   }, [params, query.data]);
 
   if (query.isLoading) return <StateView title="Einkauf wird geladen" type="loading" />;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return <StateView actionLabel="Erneut versuchen" message={query.error.message} onAction={() => query.refetch()} title="Einkauf konnte nicht geladen werden" type="error" />;
   }
 
@@ -131,6 +132,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
               subtitle={summary(lists)}
               title="Einkauf"
             />
+            <StaleNotice query={query} />
 
             {lists.length ? (
               lists.map((list, index) => (

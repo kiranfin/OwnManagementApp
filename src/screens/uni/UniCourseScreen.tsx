@@ -15,6 +15,7 @@ import { UniSlotList } from "../../components/uni/UniSlotList";
 import { Button } from "../../components/ui/Button";
 import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { Text } from "../../components/ui/Text";
@@ -45,7 +46,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
   const [addingExam, setAddingExam] = useState(false);
 
   if (courses.isPending) return <StateView title="Fach wird geladen" type="loading" />;
-  if (courses.isError) return <StateView actionLabel="Erneut versuchen" message={courses.error.message} onAction={() => void courses.refetch()} title="Fach konnte nicht geladen werden" type="error" />;
+  if (!courses.data) return <StateView actionLabel="Erneut versuchen" message={courses.error.message} onAction={() => void courses.refetch()} title="Fach konnte nicht geladen werden" type="error" />;
 
   const course = courses.data.find((entry) => entry.id === route.params.courseId);
   if (!course) {
@@ -70,6 +71,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
   return (
     <Screen onRefresh={() => Promise.all([courses.refetch(), todos.refetch()])}>
       <ScreenHeader onBack={navigation.goBack} title="Fach" />
+      <StaleNotice query={courses} />
 
       <View className="flex-row items-center gap-3.5 px-1">
         <UniCourseTile abbreviation={course.abbreviation} color={course.color} size={56} />

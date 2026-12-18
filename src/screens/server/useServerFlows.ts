@@ -114,10 +114,7 @@ export function useServerFlows(serverId: string | null) {
    */
   const adopt = (item: DiscoveredService, id: string) => {
     if (canAddDirectly(item)) {
-      actions.addServices(id, [{ kind: item.kind, name: item.name, target: item.suggestedTarget }], (added) => {
-        actions.forgetFind(item.key, id);
-        say(addedLabel(added));
-      });
+      actions.adopt(id, item, () => say(addedLabel(1)));
       return;
     }
     openBackend(null, { kind: item.kind, name: item.name, serverId: id, source: "discovered", target: item.suggestedTarget });

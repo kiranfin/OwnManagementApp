@@ -12,9 +12,11 @@ import { Screen } from "../../components/layout/Screen";
 import { Fab } from "../../components/ui/Fab";
 import { Clock3 } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { useHouseholdPeople, useSharedPollInterval } from "../../hooks/useHousehold";
 import { useClockTick } from "../../hooks/useScreenTimers";
+import { useHouseholdTaskActions } from "../../hooks/useHouseholdTaskActions";
 import { useHouseholdTaskCache } from "../../hooks/useHouseholdTaskCache";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdTask } from "../../types";
@@ -111,26 +113,13 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
     }
   });
 
-  const completeMutation = useMutation({
-    mutationFn: (task: HouseholdTask) => householdApi.complete(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht aktualisiert werden", userErrorMessage(error)),
-    onSuccess: (updatedTask) => {
-      setSelectedTask((current) => (current?.id === updatedTask.id ? updatedTask : current));
-      cache.saved(updatedTask);
-    }
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (task: HouseholdTask) => householdApi.remove(token, task.id),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht gelöscht werden", userErrorMessage(error)),
-    onSuccess: (_result, task) => {
-      setSelectedTask(null);
-      cache.removed(task.id);
-    }
+  const actions = useHouseholdTaskActions({
+    onChanged: (task) => setSelectedTask((current) => (current?.id === task.id ? task : current)),
+    onRemoved: () => setSelectedTask(null)
   });
 
   if (tasks.isLoading) return <StateView title="Haushalt wird geladen" type="loading" />;
-  if (tasks.isError) {
+  if (tasks.isError && !tasks.data) {
     return <StateView actionLabel="Erneut versuchen" message={tasks.error.message} onAction={() => tasks.refetch()} title="Haushalt konnte nicht geladen werden" type="error" />;
   }
 
@@ -146,6 +135,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
           subtitle={summary || "Nichts fällig"}
           title="Haushalt"
         />
+        <StaleNotice query={tasks} />
 
         {sortedTasks.length === 0 ? (
           <StateView actionLabel="Routine anlegen" icon={Clock3} message="Lege eine Aufgabe an und hake sie im Raster ab." onAction={() => setCreateOpen(true)} title="Noch keine Routinen" />
@@ -155,8 +145,8 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
               ? sortedTasks.map((task) => (
                   <View key={task.id} style={{ width: tileWidth }}>
                     <HouseholdTaskTile
-                      loading={completeMutation.isPending}
-                      onComplete={() => completeMutation.mutate(task)}
+                      loading={actions.completing.has(task.id)}
+                      onComplete={() => actions.complete(task)}
                       onOpen={() => setSelectedTask(task)}
                       showPeople={inHousehold}
                       task={task}
@@ -200,10 +190,10 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         visible={Boolean(editingTask)}
       />
       <HouseholdTaskDetailSheet
-        loading={completeMutation.isPending || deleteMutation.isPending || updateMutation.isPending}
+        loading={Boolean(selectedTask && (actions.completing.has(selectedTask.id) || actions.removing.has(selectedTask.id))) || updateMutation.isPending}
         onClose={() => setSelectedTask(null)}
-        onComplete={(task) => completeMutation.mutate(task)}
-        onDelete={(task) => deleteMutation.mutate(task)}
+        onComplete={actions.complete}
+        onDelete={actions.remove}
         onEdit={(task) => {
           setEditForm(formFromTask(task));
           setEditingTask(task);

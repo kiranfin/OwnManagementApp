@@ -30,9 +30,9 @@ export function useCopyFromYesterday() {
         Alert.alert("Nichts zu kopieren", "Gestern gab es hier keine Einträge.");
         return 0;
       }
-      await copyEntries(entries.map((entry) => entry.id), day, meal);
-      await queryClient.invalidateQueries({ queryKey: ["nutrition", userId] });
-      return entries.length;
+      const copied = await copyEntries(entries, day, meal);
+      // `null`: the copy failed, it was rolled back and the alert is shown.
+      return copied === null ? 0 : entries.length;
     } catch (error) {
       Alert.alert("Einträge konnten nicht kopiert werden", userErrorMessage(error));
       return 0;

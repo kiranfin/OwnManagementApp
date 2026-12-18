@@ -132,7 +132,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
               Speichern
             </Button>
             {editing ? (
-              <Button disabled={saving} onPress={confirmDelete} variant="danger-soft">
+              <Button loading={saving} onPress={confirmDelete} variant="danger-soft">
                 Löschen
               </Button>
             ) : null}

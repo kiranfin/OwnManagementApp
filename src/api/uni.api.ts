@@ -4,6 +4,9 @@ import { UniColor, UniCourse, UniEvent, UniEventsAnswer, UniFeedStatus, UniIlias
 export type UpdateUniSettingsInput = Partial<UniSettings>;
 
 /** Which ILIAS objects get which course. `courseId` null with `ignored` false takes them out of their course. */
+/** Saving a link and syncing read the university calendars in the backend, which can take longer than a normal call. */
+export const UNI_SYNC_TIMEOUT_MS = 25_000;
+
 export type AssignUniLinksInput = { courseId: string | null; ignored: boolean; objectKeys: string[] };
 
 /** What the user may change on a course. The abbreviation has 1 to 4 characters, the title at most 120. */
@@ -22,10 +25,10 @@ export const uniApi = {
   feeds: (token: string) => apiRequest<UniFeedStatus[]>("/uni/feeds", { token }),
   /** Saves the link and reads it at once. The backend answers 400 "Das ist kein ... Kalender Link" for a wrong link. */
   saveFeed: (token: string, source: UniSource, url: string) =>
-    apiRequest<UniFeedStatus>(`/uni/feeds/${source}`, { body: { url }, method: "PUT", token }),
+    apiRequest<UniFeedStatus>(`/uni/feeds/${source}`, { body: { url }, method: "PUT", timeoutMs: UNI_SYNC_TIMEOUT_MS, token }),
   removeFeed: (token: string, source: UniSource) => apiRequest<{ success: true }>(`/uni/feeds/${source}`, { method: "DELETE", token }),
   /** Syncs all feeds. 429 inside five minutes after the last sync. */
-  syncNow: (token: string) => apiRequest<UniFeedStatus[]>("/uni/sync", { method: "POST", token }),
+  syncNow: (token: string) => apiRequest<UniFeedStatus[]>("/uni/sync", { method: "POST", timeoutMs: UNI_SYNC_TIMEOUT_MS, token }),
   settings: (token: string) => apiRequest<UniSettings>("/uni/settings", { token }),
   updateSettings: (token: string, input: UpdateUniSettingsInput) =>
     apiRequest<UniSettings>("/uni/settings", { body: input, method: "PATCH", token }),

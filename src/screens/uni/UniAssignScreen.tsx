@@ -5,6 +5,7 @@ import { UniOpenLinkCard } from "../../components/uni/UniOpenLinkCard";
 import { FileText } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Switch } from "../../components/ui/Switch";
 import { Text } from "../../components/ui/Text";
@@ -38,14 +39,15 @@ export function UniAssignScreen({ navigation }: { navigation: { goBack(): void }
   const links = useUniLinks();
   const courses = useUniCourses();
   const settings = useUniSettings();
-  const { assignLinks, updateSettings } = useUniActions();
+  const { assigningKeys, assignLinks, updateSettings } = useUniActions();
 
   if (links.isPending || courses.isPending || settings.isPending) return <StateView title="ILIAS wird geladen" type="loading" />;
-  if (links.isError || courses.isError || settings.isError) {
+  if (!links.data || !courses.data || !settings.data) {
     const error = links.error ?? courses.error ?? settings.error;
     return <StateView actionLabel="Erneut versuchen" message={error?.message} onAction={() => void Promise.all([links.refetch(), courses.refetch(), settings.refetch()])} title="ILIAS konnte nicht geladen werden" type="error" />;
   }
 
+  const failedQuery = [links, courses, settings].find((query) => query.isError);
   const active = courses.data.filter((course) => !course.archived);
   const byId = new Map<string, UniCourse>(courses.data.map((course) => [course.id, course]));
   const groups = groupLinks(links.data);
@@ -66,6 +68,7 @@ export function UniAssignScreen({ navigation }: { navigation: { goBack(): void }
   return (
     <Screen onRefresh={() => Promise.all([links.refetch(), courses.refetch()])}>
       <ScreenHeader onBack={navigation.goBack} subtitle={summary} title="ILIAS zuordnen" />
+      {failedQuery ? <StaleNotice query={failedQuery} /> : null}
       <Text className="px-1" tone="soft" variant="bodyS">
         Alles aus deinem ILIAS Kalender der letzten Wochen. Ein Fach kann mehrere ILIAS Kurse und Übungen haben. Abgaben sind schon Todos, das Fach wird nachgetragen.
       </Text>
@@ -74,7 +77,7 @@ export function UniAssignScreen({ navigation }: { navigation: { goBack(): void }
         <View className="gap-2">
           <SectionTitle>Offen</SectionTitle>
           {groups.open.map((group) => (
-            <UniOpenLinkCard courses={active} group={group} key={group.key} onAssign={assign} onOpen={openInIlias} saving={assignLinks.isPending} />
+            <UniOpenLinkCard courses={active} group={group} key={group.key} onAssign={assign} onOpen={openInIlias} saving={group.objectKeys.some((objectKey) => assigningKeys.has(objectKey))} />
           ))}
         </View>
       ) : null}

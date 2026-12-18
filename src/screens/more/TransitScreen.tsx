@@ -6,6 +6,7 @@ import { Chip, ChipRow } from "../../components/ui/Chip";
 import { LocateFixed, MapPin, Plus, RefreshCw } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { ConnectionFormSheet } from "../../components/transit/ConnectionFormSheet";
@@ -94,7 +95,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
   };
 
   if (overview.isLoading || (!resolved && !overview.data)) return <StateView title="Verbindungen werden geladen" type="loading" />;
-  if (overview.isError) return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Bus und Bahn konnte nicht geladen werden" type="error" />;
+  if (overview.isError && !overview.data) return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Bus und Bahn konnte nicht geladen werden" type="error" />;
 
   const connectionCount = places.reduce((total, place) => total + place.connections.length, 0);
 
@@ -112,6 +113,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
           subtitle={`${places.length === 1 ? "1 Ort" : `${places.length} Orte`}, ${connectionLabel(connectionCount)}`}
           title="Bus und Bahn"
         />
+        <StaleNotice query={overview} />
 
         <ChipRow>
           {places.map((place) => (

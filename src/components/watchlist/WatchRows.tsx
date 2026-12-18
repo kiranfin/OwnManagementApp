@@ -78,12 +78,13 @@ export const WatchListRow = memo(function WatchListRow({ item, onPress }: { item
 /** Card of "Weiter schauen": cover, next episode, progress and the one button that marks it as watched. */
 export function ContinueCard({
   item,
-  loading,
+  markingIds,
   onMarkWatched,
   onPress
 }: {
   item: WatchItem;
-  loading: boolean;
+  /** Episodes whose "gesehen" is on its way, only their button is disabled. */
+  markingIds: ReadonlySet<string>;
   onMarkWatched: (episode: WatchEpisode) => void;
   onPress: ItemPress;
 }) {
@@ -104,7 +105,7 @@ export function ContinueCard({
       </View>
       {progress ? <ProgressBar value={progress.ratio} /> : null}
       {next ? (
-        <Button block disabled={loading} icon={Plus} onPress={() => onMarkWatched(next.episode)} size="sm" variant="secondary">
+        <Button block disabled={markingIds.has(next.episode.id)} icon={Plus} onPress={() => onMarkWatched(next.episode)} size="sm" variant="secondary">
           {`Folge ${next.episode.episodeNumber}`}
         </Button>
       ) : null}

@@ -2,8 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { AssignUniLinksInput, CreateUniCourseInput, CreateUniExamInput, UpdateUniCourseInput, UpdateUniEventInput, UpdateUniSettingsInput, uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
-import { UniCourse, UniEvent, UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
+import { UniCourse, UniEvent, UniEventsAnswer, UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
+import { applyOptimistic, CacheSnapshot, restoreSnapshot } from "../utils/optimistic";
 import { upsertFeed } from "../utils/uni";
+import { usePendingIds } from "./usePendingIds";
+
+const ASSIGN_KEY = ["uni", "assign"] as const;
+
+const objectKeysOf = (input: AssignUniLinksInput) => input.objectKeys;
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Fehler";
@@ -68,8 +74,10 @@ export function useUniActions() {
     onSuccess: (settings) => queryClient.setQueryData(key("settings"), settings)
   });
 
+  // Keyed so a card shows its own spinner (`assigningKeys`) instead of every card sharing one pending flag.
   const assignLinks = useMutation<UniIliasLink[], Error, AssignUniLinksInput>({
     mutationFn: (input) => uniApi.assignLinks(token, input),
+    mutationKey: ASSIGN_KEY,
     onError: (error) => Alert.alert("Zuordnung konnte nicht gespeichert werden", errorMessage(error)),
     onSuccess: (links) => {
       queryClient.setQueryData(key("links"), links);
@@ -80,10 +88,17 @@ export function useUniActions() {
     }
   });
 
-  // The changed course goes into the list at once. Todos and Heute show its abbreviation and color, so they are stale too.
-  const updateCourse = useMutation<UniCourse, Error, { id: string } & UpdateUniCourseInput>({
+  // The change shows in the course list at once ("Keine Abgaben", the switch of a course). Todos and Heute show its
+  // abbreviation and color, so they are stale too.
+  const updateCourse = useMutation<UniCourse, Error, { id: string } & UpdateUniCourseInput, { snapshot: CacheSnapshot }>({
     mutationFn: ({ id, ...input }) => uniApi.updateCourse(token, id, input),
-    onError: (error) => Alert.alert("Fach konnte nicht gespeichert werden", errorMessage(error)),
+    onError: (error, _input, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      Alert.alert("Fach konnte nicht gespeichert werden", errorMessage(error));
+    },
+    onMutate: async ({ id, ...input }) => ({
+      snapshot: await applyOptimistic<UniCourse[]>(queryClient, { exact: true, queryKey: key("courses") }, (courses) => courses.map((entry) => (entry.id === id ? { ...entry, ...input } : entry)))
+    }),
     onSuccess: (course) => {
       queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.map((entry) => (entry.id === course.id ? course : entry)));
       void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
@@ -139,10 +154,19 @@ export function useUniActions() {
     }
   });
 
-  // An exam candidate that was taken over or hidden changes the exam of its course and the dates of its week.
-  const updateEvent = useMutation<UniEvent, Error, { id: string } & UpdateUniEventInput>({
+  // A candidate that was taken over or hidden leaves the list of candidates in every cached week at once. Edits of an
+  // exam (start, end, place) wait for the answer. The course and Heute change too, they reload in the background.
+  const updateEvent = useMutation<UniEvent, Error, { id: string } & UpdateUniEventInput, { snapshot: CacheSnapshot }>({
     mutationFn: ({ id, ...input }) => uniApi.updateEvent(token, id, input),
-    onError: (error) => Alert.alert("Termin konnte nicht gespeichert werden", errorMessage(error)),
+    onError: (error, _input, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      Alert.alert("Termin konnte nicht gespeichert werden", errorMessage(error));
+    },
+    onMutate: async ({ dismissed, id, kind }) => ({
+      snapshot: await applyOptimistic<UniEventsAnswer>(queryClient, { queryKey: ["uni", "events"] }, (answer) =>
+        dismissed || kind ? { ...answer, examCandidates: answer.examCandidates.filter((candidate) => candidate.id !== id) } : answer
+      )
+    }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["uni", "courses"] });
       void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
@@ -150,5 +174,7 @@ export function useUniActions() {
     }
   });
 
-  return { addExam, assignLinks, createCourse, mergeCourse, removeCourse, removeFeed, saveFeed, syncNow, updateCourse, updateEvent, updateSettings };
+  const assigningKeys = usePendingIds(ASSIGN_KEY, objectKeysOf);
+
+  return { addExam, assigningKeys, assignLinks, createCourse, mergeCourse, removeCourse, removeFeed, saveFeed, syncNow, updateCourse, updateEvent, updateSettings };
 }

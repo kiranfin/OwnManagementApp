@@ -90,6 +90,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `NoticePanel`: inline notice in place of a module's main block (radius 24, centered icon, title, text, at most one action) that keeps
   the rest of the screen visible. Neutral = dashed `line-strong` outline for "could not load", a tag tone (amber, green) fills it in the
   module color for a calm "nothing right now".
+- `StaleNotice`: slim muted line under the header ("Stand von 14:02, nicht aktualisiert" and a text action "Erneut versuchen") when a refresh failed but cached data is still on screen. Takes the query, renders nothing while it is fine. The full error `StateView` is only for `isError && !data`.
 - `ProgressBar`: accent fill on a sunken track. With `tone` amber or green it sits on that tag background (fill in the tag text color,
   track in the same color at 20 %), `reverse` fills from the right (opponent side), `thin` is 4px.
 - `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. Used for steps (168 on the Schritte screen, 64 on Heute); the calorie ring keeps its own rules.

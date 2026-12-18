@@ -16,6 +16,7 @@ import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SearchField } from "../../components/ui/SearchField";
 import { Segmented } from "../../components/ui/Segmented";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useTodoActions } from "../../hooks/useTodoActions";
@@ -83,7 +84,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
     .sort((a, b) => new Date(b.completedAt ?? 0).getTime() - new Date(a.completedAt ?? 0).getTime());
 
   if (todos.isLoading) return <StateView title="Todos werden geladen" type="loading" />;
-  if (todos.isError) return <StateView actionLabel="Erneut versuchen" message={todos.error.message} onAction={() => todos.refetch()} title="Todos konnten nicht geladen werden" type="error" />;
+  if (todos.isError && !todos.data) return <StateView actionLabel="Erneut versuchen" message={todos.error.message} onAction={() => todos.refetch()} title="Todos konnten nicht geladen werden" type="error" />;
 
   const overdueCount = open.filter((todo) => isOverdue(todo, now)).length;
   const todayCount = open.filter((todo) => coversDay(todo, now)).length;
@@ -102,22 +103,25 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
   );
 
   const header = (
-    <ScreenHeader
-      actions={
-        <IconButton
-          accessibilityLabel={searchOpen ? "Suche schließen" : "Todos durchsuchen"}
-          active={searchOpen}
-          icon={searchOpen ? X : Search}
-          onPress={() => {
-            setSearchOpen((value) => !value);
-            setQuery("");
-          }}
-        />
-      }
-      onBack={() => navigation?.goBack()}
-      subtitle={summary}
-      title="Todos"
-    />
+    <>
+      <ScreenHeader
+        actions={
+          <IconButton
+            accessibilityLabel={searchOpen ? "Suche schließen" : "Todos durchsuchen"}
+            active={searchOpen}
+            icon={searchOpen ? X : Search}
+            onPress={() => {
+              setSearchOpen((value) => !value);
+              setQuery("");
+            }}
+          />
+        }
+        onBack={() => navigation?.goBack()}
+        subtitle={summary}
+        title="Todos"
+      />
+      <StaleNotice query={todos} />
+    </>
   );
 
   const controls = (

@@ -12,6 +12,7 @@ import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SearchField } from "../../components/ui/SearchField";
 import { SkeletonRows } from "../../components/ui/Skeleton";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -45,7 +46,7 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
   const togglePin = useTogglePin();
   const deleteNote = useDeleteNote();
 
-  if (all.isError) {
+  if (all.isError && !all.data) {
     return <StateView actionLabel="Erneut versuchen" message={all.error.message} onAction={() => all.refetch()} title="Notizen konnten nicht geladen werden" type="error" />;
   }
 
@@ -77,6 +78,7 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
             subtitle={subtitle(all.data?.length ?? 0)}
             title="Notizen"
           />
+          <StaleNotice query={all} />
 
           {searchOpen ? <SearchField autoFocus onChangeText={setSearch} placeholder="Notizen durchsuchen" value={search} /> : null}
 

@@ -44,19 +44,23 @@ export function HouseholdSettings({ onEnterCode }: HouseholdSettingsProps) {
 
       {household ? (
         <ListGroup>
-          {household.members.map((member) => (
-            <ListRow
-              icon={UserRound}
-              iconTone={member.id === userId ? "accent" : "plum"}
-              key={member.id}
-              onPress={isOwner && member.id !== userId ? () => confirmRemove(member) : undefined}
-              right={member.role === "OWNER" ? <Crown color={tokens.tagAmberText} size={18} /> : undefined}
-              subtitle={member.role === "OWNER" ? "Besitzer" : isOwner ? "Zum Entfernen tippen" : "Mitglied"}
-              title={member.id === userId ? `${member.displayName} (du)` : member.displayName}
-            />
-          ))}
+          {household.members.map((member) => {
+            const removing = removeMember.isPending && removeMember.variables === member.id;
+            return (
+              <ListRow
+                dimmed={removing}
+                icon={UserRound}
+                iconTone={member.id === userId ? "accent" : "plum"}
+                key={member.id}
+                onPress={isOwner && member.id !== userId && !removing ? () => confirmRemove(member) : undefined}
+                right={member.role === "OWNER" ? <Crown color={tokens.tagAmberText} size={18} /> : undefined}
+                subtitle={removing ? "Wird entfernt" : member.role === "OWNER" ? "Besitzer" : isOwner ? "Zum Entfernen tippen" : "Mitglied"}
+                title={member.id === userId ? `${member.displayName} (du)` : member.displayName}
+              />
+            );
+          })}
           <ListRow dimmed={full} icon={UserPlus} onPress={full ? undefined : () => setInviting(true)} subtitle={full ? "Der Haushalt ist voll" : "Zweite Person einladen"} title="Einladen" chevron={!full} />
-          <ListRow destructive icon={LogOut} onPress={confirmLeave} title="Haushalt verlassen" />
+          <ListRow dimmed={leave.isPending} destructive icon={LogOut} onPress={leave.isPending ? undefined : confirmLeave} subtitle={leave.isPending ? "Wird verlassen" : undefined} title="Haushalt verlassen" />
         </ListGroup>
       ) : (
         <>

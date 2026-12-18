@@ -58,3 +58,7 @@ export const replaceEntryInDay = (day: NutritionDay, id: string, entry: DiaryEnt
 /** Removes every entry of one meal. */
 export const clearMealInDay = (day: NutritionDay, meal: DiaryEntry["meal"]) =>
   rebuildDay(day, allEntries(day).filter((entry) => entry.meal !== meal), day.water.entries);
+
+/** Swaps temporary entries (the optimistic copies) for the entries the backend created. */
+export const replaceEntriesInDay = (day: NutritionDay, ids: string[], entries: DiaryEntry[]) =>
+  rebuildDay(day, [...allEntries(day).filter((entry) => !ids.includes(entry.id)), ...entries], day.water.entries);

@@ -26,7 +26,8 @@ type Entry =
 type WatchlistListProps = {
   footer: ReactElement;
   header: ReactElement;
-  marking: boolean;
+  /** Episodes whose "gesehen" is on its way. */
+  markingIds: ReadonlySet<string>;
   onLoadMore: () => void;
   onMarkWatched: (episode: WatchEpisode) => void;
   onOpenCreate: () => void;
@@ -82,7 +83,7 @@ function buildEntries({ showAllUpcoming, view, viewMode, visibleCount }: Pick<Wa
  * only mounts the rows (and their cover images) that are on screen.
  */
 export function WatchlistList(props: WatchlistListProps) {
-  const { footer, header, marking, onLoadMore, onMarkWatched, onOpenCreate, onSelect, onToggleUpcoming, searching, showAllUpcoming, view, viewMode, visibleCount } = props;
+  const { footer, header, markingIds, onLoadMore, onMarkWatched, onOpenCreate, onSelect, onToggleUpcoming, searching, showAllUpcoming, view, viewMode, visibleCount } = props;
   const entries = useMemo(() => buildEntries({ showAllUpcoming, view, viewMode, visibleCount }), [showAllUpcoming, view, viewMode, visibleCount]);
 
   const renderEntry = ({ index, item: entry }: { index: number; item: Entry }) => {
@@ -105,7 +106,7 @@ export function WatchlistList(props: WatchlistListProps) {
       return (
         <ScrollView className="-mx-4" contentContainerClassName="gap-3 px-4" horizontal showsHorizontalScrollIndicator={false}>
           {view.continueItems.map((item) => (
-            <ContinueCard item={item} key={item.id} loading={marking} onMarkWatched={onMarkWatched} onPress={onSelect} />
+            <ContinueCard item={item} key={item.id} markingIds={markingIds} onMarkWatched={onMarkWatched} onPress={onSelect} />
           ))}
         </ScrollView>
       );

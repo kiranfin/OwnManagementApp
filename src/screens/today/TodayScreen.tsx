@@ -22,6 +22,7 @@ import { TodayTransitWidget } from "../../components/transit/TodayTransitWidget"
 import { DayHeader } from "../../components/ui/DayHeader";
 import { IconButton } from "../../components/ui/IconButton";
 import { ArrowUpDown, Check } from "../../components/ui/icons";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { TodayWatchlistWidget } from "../../components/watchlist/TodayWatchlistWidget";
 import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget";
@@ -102,7 +103,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     health: () => <TodayHealthWidget onOpen={() => navigation.navigate("Health")} />,
     household: () => (
       <TodayHouseholdWidget
-        loading={household.completing}
+        completing={household.completing}
         onComplete={household.complete}
         onOpen={household.select}
         onShowAll={() => navigation.navigate("Household")}
@@ -121,7 +122,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   };
 
   if (dashboard.isLoading) return <StateView title="Dashboard wird geladen" type="loading" />;
-  if (dashboard.isError) {
+  if (dashboard.isError && !dashboard.data) {
     return <StateView actionLabel="Erneut versuchen" message={dashboard.error.message} onAction={() => void dashboard.refetch()} title="Dashboard konnte nicht geladen werden" type="error" />;
   }
 
@@ -131,6 +132,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
         action={<IconButton accessibilityLabel={editing ? "Anordnen beenden" : "Widgets anordnen"} active={editing} icon={editing ? Check : ArrowUpDown} onPress={() => setEditing((value) => !value)} />}
         date={new Date()}
       />
+      <StaleNotice query={dashboard} />
 
       {editing ? (
         <TodayReorderList onMove={(id, direction) => layout.move(id, direction, order)} onReset={layout.reset} order={order} />
@@ -176,7 +178,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
       />
 
       <HouseholdTaskDetailSheet
-        loading={household.completing || household.removing}
+        loading={Boolean(household.selected && (household.completing.has(household.selected.id) || household.removing.has(household.selected.id)))}
         onClose={() => household.select(null)}
         onComplete={household.complete}
         onDelete={household.remove}

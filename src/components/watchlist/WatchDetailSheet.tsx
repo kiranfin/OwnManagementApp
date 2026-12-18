@@ -156,7 +156,7 @@ export function WatchDetailSheet({
                   Bearbeiten
                 </Button>
               </View>
-              <Button disabled={busy} onPress={() => onDelete(item)} variant="danger-soft">
+              <Button loading={busy} onPress={() => onDelete(item)} variant="danger-soft">
                 Löschen
               </Button>
             </View>

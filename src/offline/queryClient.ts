@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { CACHE_MAX_AGE_MS } from "./queryPersister";
+import { shouldRetryQuery } from "./retryPolicy";
 
 /**
  * Data younger than this is shown without a new request when a screen opens or the app comes back to the front.
@@ -15,7 +16,7 @@ export const queryClient = new QueryClient({
     queries: {
       // Must be at least the persister's maxAge, otherwise restored data is dropped as unused.
       gcTime: CACHE_MAX_AGE_MS,
-      retry: 1,
+      retry: shouldRetryQuery,
       staleTime: DEFAULT_STALE_MS
     }
   }

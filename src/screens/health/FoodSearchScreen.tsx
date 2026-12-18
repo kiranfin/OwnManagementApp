@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { ComboRow, FoodRow } from "../../components/health/FoodRow";
 import { FoodAmountSheet } from "../../components/health/FoodAmountSheet";
@@ -58,14 +58,24 @@ export function FoodSearchScreen() {
 
   const added = (name: string, target: Meal) => setToast({ id: Date.now(), text: `${name} ${MEAL_META[target].toLabel} hinzugefügt` });
 
-  const quickAdd = async (food: Food, lastAmount?: number, lastPortionLabel?: string | null) => {
-    const ok = await actions.addEntry(food, { day, meal, ...quickAmount(food, lastAmount, lastPortionLabel) });
-    if (ok) added(food.name, meal);
-  };
+  // The toast comes as soon as the entry shows in the diary. A failure rolls it back with an alert.
+  const quickAdd = (food: Food, lastAmount?: number, lastPortionLabel?: string | null) =>
+    actions.addEntry(food, { day, meal, onShown: () => added(food.name, meal), ...quickAmount(food, lastAmount, lastPortionLabel) });
 
+  // A combo is logged by the backend, so the toast comes with the tap. The ids keep a second tap from logging it twice.
+  const [loggingCombos, setLoggingCombos] = useState<ReadonlySet<string>>(new Set());
+  const logging = useRef(new Set<string>());
   const addCombo = async (combo: Combo) => {
-    const result = await actions.logCombo(combo.id, day, meal);
-    if (result) added(combo.name, meal);
+    if (logging.current.has(combo.id)) return;
+    logging.current.add(combo.id);
+    setLoggingCombos(new Set(logging.current));
+    added(combo.name, meal);
+    try {
+      await actions.logCombo(combo.id, day, meal);
+    } finally {
+      logging.current.delete(combo.id);
+      setLoggingCombos(new Set(logging.current));
+    }
   };
 
   const searching = search.active || search.pending;
@@ -90,7 +100,7 @@ export function FoodSearchScreen() {
     if (source.isError) return <StateView actionLabel="Erneut versuchen" message={source.error.message} onAction={() => source.refetch()} title="Liste konnte nicht geladen werden" type="error" />;
     if (!source.data?.length) return <StateView message={EMPTY_TEXT[kind]} title="Noch leer" />;
     if (kind === "combos") {
-      return <ListGroup>{(source.data as Combo[]).map((combo) => <ComboRow combo={combo} key={combo.id} onAdd={() => void addCombo(combo)} onOpen={() => navigation.navigate("Combo", { comboId: combo.id })} />)}</ListGroup>;
+      return <ListGroup>{(source.data as Combo[]).map((combo) => <ComboRow adding={loggingCombos.has(combo.id)} combo={combo} key={combo.id} onAdd={() => void addCombo(combo)} onOpen={() => navigation.navigate("Combo", { comboId: combo.id })} />)}</ListGroup>;
     }
     if (kind === "recent") {
       const entries = recent.data ?? [];
@@ -130,7 +140,7 @@ export function FoodSearchScreen() {
         meal={meal}
         onAdd={async (food, entry) => {
           setSelected(null);
-          if (await actions.addEntry(food, { day, ...entry })) added(food.name, entry.meal);
+          await actions.addEntry(food, { day, onShown: () => added(food.name, entry.meal), ...entry });
         }}
         onClose={() => setSelected(null)}
       />

@@ -16,7 +16,7 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { Toast } from "../../components/ui/Toast";
+import { Toast, ToastValue } from "../../components/ui/Toast";
 import { useCopyFromYesterday } from "../../hooks/useMealCopy";
 import { useNutritionActions } from "../../hooks/useNutritionActions";
 import { useNutritionDay, useWaterGoal } from "../../hooks/useNutritionDay";
@@ -83,6 +83,7 @@ export function HealthScreen() {
   const [openEntry, setOpenEntry] = useState<DiaryEntry | null>(null);
   const [menuMeal, setMenuMeal] = useState<Meal | null>(null);
   const [copyMeal, setCopyMeal] = useState<Meal | null>(null);
+  const [copyToast, setCopyToast] = useState<ToastValue | null>(null);
   const waterGoal = useWaterGoal(day, query.data?.goal.waterMl, query.data?.goal.hotDayBonus);
   const lastWeight = weight.data?.length ? weight.data[weight.data.length - 1].kg : null;
   const data = query.data;
@@ -101,12 +102,12 @@ export function HealthScreen() {
     const from = copyMeal;
     setCopyMeal(null);
     if (!from) return;
-    await actions.copyEntries(mealEntries(data, from).map((entry) => entry.id), toDay, toMeal);
+    await actions.copyEntries(mealEntries(data, from), toDay, toMeal);
   };
 
   const body = () => {
     if (query.isLoading) return <SkeletonRows count={5} />;
-    if (query.isError || !data) {
+    if (!data) {
       return <StateView actionLabel="Erneut versuchen" message={query.error?.message} onAction={() => query.refetch()} title="Tag konnte nicht geladen werden" type="error" />;
     }
     return (
@@ -123,7 +124,10 @@ export function HealthScreen() {
               kcal={data.meals.find((entry) => entry.meal === meal)?.kcal ?? 0}
               meal={meal}
               onAdd={() => addTo(meal)}
-              onCopyFromYesterday={() => void copyFromYesterday(day, meal)}
+              onCopyFromYesterday={() => {
+                setCopyToast({ id: Date.now(), text: "Einträge von gestern werden kopiert" });
+                void copyFromYesterday(day, meal);
+              }}
               onMenu={() => setMenuMeal(meal)}
               onOpenEntry={setOpenEntry}
             />
@@ -176,6 +180,7 @@ export function HealthScreen() {
         visible={copyMeal !== null}
       />
       <Toast onHide={dismissNotice} toast={notice} />
+      <Toast onHide={() => setCopyToast(null)} toast={copyToast} />
     </View>
   );
 }

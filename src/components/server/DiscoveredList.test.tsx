@@ -33,6 +33,18 @@ describe("DiscoveredList", () => {
     expect(onDismiss).toHaveBeenCalledWith(find);
   });
 
+  it("ignores a second tap while a find is being added", () => {
+    const onAdopt = jest.fn();
+    const onDismiss = jest.fn();
+    render(<DiscoveredList busyKeys={new Set([find.key])} items={[find]} onAdopt={onAdopt} onDismiss={onDismiss} />);
+
+    // The adding button shows a spinner instead of its label while it works.
+    screen.getAllByRole("button").forEach((button) => fireEvent.press(button));
+
+    expect(onAdopt).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it("describes Minecraft, port and container finds in their own words", () => {
     const minecraft = makeFind({ details: { players: { max: 20, online: 2 }, version: "Paper 1.8.8" }, key: "m", kind: "minecraft", name: "Survival", port: 25565 });
     const container = makeFind({ key: "c", kind: "docker", name: "web", port: null });

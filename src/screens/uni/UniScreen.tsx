@@ -14,6 +14,7 @@ import { GraduationCap, RefreshCw, SlidersHorizontal } from "../../components/ui
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
@@ -60,7 +61,8 @@ export function UniScreen({ navigation }: UniScreenProps) {
   const { syncNow, updateCourse, updateEvent } = useUniActions();
 
   if (feeds.isPending || courses.isPending) return <StateView title="Uni wird geladen" type="loading" />;
-  if (feeds.isError || courses.isError) {
+  // The error page is only for a screen without data, a failed refresh keeps the cached data and shows `StaleNotice`.
+  if (!feeds.data || !courses.data) {
     const error = feeds.error ?? courses.error;
     return <StateView actionLabel="Erneut versuchen" message={error?.message} onAction={() => void Promise.all([feeds.refetch(), courses.refetch()])} title="Uni konnte nicht geladen werden" type="error" />;
   }
@@ -70,6 +72,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
   const byId = new Map(courses.data.map((course) => [course.id, course]));
   const deadlines = (todos.data ?? []).filter(isUniDeadline);
   const open = links.data ? groupLinks(links.data).open.length : 0;
+  const failedQuery = [feeds, courses].find((query) => query.isError);
   const refresh = () => Promise.all([feeds.refetch(), courses.refetch(), events.refetch(), links.refetch(), todos.refetch()]);
 
   if (feeds.data.length === 0) {
@@ -94,6 +97,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
         subtitle={`${semesterLabel(now)}, ${standLabel(feeds.data, now)}`}
         title="Uni"
       />
+      {failedQuery ? <StaleNotice query={failedQuery} /> : null}
 
       {open > 0 ? <UniOpenBanner count={open} onAssign={() => navigation.navigate("UniAssign")} /> : null}
 

@@ -6,13 +6,15 @@ import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
 
 type DiscoveredListProps = {
+  /** Keys of the finds that are being added right now, their buttons wait. */
+  busyKeys?: ReadonlySet<string>;
   items: DiscoveredService[];
   onAdopt: (item: DiscoveredService) => void;
   onDismiss: (item: DiscoveredService) => void;
 };
 
 /** "Neu gefunden": services the agent found that are not a backend yet. Nothing is rendered without finds. */
-export function DiscoveredList({ items, onAdopt, onDismiss }: DiscoveredListProps) {
+export function DiscoveredList({ busyKeys, items, onAdopt, onDismiss }: DiscoveredListProps) {
   if (!items.length) return null;
 
   return (
@@ -36,10 +38,10 @@ export function DiscoveredList({ items, onAdopt, onDismiss }: DiscoveredListProp
                   {discoveredMeta(item)}
                 </Text>
               </View>
-              <Button onPress={() => onDismiss(item)} size="sm" variant="ghost">
+              <Button disabled={busyKeys?.has(item.key)} onPress={() => onDismiss(item)} size="sm" variant="ghost">
                 Ignorieren
               </Button>
-              <Button onPress={() => onAdopt(item)} size="sm" variant="secondary">
+              <Button loading={busyKeys?.has(item.key)} onPress={() => onAdopt(item)} size="sm" variant="secondary">
                 Hinzufügen
               </Button>
             </View>

@@ -8,6 +8,7 @@ import { Fab } from "../../components/ui/Fab";
 import { Cake } from "../../components/ui/icons";
 import { ListGroup, IconTile } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { Text } from "../../components/ui/Text";
@@ -40,7 +41,7 @@ export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void 
   const [sheet, setSheet] = useState<{ id: string | null; open: boolean }>({ id: null, open: false });
 
   if (birthdays.isLoading) return <StateView title="Geburtstage werden geladen" type="loading" />;
-  if (birthdays.isError) {
+  if (birthdays.isError && !birthdays.data) {
     return <StateView actionLabel="Erneut versuchen" message={birthdays.error.message} onAction={() => birthdays.refetch()} title="Geburtstage konnten nicht geladen werden" type="error" />;
   }
 
@@ -66,6 +67,7 @@ export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void 
     <View className="flex-1">
       <Screen fab>
         <ScreenHeader onBack={() => navigation?.goBack()} subtitle={summary(sorted[0], now)} title="Geburtstage" />
+        <StaleNotice query={birthdays} />
 
         {sorted.length ? (
           <>

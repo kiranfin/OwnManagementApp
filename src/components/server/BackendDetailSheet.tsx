@@ -89,7 +89,7 @@ export function BackendDetailSheet({ checking, onCheck, onClose, onEdit, onReins
                 {checkSchedule(service)}
               </Text>
             </View>
-            <Switch accessibilityLabel="Regelmäßig prüfen" disabled={saving} onChange={onToggleEnabled} value={service.enabled} />
+            <Switch accessibilityLabel="Regelmäßig prüfen" onChange={onToggleEnabled} value={service.enabled} />
           </View>
         </View>
 

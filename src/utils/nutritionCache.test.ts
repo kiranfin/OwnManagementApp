@@ -1,5 +1,5 @@
 import { DiaryEntry, NutritionDay } from "../types";
-import { addEntryToDay, addWaterToDay, removeEntryFromDay, removeWaterFromDay, updateEntryInDay } from "./nutritionCache";
+import { addEntryToDay, addWaterToDay, removeEntryFromDay, replaceEntriesInDay, removeWaterFromDay, updateEntryInDay } from "./nutritionCache";
 
 const emptyDay = { activity: null, budget: 2000, day: "2026-12-09", goal: { kcal: 2000 }, meals: [], profileSaved: true, totals: { carbs: 0, fat: 0, kcal: 0, protein: 0 }, water: { entries: [], totalMl: 0 } } as unknown as NutritionDay;
 const entry = (id: string, kcal: number, meal: DiaryEntry["meal"] = "BREAKFAST", amount = 100) => ({ amount, carbs: 10, fat: 1, id, kcal, meal, protein: 2 }) as DiaryEntry;
@@ -32,5 +32,13 @@ describe("nutritionCache", () => {
 
     expect(added.water.totalMl).toBe(450);
     expect(removeWaterFromDay(added, "w1").water.totalMl).toBe(200);
+  });
+
+  it("swaps the temporary copies of a copy for the entries the backend created", () => {
+    const copies = addEntryToDay(addEntryToDay(emptyDay, entry("temp-1", 100, "LUNCH")), entry("temp-2", 50, "LUNCH"));
+    const day = replaceEntriesInDay(copies, ["temp-1", "temp-2"], [entry("real-1", 100, "LUNCH"), entry("real-2", 50, "LUNCH")]);
+
+    expect(day.meals.find((meal) => meal.meal === "LUNCH")?.entries.map((item) => item.id)).toEqual(["real-1", "real-2"]);
+    expect(day.totals.kcal).toBe(150);
   });
 });

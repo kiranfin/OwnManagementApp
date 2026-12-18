@@ -34,7 +34,7 @@ export function ServerSheets({ flows, overview, serverLocked = false }: ServerSh
           if (host) flows.openConnect(host);
         }}
         onRemove={() => detail && flows.confirmRemoveBackend(detail)}
-        onToggleEnabled={(enabled) => detail && actions.updateService(detail.id, { enabled })}
+        onToggleEnabled={() => detail && actions.toggleEnabled(detail)}
         saving={actions.saving}
         server={overview.servers.find((server) => server.id === detail?.serverId) ?? null}
         service={detail}

@@ -2,6 +2,9 @@ import { Platform } from "react-native";
 import { apiRequest } from "./client";
 import { MediaType, WatchEpisode, WatchGenre, WatchItem, WatchSeason, WatchStatus } from "../types";
 
+/** Creating with a link and linking later make the backend read the whole source and all its episodes. */
+export const WATCHLIST_SYNC_TIMEOUT_MS = 25_000;
+
 export type CreateWatchItemInput = {
   title: string;
   mediaType: MediaType;
@@ -128,7 +131,7 @@ export const watchlistApi = {
   createSeason: (token: string, itemId: string, input: CreateWatchSeasonInput) =>
     apiRequest<WatchSeason>(`/watchlist/${itemId}/seasons`, { body: input, method: "POST", token }),
   create: (token: string, input: CreateWatchItemInput) =>
-    apiRequest<WatchItem>("/watchlist", { body: input, method: "POST", token }),
+    apiRequest<WatchItem>("/watchlist", { body: input, method: "POST", timeoutMs: input.externalId ? WATCHLIST_SYNC_TIMEOUT_MS : undefined, token }),
   removeEpisode: (token: string, id: string) =>
     apiRequest<{ success: true }>(`/watchlist/episodes/${id}`, { method: "DELETE", token }),
   list: (token: string) => apiRequest<WatchItem[]>("/watchlist", { token }),
@@ -141,7 +144,7 @@ export const watchlistApi = {
     apiRequest<WatchSeason>(`/watchlist/seasons/${id}`, { body: input, method: "PATCH", token }),
   /** Links an existing entry to a database entry and syncs it once. */
   link: (token: string, id: string, externalId: string) =>
-    apiRequest<WatchItem>(`/watchlist/${id}/link`, { body: { externalId }, method: "POST", token }),
+    apiRequest<WatchItem>(`/watchlist/${id}/link`, { body: { externalId }, method: "POST", timeoutMs: WATCHLIST_SYNC_TIMEOUT_MS, token }),
   /** Updates seasons and episodes from the source now (the backend allows it once a minute per entry). */
   sync: (token: string, id: string) => apiRequest<WatchItem>(`/watchlist/${id}/sync`, { method: "POST", token }),
   update: (token: string, id: string, input: UpdateWatchItemInput) =>

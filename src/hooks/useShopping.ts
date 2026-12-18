@@ -9,6 +9,7 @@ import { useAuthStore } from "../store/auth.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { PersonRef, ShoppingItem, ShoppingList } from "../types";
 import { isNetworkError, userErrorMessage } from "../utils/errors";
+import { replaceById } from "../utils/listCache";
 
 /** Changes that are on their way to the backend right now, over all screens. */
 const runningChanges = { current: 0 };
@@ -168,9 +169,20 @@ export function useShoppingActions() {
       { items: items.map(toInput), listId, type: "restore" }
     );
 
+  // The market shows at once with a temporary id, like an item. The answer swaps it for the real one.
   const createList = async (name: string, color: string, shared?: boolean) => {
-    const created = await run("Markt konnte nicht angelegt werden", (lists) => lists, () => shoppingApi.createList(token, { color, name, shared }));
-    if (created && !read().some((list) => list.id === created.id)) write([...read(), created]);
+    const tempId = createTempId();
+    const temp: ShoppingList = {
+      color,
+      householdId: null,
+      id: tempId,
+      items: [],
+      name,
+      position: read().reduce((highest, list) => Math.max(highest, list.position), -1) + 1,
+      shared: Boolean(shared)
+    };
+    const created = await run("Markt konnte nicht angelegt werden", (lists) => [...lists, temp], () => shoppingApi.createList(token, { color, name, shared }));
+    if (created) write(replaceById(read(), tempId, created));
     return created;
   };
 

@@ -1,7 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { authApi, LoginInput, RegisterInput } from "../api/auth.api";
-import { ApiError, setAuthRefreshHandler } from "../api/client";
+import { ApiError, PROACTIVE_REFRESH_MS, setAuthRefreshHandler } from "../api/client";
+import { expiresWithin } from "../utils/jwt";
 import { unregisterPush } from "../notifications/pushRegistration";
 import { clearOfflineData } from "../offline/clearOfflineData";
 import { AuthResponse, User } from "../types";
@@ -319,13 +320,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   updateProfile: async (input) => {
-    const { accessToken, refreshToken, savedAccounts } = get();
+    const { accessToken, refreshToken, savedAccounts, user: previousUser } = get();
     if (!accessToken) throw new Error("Nicht angemeldet");
 
-    const user = await authApi.updateMe(accessToken, input);
-    // A refresh may have swapped the tokens while the request ran, so the newest ones are written back.
-    const current = { accessToken: get().accessToken ?? accessToken, refreshToken: get().refreshToken ?? refreshToken ?? "", user };
-    set({ savedAccounts: await persistAuth(current, savedAccounts), user });
+    // The change shows at once (switch, name) and is taken back when the backend refuses it.
+    if (previousUser) set({ user: { ...previousUser, ...input } });
+
+    try {
+      const user = await authApi.updateMe(accessToken, input);
+      // A refresh may have swapped the tokens while the request ran, so the newest ones are written back.
+      const current = { accessToken: get().accessToken ?? accessToken, refreshToken: get().refreshToken ?? refreshToken ?? "", user };
+      set({ savedAccounts: await persistAuth(current, savedAccounts), user });
+    } catch (error) {
+      if (previousUser && get().user?.id === previousUser.id) set({ user: previousUser });
+      throw error;
+    }
   },
 
   switchAccount: async (userId) => {
@@ -354,4 +363,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   }
 }));
 
-setAuthRefreshHandler(() => useAuthStore.getState().refreshSession());
+/**
+ * A token for a request that was started with `staleToken`. Requests keep the token of their render, so after a
+ * refresh the store may already hold a newer one: that is used instead of rotating the refresh token once more.
+ */
+function tokenReplacing(staleToken: string) {
+  const { accessToken, refreshSession } = useAuthStore.getState();
+  if (accessToken && accessToken !== staleToken && !expiresWithin(accessToken, PROACTIVE_REFRESH_MS)) return Promise.resolve(accessToken);
+  return refreshSession();
+}
+
+setAuthRefreshHandler(tokenReplacing);
+
+/** Refreshes the session when the access token ends within `ms`, so the requests after a long pause start with a fresh one. */
+export async function refreshSessionIfExpiring(ms: number) {
+  const { accessToken, refreshSession } = useAuthStore.getState();
+  if (accessToken && expiresWithin(accessToken, ms)) await refreshSession();
+}

@@ -8,6 +8,7 @@ import { LayoutGrid, List, Search, SlidersHorizontal, Upload, X } from "../../co
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SearchField } from "../../components/ui/SearchField";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { WatchDetailSheet } from "../../components/watchlist/WatchDetailSheet";
 import { GenreFilterSheet, GenreManageSheet } from "../../components/watchlist/WatchGenreSheets";
@@ -75,7 +76,7 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
     ]);
 
   if (items.isLoading) return <StateView title="Watchlist wird geladen" type="loading" />;
-  if (items.isError) return <StateView actionLabel="Erneut versuchen" message={items.error.message} onAction={() => items.refetch()} title="Watchlist konnte nicht geladen werden" type="error" />;
+  if (items.isError && !items.data) return <StateView actionLabel="Erneut versuchen" message={items.error.message} onAction={() => items.refetch()} title="Watchlist konnte nicht geladen werden" type="error" />;
 
   const header = (
     <View className="gap-4 pb-4">
@@ -90,6 +91,7 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
         subtitle={`${allItems.length} Einträge${watchingCount ? `, ${watchingCount} am Schauen` : ""}`}
         title="Watchlist"
       />
+      <StaleNotice query={items} />
       {searchOpen ? <SearchField autoFocus onChangeText={setQuery} placeholder="Titel suchen" value={query} /> : null}
       <ChipRow>
         {mediaChips.map((chip) => (
@@ -115,7 +117,7 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
             </View>
           }
           header={header}
-          marking={actions.setWatched.isPending}
+          markingIds={actions.markingIds}
           onLoadMore={loadMore}
           onMarkWatched={(episode) => actions.setWatched.mutate({ episode, watched: true })}
           onOpenCreate={() => setCreateOpen(true)}
@@ -195,7 +197,7 @@ export function WatchlistScreen({ navigation }: { navigation?: { goBack(): void 
           const seasonNumber = toNumber(form.seasonNumber);
           if (seasonNumber) actions.addSeason.mutate({ input: { releaseDate: toApiDate(form.releaseDate), seasonNumber, title: form.title.trim() || undefined }, itemId: item.id });
         }}
-        onChangeStatus={(item, status) => actions.update.mutate({ form: { ...formFromItem(item), status }, item })}
+        onChangeStatus={(item, status) => actions.setStatus.mutate({ item, status })}
         onClose={() => setSelectedId(null)}
         onDelete={confirmDelete}
         onEdit={(item) => {

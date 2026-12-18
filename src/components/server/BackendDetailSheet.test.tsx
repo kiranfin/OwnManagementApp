@@ -72,6 +72,15 @@ describe("BackendDetailSheet", () => {
     expect(onToggleEnabled).toHaveBeenCalledWith(false);
   });
 
+  it("keeps the switch usable while another save is running", () => {
+    const onToggleEnabled = jest.fn();
+    renderSheet(service(), { onToggleEnabled, saving: true });
+
+    fireEvent(screen.getByLabelText("Regelmäßig prüfen"), "selectedChange", false);
+
+    expect(onToggleEnabled).toHaveBeenCalledWith(false);
+  });
+
   it("names the start of an outage", () => {
     const since = new Date(2026, 11, 18, 14, 2).toISOString();
     renderSheet(service({ failingSince: since, reason: "process_missing", status: "offline" }));
