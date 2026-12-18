@@ -72,17 +72,19 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
   /** Plays the exit animation, then tells the parent to close. */
   const close = useCallback(() => animateOut(true), [animateOut]);
 
-  // The parent flips `visible`: mount on open (the slide starts in `slideIn`, once the window is there), leave on close.
+  // The parent flips `visible`: mount and slide in on open, leave on close. The slide starts together with the window, not on
+  // its onShow event, which comes a few frames later on Android and made every sheet feel slow to open.
   useEffect(() => {
     if (visible) {
       closing.current = false;
       isOpen.current = true;
       dragY.value = 0;
       setMounted(true);
+      open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard });
     } else if (isOpen.current) {
       animateOut(false);
     }
-  }, [animateOut, dragY, visible]);
+  }, [animateOut, dragY, open, reducedMotion, visible]);
 
   // Every open sheet registers itself so only the toast host of the topmost window draws the toast.
   useEffect(() => {
@@ -94,11 +96,6 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
       setLevel(NO_LEVEL);
     };
   }, [mounted]);
-
-  /** Called by the modal once its window is on screen. */
-  const slideIn = useCallback(() => {
-    open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard });
-  }, [open, reducedMotion]);
 
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - open.value) * windowHeight + dragY.value }] }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: open.value * (1 - Math.min(Math.max(dragY.value / windowHeight, 0), 1)) }));
@@ -122,5 +119,5 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
     [close, crossed, dragY, tick]
   );
 
-  return { close, level, mounted, pan, scrimStyle, sheetStyle, slideIn };
+  return { close, level, mounted, pan, scrimStyle, sheetStyle };
 }

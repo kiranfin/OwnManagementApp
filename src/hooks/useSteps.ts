@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { Alert, Platform } from "react-native";
 import { nutritionApi } from "../api/nutrition.api";
@@ -39,6 +39,8 @@ export function useStepsRange(from: string, to: string, enabled = true) {
 
   return useQuery({
     enabled: enabled && Boolean(token && userId),
+    // A new day keeps the last one on screen (faded by DaySwipe) until it arrived, instead of flashing a skeleton.
+    placeholderData: keepPreviousData,
     queryFn: () => nutritionApi.activity(token ?? "", from, to),
     queryKey: ["nutrition", userId, "activity", from, to]
   });

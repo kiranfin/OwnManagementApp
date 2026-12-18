@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import { pageAnchorIso } from "../../utils/calendarGrid";
 import { parseIsoDate, toIsoDate } from "../../utils/todoDates";
 import { useTokens } from "../../theme/useTokens";
 import { Dialog } from "../ui/Dialog";
@@ -28,11 +29,12 @@ function buildMonth(month: Date) {
   });
 }
 
-type MonthPageProps = { month: Date; offset: number; onPick: (iso: string) => void; todayIso: string; value: string };
+type MonthPageProps = { monthIso: string; onPick: (iso: string) => void; todayIso: string; value: string };
 
-/** The day grid of one month, memoized for the swipe pager. */
-const MonthPage = memo(function MonthPage({ month, offset, onPick, todayIso, value }: MonthPageProps) {
-  const pageMonth = useMemo(() => new Date(month.getFullYear(), month.getMonth() + offset, 1), [month, offset]);
+/** The day grid of one month, memoized on its month for the swipe pager. */
+const MonthPage = memo(function MonthPage({ monthIso, onPick, todayIso, value }: MonthPageProps) {
+  // The string always comes from toIsoDate, so it parses.
+  const pageMonth = useMemo(() => parseIsoDate(monthIso) ?? new Date(), [monthIso]);
   const days = useMemo(() => buildMonth(pageMonth), [pageMonth]);
 
   return (
@@ -114,9 +116,8 @@ export function CalendarModal({ onClose, onSelect, value, visible }: CalendarMod
       </View>
       <SwipePager
         onShift={shiftMonth}
-        pageKey={toIsoDate(month)}
         ref={pager}
-        renderPage={(offset) => <MonthPage month={month} offset={offset} onPick={pick} todayIso={todayIso} value={value} />}
+        renderPage={(offset) => <MonthPage monthIso={pageAnchorIso("month", month, offset)} onPick={pick} todayIso={todayIso} value={value} />}
       />
     </Dialog>
   );

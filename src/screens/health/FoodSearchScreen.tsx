@@ -61,7 +61,7 @@ export function FoodSearchScreen() {
   const added = (name: string, target: Meal) => {
     const text = `${name} ${MEAL_META[target].toLabel} hinzugefügt`;
     if (sheetBusy.current) queuedToast.current = text;
-    else showToast({ text });
+    else showToast({ text, tone: "success" });
   };
 
   // The toast comes as soon as the entry shows in the diary. A failure rolls it back with an alert.
@@ -156,7 +156,7 @@ export function FoodSearchScreen() {
         onClose={() => setSelected(null)}
         onClosed={() => {
           sheetBusy.current = false;
-          if (queuedToast.current) showToast({ text: queuedToast.current });
+          if (queuedToast.current) showToast({ text: queuedToast.current, tone: "success" });
           queuedToast.current = null;
         }}
       />

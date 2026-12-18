@@ -1,13 +1,14 @@
 import { render, screen } from "@testing-library/react-native";
+import { pageAnchorIso } from "../../utils/calendarGrid";
 import { formatDayLabel } from "../../utils/todoDates";
 import { TodoCalendarPage } from "./TodoCalendarPage";
 
 const ANCHOR = new Date(2026, 11, 1);
 const TODAY = new Date(2026, 11, 18);
 
-function firstDayLabel(offset: number) {
+function firstDayLabel(offset: -1 | 0 | 1) {
   const { unmount } = render(
-    <TodoCalendarPage anchor={ANCHOR} barsReady byDay={new Map()} gridHeight={300} mode="month" offset={offset} onPickDay={jest.fn()} selectedDay={null} today={TODAY} todos={[]} />
+    <TodoCalendarPage anchorIso={pageAnchorIso("month", ANCHOR, offset)} barsReady byDay={new Map()} mode="month" onPickDay={jest.fn()} selectedDay={null} today={TODAY} todos={[]} />
   );
   const label = screen.getAllByRole("button")[0].props.accessibilityLabel as string;
   unmount();

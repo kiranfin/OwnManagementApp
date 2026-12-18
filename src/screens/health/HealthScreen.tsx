@@ -1,5 +1,5 @@
 import { haptic } from "../../utils/haptics";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Platform, View } from "react-native";
 import { CalorieSummary } from "../../components/health/CalorieSummary";
 import { CopyMealSheet } from "../../components/health/CopyMealSheet";
@@ -10,7 +10,7 @@ import { MealSection } from "../../components/health/MealSection";
 import { NutritionDayStrip } from "../../components/health/NutritionDayStrip";
 import { WaterCard } from "../../components/health/WaterCard";
 import { Screen } from "../../components/layout/Screen";
-import { ChartColumn, ChevronRight, Scale, Target, WifiOff } from "../../components/ui/icons";
+import { ChartColumn, ChevronRight, Copy, Scale, Target, WifiOff } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { IconTile } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
@@ -96,6 +96,9 @@ export function HealthScreen() {
     prefetchDay(shiftDay(day, -1));
     prefetchDay(shiftDay(day, 1));
   };
+  // The neighbours are loaded as soon as a day is shown, so a swipe or a tap on the strip finds them in the cache.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(prefetchNeighbours, [day]);
 
   const addTo = (meal: Meal) => navigation.navigate("FoodSearch", { day, meal });
 
@@ -141,7 +144,7 @@ export function HealthScreen() {
               meal={meal}
               onAdd={() => addTo(meal)}
               onCopyFromYesterday={() => {
-                showToast({ text: "Einträge von gestern werden kopiert" });
+                showToast({ icon: Copy, text: "Einträge von gestern werden kopiert" });
                 void copyFromYesterday(day, meal);
               }}
               onMenu={() => setMenuMeal(meal)}
@@ -170,7 +173,7 @@ export function HealthScreen() {
         />
         {online ? null : <OfflineBanner pending={pending} />}
         <NutritionDayStrip days={days} onSelect={setDay} selected={day} stats={statsByDay} />
-        <DaySwipe onDragStart={prefetchNeighbours} onStep={(direction) => setDay(shiftDay(day, direction))}>
+        <DaySwipe onStep={(direction) => setDay(shiftDay(day, direction))} pageKey={day} pending={query.isPlaceholderData}>
           {body()}
         </DaySwipe>
       </Screen>

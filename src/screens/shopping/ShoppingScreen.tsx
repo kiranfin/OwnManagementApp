@@ -65,7 +65,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
   const detailItem = allItems.find((item) => item.id === detail.id) ?? null;
 
   const showUndo = (text: string, listId: string, items: ShoppingItem[]) => {
-    if (items.length) showToast({ actionIcon: RotateCcw, actionLabel: "Rückgängig", onAction: () => actions.restoreItems(listId, items), text });
+    if (items.length) showToast({ actionIcon: RotateCcw, actionLabel: "Rückgängig", onAction: () => actions.restoreItems(listId, items), text, tone: "deleted" });
   };
 
   const deleteItem = (item: ShoppingItem) => {

@@ -91,7 +91,7 @@ export function CanteenScreen({ navigation }: { navigation?: { goBack(): void } 
 
         <CanteenDayStrip days={days} onSelect={selectDate} selected={date} />
 
-        <DaySwipe onDragStart={prefetchNeighbours} onStep={(direction) => selectDate(shiftIsoDate(date, direction))}>
+        <DaySwipe onDragStart={prefetchNeighbours} onStep={(direction) => selectDate(shiftIsoDate(date, direction))} pageKey={date} pending={menu.isPlaceholderData}>
           {menu.isLoading ? (
             <SkeletonRows count={5} />
           ) : menu.isError ? (

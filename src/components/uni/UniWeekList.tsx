@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { Todo, UniCourse, UniEvent } from "../../types";
-import { isSameDay, formatDayLabel } from "../../utils/todoDates";
+import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
 import { groupByDay } from "../../utils/uni";
 import { deadlineDue } from "../../utils/uniDeadlines";
 import { NO_COURSE_TILE } from "../../utils/uniCourses";
@@ -24,18 +24,20 @@ type UniWeekListProps = {
   onOpenDeadline: (todo: Todo) => void;
   /** -1 for the week before, 1 for the next one. */
   onShift: (weeks: number) => void;
+  /** The events still belong to the last week while the new one loads. */
+  pending: boolean;
   weekStart: Date;
 };
 
 /** The week from Monday: a switcher and one block per day that has dates or submissions. Swiping the list changes the week. */
-export function UniWeekList({ courses, deadlines, events, now, onOpenDeadline, onShift, weekStart }: UniWeekListProps) {
+export function UniWeekList({ courses, deadlines, events, now, onOpenDeadline, onShift, pending, weekStart }: UniWeekListProps) {
   const dueEntries = deadlines.map((todo) => ({ startAt: deadlineDue(todo) ?? "", todo }));
   const eventDays = groupByDay(events, weekStart);
   const dueDays = groupByDay(dueEntries, weekStart);
   const days = eventDays.map((day, index) => ({ ...day, due: dueDays[index].items })).filter((day) => day.items.length || day.due.length);
 
   return (
-    <DaySwipe onStep={onShift}>
+    <DaySwipe onStep={onShift} pageKey={toIsoDate(weekStart)} pending={pending}>
       <View className="flex-row items-center gap-1">
         <IconButton accessibilityLabel="Vorige Woche" icon={ChevronLeft} onPress={() => onShift(-1)} tone="plain" />
         <Text className="flex-1 text-center" tabular variant="h6">

@@ -37,7 +37,7 @@ export const useUndoableDeletionStore = create<UndoableDeletionState>((set, get)
   start: ({ commit, restore, text }) => {
     get().flush();
     set({ pending: { commit, restore } });
-    showToast({ actionIcon: RotateCcw, actionLabel: "Rückgängig", durationMs: UNDO_WINDOW_MS, onAction: () => get().undo(), text });
+    showToast({ actionIcon: RotateCcw, actionLabel: "Rückgängig", durationMs: UNDO_WINDOW_MS, onAction: () => get().undo(), text, tone: "deleted" });
     timer = setTimeout(() => get().flush(), UNDO_WINDOW_MS);
   },
   undo: () => {

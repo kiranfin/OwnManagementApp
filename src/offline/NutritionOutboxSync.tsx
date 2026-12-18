@@ -50,7 +50,7 @@ async function drainOutbox(token: string, userId: string) {
       if (isNetworkError(error)) return false;
       // The backend refused this change (for example the entry was deleted elsewhere). It can never succeed, so it is dropped.
       console.warn("Health: Änderung wurde verworfen", op, error);
-      showToast({ text: `Eine Änderung konnte nicht gesendet werden: ${userErrorMessage(error)}` });
+      showToast({ text: `Eine Änderung konnte nicht gesendet werden: ${userErrorMessage(error)}`, tone: "error" });
     } finally {
       store.setSending(false);
     }

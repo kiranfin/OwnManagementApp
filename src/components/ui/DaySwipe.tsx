@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { LayoutChangeEvent, StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -15,6 +15,8 @@ const FAIL_OFFSET_Y = 10;
 /** The new content slides in from this far away and from this opacity. */
 const ENTER_OFFSET = 36;
 const ENTER_OPACITY = 0.35;
+/** Opacity of the old content while the new one is still loading (`pending`). */
+const PENDING_OPACITY = 0.55;
 
 type DaySwipeProps = {
   children: ReactNode;
@@ -22,23 +24,52 @@ type DaySwipeProps = {
   onDragStart?: () => void;
   /** 1 after a swipe to the left (the next day, week or month), -1 after one to the right. */
   onStep: (direction: -1 | 1) => void;
+  /**
+   * The unit on screen, in an order that sorts like the units ("2026-12-18", "2026-W51"). Whenever it changes, by a swipe,
+   * a tap on a day strip or an arrow, the new content slides in from the side it comes from.
+   */
+  pageKey: string;
+  /** The content still shows the last unit while the new one loads: it is faded until then. */
+  pending?: boolean;
 };
 
 /**
  * Swipe sideways to step by one unit (day, week, month) where the neighbours are not rendered beside the content.
- * The content follows the finger damped, a committed swipe changes the unit and the new content slides in from the side.
- * Children are laid out in a column with the screen gap.
+ * The content follows the finger damped, and every change of `pageKey` slides the new content in from its side, so a
+ * day change never looks like text that was just swapped. Children are laid out in a column with the screen gap.
  */
-export function DaySwipe({ children, onDragStart, onStep }: DaySwipeProps) {
+export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = false }: DaySwipeProps) {
   const x = useSharedValue(0);
   const width = useSharedValue(0);
   const opacity = useSharedValue(1);
   const reducedMotion = useReducedMotion();
+  const shownKey = useRef(pageKey);
 
   const commit = (direction: -1 | 1) => {
     haptic.tick();
     onStep(direction);
   };
+
+  // Before the first paint of the new content, so it never shows in the old place for a frame.
+  useLayoutEffect(() => {
+    if (shownKey.current === pageKey) return;
+    const direction = pageKey > shownKey.current ? 1 : -1;
+    shownKey.current = pageKey;
+    if (reducedMotion) {
+      x.value = 0;
+      return;
+    }
+    x.value = direction * ENTER_OFFSET;
+    opacity.value = ENTER_OPACITY;
+    x.value = withTiming(0, { duration: duration.base, easing: easing.standard });
+    opacity.value = withTiming(pending ? PENDING_OPACITY : 1, { duration: duration.base, easing: easing.standard });
+    // Only a new key starts the slide, `pending` is handled below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey]);
+
+  useEffect(() => {
+    opacity.value = withTiming(pending ? PENDING_OPACITY : 1, { duration: reducedMotion ? 0 : duration.fast, easing: easing.standard });
+  }, [opacity, pending, reducedMotion]);
 
   const pan = Gesture.Pan()
     .activeOffsetX([-ACTIVE_OFFSET_X, ACTIVE_OFFSET_X])
@@ -51,19 +82,10 @@ export function DaySwipe({ children, onDragStart, onStep }: DaySwipeProps) {
     })
     .onEnd((event) => {
       const direction = swipeDirection(event.translationX, event.velocityX, width.value);
-      if (direction === 0) {
-        x.value = withSpring(0, spring);
-        return;
-      }
-      runOnJS(commit)(direction);
-      if (reducedMotion) {
-        x.value = 0;
-        return;
-      }
-      x.value = direction * ENTER_OFFSET;
-      opacity.value = ENTER_OPACITY;
-      x.value = withTiming(0, { duration: duration.base, easing: easing.standard });
-      opacity.value = withTiming(1, { duration: duration.base, easing: easing.standard });
+      // Back to the middle in any case: a step that is not possible (no future days) just snaps back, a real one is
+      // overtaken by the slide of the new key.
+      x.value = withSpring(0, spring);
+      if (direction !== 0) runOnJS(commit)(direction);
     });
 
   const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateX: x.value }] }));

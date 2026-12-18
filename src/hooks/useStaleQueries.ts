@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { notifyManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { isStaleQuery, summarizeStaleQueries } from "../utils/staleQueries";
 
@@ -23,7 +23,9 @@ export function useStaleQueries() {
         return next.count === previous.count && next.fetching === previous.fetching && next.since === previous.since ? previous : next;
       });
     update();
-    return cache.subscribe(update);
+    // A query is added to the cache while another component renders (useQuery builds it there), so the update waits for the
+    // notify tick: setting state during someone else's render is a React error.
+    return cache.subscribe(() => notifyManager.schedule(update));
   }, [cache, read]);
 
   const refetch = useCallback(

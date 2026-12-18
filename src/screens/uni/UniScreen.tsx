@@ -115,6 +115,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
             now={now}
             onOpenDeadline={(todo) => setEditingTodo(todo.id)}
             onShift={(weeks) => setWeekStart((current) => addDays(current, weeks * 7))}
+            pending={events.isPlaceholderData}
             weekStart={weekStart}
           />
         )

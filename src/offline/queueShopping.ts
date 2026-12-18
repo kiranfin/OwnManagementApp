@@ -1,6 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { ShoppingOp } from "./shoppingOutbox";
+import { WifiOff } from "../components/ui/icons";
 import { showToast } from "../store/toast.store";
 
 export const OFFLINE_SAVED_MESSAGE = "Offline gespeichert";
@@ -17,5 +18,5 @@ export function mustQueueShoppingOp() {
 export function queueShoppingOp(userId: string, op: ShoppingOp, announce: boolean) {
   const store = useShoppingOutboxStore.getState();
   store.enqueue(userId, op);
-  if (announce) showToast({ text: OFFLINE_SAVED_MESSAGE });
+  if (announce) showToast({ icon: WifiOff, text: OFFLINE_SAVED_MESSAGE });
 }

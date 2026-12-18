@@ -31,7 +31,8 @@ type TodoWeekRowProps = {
   /** Multi-day bars of this week, from `layoutWeekBars`. */
   layout: { bars: WeekBar[]; laneCount: number };
   onPickDay: (day: Date) => void;
-  rowHeight: number;
+  /** Fixed height (the Heute card). Without it the row takes an equal share of its page, so the grid needs no measuring first. */
+  rowHeight?: number;
   selectedDay: Date | null;
   today: Date;
   week: Date[];
@@ -45,7 +46,7 @@ export function TodoWeekRow({ byDay, chip, isDimmed, layout, onPickDay, rowHeigh
   const barTop = CELL_PADDING_TOP + BADGE_SIZE + CELL_GAP;
 
   return (
-    <View className="flex-row overflow-hidden border-t border-line" style={{ height: rowHeight }}>
+    <View className={`flex-row overflow-hidden border-t border-line ${rowHeight === undefined ? "flex-1" : ""}`} style={rowHeight === undefined ? undefined : { height: rowHeight }}>
       {week.map((day, col) => {
         const dayTodos = byDay.get(toIsoDate(day)) ?? [];
         const singles = dayTodos.filter((todo) => !isMultiDay(todo));

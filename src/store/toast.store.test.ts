@@ -48,6 +48,12 @@ describe("toast store", () => {
     expect(useToastStore.getState().toast).toBeNull();
   });
 
+  it("fills in the default duration, so the host can draw the undo countdown", () => {
+    showToast({ text: "Gespeichert", tone: "success" });
+
+    expect(useToastStore.getState().toast).toMatchObject({ durationMs: 5000, tone: "success" });
+  });
+
   it("counts open sheets and hands out their levels", () => {
     const first = useToastStore.getState().openSheet();
     const second = useToastStore.getState().openSheet();

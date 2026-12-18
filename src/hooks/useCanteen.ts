@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { canteenApi } from "../api/canteen.api";
 import { useAuthStore } from "../store/auth.store";
 import { useCanteenSettingsStore } from "../store/canteen.store";
@@ -25,6 +25,8 @@ export function useCanteenMenu(date: string) {
 
   return useQuery({
     enabled: Boolean(token && userId),
+    // A new day keeps the last one on screen (faded by DaySwipe) until it arrived, instead of flashing a skeleton.
+    placeholderData: keepPreviousData,
     queryFn: () => canteenApi.menu(token ?? "", locationId, date),
     queryKey: ["canteen", "menu", locationId, date],
     staleTime: STALE_MS

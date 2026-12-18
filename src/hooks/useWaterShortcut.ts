@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useHealthNavigation, useHealthRoute } from "../navigation/healthRoutes";
-import { RotateCcw } from "../components/ui/icons";
+import { Droplet, RotateCcw } from "../components/ui/icons";
 import { showToast } from "../store/toast.store";
 import { createOnceGuard, latestWaterOf } from "../utils/waterShortcut";
 import { todayDay } from "../utils/nutritionDay";
@@ -38,7 +38,9 @@ export function useWaterShortcut() {
           const entry = latestWaterOf(entries.current, add);
           if (entry) void actions.removeWater(entry);
         },
-        text: `${add} ml Wasser eingetragen`
+        icon: Droplet,
+        text: `${add} ml Wasser eingetragen`,
+        tone: "success"
       });
     });
     // Only a new link may add a glass: the actions and the guard are stable enough, re-running on them would add twice.

@@ -2,25 +2,24 @@ import { memo, useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { Birthday } from "../../types";
 import { groupByDayForMonth, MONTH_NAMES } from "../../utils/birthdays";
-import { buildWeeks, shiftAnchor } from "../../utils/calendarGrid";
-import { isSameDay, toIsoDate } from "../../utils/todoDates";
+import { buildWeeks } from "../../utils/calendarGrid";
+import { isSameDay, parseIsoDate, toIsoDate } from "../../utils/todoDates";
 import { Text } from "../ui/Text";
 
 type BirthdayMonthPageProps = {
-  /** First day of the shown month. */
-  anchor: Date;
+  /** First day of this page's month as "YYYY-MM-DD" (see `pageAnchorIso`). */
+  anchorIso: string;
   birthdays: Birthday[];
-  /** -1, 0 or 1: which page of the pager this is, counted from the shown one. */
-  offset: number;
   onPick: (day: Date) => void;
   /** Only the shown page marks the selected day. */
   selected: Date | null;
   today: Date;
 };
 
-/** The day grid of one month: birthday days are soft red discs, today is the accent disc. Memoized for the swipe pager. */
-export const BirthdayMonthPage = memo(function BirthdayMonthPage({ anchor, birthdays, offset, onPick, selected, today }: BirthdayMonthPageProps) {
-  const pageAnchor = useMemo(() => (offset === 0 ? anchor : shiftAnchor("month", anchor, offset < 0 ? -1 : 1)), [anchor, offset]);
+/** The day grid of one month: birthday days are soft red discs, today is the accent disc. Memoized on its month for the swipe pager. */
+export const BirthdayMonthPage = memo(function BirthdayMonthPage({ anchorIso, birthdays, onPick, selected, today }: BirthdayMonthPageProps) {
+  // The string always comes from toIsoDate, so it parses.
+  const pageAnchor = useMemo(() => parseIsoDate(anchorIso) ?? new Date(), [anchorIso]);
   const weeks = useMemo(() => buildWeeks("month", pageAnchor), [pageAnchor]);
   const byDay = useMemo(() => groupByDayForMonth(birthdays, pageAnchor), [birthdays, pageAnchor]);
   const month = pageAnchor.getMonth();

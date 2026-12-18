@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Birthday } from "../../types";
-import { buildWeeks, rangeTitle, shiftAnchor, startOfMonth, WEEKDAY_LABELS } from "../../utils/calendarGrid";
+import { buildWeeks, pageAnchorIso, rangeTitle, shiftAnchor, startOfMonth, WEEKDAY_LABELS } from "../../utils/calendarGrid";
 import { groupByDayForMonth, MONTH_NAMES, namesWithAge } from "../../utils/birthdays";
 import { startOfDay, toIsoDate } from "../../utils/todoDates";
 import { Card } from "../ui/Card";
@@ -61,9 +61,8 @@ export function BirthdayCalendar({ birthdays }: BirthdayCalendarProps) {
 
       <SwipePager
         onShift={shiftMonth}
-        pageKey={toIsoDate(anchor)}
         ref={pager}
-        renderPage={(offset) => <BirthdayMonthPage anchor={anchor} birthdays={birthdays} offset={offset} onPick={setSelected} selected={offset === 0 ? selected : null} today={today} />}
+        renderPage={(offset) => <BirthdayMonthPage anchorIso={pageAnchorIso("month", anchor, offset)} birthdays={birthdays} onPick={setSelected} selected={offset === 0 ? selected : null} today={today} />}
       />
 
       <View className="flex-row items-center gap-2 border-t border-line pt-2.5">

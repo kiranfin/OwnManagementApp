@@ -36,7 +36,7 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useBottomSheetKeyboard();
-  const { close, level, mounted, pan, scrimStyle, sheetStyle, slideIn } = useSheetMotion({ onClose, onClosed, visible });
+  const { close, level, mounted, pan, scrimStyle, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
 
   const requestClose = () => {
     if (keyboardVisible) Keyboard.dismiss();
@@ -44,7 +44,7 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
   };
 
   return (
-    <Modal animationType="none" navigationBarTranslucent onRequestClose={requestClose} onShow={slideIn} statusBarTranslucent transparent visible={mounted}>
+    <Modal animationType="none" navigationBarTranslucent onRequestClose={requestClose} statusBarTranslucent transparent visible={mounted}>
       <GestureHandlerRootView style={styles.root}>
         <KeyboardAvoidingView behavior="padding" style={styles.root}>
           <Pressable accessibilityLabel="Schließen" onPress={requestClose} style={StyleSheet.absoluteFill}>

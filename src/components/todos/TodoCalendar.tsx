@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LayoutChangeEvent, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane, Todo } from "../../types";
-import { buildWeeks, CalendarMode, groupTodosByDay, rangeTitle, shiftAnchor, startOfMonth, startOfWeek } from "../../utils/calendarGrid";
-import { toIsoDate } from "../../utils/todoDates";
+import { buildWeeks, CalendarMode, groupTodosByDay, pageAnchorIso, rangeTitle, shiftAnchor, startOfMonth, startOfWeek } from "../../utils/calendarGrid";
+import { parseIsoDate, toIsoDate } from "../../utils/todoDates";
 import { useAfterTransition } from "../../hooks/useAfterTransition";
 import { useTodoDayPopup } from "../../hooks/useTodoDayPopup";
 import { Button } from "../ui/Button";
@@ -45,7 +45,6 @@ export function TodoCalendar({ defaultLane, detailOpen, onCreate, onDelete, onMo
   const [mode, setMode] = useState<CalendarMode>("month");
   const [anchor, setAnchor] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => new Date());
-  const [gridHeight, setGridHeight] = useState(0);
   const pager = useRef<SwipePagerHandle>(null);
   const popup = useTodoDayPopup(onOpen);
   const barsReady = useAfterTransition();
@@ -56,9 +55,9 @@ export function TodoCalendar({ defaultLane, detailOpen, onCreate, onDelete, onMo
     if (detailWasOpen.current && !detailOpen) returnToPopup();
     detailWasOpen.current = detailOpen;
   }, [detailOpen, returnToPopup]);
-  // A new date object per navigation is enough: the day only changes while the app is closed or the user moves on.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const today = useMemo(() => new Date(), [anchor, mode, selected]);
+  // One object per calendar day: a new one on every render would draw all three pages again on each tap or swipe.
+  const todayIso = toIsoDate(new Date());
+  const today = useMemo(() => parseIsoDate(todayIso) ?? new Date(), [todayIso]);
 
   const weeks = useMemo(() => buildWeeks(mode, anchor), [anchor, mode]);
   const byDay = useMemo(() => groupTodosByDay(todos), [todos]);
@@ -78,17 +77,20 @@ export function TodoCalendar({ defaultLane, detailOpen, onCreate, onDelete, onMo
   const move = useCallback((direction: -1 | 1) => setAnchor((current) => shiftAnchor(mode, current, direction)), [mode]);
 
   const { openDay } = popup;
+  // Read through a ref, so the callback stays the same across swipes and the memoized pages are not drawn again.
+  const view = useRef({ anchor, mode });
+  view.current = { anchor, mode };
   const pickDay = useCallback(
     (day: Date) => {
+      // The popup first, so its window is on its way while the grid marks the day.
+      openDay(day);
       setSelected(day);
       // Tapping a grayed-out day of the neighbouring month jumps to that month.
-      if (mode === "month" && day.getMonth() !== anchor.getMonth()) setAnchor(startOfMonth(day));
-      openDay(day);
+      const current = view.current;
+      if (current.mode === "month" && day.getMonth() !== current.anchor.getMonth()) setAnchor(startOfMonth(day));
     },
-    [anchor, mode, openDay]
+    [openDay]
   );
-
-  const onGridLayout = (event: LayoutChangeEvent) => setGridHeight(event.nativeEvent.layout.height);
 
   return (
     <View className="flex-1">
@@ -114,20 +116,18 @@ export function TodoCalendar({ defaultLane, detailOpen, onCreate, onDelete, onMo
 
         <TodoWeekdayLabels />
 
-        <View className="flex-1" onLayout={onGridLayout}>
+        <View className="flex-1">
           <SwipePager
             className="flex-1"
+            fill
             onShift={move}
-            pageKey={`${mode}:${toIsoDate(anchor)}`}
             ref={pager}
             renderPage={(offset) => (
               <TodoCalendarPage
-                anchor={anchor}
+                anchorIso={pageAnchorIso(mode, anchor, offset)}
                 barsReady={offset === 0 || barsReady}
                 byDay={byDay}
-                gridHeight={gridHeight}
                 mode={mode}
-                offset={offset}
                 onPickDay={pickDay}
                 selectedDay={offset === 0 ? popup.selectedDay : null}
                 today={today}

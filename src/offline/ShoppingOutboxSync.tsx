@@ -40,7 +40,7 @@ async function drainOutbox(token: string, userId: string) {
       if (isNetworkError(error)) return false;
       // The backend refused this change (e.g. the item was deleted elsewhere). It can never succeed, so it is dropped.
       console.warn("Einkauf: Änderung wurde verworfen", op, error);
-      showToast({ text: `Eine Änderung konnte nicht gesendet werden: ${userErrorMessage(error)}` });
+      showToast({ text: `Eine Änderung konnte nicht gesendet werden: ${userErrorMessage(error)}`, tone: "error" });
     } finally {
       store.setSending(false);
     }

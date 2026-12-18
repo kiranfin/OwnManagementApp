@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
 import { weekRange } from "../utils/uni";
@@ -49,7 +49,8 @@ export function useUniEvents(weekStart: Date) {
   const { enabled, token, userId } = useUniAuth();
   const { from, to } = weekRange(weekStart);
 
-  return useQuery({ enabled, queryFn: () => uniApi.events(token, from, to), queryKey: ["uni", "events", userId, from], staleTime: EVENTS_STALE_MS });
+  // A new week keeps the last one on screen (faded) until it arrived, instead of an empty week for a moment.
+  return useQuery({ enabled, placeholderData: keepPreviousData, queryFn: () => uniApi.events(token, from, to), queryKey: ["uni", "events", userId, from], staleTime: EVENTS_STALE_MS });
 }
 
 const TODAY_STALE_MS = 60 * 1000;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert } from "react-native";
 import { BulkServiceItem } from "../../api/server.api";
 import { BackendFormPrefill } from "../../components/server/useBackendForm";
-import { showToast } from "../../store/toast.store";
+import { showToast, ToastTone } from "../../store/toast.store";
 import { useServerActions } from "../../hooks/useServerActions";
 import { DiscoveredService, MonitoredService, PendingConnect, ServerView } from "../../types";
 import { canAddDirectly } from "../../utils/serviceText";
@@ -42,7 +42,7 @@ export function useServerFlows(serverId: string | null) {
   const [connect, setConnect] = useState<ConnectState>({ initial: null, key: 0, open: false, server: null });
   const [formServerId, setFormServerId] = useState<string | null>(null);
 
-  const say = (text: string) => showToast({ text });
+  const say = (text: string, tone: ToastTone = "info") => showToast({ text, tone });
 
   const openBackend = (service: MonitoredService | null, prefill: BackendFormPrefill | null = null) => {
     actions.resetTest();
@@ -80,7 +80,7 @@ export function useServerFlows(serverId: string | null) {
   const addBackends = (serverId: string, items: BulkServiceItem[], done: () => void) =>
     actions.addServices(serverId, items, (added) => {
       done();
-      say(addedLabel(added));
+      say(addedLabel(added), "success");
     });
 
   /** "Eigene URL hinzufügen" in step 3: the sheet gives way to the backend form of that server. */
@@ -121,7 +121,7 @@ export function useServerFlows(serverId: string | null) {
    */
   const adopt = (item: DiscoveredService, id: string) => {
     if (canAddDirectly(item)) {
-      actions.adopt(id, item, () => say(addedLabel(1)));
+      actions.adopt(id, item, () => say(addedLabel(1), "success"));
       return;
     }
     openBackend(null, { kind: item.kind, name: item.name, serverId: id, source: "discovered", target: item.suggestedTarget });

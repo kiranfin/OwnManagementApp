@@ -12,6 +12,7 @@ import { WeatherDayList } from "../../components/weather/WeatherDayList";
 import { WeatherDetailTiles } from "../../components/weather/WeatherDetailTiles";
 import { WeatherHero } from "../../components/weather/WeatherHero";
 import { WeatherHourlyCard } from "../../components/weather/WeatherHourlyCard";
+import { useAfterTransition } from "../../hooks/useAfterTransition";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
 import { formatWeatherTime, upcomingHours, weatherOutlook } from "../../utils/weather";
@@ -24,6 +25,9 @@ export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; n
   const setActiveLocation = useWeatherSettingsStore((state) => state.setActiveLocation);
   const forecast = useWeatherForecast(72);
   const data = forecast.data;
+  // The week and the detail tiles sit below the fold and are heavy (charts, many rows): they mount after the screen slid in,
+  // so it opens at once instead of after a long first render.
+  const settled = useAfterTransition();
 
   // Recomputed only when new data arrives, so the chart animations do not restart on every render.
   const view = useMemo(() => {
@@ -89,8 +93,8 @@ export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; n
       <View className={`gap-4 ${switching ? "opacity-55" : ""}`}>
         <WeatherHero current={current} locationId={savedLocation.id} outlook={view.outlook} today={today} />
         {view.hours.length ? <WeatherHourlyCard hours={view.hours} /> : null}
-        {data?.daily.length ? <WeatherDayList currentTemperature={current?.temperatureC ?? null} days={data.daily.slice(0, 7)} /> : null}
-        <WeatherDetailTiles current={current} hours={data?.hourly ?? []} now={view.now} today={today} tomorrow={tomorrow} />
+        {settled && data?.daily.length ? <WeatherDayList currentTemperature={current?.temperatureC ?? null} days={data.daily.slice(0, 7)} /> : null}
+        {settled ? <WeatherDetailTiles current={current} hours={data?.hourly ?? []} now={view.now} today={today} tomorrow={tomorrow} /> : null}
         <Text className="mx-1" tone="muted" variant="caption">
           Daten von Open-Meteo{current ? `, aktualisiert ${formatWeatherTime(data?.generatedAt ?? current.time)}` : ""}
         </Text>

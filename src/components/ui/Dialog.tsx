@@ -40,6 +40,9 @@ export function Dialog({ children, className, onClose, onDismiss, visible }: Dia
   useEffect(() => {
     if (visible) {
       setMounted(true);
+      // Starts with the window instead of waiting for its onShow event, which arrives a few frames later on Android and made
+      // the popup feel slow. The card is drawn with the running value as soon as the window is there.
+      progress.value = withTiming(1, { duration: reducedMotion ? 0 : duration.base, easing: easing.standard });
       return;
     }
     progress.value = withTiming(0, { duration: reducedMotion ? 0 : duration.fast, easing: easing.exit }, (finished) => {
@@ -47,15 +50,11 @@ export function Dialog({ children, className, onClose, onDismiss, visible }: Dia
     });
   }, [progress, reducedMotion, unmount, visible]);
 
-  const fadeIn = useCallback(() => {
-    progress.value = withTiming(1, { duration: reducedMotion ? 0 : duration.base, easing: easing.standard });
-  }, [progress, reducedMotion]);
-
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scale: interpolate(progress.value, [0, 1], [START_SCALE, 1]) }] }));
 
   return (
-    <Modal animationType="none" navigationBarTranslucent onRequestClose={onClose} onShow={fadeIn} statusBarTranslucent transparent visible={mounted}>
+    <Modal animationType="none" navigationBarTranslucent onRequestClose={onClose} statusBarTranslucent transparent visible={mounted}>
       <GestureHandlerRootView style={styles.fill}>
         <KeyboardAvoidingView behavior="padding" style={styles.fill}>
           <Pressable accessibilityLabel="Schließen" onPress={onClose} style={StyleSheet.absoluteFill}>

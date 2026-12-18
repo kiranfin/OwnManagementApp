@@ -94,7 +94,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
     setConnectionOpen(true);
   };
 
-  if (overview.isLoading || (!resolved && !overview.data)) return <StateView title="Verbindungen werden geladen" type="loading" />;
+  if (!overview.data && (overview.isLoading || !resolved)) return <StateView title="Verbindungen werden geladen" type="loading" />;
   if (overview.isError && !overview.data) return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Bus und Bahn konnte nicht geladen werden" type="error" />;
 
   const connectionCount = places.reduce((total, place) => total + place.connections.length, 0);

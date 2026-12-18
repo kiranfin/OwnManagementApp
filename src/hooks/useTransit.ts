@@ -1,11 +1,12 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { transitApi } from "../api/transit.api";
 import { centerCoordinates, ConnectionForm, inputFromConnectionForm, PlaceForm } from "../components/transit/transitForms";
 import { useAuthStore } from "../store/auth.store";
-import { TransitActiveConnection, TransitOverviewPlace } from "../types";
+import { TransitActiveConnection, TransitOverview, TransitOverviewPlace } from "../types";
+import { freshestCachedData } from "../utils/cachedPlaceholder";
 import { parseWalkMinutes } from "../utils/leaveTime";
 import { saveLastLocation } from "../widgets/lastLocation";
 import { useFocusedPollInterval } from "./useScreenTimers";
@@ -66,11 +67,14 @@ export function useTransitOverview(coords: Coordinates | null, resolved: boolean
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const pollInterval = useFocusedPollInterval(OVERVIEW_POLL_MS);
+  const queryClient = useQueryClient();
 
   return useQuery({
     // Wait for the location so the first response already contains distances.
     enabled: Boolean(token && userId && resolved),
-    placeholderData: keepPreviousData,
+    // Until then (and while a new position loads) the last overview stays, or the one Heute already has: the screen opens
+    // with departures instead of a loader.
+    placeholderData: (previous: TransitOverview | undefined) => previous ?? freshestCachedData<TransitOverview>(queryClient, ["transit", "overview"]),
     queryFn: () => transitApi.overview(token, coords ?? undefined),
     queryKey: ["transit", "overview", userId, coords?.latitude, coords?.longitude],
     refetchInterval: pollInterval
