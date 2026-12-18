@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Modal, Text } from "react-native";
+import { BackHandler, StyleSheet, Text } from "react-native";
 import { renderWithProviders as render } from "../../test/render";
 import { BottomSheet } from "./BottomSheet";
 
@@ -25,6 +25,23 @@ describe("BottomSheet", () => {
     expect(screen.getByText("Inhalt")).toBeOnTheScreen();
   });
 
+  // Regression: a percentage maxHeight on the panel was resolved against its wrapper without a height and left an empty band
+  // above the tab bar under every tall sheet.
+  it("limits the height on the sliding wrapper, not on the panel", () => {
+    render(
+      <BottomSheet onClose={jest.fn()} title="Eintrag">
+        <Text>Inhalt</Text>
+      </BottomSheet>
+    );
+
+    const panel = screen.UNSAFE_getAllByProps({ accessibilityViewIsModal: true }).filter((node) => typeof node.type === "string")[0];
+    expect(StyleSheet.flatten(panel.props.style).maxHeight).toBeUndefined();
+    expect(StyleSheet.flatten(panel.props.style).flexShrink).toBe(1);
+    let wrapper = panel.parent;
+    while (wrapper && typeof wrapper.type !== "string") wrapper = wrapper.parent;
+    expect(StyleSheet.flatten(wrapper?.props.style).maxHeight).toBe("88%");
+  });
+
   it("calls onClose only after the exit animation when the close button is pressed", () => {
     const onClose = jest.fn();
     render(
@@ -42,8 +59,9 @@ describe("BottomSheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("closes through the back button request of the modal", () => {
+  it("closes through the hardware back button", () => {
     const onClose = jest.fn();
+    const addListener = jest.spyOn(BackHandler, "addEventListener");
     render(
       <BottomSheet onClose={onClose}>
         <Text>Inhalt</Text>
@@ -51,7 +69,8 @@ describe("BottomSheet", () => {
     );
 
     act(() => {
-      screen.UNSAFE_getByType(Modal).props.onRequestClose();
+      const [, pressBack] = addListener.mock.calls[0];
+      expect(pressBack()).toBe(true);
       jest.advanceTimersByTime(1000);
     });
     expect(onClose).toHaveBeenCalledTimes(1);

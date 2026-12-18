@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CalendarSync } from "./calendar/CalendarSync";
 import { StateView } from "./components/ui/StateView";
+import { SheetHost } from "./components/ui/SheetHost";
 import { ToastHost } from "./components/ui/ToastHost";
 import { setupFocusManager, setupOnlineManager } from "./offline/network";
 import { queryClient } from "./offline/queryClient";
@@ -74,6 +75,7 @@ export function App() {
               <SessionKeeper />
               <WidgetSync />
               <RootNavigator />
+              <SheetHost />
               <ToastHost />
               <PushSync />
             </PersistQueryClientProvider>

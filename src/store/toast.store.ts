@@ -32,17 +32,12 @@ export type ToastOptions = {
 export type ActiveToast = ToastOptions & { durationMs: number; id: number };
 
 type ToastState = {
-  closeSheet: () => void;
   hide: () => void;
   /** Height of the tab bar (0 when there is none). Toasts on a tab screen sit above it. */
   setTabBarHeight: (height: number) => void;
-  /** Number of sheets that are open. A sheet is its own native window, so the topmost host has to draw the toast. */
-  sheetDepth: number;
   show: (options: ToastOptions) => void;
   tabBarHeight: number;
   toast: ActiveToast | null;
-  /** Registers an open sheet and returns its level, which is the level of the host inside it. */
-  openSheet: () => number;
 };
 
 let nextId = 1;
@@ -50,18 +45,11 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** The one toast of the app. Shown by `ToastHost` (root and inside every sheet), never by a screen on its own. */
 export const useToastStore = create<ToastState>((set, get) => ({
-  closeSheet: () => set((state) => ({ sheetDepth: Math.max(0, state.sheetDepth - 1) })),
   hide: () => {
     clearTimeout(timer);
     set({ toast: null });
   },
-  openSheet: () => {
-    const level = get().sheetDepth + 1;
-    set({ sheetDepth: level });
-    return level;
-  },
   setTabBarHeight: (height) => set({ tabBarHeight: height }),
-  sheetDepth: 0,
   show: (options) => {
     clearTimeout(timer);
     const durationMs = options.durationMs ?? DEFAULT_TOAST_MS;

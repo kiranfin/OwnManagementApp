@@ -3,7 +3,6 @@ import { useWindowDimensions } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
-import { useToastStore } from "../../../store/toast.store";
 import { duration, easing, spring } from "../../../theme/motion";
 import { haptic } from "../../../utils/haptics";
 
@@ -13,8 +12,6 @@ export const CLOSE_DISTANCE = 120;
 export const CLOSE_VELOCITY = 900;
 /** Dragging upwards moves the sheet only this fraction of the finger, like a rubber band. */
 const RUBBER_BAND = 0.15;
-/** Level of a host that is not registered yet. No toast host ever has it, so none draws. */
-const NO_LEVEL = -1;
 
 type SheetMotionOptions = {
   onClose: () => void;
@@ -38,7 +35,6 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
   const reducedMotion = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
-  const [level, setLevel] = useState(NO_LEVEL);
   const open = useSharedValue(0);
   const dragY = useSharedValue(0);
   const crossed = useSharedValue(false);
@@ -86,17 +82,6 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
     }
   }, [animateOut, dragY, open, reducedMotion, visible]);
 
-  // Every open sheet registers itself so only the toast host of the topmost window draws the toast.
-  useEffect(() => {
-    if (!mounted) return undefined;
-    setLevel(useToastStore.getState().openSheet());
-
-    return () => {
-      useToastStore.getState().closeSheet();
-      setLevel(NO_LEVEL);
-    };
-  }, [mounted]);
-
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - open.value) * windowHeight + dragY.value }] }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: open.value * (1 - Math.min(Math.max(dragY.value / windowHeight, 0), 1)) }));
 
@@ -119,5 +104,5 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
     [close, crossed, dragY, tick]
   );
 
-  return { close, level, mounted, pan, scrimStyle, sheetStyle };
+  return { close, mounted, pan, scrimStyle, sheetStyle };
 }

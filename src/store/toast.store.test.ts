@@ -53,15 +53,4 @@ describe("toast store", () => {
 
     expect(useToastStore.getState().toast).toMatchObject({ durationMs: 5000, tone: "success" });
   });
-
-  it("counts open sheets and hands out their levels", () => {
-    const first = useToastStore.getState().openSheet();
-    const second = useToastStore.getState().openSheet();
-    expect([first, second]).toEqual([1, 2]);
-
-    useToastStore.getState().closeSheet();
-    useToastStore.getState().closeSheet();
-    useToastStore.getState().closeSheet();
-    expect(useToastStore.getState().sheetDepth).toBe(0);
-  });
 });

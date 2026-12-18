@@ -20,22 +20,10 @@ const ENTER_SCALE = 0.94;
 const BUMP_SCALE = 0.97;
 const ACTIVE_OFFSET_X = 10;
 
-type ToastHostProps = {
-  /** 0 for the one in the app root, the level of the sheet for a host inside a sheet. Only the topmost host draws. */
-  level?: number;
-};
-
-/**
- * Draws the toast of `toast.store`. One host sits in the app root; every `BottomSheet` renders another inside its own window,
- * because a sheet is a native window above the root. Only the host of the topmost window draws, so the toast is always visible
- * and never twice. It rises and grows in, a replacement nudges in place, a swipe to the side dismisses it, and it sits above
- * the tab bar and the keyboard.
- */
-export function ToastHost({ level = 0 }: ToastHostProps) {
+export function ToastHost() {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const toast = useToastStore((state) => state.toast);
-  const active = useToastStore((state) => state.sheetDepth === level);
   const tabBarHeight = useToastStore((state) => state.tabBarHeight);
   const keyboard = useReanimatedKeyboardAnimation();
   const [shown, setShown] = useState<ActiveToast | null>(toast);
@@ -44,8 +32,8 @@ export function ToastHost({ level = 0 }: ToastHostProps) {
   const dragX = useSharedValue(0);
   const width = useSharedValue(0);
   const lastId = useRef<number | null>(null);
-  // A sheet has no tab bar below it. The tab bar's height already contains the bottom inset.
-  const restingOffset = (level === 0 && tabBarHeight > 0 ? tabBarHeight : insets.bottom) + GAP;
+  // The tab bar's height already contains the bottom inset.
+  const restingOffset = (tabBarHeight > 0 ? tabBarHeight : insets.bottom) + GAP;
 
   // Runs on the JS thread. The animation callbacks below are worklets on the UI thread, where the store does not exist,
   // so they may only call these functions (through runOnJS) and never read the store themselves.
@@ -105,7 +93,7 @@ export function ToastHost({ level = 0 }: ToastHostProps) {
   });
 
   const content = toast ?? shown;
-  if (!active || !content) return null;
+  if (!content) return null;
 
   return (
     <GestureDetector gesture={swipe}>

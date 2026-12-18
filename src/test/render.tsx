@@ -3,6 +3,7 @@ import { render, RenderOptions } from "@testing-library/react-native";
 import { HeroUINativeProvider } from "heroui-native";
 import { ReactElement, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SheetHost } from "../components/ui/SheetHost";
 
 const TEST_INSETS = { frame: { height: 800, width: 400, x: 0, y: 0 }, insets: { bottom: 0, left: 0, right: 0, top: 0 } };
 
@@ -20,7 +21,10 @@ export function renderWithProviders(ui: ReactElement, { queryClient = createTest
     return (
       <SafeAreaProvider initialMetrics={TEST_INSETS}>
         <HeroUINativeProvider config={{ devInfo: { stylingPrinciples: false } }}>
-          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+          <QueryClientProvider client={queryClient}>
+            {children}
+            <SheetHost />
+          </QueryClientProvider>
         </HeroUINativeProvider>
       </SafeAreaProvider>
     );
