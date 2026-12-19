@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { LocateFixed, MapPin, Plus, RefreshCw } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { LoadingLine } from "../../components/ui/LoadingLine";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
@@ -127,9 +128,15 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
           <>
             <View className="flex-row items-center gap-1.5 px-1">
               <LocateFixed color={tokens.inkMuted} size={16} />
-              <Text className="flex-1" numberOfLines={1} tone="muted" variant="bodyS">
-                {locationHint(activePlace, Boolean(coords), resolved)}
-              </Text>
+              {!activePlace && !resolved ? (
+                <View className="flex-1">
+                  <LoadingLine label={locationHint(activePlace, Boolean(coords), resolved)} tone="muted" variant="bodyS" />
+                </View>
+              ) : (
+                <Text className="flex-1" numberOfLines={1} tone="muted" variant="bodyS">
+                  {locationHint(activePlace, Boolean(coords), resolved)}
+                </Text>
+              )}
               {overview.dataUpdatedAt ? (
                 <Text tabular tone="muted" variant="caption">
                   {`Live ${formatTime(new Date(overview.dataUpdatedAt).toISOString())}`}

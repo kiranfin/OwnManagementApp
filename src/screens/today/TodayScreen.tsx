@@ -150,6 +150,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
             <TodayTransitWidget
               departures={transit.departures}
               emptyText={transit.emptyText}
+              loading={transit.loading}
               onPress={() => navigation.navigate("Transit")}
               placeName={transit.placeName}
               walkMinutes={transit.walkMinutes}
