@@ -32,7 +32,7 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
-  const { close, mounted, pan, scrimStyle, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
+  const { close, mounted, pan, scrimStyle, settled, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
 
   const requestClose = () => {
     if (keyboardVisible) Keyboard.dismiss();
@@ -68,7 +68,7 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
         </Pressable>
         {/* The height limit sits on this wrapper, whose parent has a fixed height. On the panel inside, Yoga resolved the
             percentage against the wrapper's own height and left that share empty below every tall sheet. */}
-        <Animated.View style={[{ maxHeight }, sheetStyle]}>
+        <Animated.View style={[{ maxHeight }, settled ? styles.atRest : null, sheetStyle]}>
           <View accessibilityViewIsModal className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[styles.panel, { paddingBottom: insets.bottom }, contentStyle]}>
             <SheetHeader onClose={close} pan={pan} showHandle={showHandle} title={title} />
             {children}
@@ -89,6 +89,8 @@ export function BottomSheetScrollView({ keyboardShouldPersistTaps = "handled", s
 }
 
 const styles = StyleSheet.create({
+  /** The resting position as a plain prop, so the layout tree knows where the sheet really is (see `useSheetMotion`). */
+  atRest: { transform: [{ translateY: 0 }] },
   /** Lets the panel shrink to the wrapper's height limit, so its scroll view scrolls instead of overflowing. */
   panel: { flexShrink: 1 },
   root: { flex: 1, justifyContent: "flex-end" }

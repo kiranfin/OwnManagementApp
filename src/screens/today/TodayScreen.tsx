@@ -12,6 +12,7 @@ import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdW
 import { Screen } from "../../components/layout/Screen";
 import { TodayNewsWidget } from "../../components/news/TodayNewsWidget";
 import { TodayNotesWidget } from "../../components/notes/TodayNotesWidget";
+import { TodayFinanceWidget } from "../../components/finance/TodayFinanceWidget";
 import { TodayServerWidget } from "../../components/server/TodayServerWidget";
 import { TodayReorderList } from "../../components/today/TodayReorderList";
 import { TodayWidgetGrid } from "../../components/today/TodayWidget";
@@ -49,7 +50,7 @@ type TodayNavigation = {
 const MINUTE_TICK_MS = 30_000;
 /** Widgets drawn in the first commit. The rest mounts after the first interactions so the screen shows up quickly. */
 const FIRST_WIDGET_COUNT = 4;
-const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis", "uni"];
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "finance", "weather", "coc", "tischtennis", "uni"];
 
 /**
  * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
@@ -106,6 +107,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
     coc: () => <TodayCocWidget onPress={() => navigation.navigate("Coc")} />,
+    finance: () => <TodayFinanceWidget onOpen={() => navigation.navigate("Finance")} onOpenConnections={() => navigation.navigate("FinanceConnections")} />,
     health: () => <TodayHealthWidget onOpen={() => navigation.navigate("Health")} />,
     household: () => (
       <TodayHouseholdWidget

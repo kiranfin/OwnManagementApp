@@ -34,13 +34,15 @@ import { WeatherLocationsScreen } from "../screens/weather/WeatherLocationsScree
 import { WeatherScreen } from "../screens/weather/WeatherScreen";
 import { NewsArticleParams, NewsStoriesParams } from "../utils/news";
 import { useTokens } from "../theme/useTokens";
+import { financeScreens, LockedFinancePinScreen } from "./financeScreens";
 import { healthScreens } from "./healthScreens";
 import { stackScreenOptions } from "./stackOptions";
+import { FinanceRoutes } from "./financeRoutes";
 import { HealthRoutes } from "./healthRoutes";
 import { NoteRoutes } from "./noteRoutes";
 
 const Tabs = createBottomTabNavigator();
-type TodayStackParamList = NoteRoutes & HealthRoutes & {
+type TodayStackParamList = NoteRoutes & HealthRoutes & FinanceRoutes & {
   TodayHome: undefined;
   TodosList: { create?: boolean } | undefined;
   Birthdays: { create?: boolean } | undefined;
@@ -64,7 +66,7 @@ type TodayStackParamList = NoteRoutes & HealthRoutes & {
   WeatherLocations: undefined;
 };
 
-type MoreStackParamList = NoteRoutes & HealthRoutes & {
+type MoreStackParamList = NoteRoutes & HealthRoutes & FinanceRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
@@ -89,7 +91,7 @@ type MoreStackParamList = NoteRoutes & HealthRoutes & {
   WeatherLocations: undefined;
 };
 
-export type SettingsStackParamList = {
+export type SettingsStackParamList = Pick<FinanceRoutes, "FinancePin"> & {
   HealthReminders: undefined;
   JoinHousehold: { code?: string } | undefined;
   NotificationSettings: undefined;
@@ -142,6 +144,9 @@ function TodayNavigator() {
       {healthScreens.map((screen) => (
         <TodayStack.Screen component={screen.component} key={screen.name} name={screen.name} />
       ))}
+      {financeScreens.map((screen) => (
+        <TodayStack.Screen component={screen.component} key={screen.name} name={screen.name} />
+      ))}
     </TodayStack.Navigator>
   );
 }
@@ -177,6 +182,9 @@ function MoreNavigator() {
       {healthScreens.map((screen) => (
         <MoreStack.Screen component={screen.component} key={screen.name} name={screen.name} />
       ))}
+      {financeScreens.map((screen) => (
+        <MoreStack.Screen component={screen.component} key={screen.name} name={screen.name} />
+      ))}
     </MoreStack.Navigator>
   );
 }
@@ -190,6 +198,7 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} />
       <SettingsStack.Screen name="UniSettings" component={UniSettingsScreen} />
       <SettingsStack.Screen name="UniAssign" component={UniAssignScreen} />
+      <SettingsStack.Screen name="FinancePin" component={LockedFinancePinScreen} />
     </SettingsStack.Navigator>
   );
 }

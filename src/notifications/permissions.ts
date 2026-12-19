@@ -12,6 +12,9 @@ export const sharedPushChannelId = "shared-household";
 /** Channel of the backend messages of the Uni module (new deadline, sync problem). The id must match `UNI_PUSH_CHANNEL_ID` of the backend. */
 export const uniPushChannelId = "uni";
 
+/** Channel of the backend messages of Finanzen (a bank approval or a Scalable login is due). Must match `FINANCE_PUSH_CHANNEL_ID` of the backend. */
+export const financePushChannelId = "finance";
+
 function allowsNotifications(settings: Notifications.NotificationPermissionsStatus) {
   const permission = settings as Notifications.NotificationPermissionsStatus & { granted?: boolean; status?: string };
 
@@ -42,13 +45,14 @@ export async function ensureNotificationPermissions() {
   return allowsNotifications(requested);
 }
 
-/** Creates the channels the backend sends to: the shared household one and the Uni one. */
+/** Creates the channels the backend sends to: the shared household one, Uni and Finanzen. */
 export async function ensurePushChannels() {
   if (Platform.OS !== "android") return;
 
   const channels = [
     { id: sharedPushChannelId, name: "Geteilter Haushalt" },
-    { id: uniPushChannelId, name: "Uni" }
+    { id: uniPushChannelId, name: "Uni" },
+    { id: financePushChannelId, name: "Finanzen" }
   ];
 
   await Promise.all(

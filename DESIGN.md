@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Finanzen Modul (Übersicht, Giro, Depot, Umsatz and Position sheets, Verbindungen, connect sheets for Kreissparkasse and Scalable, Heute tile, PIN gate and PIN setup, settings group; approved and built 2026-12-19 as app 0.26.0, plan `plans/finance.md`): https://claude.ai/artifact/UBGoHLLPUpPiDvjMyUSu5T
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
 - Server Modul UX Redesign (server page, overview with plus menu, backend sheet and form, agent reinstall; approved 2026-12-18, plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq
@@ -109,6 +110,8 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
   when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
   are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
+- `StepBar`: the progress strip of a multi step sheet (one bar per step, "Schritt 2 von 3, Befehl"), used by the server and the finance connect sheets.
+- `CodeBoxes`: boxes for a short code (`length`, optional `masked` for dots, states idle, invalid and so on), the invite code and the PIN.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
 
 ## Notes patterns (`src/components/notes`)
@@ -192,7 +195,7 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
 - Profile picture: Einstellungen starts with a `ProfileCard` (64 avatar with a camera badge, name, email) that opens `ProfileSheet` (112 avatar, "Foto wählen" or "Foto ändern", "Entfernen" with a confirm, name field). The photo is cut square by the system crop and shrunk to 256 px JPEG. The household rows show both avatars stacked, member rows and the assign chips show the avatar left. Only you and people in your household can load a picture, anyone else gets a 404.
 - Einstellungen, Benachrichtigungen has a "Geteilter Haushalt" row with a switch (`SharedPushRow`) in the module group, only in a household.
   The messages use the Android channel "Geteilter Haushalt". Tapping one opens Einkauf or Haushalt.
-- The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
+- The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes` in `components/ui`, also used for the four PIN dots). The link is handed to the system share sheet,
   which also has the copy action, so there is no own copy button.
 
 ## Clash of Clans and Tischtennis (`src/components/coc`, `src/components/tischtennis`)
@@ -281,6 +284,19 @@ Redesign approved 2026-12-18, canvas "Server Modul UX Redesign" (plan `plans/ser
 - "Agent neu installieren" (`ConnectSheet` with a server): no steps, no confirmation first, the sheet starts at the command ("Holt die neueste Version, Name, Farbe und Backends bleiben. Der alte Agent läuft weiter, bis der neue übernimmt.") and ends with "Fertig".
 - `ConnectCommandStep` has a ghost button "Abbrechen" under the checklist while the stage is open, started or failed. On a new connection it withdraws the command, closes the sheet and the page says "Verbindung abgebrochen". When reinstalling it only closes (the running agent stays).
 - `LiveDot` (pulsing green dot, still for "Bewegung reduzieren" and on a hidden screen) sits before the subtitle of the page header (`ScreenHeader` prop `live`) while the live socket is up.
+
+## Finanzen (`src/components/finance`, `src/screens/finance`)
+
+Canvas "Finanzen Modul" (plan `plans/finance.md`): https://claude.ai/artifact/UBGoHLLPUpPiDvjMyUSu5T. The module is strictly read only: there is no transfer, trade or savings plan change anywhere, and the words "Nur lesen. Überweisen und Handeln geht hier nicht." (`ReadOnlyLine`) sit at the bottom of the overview and in Verbindungen. Amounts follow `utils/money.ts` (whole cents, "17.563,12 €", real minus sign, hidden as "•••• €").
+
+- **Übersicht (`FinanceScreen`)**: header "Finanzen" with "Stand heute, 14:32", the eye (`financePrivacy.store`, hides every amount in the module and on the Heute tile) and the plug to Verbindungen. `FinanceHero` is the teal box (tag teal) with total wealth, the change in the chosen range (1W, 1M, 6M, 1J, `Segmented dense`), `FinanceChart` (line and 14 % area from `scaleLine`) and the range switch. Under it `AllocationBar` (one slice per account, teal in three steps) and `AccountLedgerRows`, then "Letzte Umsätze" as hairline rows (`TransactionLedger`) with "Alle" to the Giro. `FinanceNotice` (amber) when Scalable ends within a day or is expired.
+- **Giro (`FinanceGiroScreen`)**: `GiroHeaderCard` (balance, month bar with income and spent, "69 % der Eingänge schon ausgegeben, 12 Tage übrig"), `SearchField`, `Segmented` Alle, Eingänge, Ausgänge, bookings grouped by day in surface cards (`TransactionDayList`), "Ältere Umsätze laden" for the next page. Search runs on the backend (name, purpose, amount).
+- **Depot (`FinanceDepotScreen`)**: `DepotHeader`, `DepotSideCards` (Verrechnungskonto, Sparpläne im Monat), `HoldingRows` with a 4px weight bar, `SavingsPlanRows`. Heavy rows mount after `useAfterTransition`. A 404 means Scalable has not been read yet and shows "Noch kein Depot".
+- **Sheets**: `TransactionSheet` (initial, name, amount, date rows, purpose) and `HoldingSheet` (ISIN, value, change today, quantity, Einstand, Gewinn, share, savings plan), both with `DetailRows`.
+- **Verbindungen (`FinanceConnectionsScreen`)**: one `ConnectionCard` per connection with `StatusPill` (Verbunden, Läuft ab, Abgelaufen, Freigabe nötig), "Zuletzt abgerufen", for Scalable a `ProgressBar` of the 7 day login, "Jetzt abrufen", "Konten wählen" (bank), "Neu anmelden" (Scalable), the "Nur lesen" block and "Alle Verbindungen trennen" (confirm through `showAlert`).
+- **Connect sheets** use `StepBar`: `FintsConnectSheet` (Zugang, Freigabe with the countdown of the pushTAN approval, Konten) and `ScalableConnectSheet` (Erlauben, Code with "Bei Scalable bestätigen" in the in app browser, Depot). The bank PIN is cleared from memory once the bank answered. A Scalable password is never typed in the app. The parent remounts a sheet for every opening (`useConnectRequest`, `nonce`).
+- **PIN lock**: optional, 4 digits (`PinPad`, `PinEntry`, `CodeBoxes masked`), salted hash in `SecureStore` (`utils/financePin.ts`), fingerprint through `expo-local-authentication` with the PIN as fallback. `FinanceLockGate` wraps every Finanzen route (`navigation/financeScreens.tsx`), so links, notification taps and the Heute tile end at `FinanceUnlockScreen`. `FinanceLockKeeper` in `App.tsx` locks again after a minute in the background. Five free tries, then waits of 30 seconds and 2 minutes (`utils/financeLock.ts`), kept across app starts. "PIN vergessen" asks for the account password (`POST /api/auth/verify-password`) and leads to `FinancePinScreen`. The Einstellungen group "Finanzen" (`FinanceSettings`) switches the PIN and the fingerprint and changes the PIN. Turning the PIN off needs the module to be unlocked.
+- **Heute tile (`TodayFinanceWidget`)**: teal half tile "Finanzen" with the total in whole euros and "+124 € heute"; dots and a lock icon while the eye is on or the module is locked (a tap then opens the PIN page), an amber line "Scalable läuft bald ab, tippen zum Anmelden" that opens Verbindungen. Hidden without a connection. There is no Android homescreen widget.
 
 ## Benachrichtigungen (`src/notifications`)
 

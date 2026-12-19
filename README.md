@@ -60,6 +60,15 @@ New native parts, so a new dev build is needed after pulling this (`npm run andr
 
 The water reminder has a "+250 ml" button: it opens the app, which adds the glass. Reminders are local notifications for today and tomorrow and are planned again whenever the app opens or the diary changes.
 
+## Finanzen
+
+Read only view of the Kreissparkasse current account (FinTS with S-pushTAN) and the Scalable Capital depot (official `sc` CLI), served by the backend 0.17.0 (`/api/finance`, setup in the backend README). The app can look, it cannot transfer, buy, sell or change a savings plan.
+
+- Open Module, Finanzen. The first time it offers "Kreissparkasse verbinden" and "Scalable verbinden". The bank asks for the approval in the S-pushTAN app (the app waits up to 5 minutes), Scalable is confirmed with a code in the browser and lasts at most 7 days, the app reminds you a day before.
+- Optional PIN for the module (Einstellungen, Finanzen), with fingerprint. The lock returns after a minute in the background. Heute shows the Finanzen tile with the total and the change of today, with dots while the eye is on or the module is locked.
+- New native modules (`expo-crypto`, `expo-local-authentication`), so a new dev build is needed after pulling this (`npm run android` or an EAS build).
+- Real accounts are connected after the backend is deployed. Until then the module shows its empty state.
+
 ## Clash of Clans and Tischtennis
 
 Both modules show a small part of the user's own apps and call their backends directly (`src/api/externalClient.ts`, base urls in `src/config/externalServices.ts`). A button in the header opens the full app (CoC Tracker, MyTTR Tracker).

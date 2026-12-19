@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { View } from "react-native";
 import { BulkServiceItem } from "../../api/server.api";
 import { ServerView } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
-import { Text } from "../ui/Text";
+import { StepBar } from "../ui/StepBar";
 import { ConnectAddressStep, ConnectTargetInput } from "./ConnectAddressStep";
 import { ConnectBackendsStep } from "./ConnectBackendsStep";
 import { ConnectCommandStep } from "./ConnectCommandStep";
@@ -28,19 +27,6 @@ type ConnectSheetProps = {
   visible: boolean;
 };
 
-function StepBar({ step }: { step: Step }) {
-  return (
-    <View className="gap-2 px-5 pb-4">
-      <View className="flex-row gap-1.5">
-        {STEP_TITLES.map((title, index) => (
-          <View className={`h-1 flex-1 rounded-full ${index < step ? "bg-accent" : "bg-line"}`} key={title} />
-        ))}
-      </View>
-      <Text tone="muted" variant="caption">{`Schritt ${step} von ${STEP_TITLES.length}, ${STEP_TITLES[step - 1]}`}</Text>
-    </View>
-  );
-}
-
 /**
  * Three steps in one sheet: address, command, backends. "Agent neu installieren" skips straight to the command. The parent
  * gives it a new `key` for every opening, so each opening starts with fresh state and asks for a fresh command.
@@ -56,7 +42,7 @@ export function ConnectSheet({ adding, initial, onAdd, onAddCustom, onCancelConn
 
   return (
     <BottomSheet onClose={close} title={server ? "Agent neu installieren" : "Server verbinden"} visible={visible}>
-      {server ? null : <StepBar step={step} />}
+      {server ? null : <StepBar step={step} titles={STEP_TITLES} />}
       <BottomSheetScrollView contentContainerStyle={{ paddingBottom: 32, paddingHorizontal: 20 }}>
         {!visible ? null : step === 1 ? (
           <ConnectAddressStep

@@ -4,6 +4,7 @@ import { showAlert } from "../../store/alert.store";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
+import { FinanceSettings } from "../../components/finance/FinanceSettings";
 import { HouseholdSettings } from "../../components/household/HouseholdSettings";
 import { AccentPicker } from "../../components/settings/AccentPicker";
 import { ProfileCard } from "../../components/settings/ProfileCard";
@@ -138,6 +139,8 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
       </View>
 
       <HouseholdSettings onEnterCode={() => navigation.navigate("JoinHousehold")} />
+
+      <FinanceSettings onChangePin={() => navigation.navigate("FinancePin")} />
 
       <BackendSwitcher />
 

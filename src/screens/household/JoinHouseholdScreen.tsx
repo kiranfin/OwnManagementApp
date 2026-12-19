@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { showAlert } from "../../store/alert.store";
 import { householdsApi } from "../../api/households.api";
-import { CodeBoxes, CodeState } from "../../components/household/CodeBoxes";
+import { CodeBoxes, CodeState } from "../../components/ui/CodeBoxes";
 import { Screen } from "../../components/layout/Screen";
 import { Button } from "../../components/ui/Button";
 import { Field } from "../../components/ui/Field";
@@ -72,7 +72,7 @@ export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenPr
       </Text>
 
       <Pressable accessibilityLabel="Code eingeben" accessibilityRole="button" onPress={() => input.current?.focus()}>
-        <CodeBoxes focusAt={focused && !complete ? code.length : undefined} state={state} value={code} />
+        <CodeBoxes focusAt={focused && !complete ? code.length : undefined} length={INVITE_CODE_LENGTH} state={state} value={code} />
         <TextInput
           accessibilityLabel="Einladungscode"
           autoCapitalize="characters"

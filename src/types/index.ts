@@ -610,6 +610,7 @@ export type NewsArticle = {
   fetchedAt: string;
 };
 export * from "./coc";
+export * from "./finance";
 export * from "./nutrition";
 export * from "./server";
 export * from "./tischtennis";

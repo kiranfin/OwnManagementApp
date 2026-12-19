@@ -165,3 +165,7 @@ export { default as ScanBarcode } from "lucide-react-native/icons/scan-barcode";
 export { default as Target } from "lucide-react-native/icons/target";
 export { default as TrendingDown } from "lucide-react-native/icons/trending-down";
 export { default as WifiOff } from "lucide-react-native/icons/wifi-off";
+export { default as Delete } from "lucide-react-native/icons/delete";
+export { default as EyeOff } from "lucide-react-native/icons/eye-off";
+export { default as Fingerprint } from "lucide-react-native/icons/fingerprint-pattern";
+export { default as Landmark } from "lucide-react-native/icons/landmark";

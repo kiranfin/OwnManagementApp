@@ -28,13 +28,16 @@ export function shouldCloseSheet(translation: number, velocity: number) {
 
 /**
  * Everything a bottom sheet needs to move: the slide in and out, the scrim that fades on its own, the drag on the handle and
- * the mounting. `visible` stays controlled by the parent: the modal is only mounted while the sheet is open or leaving, a close
+ * the mounting. `settled` turns true once the sheet slid in: the animated transform is written to the native view only, so React
+ * Native still thinks the sheet sits below the screen and the press check of every button inside drops the touch as soon as the
+ * finger moves. The caller then passes the resting position as a normal style prop, which puts it into the layout tree too. `visible` stays controlled by the parent: the modal is only mounted while the sheet is open or leaving, a close
  * request plays the exit animation first and only then calls `onClose`.
  */
 export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOptions) {
   const reducedMotion = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
+  const [settled, setSettled] = useState(false);
   const open = useSharedValue(0);
   const dragY = useSharedValue(0);
   const crossed = useSharedValue(false);
@@ -75,8 +78,11 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
       closing.current = false;
       isOpen.current = true;
       dragY.value = 0;
+      setSettled(false);
       setMounted(true);
-      open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard });
+      open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard }, (finished) => {
+        if (finished) runOnJS(setSettled)(true);
+      });
     } else if (isOpen.current) {
       animateOut(false);
     }
@@ -104,5 +110,5 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
     [close, crossed, dragY, tick]
   );
 
-  return { close, mounted, pan, scrimStyle, sheetStyle };
+  return { close, mounted, pan, scrimStyle, settled, sheetStyle };
 }

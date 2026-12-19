@@ -21,6 +21,7 @@ import { setupFocusManager, setupOnlineManager } from "./offline/network";
 import { queryClient } from "./offline/queryClient";
 import { persistOptions } from "./offline/queryPersister";
 import { NutritionOutboxSync } from "./offline/NutritionOutboxSync";
+import { FinanceLockKeeper } from "./components/finance/FinanceLockKeeper";
 import { SessionKeeper } from "./offline/SessionKeeper";
 import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
 import { HealthConnectSync } from "./health/HealthConnectSync";
@@ -74,6 +75,7 @@ export function App() {
               <ShoppingOutboxSync />
               <NutritionOutboxSync />
               <SessionKeeper />
+              <FinanceLockKeeper />
               <WidgetSync />
               <RootNavigator />
               <SheetHost />
