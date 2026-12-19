@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { nutritionApi } from "../api/nutrition.api";
 import { useAuthStore } from "../store/auth.store";
 import { useWeatherForecast } from "./useWeatherForecast";
@@ -12,9 +12,24 @@ export function useNutritionDay(day: string, enabled = true) {
 
   return useQuery({
     enabled: enabled && Boolean(token && userId),
+    // A new day keeps the last one on screen (faded by DaySwipe) until it arrived, instead of flashing a skeleton.
+    placeholderData: keepPreviousData,
     queryFn: () => nutritionApi.day(token ?? "", day),
     queryKey: ["nutrition", userId, "day", day]
   });
+}
+
+/** Loads a day into the cache before the user gets there, e.g. while a swipe to the neighbour day is still going on. */
+export function usePrefetchNutritionDay() {
+  const queryClient = useQueryClient();
+  const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+
+  return (day: string) => {
+    if (!token || !userId) return;
+    // Best effort: a failed prefetch only means the day loads when it is opened.
+    void queryClient.prefetchQuery({ queryFn: () => nutritionApi.day(token, day), queryKey: ["nutrition", userId, "day", day] });
+  };
 }
 
 /**

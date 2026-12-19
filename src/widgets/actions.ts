@@ -14,6 +14,7 @@ import { useNutritionOutboxStore } from "../store/nutritionOutbox.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { HouseholdTask, Note, NutritionDay, ShoppingList, Todo, UniToday, WatchItem } from "../types";
 import { isNetworkError } from "../utils/errors";
+import { completedHouseholdTask } from "../utils/householdOptimistic";
 import { toggleChecklistItem } from "../utils/notes";
 import { applyCompletion, splitCompletion } from "../utils/todoCache";
 import { GLASS_ML } from "../utils/nutrition";
@@ -104,17 +105,28 @@ export async function tickShoppingItem(userId: string, itemId: string, redraw: R
 }
 
 /**
- * Marks a household routine as done. The backend works out the next due date, so the widget waits for the answer
- * and draws the updated routine. A failed request is logged, the routine stays as it was.
+ * Marks a household routine as done: shown as done at once (a placeholder due date, the backend works out the real
+ * one), then sent. The answer replaces the placeholder; a failed request puts the routine back and is logged.
  */
 export async function tickHousehold(userId: string, taskId: string, redraw: Redraw) {
+  const key = ["household", userId];
+  const previous = readCached<HouseholdTask[]>(key).data;
+  const task = previous?.find((entry) => entry.id === taskId);
+  if (task) {
+    const placeholder = completedHouseholdTask(task, new Date(), null);
+    await writeCached<HouseholdTask[]>(key, (tasks) => tasks?.map((entry) => (entry.id === taskId ? placeholder : entry)));
+    await redraw();
+  }
+
   try {
     const updated = await householdApi.complete(currentToken(), taskId);
-    await writeCached<HouseholdTask[]>(["household", userId], (tasks) => tasks?.map((task) => (task.id === taskId ? updated : task)));
+    await writeCached<HouseholdTask[]>(key, (tasks) => tasks?.map((entry) => (entry.id === taskId ? updated : entry)));
     await queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] });
     await redraw();
   } catch (error) {
     console.warn("Widget: Aufgabe konnte nicht erledigt werden", error);
+    await writeCached<HouseholdTask[]>(key, () => previous);
+    await redraw();
   }
 }
 

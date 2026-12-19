@@ -1,122 +1,95 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  ScrollViewProps,
-  StyleProp,
-  StyleSheet,
-  View,
-  ViewStyle
-} from "react-native";
-import { X } from "./icons";
+import { ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { BackHandler, Keyboard, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetHostStore } from "../../store/sheetHost.store";
 import { useTokens } from "../../theme/useTokens";
-import { Text } from "./Text";
+import { SheetHeader } from "./sheet/SheetHeader";
+import { useSheetMotion } from "./sheet/useSheetMotion";
 
 type BottomSheetProps = {
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   maxHeight?: ViewStyle["maxHeight"];
+  /** Called after the exit animation, when the user closed the sheet (button, scrim, drag down, back). The parent then sets `visible` to false. */
   onClose: () => void;
+  /** Fires once the sheet is completely gone. Use it to do something that must not happen while the sheet still slides out. */
+  onClosed?: () => void;
   showHandle?: boolean;
   title?: string;
   visible?: boolean;
 };
 
-type BottomSheetScrollViewProps = ScrollViewProps & {
-  keyboardPaddingBottom?: number;
-};
-
-const BottomSheetKeyboardContext = createContext(false);
-
-export function useBottomSheetKeyboard() {
-  return useContext(BottomSheetKeyboardContext);
-}
-
-export function BottomSheet({
-  children,
-  contentStyle,
-  maxHeight = "88%",
-  onClose,
-  showHandle = true,
-  title,
-  visible = true
-}: BottomSheetProps) {
+/**
+ * Bottom sheet that covers the whole screen, tab bar included. It renders nothing where it is declared: its layer is handed to
+ * `SheetHost` in the app root, so it always reaches the bottom edge of the screen. The scrim fades while the sheet slides, the
+ * handle and title row can be dragged down to close it, the keyboard pushes the content up and the root toast stays on top.
+ * The back button first closes the keyboard, then the sheet.
+ */
+export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose, onClosed, showHandle = true, title, visible = true }: BottomSheetProps) {
+  const id = useId();
   const tokens = useTokens();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  const { close, mounted, pan, scrimStyle, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
 
-  useEffect(() => {
-    const showSubscription = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
-    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
-
-  const handleRequestClose = () => {
-    if (keyboardVisible) {
-      Keyboard.dismiss();
-      return;
-    }
-
-    onClose();
+  const requestClose = () => {
+    if (keyboardVisible) Keyboard.dismiss();
+    else close();
   };
 
-  return (
-    <Modal animationType="slide" onRequestClose={handleRequestClose} transparent visible={visible}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
-        <Pressable accessibilityLabel="Schließen" onPress={handleRequestClose} style={[styles.backdrop, { backgroundColor: tokens.scrim }]} />
-        <View className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[{ maxHeight }, contentStyle]}>
-          {showHandle ? (
-            <View className="items-center pb-1 pt-3">
-              <View className="h-[5px] w-9 rounded-full bg-line-strong opacity-50" />
-            </View>
-          ) : null}
-          {title ? (
-            <View className="flex-row items-center justify-between px-5 pb-4">
-              <Text variant="h3">{title}</Text>
-              <Pressable accessibilityLabel="Schließen" accessibilityRole="button" className="size-11 items-center justify-center rounded-full bg-surface-sunken" hitSlop={6} onPress={onClose}>
-                <X color={tokens.inkSoft} size={18} />
-              </Pressable>
-            </View>
-          ) : null}
-          <BottomSheetKeyboardContext.Provider value={keyboardVisible}>{children}</BottomSheetKeyboardContext.Provider>
-        </View>
+  // The newest `requestClose` is read at the moment of the back press, so the listener is added once per open sheet.
+  const latestRequestClose = useRef(requestClose);
+  latestRequestClose.current = requestClose;
+  useEffect(() => {
+    if (!mounted) return undefined;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      latestRequestClose.current();
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [latestRequestClose, mounted]);
+
+  // Runs after every render on purpose: the layer holds the current children and callbacks. The host is not a parent of this
+  // component, so updating the store never renders it again.
+  useLayoutEffect(() => {
+    const { removeLayer, setLayer } = useSheetHostStore.getState();
+    if (!mounted) {
+      removeLayer(id);
+      return;
+    }
+    setLayer(
+      id,
+      <KeyboardAvoidingView behavior="padding" style={styles.root}>
+        <Pressable accessibilityLabel="Schließen" onPress={requestClose} style={StyleSheet.absoluteFill}>
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />
+        </Pressable>
+        {/* The height limit sits on this wrapper, whose parent has a fixed height. On the panel inside, Yoga resolved the
+            percentage against the wrapper's own height and left that share empty below every tall sheet. */}
+        <Animated.View style={[{ maxHeight }, sheetStyle]}>
+          <View accessibilityViewIsModal className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[styles.panel, { paddingBottom: insets.bottom }, contentStyle]}>
+            <SheetHeader onClose={close} pan={pan} showHandle={showHandle} title={title} />
+            {children}
+          </View>
+        </Animated.View>
       </KeyboardAvoidingView>
-    </Modal>
-  );
+    );
+  });
+
+  useEffect(() => () => useSheetHostStore.getState().removeLayer(id), [id]);
+
+  return null;
 }
 
-export function BottomSheetScrollView({
-  contentContainerStyle,
-  keyboardPaddingBottom = 120,
-  keyboardShouldPersistTaps = "handled",
-  showsVerticalScrollIndicator = false,
-  ...props
-}: BottomSheetScrollViewProps) {
-  const keyboardVisible = useBottomSheetKeyboard();
-
-  return (
-    <ScrollView
-      {...props}
-      contentContainerStyle={[contentContainerStyle, keyboardVisible && { paddingBottom: keyboardPaddingBottom }]}
-      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      showsVerticalScrollIndicator={showsVerticalScrollIndicator}
-    />
-  );
+/** ScrollView for sheet content: taps on buttons work while the keyboard is open. The keyboard itself is handled by the sheet. */
+export function BottomSheetScrollView({ keyboardShouldPersistTaps = "handled", showsVerticalScrollIndicator = false, ...props }: ScrollViewProps) {
+  return <ScrollView {...props} keyboardShouldPersistTaps={keyboardShouldPersistTaps} showsVerticalScrollIndicator={showsVerticalScrollIndicator} />;
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: "flex-end"
-  }
+  /** Lets the panel shrink to the wrapper's height limit, so its scroll view scrolls instead of overflowing. */
+  panel: { flexShrink: 1 },
+  root: { flex: 1, justifyContent: "flex-end" }
 });

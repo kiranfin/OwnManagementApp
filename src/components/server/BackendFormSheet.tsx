@@ -1,30 +1,29 @@
-import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { ServiceInput, ServiceTestInput } from "../../api/server.api";
-import { useTokens } from "../../theme/useTokens";
-import { DiscoveredService, HealthCheckResult, MonitoredService, ServiceExpect } from "../../types";
-import { formatMs } from "../../utils/server";
+import { DiscoveredService, HealthCheckResult, MonitoredService, ServerView } from "../../types";
+import { isServiceKind } from "../../utils/checkKinds";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
-import { AlertCircle, Check } from "../ui/icons";
 import { Text } from "../ui/Text";
-import { SectionTitle } from "../ui/Typography";
-import { discoveredMeta } from "./BackendList";
-
-const EXPECT_OPTIONS: { id: ServiceExpect; label: string }[] = [
-  { id: "2xx", label: "Jeder 2xx Status" },
-  { id: "200", label: "Nur 200" },
-  { id: "json", label: "status: ok im JSON" }
-];
-
-const TIMEOUT_OPTIONS = [3000, 5000, 10000];
-
-export type BackendFormPrefill = { name: string; healthUrl: string; source: "manual" | "discovered" };
+import { BackendAdvanced } from "./BackendAdvanced";
+import { BackendTestLine } from "./BackendTestLine";
+import { CheckKindTiles } from "./CheckKindTiles";
+import { CheckTargetFields } from "./CheckTargetFields";
+import { BackendFormPrefill, useBackendForm } from "./useBackendForm";
 
 type BackendFormSheetProps = {
+  /** Found services of the chosen server, offered as chips while adding. */
   discovered: DiscoveredService[];
+  /** Server that is preselected when adding a backend. */
+  defaultServerId: string;
+  /** Adding from a server page: the server is fixed, there are no "Läuft auf" chips. */
+  serverLocked?: boolean;
+  /** The server is picked from these, a single server needs no picker. */
+  servers: ServerView[];
+  /** Reports the chosen server so the page can load its finds. */
+  onServerChange: (serverId: string) => void;
   onClose: () => void;
   onSave: (input: ServiceInput) => void;
   onTest: (input: ServiceTestInput) => void;
@@ -38,162 +37,98 @@ type BackendFormSheetProps = {
   visible: boolean;
 };
 
-function isValidUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
+function findLabel(item: DiscoveredService) {
+  return item.port != null ? `${item.name}, Port ${item.port}` : item.name;
 }
 
 /**
- * Add or edit a backend. Mount it with a new `key` per opening, the initial values are read once.
+ * Add or edit a backend: the type as four tiles (fixed while editing), found services of that type as chips, name,
+ * the target fields of the type (tested by themselves when a field is left), the rarely needed settings folded, one
+ * button. Mount it with a new `key` per opening, the initial values are read once.
  */
 export function BackendFormSheet({
+  defaultServerId,
   discovered,
   onClose,
   onSave,
+  onServerChange,
   onTest,
   prefill,
   saving,
+  serverLocked = false,
+  servers,
   service,
   testError,
   testResult,
   testing,
   visible
 }: BackendFormSheetProps) {
-  const tokens = useTokens();
-  const [name, setName] = useState(service?.name ?? prefill?.name ?? "");
-  const [healthUrl, setHealthUrl] = useState(service?.healthUrl ?? prefill?.healthUrl ?? "");
-  const [expect, setExpect] = useState<ServiceExpect>(service?.expect ?? "2xx");
-  const [timeoutMs, setTimeoutMs] = useState(service?.timeoutMs ?? 5000);
-  const [source, setSource] = useState<"manual" | "discovered">(prefill?.source ?? "manual");
-  const [tested, setTested] = useState(false);
-
-  const urlValid = isValidUrl(healthUrl.trim());
-  const canSave = name.trim().length > 0 && urlValid && !saving;
-
-  const test = () => {
-    setTested(true);
-    onTest({ expect, healthUrl: healthUrl.trim(), timeoutMs });
-  };
-
-  const adopt = (item: DiscoveredService) => {
-    setName(item.name);
-    setHealthUrl(item.suggestedUrl);
-    setSource("discovered");
-    setTested(false);
-  };
+  const form = useBackendForm({ defaultServerId, onServerChange, onTest, prefill, service });
+  const server = servers.find((entry) => entry.id === form.serverId);
+  const finds = discovered.filter((item) => item.kind === form.kind || (isServiceKind(item.kind) && isServiceKind(form.kind)));
+  const canSave = form.name.trim().length > 0 && form.valid && !saving;
 
   return (
     <BottomSheet onClose={onClose} title={service ? "Backend bearbeiten" : "Backend hinzufügen"} visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32, paddingHorizontal: 20 }}>
-        <Field label="Name" maxLength={60} onChangeText={setName} placeholder="z. B. TT Tracker" value={name} />
-        <Field
-          autoCapitalize="none"
-          autoCorrect={false}
-          inputMode="url"
-          keyboardType="url"
-          label="Health-URL"
-          onChangeText={(value) => {
-            setHealthUrl(value);
-            setTested(false);
-          }}
-          placeholder="http://127.0.0.1:3001/api/health"
-          value={healthUrl}
+        {servers.length > 1 && !serverLocked ? (
+          <View className="gap-2">
+            <Text tone="soft" variant="labelS">
+              Läuft auf
+            </Text>
+            <ChipRow>
+              {servers.map((option) => (
+                <Chip active={form.serverId === option.id} key={option.id} label={option.name} onPress={() => form.pickServer(option.id)} />
+              ))}
+            </ChipRow>
+          </View>
+        ) : null}
+
+        {service ? null : <CheckKindTiles kind={form.kind} onChange={form.setKind} />}
+
+        {!service && finds.length ? (
+          <View className="gap-2">
+            <Text tone="soft" variant="labelS">{`Auf ${server?.name ?? "dem Server"} gefunden, antippen zum Übernehmen`}</Text>
+            <ChipRow>
+              {finds.map((item) => (
+                <Chip active={form.pickedKey === item.key} key={item.key} label={findLabel(item)} onPress={() => form.adopt(item)} />
+              ))}
+            </ChipRow>
+          </View>
+        ) : null}
+
+        <Field label="Name" maxLength={60} onChangeText={form.setName} placeholder="z. B. TT Tracker" value={form.name} />
+
+        <View className="gap-3">
+          <CheckTargetFields
+            draft={form.draft}
+            kind={form.kind}
+            onBlur={form.testOnBlur}
+            onChange={form.setDraft}
+            onKindChange={service ? null : form.setKind}
+          />
+          <BackendTestLine
+            error={form.showsResult ? testError : null}
+            kind={form.kind}
+            result={form.showsResult ? testResult : null}
+            serverName={server?.name ?? "dem Server"}
+            testing={form.showsResult && testing}
+          />
+        </View>
+
+        <BackendAdvanced
+          expect={form.expect}
+          kind={form.kind}
+          onExpectChange={form.setExpect}
+          onOptionsChange={form.setOptions}
+          onTimeoutChange={form.setTimeoutMs}
+          options={form.options}
+          timeoutMs={form.timeoutMs}
         />
 
-        <View className="gap-2">
-          <Text tone="soft" variant="labelS">
-            Gilt als online bei
-          </Text>
-          <ChipRow>
-            {EXPECT_OPTIONS.map((option) => (
-              <Chip active={expect === option.id} key={option.id} label={option.label} onPress={() => setExpect(option.id)} />
-            ))}
-          </ChipRow>
-        </View>
-
-        <View className="gap-2">
-          <Text tone="soft" variant="labelS">
-            Timeout
-          </Text>
-          <ChipRow>
-            {TIMEOUT_OPTIONS.map((option) => (
-              <Chip active={timeoutMs === option} key={option} label={`${option / 1000} s`} onPress={() => setTimeoutMs(option)} />
-            ))}
-          </ChipRow>
-        </View>
-
-        {tested && testing ? (
-          <View className="flex-row items-center gap-2.5 rounded-sm bg-surface-sunken px-3.5 py-2.5">
-            <ActivityIndicator color={tokens.accentText} />
-            <Text tone="soft" variant="labelS">
-              Wird geprüft
-            </Text>
-          </View>
-        ) : null}
-        {tested && !testing && testResult ? (
-          <View className={`flex-row items-center gap-2.5 rounded-sm px-3.5 py-2.5 ${testResult.ok ? "bg-success-soft" : "bg-danger-soft"}`}>
-            {testResult.ok ? <Check color={tokens.successText} size={18} /> : <AlertCircle color={tokens.dangerText} size={18} />}
-            <View className="min-w-0 flex-1 gap-px">
-              <Text tone={testResult.ok ? "success" : "danger"} variant="labelS">
-                {testResult.ok ? `${testResult.statusCode} OK in ${formatMs(testResult.latencyMs ?? 0)}` : testResult.error ?? "Fehlgeschlagen"}
-              </Text>
-              {testResult.bodyPreview ? (
-                <Text numberOfLines={2} style={{ fontFamily: "monospace" }} variant="caption">
-                  {testResult.bodyPreview}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        ) : null}
-        {tested && !testing && testError ? (
-          <View className="flex-row items-center gap-2.5 rounded-sm bg-danger-soft px-3.5 py-2.5">
-            <AlertCircle color={tokens.dangerText} size={18} />
-            <Text className="flex-1" tone="danger" variant="labelS">
-              {testError.message}
-            </Text>
-          </View>
-        ) : null}
-
-        {!service && discovered.length ? (
-          <View className="gap-2">
-            <SectionTitle>Auf dem Server gefunden</SectionTitle>
-            <View className="rounded-md bg-paper px-3">
-              {discovered.map((item, index) => (
-                <View className={`min-h-[60px] flex-row items-center gap-3 py-2 ${index > 0 ? "border-t border-line" : ""}`} key={item.key}>
-                  <View className="min-w-0 flex-1 gap-0.5">
-                    <Text numberOfLines={1} variant="labelS">
-                      {item.name}
-                    </Text>
-                    <Text numberOfLines={2} tone={item.healthPath ? "success" : "muted"} variant="caption">
-                      {discoveredMeta(item)}
-                    </Text>
-                  </View>
-                  <Button onPress={() => adopt(item)} size="sm" variant="secondary">
-                    {item.healthPath ? "Übernehmen" : "Port nutzen"}
-                  </Button>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
-
-        <View className="mt-1 flex-row gap-2">
-          <Button disabled={!urlValid} loading={testing} onPress={test} style={{ flex: 1 }} variant="secondary">
-            Testen
-          </Button>
-          <Button
-            disabled={!canSave}
-            loading={saving}
-            onPress={() => onSave({ expect, healthUrl: healthUrl.trim(), name: name.trim(), source, timeoutMs })}
-            style={{ flex: 1 }}
-          >
-            Speichern
-          </Button>
-        </View>
+        <Button disabled={!canSave} loading={saving} onPress={() => onSave(form.toInput())}>
+          {service ? "Speichern" : "Hinzufügen"}
+        </Button>
       </BottomSheetScrollView>
     </BottomSheet>
   );

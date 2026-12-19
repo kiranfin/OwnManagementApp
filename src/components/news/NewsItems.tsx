@@ -2,15 +2,16 @@ import { Pressable, View } from "react-native";
 import { NewsItem } from "../../types";
 import { Text } from "../ui/Text";
 import { NewsImage } from "./NewsImage";
+import { PressableScale } from "../ui/PressableScale";
 
 /** Red card for an Eilmeldung, shown above everything else in the top feed. */
 export function NewsBreakingCard({ age, item, onPress }: { age: string | null; item: NewsItem; onPress: () => void }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityHint="Öffnet den Artikel"
       accessibilityLabel={`Eilmeldung: ${item.title}`}
       accessibilityRole="link"
-      className="gap-1.5 rounded-md bg-danger-soft p-3.5 active:opacity-70"
+      className="gap-1.5 rounded-md bg-danger-soft p-3.5"
       onPress={onPress}
     >
       <View className="flex-row items-center gap-2">
@@ -26,7 +27,7 @@ export function NewsBreakingCard({ age, item, onPress }: { age: string | null; i
         ) : null}
       </View>
       <Text variant="h6">{item.title}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

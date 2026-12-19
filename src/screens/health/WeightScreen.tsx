@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { WeightChart } from "../../components/health/WeightChart";
 import { Screen } from "../../components/layout/Screen";
 import { Button } from "../../components/ui/Button";
@@ -54,7 +55,7 @@ export function WeightScreen() {
   };
 
   const remove = (day: string) =>
-    Alert.alert("Gewicht löschen?", formatDayTitle(day), [
+    showAlert("Gewicht löschen?", formatDayTitle(day), [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => void actions.remove(day), style: "destructive", text: "Löschen" }
     ]);

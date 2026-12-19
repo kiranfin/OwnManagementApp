@@ -6,6 +6,7 @@ import { Check, Users } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { DueKind, householdDueState, householdRecurrenceText, householdTimeLabel } from "./householdTask";
+import { PressableScale } from "../ui/PressableScale";
 
 type TileStyle = { bg: string; icon: keyof Tokens; tone: "danger" | "muted" | "success" | "warning" };
 
@@ -41,7 +42,7 @@ export function TodayHouseholdTile({ loading, onComplete, onOpen, task }: TodayH
   const recurrence = householdRecurrenceText(task);
 
   return (
-    <Pressable accessibilityRole="button" className="min-h-[150px] w-[31%] gap-2 rounded-md border border-line bg-surface p-3 active:opacity-80" onPress={onOpen}>
+    <PressableScale accessibilityRole="button" className="min-h-[150px] w-[31%] gap-2 rounded-md border border-line bg-surface p-3" onPress={onOpen}>
       <View className="flex-row items-start justify-between">
         <View className={`size-[34px] items-center justify-center rounded-sm ${style.bg}`}>
           <HouseholdIcon color={tokens[style.icon]} icon={householdIconValue(task)} size={18} textStyle={{ fontSize: 18, lineHeight: 22 }} />
@@ -73,6 +74,6 @@ export function TodayHouseholdTile({ loading, onComplete, onOpen, task }: TodayH
         </View>
         {task.shared ? <Users accessibilityLabel="Geteilt" color={tokens.inkMuted} size={14} /> : null}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

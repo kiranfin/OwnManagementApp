@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { Screen } from "../../components/layout/Screen";
 import { TimeWheelModal } from "../../components/todos/TimeWheelModal";
 import { Droplet, Utensils } from "../../components/ui/icons";
@@ -46,7 +47,7 @@ export function HealthRemindersScreen() {
 
   const turnOn = async (patch: Partial<HealthReminderSettings>) => {
     if (!(await ensureNotificationPermissions())) {
-      Alert.alert("Benachrichtigungen sind deaktiviert", "Bitte erlaube Benachrichtigungen in den Systemeinstellungen, damit Erinnerungen geplant werden können.");
+      showAlert("Benachrichtigungen sind deaktiviert", "Bitte erlaube Benachrichtigungen in den Systemeinstellungen, damit Erinnerungen geplant werden können.", undefined, { tone: "info" });
       return;
     }
     setEnabled(true);

@@ -6,6 +6,8 @@ import { Plus } from "../ui/icons";
 import { Text } from "../ui/Text";
 
 type RowProps = {
+  /** The add is on its way: the plus is dimmed and ignores presses. */
+  adding?: boolean;
   addLabel: string;
   detail: string;
   onAdd: () => void;
@@ -13,7 +15,7 @@ type RowProps = {
   title: string;
 };
 
-function Row({ addLabel, detail, onAdd, onOpen, title }: RowProps) {
+function Row({ adding, addLabel, detail, onAdd, onOpen, title }: RowProps) {
   const tokens = useTokens();
 
   return (
@@ -26,7 +28,7 @@ function Row({ addLabel, detail, onAdd, onOpen, title }: RowProps) {
           {detail}
         </Text>
       </Pressable>
-      <Pressable accessibilityLabel={addLabel} accessibilityRole="button" className="size-11 items-center justify-center active:opacity-70" onPress={onAdd}>
+      <Pressable accessibilityLabel={addLabel} accessibilityRole="button" className={`size-11 items-center justify-center active:opacity-70 ${adding ? "opacity-40" : ""}`} disabled={adding} onPress={onAdd}>
         <View className="size-8 items-center justify-center rounded-full bg-accent-soft">
           <Plus color={tokens.accentText} size={18} />
         </View>
@@ -46,10 +48,10 @@ export function FoodRow({ food, lastAmount, onAdd, onOpen }: FoodRowProps) {
   return <Row addLabel={`${food.name} hinzufügen`} detail={food.favorite ? `${detail}, Favorit` : detail} onAdd={onAdd} onOpen={onOpen} title={food.name} />;
 }
 
-type ComboRowProps = { combo: Combo; onAdd: () => void; onOpen: () => void };
+type ComboRowProps = { adding: boolean; combo: Combo; onAdd: () => void; onOpen: () => void };
 
 /** A saved combo. Plus logs one serving. */
-export function ComboRow({ combo, onAdd, onOpen }: ComboRowProps) {
+export function ComboRow({ adding, combo, onAdd, onOpen }: ComboRowProps) {
   const items = combo.items.length;
-  return <Row addLabel={`${combo.name} eintragen`} detail={`${formatKcal(combo.perServing.kcal)} kcal pro Portion, ${items} ${items === 1 ? "Zutat" : "Zutaten"}`} onAdd={onAdd} onOpen={onOpen} title={combo.name} />;
+  return <Row adding={adding} addLabel={`${combo.name} eintragen`} detail={`${formatKcal(combo.perServing.kcal)} kcal pro Portion, ${items} ${items === 1 ? "Zutat" : "Zutaten"}`} onAdd={onAdd} onOpen={onOpen} title={combo.name} />;
 }

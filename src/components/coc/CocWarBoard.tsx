@@ -1,10 +1,11 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { CWL_ROUNDS, CocWarSideSummary, CocWarSummary } from "../../utils/coc";
 import { formatClock } from "../../utils/todoDates";
 import { Star } from "../ui/icons";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Text } from "../ui/Text";
+import { PressableScale } from "../ui/PressableScale";
 
 const AMBER_TEXT = "text-tag-amber-text";
 const DESTRUCTION_MAX = 100;
@@ -87,7 +88,7 @@ export function CocWarBoard({ onPress, war }: { onPress: () => void; war: CocWar
     : `${war.phaseLabel}, Sterne ${war.stars}, ${war.countdown ?? ""}`;
 
   return (
-    <Pressable accessibilityLabel={label} accessibilityRole="button" className="gap-4 rounded-lg bg-tag-amber p-5 active:opacity-80" onPress={onPress}>
+    <PressableScale accessibilityLabel={label} accessibilityRole="button" className="gap-4 rounded-lg bg-tag-amber p-5" onPress={onPress}>
       <View className="flex-row items-center justify-between gap-2">
         <Text className={`${AMBER_TEXT} uppercase`} variant="caption">
           {war.phaseLabel}
@@ -110,7 +111,7 @@ export function CocWarBoard({ onPress, war }: { onPress: () => void; war: CocWar
       )}
 
       {preparation && war.cwlRound !== null && war.roundLabel ? <RoundDots label={war.roundLabel} round={war.cwlRound} /> : <DayProgress war={war} />}
-    </Pressable>
+    </PressableScale>
   );
 }
 

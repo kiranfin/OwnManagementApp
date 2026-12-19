@@ -2,6 +2,8 @@ import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { NutritionDay } from "../../types";
 import { formatKcal, formatNumber, share } from "../../utils/nutrition";
+import { AnimatedFill } from "../ui/AnimatedFill";
+import { CountUpText } from "../ui/CountUpText";
 import { Footprints } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { CalorieRing } from "./CalorieRing";
@@ -9,7 +11,6 @@ import { CalorieRing } from "./CalorieRing";
 type MacroBarProps = { color: string; goal: number; label: string; value: number };
 
 function MacroBar({ color, goal, label, value }: MacroBarProps) {
-  const percent = Math.min(1, share(value, goal)) * 100;
 
   return (
     <View className="min-w-0 flex-1 gap-1.5">
@@ -17,12 +18,14 @@ function MacroBar({ color, goal, label, value }: MacroBarProps) {
         {label}
       </Text>
       <View className="h-1.5 rounded-full bg-surface-sunken">
-        <View className="h-1.5 rounded-full" style={{ backgroundColor: color, width: `${percent}%` }} />
+        <AnimatedFill className="rounded-full" style={{ backgroundColor: color }} value={share(value, goal)} />
       </View>
-      <Text tabular variant="bodyS">{`${formatNumber(value)} / ${formatNumber(goal)} g`}</Text>
+      <CountUpText format={(shown) => `${formatNumber(shown)} / ${formatNumber(goal)} g`} value={value} variant="bodyS" />
     </View>
   );
 }
+
+const kcalText = (value: number) => `${formatKcal(value)} kcal`;
 
 /** Ring with goal, eaten and activity, and the three macro bars. Board "Tagebuch". */
 export function CalorieSummary({ day }: { day: NutritionDay }) {
@@ -39,13 +42,13 @@ export function CalorieSummary({ day }: { day: NutritionDay }) {
             <Text tone="muted" variant="caption">
               Ziel
             </Text>
-            <Text tabular variant="h6">{`${formatKcal(goal.kcal)} kcal`}</Text>
+            <CountUpText format={kcalText} value={goal.kcal} variant="h6" />
           </View>
           <View>
             <Text tone="muted" variant="caption">
               Gegessen
             </Text>
-            <Text tabular variant="h6">{`${formatKcal(totals.kcal)} kcal`}</Text>
+            <CountUpText format={kcalText} value={totals.kcal} variant="h6" />
           </View>
           {showActivity ? (
             <View>
@@ -55,7 +58,7 @@ export function CalorieSummary({ day }: { day: NutritionDay }) {
                   Aktivität
                 </Text>
               </View>
-              <Text tabular tone="success" variant="h6">{`+${formatKcal(activity.activeKcal)} kcal`}</Text>
+              <CountUpText format={(shown) => `+${kcalText(shown)}`} tone="success" value={activity.activeKcal} variant="h6" />
             </View>
           ) : null}
         </View>

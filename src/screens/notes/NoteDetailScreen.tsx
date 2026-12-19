@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { NoteActionsSheet } from "../../components/notes/NoteActionsSheet";
 import { NoteBody } from "../../components/notes/NoteBody";
-import { NoteDeletionToast } from "../../components/notes/NoteDeletionToast";
 import { MoreHorizontal, Pencil, Pin, PinOff } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
@@ -64,7 +63,6 @@ export function NoteDetailScreen({ navigation, route }: NoteDetailScreenProps) {
 
           <NoteBody content={note.content} onToggleItem={(lineIndex) => update.mutate({ id: note.id, patch: { content: toggleChecklistItem(note.content, lineIndex) } })} />
         </Screen>
-        <NoteDeletionToast />
       </View>
 
       <NoteActionsSheet

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { UniCourse } from "../../types";
 import { uniTone } from "../../utils/uni";
 import { BottomSheet } from "../ui/BottomSheet";
@@ -26,7 +27,7 @@ export function UniCourseMerge({ course, others, onMerge }: UniCourseMergeProps)
 
   const confirm = (target: UniCourse) => {
     setPicking(false);
-    Alert.alert(
+    showAlert(
       "Fächer zusammenführen?",
       `„${course.title}“ geht in „${target.title}“ auf. Termine, Abgaben und ILIAS Objekte wandern mit, das Fach verschwindet. Das lässt sich nicht rückgängig machen.`,
       [

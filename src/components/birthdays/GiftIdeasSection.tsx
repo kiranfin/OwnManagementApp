@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useGiftActions } from "../../hooks/useGiftActions";
 import { Birthday, GiftIdea } from "../../types";
 import { formatGiftPrice, giftsOf, sortGifts } from "../../utils/gifts";
@@ -23,7 +24,7 @@ async function openGiftLink(url: string) {
     await Linking.openURL(target);
   } catch (error) {
     console.warn("Gift link could not be opened", error);
-    Alert.alert("Link lässt sich nicht öffnen", target);
+    showAlert("Link lässt sich nicht öffnen", target);
   }
 }
 
@@ -47,7 +48,7 @@ export function GiftIdeasSection({ birthday }: { birthday: Birthday }) {
   };
 
   const confirmRemove = (gift: GiftIdea) =>
-    Alert.alert("Idee löschen?", `„${gift.title}“ wird gelöscht.`, [
+    showAlert("Idee löschen?", `„${gift.title}“ wird gelöscht.`, [
       { style: "cancel", text: "Abbrechen" },
       {
         onPress: () => {
@@ -67,7 +68,7 @@ export function GiftIdeasSection({ birthday }: { birthday: Birthday }) {
         </Text>
         <View className="flex-1" />
         {bought ? (
-          <Pressable accessibilityRole="button" className="min-h-11 justify-center px-1 active:opacity-60" hitSlop={4} onPress={() => void actions.clearDone()}>
+          <Pressable accessibilityRole="button" className="min-h-11 justify-center px-1 active:opacity-70" hitSlop={4} onPress={() => void actions.clearDone()}>
             <Text tone="accent" variant="labelS">
               Gekaufte entfernen
             </Text>
@@ -123,7 +124,7 @@ function GiftRow({ first, gift, onEdit, onToggle }: { first: boolean; gift: Gift
   return (
     <View className={`min-h-14 flex-row items-center pr-1 ${first ? "" : "border-t border-line"}`}>
       <Checkbox accessibilityLabel={`${gift.title} gekauft`} checked={gift.done} onChange={onToggle} />
-      <Pressable accessibilityHint="Bearbeiten" accessibilityRole="button" className={`min-w-0 flex-1 gap-0.5 py-2.5 active:opacity-60 ${gift.url ? "" : "pr-3"}`} onPress={onEdit}>
+      <Pressable accessibilityHint="Bearbeiten" accessibilityRole="button" className={`min-w-0 flex-1 gap-0.5 py-2.5 active:opacity-70 ${gift.url ? "" : "pr-3"}`} onPress={onEdit}>
         <Text className={gift.done ? "line-through" : ""} numberOfLines={2} tone={gift.done ? "muted" : "ink"} variant="body">
           {gift.title}
         </Text>

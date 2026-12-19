@@ -3,6 +3,7 @@ import { useCoc } from "../../hooks/useCoc";
 import { useTokens } from "../../theme/useTokens";
 import { attackPlan, CocSummary, CocWarSummary } from "../../utils/coc";
 import { Star, Swords } from "../ui/icons";
+import { LoadingLine } from "../ui/LoadingLine";
 import { Text } from "../ui/Text";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 
@@ -93,9 +94,13 @@ export function TodayCocWidget({ onPress }: { onPress: () => void }) {
       ) : (
         <>
           <ProfileBody profile={profile} />
-          <Text className={TEXT} variant="labelS">
-            {war.isError ? "Krieg nicht ladbar" : warLoading ? "Lädt" : "Kein Krieg"}
-          </Text>
+          {warLoading && !war.isError ? (
+            <LoadingLine className={TEXT} label="Lädt" variant="labelS" />
+          ) : (
+            <Text className={TEXT} variant="labelS">
+              {war.isError ? "Krieg nicht ladbar" : "Kein Krieg"}
+            </Text>
+          )}
         </>
       )}
     </TodayWidget>

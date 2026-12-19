@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
-import { Pressable, StyleProp, View, ViewStyle } from "react-native";
+import { StyleProp, View, ViewStyle } from "react-native";
 import { twMerge } from "tailwind-merge";
+import { PressableScale } from "./PressableScale";
 
 type CardProps = {
   children: ReactNode;
@@ -16,9 +17,9 @@ export function Card({ children, className, onPress, style }: CardProps) {
 
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" className={`${classes} active:opacity-80`} onPress={onPress} style={style}>
+      <PressableScale accessibilityRole="button" className={classes} onPress={onPress} style={style}>
         {children}
-      </Pressable>
+      </PressableScale>
     );
   }
 

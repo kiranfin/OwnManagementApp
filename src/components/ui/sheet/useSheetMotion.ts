@@ -1,0 +1,108 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useWindowDimensions } from "react-native";
+import { Gesture } from "react-native-gesture-handler";
+import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import { useReducedMotion } from "../../../hooks/useReducedMotion";
+import { duration, easing, spring } from "../../../theme/motion";
+import { haptic } from "../../../utils/haptics";
+
+/** Dragging the sheet further than this (px) closes it on release. */
+export const CLOSE_DISTANCE = 120;
+/** A flick faster than this (px/s) closes it even when it was not dragged far. */
+export const CLOSE_VELOCITY = 900;
+/** Dragging upwards moves the sheet only this fraction of the finger, like a rubber band. */
+const RUBBER_BAND = 0.15;
+
+type SheetMotionOptions = {
+  onClose: () => void;
+  /** Fires once the sheet is fully gone (after the exit animation). */
+  onClosed?: () => void;
+  visible: boolean;
+};
+
+/** Whether a release at `translation` px with `velocity` px/s closes the sheet. */
+export function shouldCloseSheet(translation: number, velocity: number) {
+  "worklet";
+  return translation > CLOSE_DISTANCE || velocity > CLOSE_VELOCITY;
+}
+
+/**
+ * Everything a bottom sheet needs to move: the slide in and out, the scrim that fades on its own, the drag on the handle and
+ * the mounting. `visible` stays controlled by the parent: the modal is only mounted while the sheet is open or leaving, a close
+ * request plays the exit animation first and only then calls `onClose`.
+ */
+export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOptions) {
+  const reducedMotion = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
+  const [mounted, setMounted] = useState(visible);
+  const open = useSharedValue(0);
+  const dragY = useSharedValue(0);
+  const crossed = useSharedValue(false);
+  const isOpen = useRef(visible);
+  const closing = useRef(false);
+  const callbacks = useRef({ onClose, onClosed });
+  callbacks.current = { onClose, onClosed };
+
+  const finish = useCallback((notifyParent: boolean) => {
+    closing.current = false;
+    isOpen.current = false;
+    setMounted(false);
+    if (notifyParent) callbacks.current.onClose();
+    callbacks.current.onClosed?.();
+  }, []);
+
+  const animateOut = useCallback(
+    (notifyParent: boolean) => {
+      if (closing.current) return;
+      closing.current = true;
+      open.value = withTiming(0, { duration: reducedMotion ? 0 : duration.base, easing: easing.exit }, (finished) => {
+        if (finished) runOnJS(finish)(notifyParent);
+      });
+    },
+    [finish, open, reducedMotion]
+  );
+
+  // The drag gesture is a worklet: it calls this JS function through runOnJS instead of reaching into the `haptic` object.
+  const tick = useCallback(() => haptic.tick(), []);
+
+  /** Plays the exit animation, then tells the parent to close. */
+  const close = useCallback(() => animateOut(true), [animateOut]);
+
+  // The parent flips `visible`: mount and slide in on open, leave on close. The slide starts together with the window, not on
+  // its onShow event, which comes a few frames later on Android and made every sheet feel slow to open.
+  useEffect(() => {
+    if (visible) {
+      closing.current = false;
+      isOpen.current = true;
+      dragY.value = 0;
+      setMounted(true);
+      open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard });
+    } else if (isOpen.current) {
+      animateOut(false);
+    }
+  }, [animateOut, dragY, open, reducedMotion, visible]);
+
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - open.value) * windowHeight + dragY.value }] }));
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: open.value * (1 - Math.min(Math.max(dragY.value / windowHeight, 0), 1)) }));
+
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .onUpdate((event) => {
+          dragY.value = event.translationY > 0 ? event.translationY : event.translationY * RUBBER_BAND;
+          const past = event.translationY > CLOSE_DISTANCE;
+          if (past !== crossed.value) {
+            crossed.value = past;
+            if (past) runOnJS(tick)();
+          }
+        })
+        .onEnd((event) => {
+          crossed.value = false;
+          if (shouldCloseSheet(event.translationY, event.velocityY)) runOnJS(close)();
+          else dragY.value = withSpring(0, spring);
+        }),
+    [close, crossed, dragY, tick]
+  );
+
+  return { close, mounted, pan, scrimStyle, sheetStyle };
+}

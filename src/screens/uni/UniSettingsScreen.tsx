@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { Screen } from "../../components/layout/Screen";
 import { UniFailingNotice } from "../../components/uni/UniFailingNotice";
 import { UniFeedForm } from "../../components/uni/UniFeedForm";
@@ -10,6 +11,7 @@ import { Card } from "../../components/ui/Card";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Switch } from "../../components/ui/Switch";
 import { Text } from "../../components/ui/Text";
@@ -43,17 +45,18 @@ export function UniSettingsScreen({ navigation }: UniSettingsScreenProps) {
   const [editing, setEditing] = useState<UniSource | null>(null);
 
   if (feeds.isPending || settings.isPending) return <StateView title="Uni wird geladen" type="loading" />;
-  if (feeds.isError || settings.isError) {
+  if (!feeds.data || !settings.data) {
     const error = feeds.error ?? settings.error;
     return <StateView actionLabel="Erneut versuchen" message={error?.message} onAction={() => void Promise.all([feeds.refetch(), settings.refetch()])} title="Uni konnte nicht geladen werden" type="error" />;
   }
 
+  const failedQuery = [feeds, settings].find((query) => query.isError);
   const saved = feeds.data;
   const hasIlias = saved.some((feed) => feed.source === "ILIAS");
   const open = groupLinks(links.data ?? []).open.length;
   const now = new Date();
   const confirmRemove = (source: UniSource) =>
-    Alert.alert(`${uniSourceName(source)} Link entfernen?`, "Termine und Todos bleiben, aber sie werden nicht mehr aktualisiert.", [
+    showAlert(`${uniSourceName(source)} Link entfernen?`, "Termine und Todos bleiben, aber sie werden nicht mehr aktualisiert.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => removeFeed.mutate(source, { onSuccess: () => setEditing(null) }), style: "destructive", text: "Entfernen" }
     ]);
@@ -78,6 +81,7 @@ export function UniSettingsScreen({ navigation }: UniSettingsScreenProps) {
   return (
     <Screen onRefresh={() => Promise.all([feeds.refetch(), settings.refetch(), links.refetch()])}>
       <ScreenHeader onBack={navigation.goBack} subtitle="Kalender, Fächer und Erinnerungen" title="Uni" />
+      {failedQuery ? <StaleNotice query={failedQuery} /> : null}
 
       {saved.map((feed) => (
         <UniFailingNotice feed={feed} key={feed.source} now={now} />

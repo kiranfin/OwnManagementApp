@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useAuthStore } from "../../store/auth.store";
 import { userErrorMessage } from "../../utils/errors";
 import { Users } from "../ui/icons";
@@ -21,7 +21,7 @@ export function SharedPushRow({ requestAccess }: SharedPushRowProps) {
     try {
       await updateProfile({ pushSharedEnabled: next });
     } catch (error) {
-      Alert.alert("Einstellung konnte nicht gespeichert werden", userErrorMessage(error));
+      showAlert("Einstellung konnte nicht gespeichert werden", userErrorMessage(error));
     }
   };
 

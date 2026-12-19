@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import * as alertStore from "../../store/alert.store";
 import { renderWithProviders as render } from "../../test/render";
 import { UniCourse } from "../../types";
 import { UniCourseMerge } from "./UniCourseMerge";
@@ -35,7 +35,7 @@ describe("UniCourseMerge", () => {
   });
 
   it("asks before it merges and merges only after the confirmation", () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const alert = jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
     const onMerge = jest.fn();
     const lecture = makeCourse({});
     render(<UniCourseMerge course={exercise} onMerge={onMerge} others={[lecture]} />);

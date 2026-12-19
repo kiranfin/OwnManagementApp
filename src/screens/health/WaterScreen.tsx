@@ -3,11 +3,10 @@ import { Pressable, View } from "react-native";
 import { WaterGlass } from "../../components/health/WaterGlass";
 import { Screen } from "../../components/layout/Screen";
 import { Chip, ChipRow } from "../../components/ui/Chip";
-import { Droplet, RotateCcw, X } from "../../components/ui/icons";
+import { Droplet, X } from "../../components/ui/icons";
 import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
-import { Toast } from "../../components/ui/Toast";
 import { Text } from "../../components/ui/Text";
 import { SectionTitle } from "../../components/ui/Typography";
 import { useNutritionActions } from "../../hooks/useNutritionActions";
@@ -28,7 +27,7 @@ export function WaterScreen() {
   const query = useNutritionDay(day);
   const goal = useWaterGoal(day, query.data?.goal.waterMl, query.data?.goal.hotDayBonus);
   const actions = useNutritionActions();
-  const shortcut = useWaterShortcut();
+  useWaterShortcut();
   const [kind, setKind] = useState<DrinkKind>("WATER");
   const hint = DRINK_KINDS.find((drink) => drink.kind === kind)?.hint;
   const data = query.data;
@@ -83,7 +82,6 @@ export function WaterScreen() {
           )}
         </>
       ) : null}
-      <Toast actionIcon={RotateCcw} actionLabel="Rückgängig" onAction={shortcut.undo} onHide={shortcut.hide} toast={shortcut.toast} />
     </Screen>
   );
 }

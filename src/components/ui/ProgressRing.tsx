@@ -1,6 +1,9 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { View } from "react-native";
+import Animated, { useAnimatedProps, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { duration, easing } from "../../theme/motion";
 
 type ProgressRingProps = {
   accessibilityLabel?: string;
@@ -16,31 +19,48 @@ type ProgressRingProps = {
   value: number;
 };
 
-/** Round progress with rounded ends, starting at the top. Used for the steps; the calorie ring keeps its own rules. */
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** Below this share the fill is hidden, otherwise the round line cap would draw a dot on an empty ring. */
+const EMPTY = 0.001;
+
+/**
+ * Round progress with rounded ends, starting at the top. It fills from empty when it appears and glides to a new value
+ * (another day, more steps) on the UI thread. Used for the steps and the calories.
+ */
 export function ProgressRing({ accessibilityLabel, children, color, size, stroke, trackColor, value }: ProgressRingProps) {
+  const reducedMotion = useReducedMotion();
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
-  const filled = Math.min(1, Math.max(0, value)) * circumference;
   const center = size / 2;
+  const clamped = Math.min(1, Math.max(0, value));
+  const progress = useSharedValue(reducedMotion ? clamped : 0);
+
+  useEffect(() => {
+    progress.value = withTiming(clamped, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard });
+  }, [clamped, progress, reducedMotion]);
+
+  const fillProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - progress.value),
+    strokeOpacity: progress.value > EMPTY ? 1 : 0
+  }));
 
   return (
     <View accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityLabel ? "image" : undefined} className="items-center justify-center" style={{ height: size, width: size }}>
       <Svg height={size} width={size}>
         <Circle cx={center} cy={center} fill="none" r={radius} stroke={trackColor} strokeWidth={stroke} />
-        {filled > 0 ? (
-          <Circle
-            cx={center}
-            cy={center}
-            fill="none"
-            origin={`${center}, ${center}`}
-            r={radius}
-            rotation={-90}
-            stroke={color}
-            strokeDasharray={`${filled} ${circumference}`}
-            strokeLinecap="round"
-            strokeWidth={stroke}
-          />
-        ) : null}
+        <AnimatedCircle
+          animatedProps={fillProps}
+          cx={center}
+          cy={center}
+          fill="none"
+          origin={`${center}, ${center}`}
+          r={radius}
+          rotation={-90}
+          stroke={color}
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeLinecap="round"
+          strokeWidth={stroke}
+        />
       </Svg>
       {children ? <View className="absolute items-center">{children}</View> : null}
     </View>

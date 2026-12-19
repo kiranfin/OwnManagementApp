@@ -14,6 +14,7 @@ import { GraduationCap, RefreshCw, SlidersHorizontal } from "../../components/ui
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { useTodos } from "../../hooks/useTodos";
@@ -24,6 +25,7 @@ import { addDays } from "../../utils/todoDates";
 import { groupLinks, startOfWeek } from "../../utils/uni";
 import { deadlinesOfWeek, isUniDeadline } from "../../utils/uniDeadlines";
 import { semesterLabel, standLabel } from "../../utils/uniEvents";
+import { useRememberedState } from "../../hooks/useRememberedState";
 
 type Tab = "deadlines" | "exams" | "subjects" | "week";
 
@@ -43,7 +45,7 @@ type UniScreenProps = {
  * points at the setup instead.
  */
 export function UniScreen({ navigation }: UniScreenProps) {
-  const [tab, setTab] = useState<Tab>("week");
+  const [tab, setTab] = useRememberedState<Tab>("uni.tab", "week");
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   // `null` = closed, `{ course: null }` = ask for the course first.
   const [creating, setCreating] = useState<{ course: UniCourse | null } | null>(null);
@@ -60,7 +62,8 @@ export function UniScreen({ navigation }: UniScreenProps) {
   const { syncNow, updateCourse, updateEvent } = useUniActions();
 
   if (feeds.isPending || courses.isPending) return <StateView title="Uni wird geladen" type="loading" />;
-  if (feeds.isError || courses.isError) {
+  // The error page is only for a screen without data, a failed refresh keeps the cached data and shows `StaleNotice`.
+  if (!feeds.data || !courses.data) {
     const error = feeds.error ?? courses.error;
     return <StateView actionLabel="Erneut versuchen" message={error?.message} onAction={() => void Promise.all([feeds.refetch(), courses.refetch()])} title="Uni konnte nicht geladen werden" type="error" />;
   }
@@ -70,6 +73,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
   const byId = new Map(courses.data.map((course) => [course.id, course]));
   const deadlines = (todos.data ?? []).filter(isUniDeadline);
   const open = links.data ? groupLinks(links.data).open.length : 0;
+  const failedQuery = [feeds, courses].find((query) => query.isError);
   const refresh = () => Promise.all([feeds.refetch(), courses.refetch(), events.refetch(), links.refetch(), todos.refetch()]);
 
   if (feeds.data.length === 0) {
@@ -94,6 +98,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
         subtitle={`${semesterLabel(now)}, ${standLabel(feeds.data, now)}`}
         title="Uni"
       />
+      {failedQuery ? <StaleNotice query={failedQuery} /> : null}
 
       {open > 0 ? <UniOpenBanner count={open} onAssign={() => navigation.navigate("UniAssign")} /> : null}
 
@@ -110,6 +115,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
             now={now}
             onOpenDeadline={(todo) => setEditingTodo(todo.id)}
             onShift={(weeks) => setWeekStart((current) => addDays(current, weeks * 7))}
+            pending={events.isPlaceholderData}
             weekStart={weekStart}
           />
         )

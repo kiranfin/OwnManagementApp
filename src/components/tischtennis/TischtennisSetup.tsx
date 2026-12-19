@@ -5,6 +5,7 @@ import { useTischtennisStore } from "../../store/tischtennis.store";
 import { TischtennisClub } from "../../types";
 import { ALL_TEAMS_VALUE, teamOptions } from "../../utils/tischtennis";
 import { Button } from "../ui/Button";
+import { LoadingLine } from "../ui/LoadingLine";
 import { RadioList } from "../ui/RadioList";
 import { SearchField } from "../ui/SearchField";
 import { SkeletonRows } from "../ui/Skeleton";
@@ -61,7 +62,7 @@ function ClubStep({ onCancel, onPick }: { onCancel?: () => void; onPick: (club: 
           {search.error.message}
         </Text>
       ) : search.isFetching ? (
-        <SkeletonRows count={2} />
+        <LoadingLine label="Verein wird gesucht" tone="muted" variant="bodyS" />
       ) : clubs.length ? (
         <RadioList
           onChange={(value) => setPicked(clubs.find((club) => clubKey(club) === value) ?? null)}

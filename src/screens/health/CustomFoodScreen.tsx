@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { FoodInput } from "../../api/nutrition.api";
 import { Screen } from "../../components/layout/Screen";
 import { Button } from "../../components/ui/Button";
@@ -104,7 +105,7 @@ export function CustomFoodScreen() {
   const remove = () => {
     const id = editing?.id;
     if (!id) return;
-    Alert.alert("Lebensmittel löschen?", "Bereits eingetragene Mahlzeiten bleiben unverändert.", [
+    showAlert("Lebensmittel löschen?", "Bereits eingetragene Mahlzeiten bleiben unverändert.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => void actions.removeFood(id).then((result) => result !== null && navigation.goBack()), style: "destructive", text: "Löschen" }
     ]);

@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { formatLiters, GLASS_ML } from "../../utils/nutrition";
+import { CountUpText } from "../ui/CountUpText";
 import { ChevronRight, Droplet, Plus } from "../ui/icons";
 import { IconTile } from "../ui/ListGroup";
 import { Text } from "../ui/Text";
@@ -33,7 +34,7 @@ export function WaterCard({ goalMl, ml, onAdd, onOpen }: WaterCardProps) {
         <IconTile icon={Droplet} size={36} tone="blue" />
         <View className="flex-1">
           <Text variant="h6">Wasser</Text>
-          <Text tabular tone="muted" variant="bodyS">{`${formatLiters(ml)} von ${formatLiters(goalMl)}`}</Text>
+          <CountUpText format={(shown) => `${formatLiters(shown)} von ${formatLiters(goalMl)}`} tone="muted" value={ml} variant="bodyS" />
         </View>
         <ChevronRight color={tokens.inkMuted} size={20} />
       </Pressable>

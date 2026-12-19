@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { NewsBreakingCard } from "../../components/news/NewsItems";
 import { NewsStoryRow } from "../../components/news/NewsStories";
 import { SafeArea } from "../../components/ui/SafeArea";
@@ -11,14 +11,11 @@ import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useNewsFeed } from "../../hooks/useNews";
+import { usePullRefreshControl } from "../../hooks/usePullRefreshControl";
 import { useNewsSettingsStore } from "../../store/news.store";
-import { useTokens } from "../../theme/useTokens";
 import { NewsItem } from "../../types";
 import { formatNewsAge, NEWS_FEEDS, openNewsItem, storyItems } from "../../utils/news";
 import { formatClock } from "../../utils/todoDates";
-
-/** The backend usually answers from its cache in a few ms. The spinner stays at least this long so it does not flicker. */
-const MIN_REFRESH_MS = 600;
 
 type NewsNavigation = Parameters<typeof openNewsItem>[0] & {
   goBack(): void;
@@ -27,22 +24,12 @@ type NewsNavigation = Parameters<typeof openNewsItem>[0] & {
 
 /** News: feed chips, an Eilmeldung card and the story cards that fill the page. */
 export function NewsScreen({ navigation }: { navigation?: NewsNavigation }) {
-  const tokens = useTokens();
   const feed = useNewsSettingsStore((state) => state.feed);
   const setFeed = useNewsSettingsStore((state) => state.setFeed);
   const news = useNewsFeed(feed);
-  // Only a pull sets this. news.isRefetching would also show the spinner for background refetches.
-  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [rowHeight, setRowHeight] = useState(0);
 
-  const refresh = async () => {
-    setPullRefreshing(true);
-    try {
-      await Promise.all([news.refetch(), new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS))]);
-    } finally {
-      setPullRefreshing(false);
-    }
-  };
+  const refreshControl = usePullRefreshControl(() => news.refetch());
 
   const now = new Date();
   const items = news.data?.items ?? [];
@@ -55,7 +42,7 @@ export function NewsScreen({ navigation }: { navigation?: NewsNavigation }) {
     <SafeArea className="flex-1 bg-paper">
       <ScrollView
         contentContainerClassName="grow gap-4 p-4 pb-2"
-        refreshControl={<RefreshControl colors={[tokens.accent]} onRefresh={() => void refresh()} refreshing={pullRefreshing} tintColor={tokens.accentText} />}
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader

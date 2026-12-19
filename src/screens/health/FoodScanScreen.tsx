@@ -6,6 +6,7 @@ import { FoodAmountSheet } from "../../components/health/FoodAmountSheet";
 import { Button } from "../../components/ui/Button";
 import { Flashlight } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { SafeArea } from "../../components/ui/SafeArea";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StateView } from "../../components/ui/StateView";
@@ -29,6 +30,7 @@ export function FoodScanScreen() {
   const [torch, setTorch] = useState(false);
   const [food, setFood] = useState<Food | null>(null);
   const [failed, setFailed] = useState<Lookup | null>(null);
+  const [looking, setLooking] = useState(false);
   // The camera reports the same code many times per second, so only one lookup runs at a time.
   const busy = useRef(false);
   const actions = useNutritionActions();
@@ -36,10 +38,13 @@ export function FoodScanScreen() {
   const lookup = async (code: string) => {
     if (busy.current) return;
     busy.current = true;
+    setLooking(true);
     try {
       setFood(await nutritionApi.barcode(token, code));
     } catch (error) {
       setFailed({ code, message: userErrorMessage(error) });
+    } finally {
+      setLooking(false);
     }
   };
 
@@ -80,6 +85,11 @@ export function FoodScanScreen() {
             <Button block onPress={reset} variant="secondary">Erneut scannen</Button>
             <Button block onPress={() => navigation.replace("CustomFood", { barcode: failed.code })}>Eigenes Lebensmittel anlegen</Button>
           </View>
+        ) : looking ? (
+          <View className="items-center gap-3 rounded-md bg-surface px-6 py-4">
+            <LoadingIndicator />
+            <Text variant="h6">Produkt wird gesucht</Text>
+          </View>
         ) : (
           <Text className="text-paper" variant="body">Halte den Barcode in den Bildausschnitt</Text>
         )}
@@ -87,10 +97,11 @@ export function FoodScanScreen() {
       <FoodAmountSheet
         food={food}
         meal={meal}
-        onAdd={async (scanned, entry) => {
+        // The entry is already in the diary when `addEntry` starts, so the screen closes at once. A failure rolls it back with an alert.
+        onAdd={(scanned, entry) => {
           setFood(null);
-          if (await actions.addEntry(scanned, { day, ...entry })) navigation.goBack();
-          else reset();
+          void actions.addEntry(scanned, { day, ...entry });
+          navigation.goBack();
         }}
         onClose={reset}
       />

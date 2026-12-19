@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { Screen } from "../../components/layout/Screen";
 import { Button } from "../../components/ui/Button";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { LocateFixed, MapPin, Plus, RefreshCw } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { LoadingLine } from "../../components/ui/LoadingLine";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { ConnectionFormSheet } from "../../components/transit/ConnectionFormSheet";
@@ -93,14 +96,14 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
     setConnectionOpen(true);
   };
 
-  if (overview.isLoading || (!resolved && !overview.data)) return <StateView title="Verbindungen werden geladen" type="loading" />;
-  if (overview.isError) return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Bus und Bahn konnte nicht geladen werden" type="error" />;
+  if (!overview.data && (overview.isLoading || !resolved)) return <StateView title="Verbindungen werden geladen" type="loading" />;
+  if (overview.isError && !overview.data) return <StateView actionLabel="Erneut versuchen" message={overview.error.message} onAction={() => overview.refetch()} title="Bus und Bahn konnte nicht geladen werden" type="error" />;
 
   const connectionCount = places.reduce((total, place) => total + place.connections.length, 0);
 
   return (
     <>
-      <Screen>
+      <Screen onRefresh={() => overview.refetch()}>
         <ScreenHeader
           actions={
             <>
@@ -112,6 +115,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
           subtitle={`${places.length === 1 ? "1 Ort" : `${places.length} Orte`}, ${connectionLabel(connectionCount)}`}
           title="Bus und Bahn"
         />
+        <StaleNotice query={overview} />
 
         <ChipRow>
           {places.map((place) => (
@@ -124,9 +128,15 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
           <>
             <View className="flex-row items-center gap-1.5 px-1">
               <LocateFixed color={tokens.inkMuted} size={16} />
-              <Text className="flex-1" numberOfLines={1} tone="muted" variant="bodyS">
-                {locationHint(activePlace, Boolean(coords), resolved)}
-              </Text>
+              {!activePlace && !resolved ? (
+                <View className="flex-1">
+                  <LoadingLine label={locationHint(activePlace, Boolean(coords), resolved)} tone="muted" variant="bodyS" />
+                </View>
+              ) : (
+                <Text className="flex-1" numberOfLines={1} tone="muted" variant="bodyS">
+                  {locationHint(activePlace, Boolean(coords), resolved)}
+                </Text>
+              )}
               {overview.dataUpdatedAt ? (
                 <Text tabular tone="muted" variant="caption">
                   {`Live ${formatTime(new Date(overview.dataUpdatedAt).toISOString())}`}
@@ -207,7 +217,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
         loading={actions.removePlace.isPending || actions.updatePlace.isPending}
         onClose={() => setDetailPlaceId(null)}
         onDelete={(place) =>
-          Alert.alert("Ort löschen", `${place.name} inklusive Verbindungen löschen?`, [
+          showAlert("Ort löschen", `${place.name} inklusive Verbindungen löschen?`, [
             { style: "cancel", text: "Abbrechen" },
             { onPress: () => actions.removePlace.mutate(place), style: "destructive", text: "Löschen" }
           ])
@@ -225,7 +235,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
         onClose={() => setSelectedConnectionId(null)}
         walkMinutes={selectedConnectionPlace?.walkMinutes ?? null}
         onDelete={(connection) =>
-          Alert.alert("Verbindung löschen", `${connection.name} löschen?`, [
+          showAlert("Verbindung löschen", `${connection.name} löschen?`, [
             { style: "cancel", text: "Abbrechen" },
             { onPress: () => actions.removeConnection.mutate(connection), style: "destructive", text: "Löschen" }
           ])

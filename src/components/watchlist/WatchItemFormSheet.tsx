@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { WatchLookupResult, watchlistApi } from "../../api/watchlist.api";
 import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { useAuthStore } from "../../store/auth.store";
@@ -15,6 +15,7 @@ import { Text } from "../ui/Text";
 import { CoverField, DateField, GenreField } from "./WatchFormFields";
 import { WatchLookupList } from "./WatchLookupList";
 import { formFromLookup, WatchItemForm } from "./watchForm";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 type WatchItemFormSheetProps = {
   form: WatchItemForm;
@@ -82,7 +83,7 @@ export function WatchItemFormSheet({ form, genreSuggestions, loading, lookup = f
           ) : null}
           {detailsLoading ? (
             <View className="flex-row items-center gap-2">
-              <ActivityIndicator color={tokens.inkMuted} size="small" />
+              <LoadingIndicator size="inline" />
               <Text tone="muted" variant="bodyS">
                 Genres und Erscheinungsdatum werden geladen
               </Text>

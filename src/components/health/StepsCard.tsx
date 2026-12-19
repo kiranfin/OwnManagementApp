@@ -6,6 +6,7 @@ import { formatKm, formatSteps, stepPercent, stepRest, stepShare, stepsKm } from
 import { ChevronRight, Footprints } from "../ui/icons";
 import { IconTile } from "../ui/ListGroup";
 import { Text } from "../ui/Text";
+import { PressableScale } from "../ui/PressableScale";
 
 type StepsCardProps = { connected: boolean; day: NutritionDay; onConnect: () => void; onOpen: () => void };
 
@@ -51,11 +52,11 @@ export function StepsCard({ connected, day, onConnect, onOpen }: StepsCardProps)
   const rest = stepRest(steps, goal);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityHint="Öffnet die Schritte"
       accessibilityLabel={`Schritte, ${formatSteps(steps)} von ${formatSteps(goal)}`}
       accessibilityRole="button"
-      className="gap-3 rounded-md border border-line bg-surface px-4 pb-4 pt-3.5 active:opacity-80"
+      className="gap-3 rounded-md border border-line bg-surface px-4 pb-4 pt-3.5"
       onPress={onOpen}
     >
       <View className="flex-row items-center gap-3">
@@ -82,6 +83,6 @@ export function StepsCard({ connected, day, onConnect, onOpen }: StepsCardProps)
         <Stat label="Aktiv" value={`${formatKcal(day.activity?.activeKcal ?? 0)} kcal`} />
         <Stat label={rest.label} value={rest.value} />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -41,6 +41,14 @@ export function shiftAnchor(mode: CalendarMode, anchor: Date, direction: -1 | 1)
   return next;
 }
 
+/**
+ * The anchor of a pager page as "YYYY-MM-DD": the shown one (0) or the one before or after it. Pages are memoized on this
+ * string, so a page that slides in keeps its render instead of building again.
+ */
+export function pageAnchorIso(mode: CalendarMode, anchor: Date, offset: -1 | 0 | 1) {
+  return toIsoDate(offset === 0 ? anchor : shiftAnchor(mode, anchor, offset));
+}
+
 export function rangeTitle(mode: CalendarMode, weeks: Date[][], anchor: Date) {
   if (mode === "month") return anchor.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
   const first = weeks[0][0];

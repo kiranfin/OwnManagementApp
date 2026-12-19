@@ -14,6 +14,8 @@ const PREVIEW = { single: { length: 240, lines: 4 }, several: { length: 120, lin
 type TodayNotesWidgetProps = {
   /** Pinned notes from the dashboard, newest change first. */
   notes: Note[];
+  /** Long press on the widget: a new note. */
+  onCreate: () => void;
   onOpen: (note: Note) => void;
   onShowAll: () => void;
 };
@@ -37,13 +39,13 @@ function NoteEntry({ lines, maxLength, note, onOpen }: { lines: number; maxLengt
 }
 
 /** Pinned notes on Heute: up to three, each with the start of its text. Renders nothing when no note is pinned. */
-export function TodayNotesWidget({ notes, onOpen, onShowAll }: TodayNotesWidgetProps) {
+export function TodayNotesWidget({ notes, onCreate, onOpen, onShowAll }: TodayNotesWidgetProps) {
   if (!notes.length) return null;
 
   const preview = notes.length === 1 ? PREVIEW.single : PREVIEW.several;
 
   return (
-    <TodayWidget tone={TONE}>
+    <TodayWidget createLabel="Notiz anlegen" onCreate={onCreate} tone={TONE}>
       <TodayWidgetHeader icon={Pin} right={<TodayWidgetLink label="Alle" onPress={onShowAll} tone={TONE} />} title="Angeheftet" tone={TONE} />
       <View>
         {notes.slice(0, VISIBLE_NOTES).map((note, index) => (

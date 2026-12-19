@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useNotificationSettingsStore } from "../../store/notification.store";
 import { Birthday } from "../../types";
 import { formatBirthdayDate, turningAge } from "../../utils/birthdays";
@@ -76,7 +77,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
 
   const save = () => {
     if (!trimmedName) {
-      Alert.alert("Name fehlt", "Bitte gib einen Namen ein.");
+      showAlert("Name fehlt", "Bitte gib einen Namen ein.", undefined, { tone: "info" });
       return;
     }
 
@@ -85,10 +86,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
 
   const confirmDelete = () => {
     if (!birthday) return;
-    Alert.alert("Geburtstag löschen?", `„${birthday.name}“ wird endgültig gelöscht.`, [
-      { style: "cancel", text: "Abbrechen" },
-      { onPress: () => onDelete(birthday), style: "destructive", text: "Löschen" }
-    ]);
+    onDelete(birthday);
   };
 
   return (
@@ -132,7 +130,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
               Speichern
             </Button>
             {editing ? (
-              <Button disabled={saving} onPress={confirmDelete} variant="danger-soft">
+              <Button loading={saving} onPress={confirmDelete} variant="danger-soft">
                 Löschen
               </Button>
             ) : null}

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { todosApi } from "../api/todos.api";
 import { createTempId, isTempId } from "../offline/tempId";
 import { useAuthStore } from "../store/auth.store";
@@ -34,7 +34,7 @@ export function useSubtaskActions(todoId: string) {
       await request();
     } catch (error) {
       change(() => previous);
-      Alert.alert(failure, userErrorMessage(error));
+      showAlert(failure, userErrorMessage(error));
     }
   };
 

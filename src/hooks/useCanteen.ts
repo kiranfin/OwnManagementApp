@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { canteenApi } from "../api/canteen.api";
 import { useAuthStore } from "../store/auth.store";
 import { useCanteenSettingsStore } from "../store/canteen.store";
@@ -25,10 +25,26 @@ export function useCanteenMenu(date: string) {
 
   return useQuery({
     enabled: Boolean(token && userId),
+    // A new day keeps the last one on screen (faded by DaySwipe) until it arrived, instead of flashing a skeleton.
+    placeholderData: keepPreviousData,
     queryFn: () => canteenApi.menu(token ?? "", locationId, date),
     queryKey: ["canteen", "menu", locationId, date],
     staleTime: STALE_MS
   });
+}
+
+/** Loads a day's menu into the cache before the user gets there, e.g. while a swipe to the neighbour day is still going on. */
+export function usePrefetchCanteenMenu() {
+  const queryClient = useQueryClient();
+  const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+  const locationId = useCanteenSettingsStore((state) => state.locationId);
+
+  return (date: string) => {
+    if (!token || !userId) return;
+    // Best effort: a failed prefetch only means the menu loads when the day is opened.
+    void queryClient.prefetchQuery({ queryFn: () => canteenApi.menu(token, locationId, date), queryKey: ["canteen", "menu", locationId, date], staleTime: STALE_MS });
+  };
 }
 
 /** Next day with a menu from `date` on. Pass null to skip the request. */

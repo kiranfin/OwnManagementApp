@@ -1,8 +1,20 @@
-import { useIsFocused } from "@react-navigation/native";
-import { ReactNode, useEffect, useMemo, useRef } from "react";
-import { Animated, Easing, View } from "react-native";
+import { ReactNode, useEffect, useMemo } from "react";
+import { View } from "react-native";
+import Animated, {
+  Easing,
+  interpolate,
+  SharedValue,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming
+} from "react-native-reanimated";
 import Svg, { Circle, Line, Path } from "react-native-svg";
+import { useLoopValue } from "../../hooks/useLoopValue";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { useScreenFocused } from "../../hooks/useScreenFocused";
 import { useTokens } from "../../theme/useTokens";
 import { WeatherCurrent, WeatherDay, WeatherHour } from "../../types";
 import {
@@ -37,58 +49,47 @@ function Tile({ children, icon: Icon, label, wide }: { children: ReactNode; icon
 }
 
 /** Thin bar that fills up from the left when the tiles appear. */
-function Meter({ color, grow, value }: { color: string; grow: Animated.Value; value: number }) {
+function Meter({ color, grow, value }: { color: string; grow: SharedValue<number>; value: number }) {
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: grow.value }] }));
+
   return (
     <View className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
       <Animated.View
-        className="h-1.5 rounded-full"
-        style={{ backgroundColor: color, transform: [{ scaleX: grow }], transformOrigin: "left", width: `${Math.min(Math.max(value, 0.03), 1) * 100}%` }}
+        style={[{ backgroundColor: color, borderRadius: 999, height: 6, transformOrigin: "left", width: `${Math.min(Math.max(value, 0.03), 1) * 100}%` }, style]}
       />
     </View>
   );
 }
 
+const SWAY_DEGREES = 6;
+const SWAY_MS = 1400;
+
 /** Compass arrow that swings to the wind direction and then keeps moving a little, like a vane. */
 function WindVane({ degrees }: { degrees: number }) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
-  const focused = useIsFocused();
-  const settle = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
-  const sway = useRef(new Animated.Value(0.5)).current;
+  const focused = useScreenFocused();
+  const settle = useSharedValue(reducedMotion ? 1 : 0);
+  // The sway only runs while the screen is visible, a hidden loop would keep the display drawing.
+  const sway = useLoopValue(!reducedMotion && focused, SWAY_MS, { easing: Easing.inOut(Easing.sin), pingPong: true });
   const target = degrees + 180;
 
   useEffect(() => {
     if (reducedMotion) {
-      settle.setValue(1);
-      sway.setValue(0.5);
+      settle.value = 1;
       return;
     }
+    settle.value = 0;
+    settle.value = withSpring(1, { damping: 7, stiffness: 30 });
+  }, [degrees, reducedMotion, settle]);
 
-    settle.setValue(0);
-    Animated.spring(settle, { friction: 5, tension: 30, toValue: 1, useNativeDriver: true }).start();
-  }, [degrees, reducedMotion, settle, sway]);
-
-  // The sway only runs while the screen is visible, a hidden loop would keep the display drawing.
-  useEffect(() => {
-    if (reducedMotion || !focused) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sway, { duration: 1400, easing: Easing.inOut(Easing.sin), toValue: 1, useNativeDriver: true }),
-        Animated.timing(sway, { duration: 1400, easing: Easing.inOut(Easing.sin), toValue: 0, useNativeDriver: true })
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [focused, reducedMotion, sway]);
-
-  const rotate = Animated.add(
-    settle.interpolate({ inputRange: [0, 1], outputRange: [0, target] }),
-    sway.interpolate({ inputRange: [0, 1], outputRange: [-6, 6] })
-  ).interpolate({ inputRange: [-720, 720], outputRange: ["-720deg", "720deg"] });
+  const style = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${settle.value * target + interpolate(sway.value, [0, 1], [-SWAY_DEGREES, SWAY_DEGREES])}deg` }]
+  }));
 
   return (
     <View className="size-[34px] items-center justify-center rounded-full border border-line bg-surface-sunken">
-      <Animated.View style={{ transform: [{ rotate }] }}>
+      <Animated.View style={style}>
         <Navigation2 color={tokens.accentText} size={14} />
       </Animated.View>
     </View>
@@ -111,7 +112,7 @@ function SunTile({ now, today, tomorrow }: { now: Date; today: WeatherDay; tomor
   const sunset = today.sunset ? new Date(today.sunset) : null;
   const daylight = Boolean(sunrise && sunset && now >= sunrise && now <= sunset);
   const progress = sunrise && sunset ? Math.min(Math.max((now.getTime() - sunrise.getTime()) / (sunset.getTime() - sunrise.getTime()), 0), 1) : 0;
-  const travel = useRef(new Animated.Value(0)).current;
+  const travel = useSharedValue(0);
 
   const samples = useMemo(() => {
     const points = Array.from({ length: SAMPLES + 1 }, (_, index) => arcPoint(index / SAMPLES));
@@ -122,16 +123,18 @@ function SunTile({ now, today, tomorrow }: { now: Date; today: WeatherDay; tomor
 
   useEffect(() => {
     if (reducedMotion) {
-      travel.setValue(progress);
+      travel.value = progress;
       return;
     }
-    travel.setValue(0);
-    Animated.timing(travel, { duration: 1400, easing: Easing.out(Easing.cubic), toValue: progress, useNativeDriver: false }).start();
+    travel.value = 0;
+    travel.value = withTiming(progress, { duration: 1400, easing: Easing.out(Easing.cubic) });
   }, [progress, reducedMotion, travel]);
 
-  const cx = travel.interpolate({ inputRange: samples.inputRange, outputRange: samples.points.map((point) => point.x) });
-  const cy = travel.interpolate({ inputRange: samples.inputRange, outputRange: samples.points.map((point) => point.y) });
-  const dashOffset = travel.interpolate({ inputRange: samples.inputRange, outputRange: samples.cumulative.map((length) => samples.total - length) });
+  const pointX = samples.points.map((point) => point.x);
+  const pointY = samples.points.map((point) => point.y);
+  const dashes = samples.cumulative.map((length) => samples.total - length);
+  const dashProps = useAnimatedProps(() => ({ strokeDashoffset: interpolate(travel.value, samples.inputRange, dashes) }));
+  const sunProps = useAnimatedProps(() => ({ cx: interpolate(travel.value, samples.inputRange, pointX), cy: interpolate(travel.value, samples.inputRange, pointY) }));
   const arc = `M20 ${ARC.bottom} A${ARC.radiusX} ${ARC.radiusY} 0 0 1 280 ${ARC.bottom}`;
   const sunColor = statusToneColors("warning", tokens).fill;
 
@@ -152,11 +155,11 @@ function SunTile({ now, today, tomorrow }: { now: Date; today: WeatherDay; tomor
           fill="none"
           stroke={sunColor}
           strokeDasharray={[samples.total, samples.total]}
-          strokeDashoffset={dashOffset}
+          animatedProps={dashProps}
           strokeLinecap="round"
           strokeWidth={3}
         />
-        {daylight ? <AnimatedCircle cx={cx} cy={cy} fill={sunColor} r={8} stroke={tokens.surface} strokeWidth={3} /> : null}
+        {daylight ? <AnimatedCircle animatedProps={sunProps} fill={sunColor} r={8} stroke={tokens.surface} strokeWidth={3} /> : null}
       </Svg>
       <View className="flex-row items-end justify-between gap-2">
         <View>
@@ -196,7 +199,7 @@ type DetailTilesProps = {
 export function WeatherDetailTiles({ current, hours, now, today, tomorrow }: DetailTilesProps) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
-  const grow = useRef(new Animated.Value(0)).current;
+  const grow = useSharedValue(0);
   const uv = uvLevel(current?.uvIndex);
   const direction = windDirectionName(current?.windDirectionDegrees);
   const todayKey = now.toDateString();
@@ -206,11 +209,11 @@ export function WeatherDetailTiles({ current, hours, now, today, tomorrow }: Det
 
   useEffect(() => {
     if (reducedMotion) {
-      grow.setValue(1);
+      grow.value = 1;
       return;
     }
-    grow.setValue(0);
-    Animated.timing(grow, { delay: 150, duration: 800, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }).start();
+    grow.value = 0;
+    grow.value = withDelay(150, withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) }));
   }, [current?.time, grow, reducedMotion]);
 
   const windParts = [direction ? `aus ${direction}` : null, typeof current?.windGustsKmh === "number" ? `Böen ${Math.round(current.windGustsKmh)} km/h` : null];

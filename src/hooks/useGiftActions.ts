@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { birthdaysApi, CreateGiftInput, UpdateGiftInput } from "../api/birthdays.api";
 import { useAuthStore } from "../store/auth.store";
 import { Birthday, GiftIdea } from "../types";
@@ -36,7 +36,7 @@ export function useGiftActions(birthdayId: string) {
       await request();
     } catch (error) {
       change(() => previous);
-      Alert.alert(failure, userErrorMessage(error));
+      showAlert(failure, userErrorMessage(error));
     }
   };
 
@@ -57,7 +57,7 @@ export function useGiftActions(birthdayId: string) {
         change((gifts) => [...gifts, saved]);
         return true;
       } catch (error) {
-        Alert.alert("Idee konnte nicht gespeichert werden", userErrorMessage(error));
+        showAlert("Idee konnte nicht gespeichert werden", userErrorMessage(error));
         return false;
       }
     },

@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { AnimatedFill } from "./AnimatedFill";
 import { Text } from "./Text";
 
 type ProgressTone = "accent" | "amber" | "green";
@@ -26,7 +27,7 @@ const FILL: Record<ProgressTone, string> = {
   green: "bg-tag-green-text"
 };
 
-/** Track with a filled share. Used in Watchlist, Server and the CoC war board. */
+/** Track with a filled share that glides to a new value. Used in Watchlist, Server and the CoC war board. */
 export function ProgressBar({ label, reverse, thin, tone = "accent", value, valueLabel }: ProgressBarProps) {
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   const track = tone === "accent" ? "bg-surface-sunken" : "";
@@ -49,7 +50,7 @@ export function ProgressBar({ label, reverse, thin, tone = "accent", value, valu
         className={`overflow-hidden rounded-full ${thin ? "h-1" : "h-2"} ${track} ${reverse ? "flex-row justify-end" : ""}`}
       >
         {tone === "accent" ? null : <View className={`absolute inset-0 opacity-20 ${FILL[tone]}`} />}
-        <View className={`h-full rounded-full ${FILL[tone]}`} style={{ width: `${percent}%` }} />
+        <AnimatedFill className={`rounded-full ${FILL[tone]}`} value={value} />
       </View>
     </View>
   );

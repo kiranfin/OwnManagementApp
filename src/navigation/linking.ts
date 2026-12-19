@@ -28,6 +28,7 @@ export const linking: LinkingOptions<TabsParamList> = {
           NoteEditor: "notizen/neu",
           NotesList: "notizen",
           Server: "server",
+          ServerDetail: "server/:serverId",
           Steps: "health/schritte",
           Shopping: { parse: { create: parseCreate, market: String }, path: "einkauf" },
           TodayHome: "heute",

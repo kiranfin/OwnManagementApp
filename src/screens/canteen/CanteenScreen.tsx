@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Screen } from "../../components/layout/Screen";
 import { CanteenDayStrip } from "../../components/canteen/CanteenDayStrip";
 import { CanteenLocationSheet } from "../../components/canteen/CanteenLocationSheet";
 import { CanteenMealSheet } from "../../components/canteen/CanteenMealSheet";
 import { MainMealCard, MealCarousel, MealSideList } from "../../components/canteen/CanteenMealSections";
-import { SafeArea } from "../../components/ui/SafeArea";
+import { DaySwipe } from "../../components/ui/DaySwipe";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
@@ -15,7 +16,7 @@ import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { SectionTitle } from "../../components/ui/Typography";
-import { useCanteenLocations, useCanteenMenu, useCanteenUpcoming } from "../../hooks/useCanteen";
+import { useCanteenLocations, useCanteenMenu, useCanteenUpcoming, usePrefetchCanteenMenu } from "../../hooks/useCanteen";
 import { CanteenFilter, useCanteenSettingsStore } from "../../store/canteen.store";
 import { useTokens } from "../../theme/useTokens";
 import { CanteenMeal } from "../../types";
@@ -30,9 +31,6 @@ import {
   shiftIsoDate
 } from "../../utils/canteen";
 import { formatClock } from "../../utils/todoDates";
-
-/** The backend usually answers from its cache in a few ms. The spinner stays at least this long so it does not flicker. */
-const MIN_REFRESH_MS = 600;
 
 const FILTERS: { label: string; value: CanteenFilter }[] = [
   { label: "Alle", value: "all" },
@@ -54,11 +52,10 @@ export function CanteenScreen({ navigation }: { navigation?: { goBack(): void } 
   const [stripAnchor, setStripAnchor] = useState(date);
   const [selectedMeal, setSelectedMeal] = useState<CanteenMeal | null>(null);
   const [locationOpen, setLocationOpen] = useState(false);
-  // Only a pull sets this. menu.isRefetching would also show the spinner for background refetches.
-  const [pullRefreshing, setPullRefreshing] = useState(false);
 
   const locations = useCanteenLocations();
   const menu = useCanteenMenu(date);
+  const prefetchMenu = usePrefetchCanteenMenu();
   const day = menu.data;
   const closed = Boolean(day?.closed);
   const nextOpen = useCanteenUpcoming(closed ? shiftIsoDate(date, 1) : null);
@@ -75,36 +72,26 @@ export function CanteenScreen({ navigation }: { navigation?: { goBack(): void } 
     setDate(next);
   };
 
-  const pullToRefresh = async () => {
-    setPullRefreshing(true);
-    try {
-      await Promise.all([menu.refetch(), new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS))]);
-    } finally {
-      setPullRefreshing(false);
-    }
+  const prefetchNeighbours = () => {
+    prefetchMenu(shiftIsoDate(date, -1));
+    prefetchMenu(shiftIsoDate(date, 1));
   };
 
   const hasMeals = Boolean(sections && (sections.mains.length || sections.carousels.length || sections.sides.length));
 
   return (
     <>
-      <SafeArea className="flex-1 bg-paper">
-        <ScrollView
-          contentContainerClassName="gap-4 p-4 pb-8"
-          refreshControl={
-            <RefreshControl colors={[tokens.accent]} onRefresh={() => void pullToRefresh()} refreshing={pullRefreshing} tintColor={tokens.accentText} />
-          }
-          showsVerticalScrollIndicator={false}
-        >
-          <ScreenHeader
-            actions={<IconButton accessibilityLabel="Mensa wechseln" icon={MapPin} onPress={() => setLocationOpen(true)} />}
-            onBack={() => navigation?.goBack()}
-            subtitle={`${locationName}, ${PRICE_GROUP_LABELS[priceGroup]}`}
-            title="Kantine"
-          />
+      <Screen onRefresh={() => menu.refetch()}>
+        <ScreenHeader
+          actions={<IconButton accessibilityLabel="Mensa wechseln" icon={MapPin} onPress={() => setLocationOpen(true)} />}
+          onBack={() => navigation?.goBack()}
+          subtitle={`${locationName}, ${PRICE_GROUP_LABELS[priceGroup]}`}
+          title="Kantine"
+        />
 
-          <CanteenDayStrip days={days} onSelect={selectDate} selected={date} />
+        <CanteenDayStrip days={days} onSelect={selectDate} selected={date} />
 
+        <DaySwipe onDragStart={prefetchNeighbours} onStep={(direction) => selectDate(shiftIsoDate(date, direction))} pageKey={date} pending={menu.isPlaceholderData}>
           {menu.isLoading ? (
             <SkeletonRows count={5} />
           ) : menu.isError ? (
@@ -160,8 +147,8 @@ export function CanteenScreen({ navigation }: { navigation?: { goBack(): void } 
               </Text>
             </>
           ) : null}
-        </ScrollView>
-      </SafeArea>
+        </DaySwipe>
+      </Screen>
 
       <CanteenMealSheet date={date} meal={selectedMeal} onClose={() => setSelectedMeal(null)} priceGroup={priceGroup} />
       <CanteenLocationSheet onClose={() => setLocationOpen(false)} visible={locationOpen} />

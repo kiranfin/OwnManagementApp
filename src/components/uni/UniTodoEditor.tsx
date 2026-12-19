@@ -13,7 +13,7 @@ export function UniTodoEditor({ onClose, todoId }: UniTodoEditorProps) {
   return (
     <TodoDetailSheet
       onClose={onClose}
-      onDelete={(entry) => actions.confirmRemove(entry, onClose)}
+      onDelete={(entry) => actions.removeTodo(entry, onClose)}
       onSave={(entry, form) => actions.update(entry, detailFormToUpdate(form))}
       onToggle={actions.toggle}
       todo={todo}

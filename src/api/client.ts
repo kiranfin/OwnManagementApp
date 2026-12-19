@@ -1,4 +1,5 @@
 import { getApiUrl } from "../store/backend.store";
+import { expiresWithin } from "../utils/jwt";
 
 export { getApiUrl };
 
@@ -13,7 +14,11 @@ type RequestOptions = {
   token?: string | null;
 };
 
-type AuthRefreshHandler = () => Promise<string | null>;
+/** Gets a usable access token for a request that holds `staleToken`. Resolves to null when the session is gone. */
+type AuthRefreshHandler = (staleToken: string) => Promise<string | null>;
+
+/** A token that ends sooner than this is replaced before the request, instead of sending it, getting a 401 and retrying. */
+export const PROACTIVE_REFRESH_MS = 60_000;
 
 let authRefreshHandler: AuthRefreshHandler | null = null;
 
@@ -96,11 +101,19 @@ function sendRequest(path: string, options: RequestOptions, token: string | null
   );
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  let response = await sendRequest(path, options, options.token);
+/** The token to send: a replacement when the given one is about to end (one refresh is shared by all requests waiting). */
+async function tokenForRequest(options: RequestOptions) {
+  const { token } = options;
+  if (!token || options.skipAuthRefresh || !authRefreshHandler || !expiresWithin(token, PROACTIVE_REFRESH_MS)) return token;
+  return (await authRefreshHandler(token)) ?? token;
+}
 
-  if (response.status === 401 && options.token && !options.skipAuthRefresh && authRefreshHandler) {
-    const refreshedToken = await authRefreshHandler();
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const token = await tokenForRequest(options);
+  let response = await sendRequest(path, options, token);
+
+  if (response.status === 401 && token && !options.skipAuthRefresh && authRefreshHandler) {
+    const refreshedToken = await authRefreshHandler(token);
 
     if (refreshedToken) {
       response = await sendRequest(path, options, refreshedToken);

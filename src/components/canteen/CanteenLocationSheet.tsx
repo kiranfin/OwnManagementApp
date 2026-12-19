@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useCanteenLocations } from "../../hooks/useCanteen";
 import { useCanteenSettingsStore } from "../../store/canteen.store";
 import { useTokens } from "../../theme/useTokens";
@@ -9,6 +9,7 @@ import { Check } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
 import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 const PRICE_GROUPS: CanteenPriceGroup[] = ["students", "employees", "guests"];
 
@@ -40,7 +41,7 @@ export function CanteenLocationSheet({ onClose, visible }: { onClose: () => void
         <View className="gap-2">
           <SectionTitle>Mensa</SectionTitle>
           {locations.isLoading ? (
-            <ActivityIndicator color={tokens.accentText} style={{ paddingVertical: 20 }} />
+            <View className="items-center py-5"><LoadingIndicator /></View>
           ) : locations.isError ? (
             <Text tone="danger" variant="bodyS">
               {locations.error.message}
@@ -53,7 +54,7 @@ export function CanteenLocationSheet({ onClose, visible }: { onClose: () => void
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active }}
-                    className={`min-h-12 flex-row items-center gap-3 active:opacity-60 ${index > 0 ? "border-t border-line" : ""}`}
+                    className={`min-h-12 flex-row items-center gap-3 active:opacity-70 ${index > 0 ? "border-t border-line" : ""}`}
                     key={location.id}
                     onPress={() => {
                       setLocationId(location.id);

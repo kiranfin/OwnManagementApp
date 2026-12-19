@@ -1,5 +1,6 @@
 import { ReactElement, useMemo } from "react";
 import { FlatList, ScrollView, View } from "react-native";
+import { usePullRefreshControl } from "../../hooks/usePullRefreshControl";
 import { WatchEpisode, WatchItem } from "../../types";
 import { mediaLabels } from "../../utils/watchlist";
 import { WatchlistView } from "../../utils/watchlistView";
@@ -26,10 +27,13 @@ type Entry =
 type WatchlistListProps = {
   footer: ReactElement;
   header: ReactElement;
-  marking: boolean;
+  /** Episodes whose "gesehen" is on its way. */
+  markingIds: ReadonlySet<string>;
   onLoadMore: () => void;
   onMarkWatched: (episode: WatchEpisode) => void;
   onOpenCreate: () => void;
+  /** Pull to refresh. */
+  onRefresh: () => Promise<unknown>;
   onSelect: (item: WatchItem) => void;
   onToggleUpcoming: () => void;
   searching: boolean;
@@ -82,7 +86,7 @@ function buildEntries({ showAllUpcoming, view, viewMode, visibleCount }: Pick<Wa
  * only mounts the rows (and their cover images) that are on screen.
  */
 export function WatchlistList(props: WatchlistListProps) {
-  const { footer, header, marking, onLoadMore, onMarkWatched, onOpenCreate, onSelect, onToggleUpcoming, searching, showAllUpcoming, view, viewMode, visibleCount } = props;
+  const { footer, header, markingIds, onLoadMore, onMarkWatched, onOpenCreate, onRefresh, onSelect, onToggleUpcoming, searching, showAllUpcoming, view, viewMode, visibleCount } = props;
   const entries = useMemo(() => buildEntries({ showAllUpcoming, view, viewMode, visibleCount }), [showAllUpcoming, view, viewMode, visibleCount]);
 
   const renderEntry = ({ index, item: entry }: { index: number; item: Entry }) => {
@@ -105,7 +109,7 @@ export function WatchlistList(props: WatchlistListProps) {
       return (
         <ScrollView className="-mx-4" contentContainerClassName="gap-3 px-4" horizontal showsHorizontalScrollIndicator={false}>
           {view.continueItems.map((item) => (
-            <ContinueCard item={item} key={item.id} loading={marking} onMarkWatched={onMarkWatched} onPress={onSelect} />
+            <ContinueCard item={item} key={item.id} markingIds={markingIds} onMarkWatched={onMarkWatched} onPress={onSelect} />
           ))}
         </ScrollView>
       );
@@ -129,6 +133,8 @@ export function WatchlistList(props: WatchlistListProps) {
     );
   };
 
+  const refreshControl = usePullRefreshControl(onRefresh);
+
   return (
     <FlatList
       contentContainerClassName="p-4 pb-20"
@@ -150,6 +156,7 @@ export function WatchlistList(props: WatchlistListProps) {
       maxToRenderPerBatch={8}
       onEndReached={onLoadMore}
       onEndReachedThreshold={0.6}
+      refreshControl={refreshControl}
       removeClippedSubviews
       renderItem={renderEntry}
       showsVerticalScrollIndicator={false}

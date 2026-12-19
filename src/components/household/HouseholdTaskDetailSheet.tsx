@@ -1,4 +1,4 @@
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask, PersonRef } from "../../types";
@@ -19,7 +19,7 @@ import {
   householdStatusTone,
   householdTimeLabel
 } from "./householdTask";
-import { PersonBadge } from "./PersonBadge";
+import { Avatar } from "../ui/Avatar";
 
 type HouseholdTaskDetailSheetProps = {
   loading: boolean;
@@ -31,14 +31,14 @@ type HouseholdTaskDetailSheetProps = {
 };
 
 /** One quiet row of the sheet: label left, value right, with the person's initials in front when there is one. */
-function FactRow({ label, myId, person, value }: { label: string; myId: string | undefined; person?: PersonRef | null; value: string }) {
+function FactRow({ label, person, value }: { label: string; person?: PersonRef | null; value: string }) {
   return (
     <View className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line py-2">
       <Text tone="muted" variant="body">
         {label}
       </Text>
       <View className="shrink flex-row items-center gap-2">
-        {person ? <PersonBadge mine={person.id === myId} person={person} /> : null}
+        {person ? <Avatar person={person} size={24} /> : null}
         <Text className="shrink" numberOfLines={1} variant="label">
           {value}
         </Text>
@@ -78,12 +78,7 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
                 accessibilityLabel="Löschen"
                 disabled={loading}
                 icon={Trash2}
-                onPress={() =>
-                  Alert.alert("Routine löschen?", `„${task.title}“ wird endgültig gelöscht.`, [
-                    { style: "cancel", text: "Abbrechen" },
-                    { onPress: () => onDelete(task), style: "destructive", text: "Löschen" }
-                  ])
-                }
+                onPress={() => onDelete(task)}
                 tone="plain"
               />
             </View>
@@ -100,10 +95,10 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
         </View>
 
         <View className="border-b border-line">
-          <FactRow label="Wiederholung" myId={myId} value={recurrence} />
-          {assignee ? <FactRow label="Zuständig" myId={myId} person={assignee.person} value={assignee.text} /> : null}
+          <FactRow label="Wiederholung" value={recurrence} />
+          {assignee ? <FactRow label="Zuständig" person={assignee.person} value={assignee.text} /> : null}
           {lastDone ? (
-            <FactRow label="Zuletzt" myId={myId} person={task.shared ? task.lastCompletedBy : null} value={lastDone.charAt(0).toUpperCase() + lastDone.slice(1)} />
+            <FactRow label="Zuletzt" person={task.shared ? task.lastCompletedBy : null} value={lastDone.charAt(0).toUpperCase() + lastDone.slice(1)} />
           ) : null}
         </View>
 

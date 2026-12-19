@@ -8,6 +8,7 @@ import { Fab } from "../../components/ui/Fab";
 import { Cake } from "../../components/ui/icons";
 import { ListGroup, IconTile } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { Text } from "../../components/ui/Text";
@@ -16,6 +17,7 @@ import { useBirthdayActions, useBirthdays } from "../../hooks/useBirthdays";
 import { Birthday } from "../../types";
 import { daysUntil, formatBirthdayDay, relativeLabel, relativeTone, sortByNext, turningAge } from "../../utils/birthdays";
 import { giftCountLabel } from "../../utils/gifts";
+import { useLinkAction } from "../../hooks/useLinkAction";
 
 /** "4. Mai, wird 25 · 2 Ideen". */
 function subLabel(birthday: Birthday, now: Date) {
@@ -33,14 +35,17 @@ function summary(next: Birthday | undefined, now: Date) {
 }
 
 /** Geburtstage: next birthdays, month calendar and the full list, with a sheet to add and edit. */
-export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void } }) {
+export function BirthdaysScreen({ navigation, route }: { navigation?: { goBack(): void }; route?: { params?: { create?: boolean } } }) {
   const birthdays = useBirthdays();
   const actions = useBirthdayActions();
   // The id, not the object: the sheet reads the person from the list, so gift changes in the cache show at once.
   const [sheet, setSheet] = useState<{ id: string | null; open: boolean }>({ id: null, open: false });
+  const params = route?.params;
+  // The long press on the Heute widget opens the form right away.
+  useLinkAction(params?.create ? params : null, () => setSheet({ id: null, open: true }));
 
   if (birthdays.isLoading) return <StateView title="Geburtstage werden geladen" type="loading" />;
-  if (birthdays.isError) {
+  if (birthdays.isError && !birthdays.data) {
     return <StateView actionLabel="Erneut versuchen" message={birthdays.error.message} onAction={() => birthdays.refetch()} title="Geburtstage konnten nicht geladen werden" type="error" />;
   }
 
@@ -64,8 +69,9 @@ export function BirthdaysScreen({ navigation }: { navigation?: { goBack(): void 
 
   return (
     <View className="flex-1">
-      <Screen fab>
+      <Screen fab onRefresh={() => birthdays.refetch()}>
         <ScreenHeader onBack={() => navigation?.goBack()} subtitle={summary(sorted[0], now)} title="Geburtstage" />
+        <StaleNotice query={birthdays} />
 
         {sorted.length ? (
           <>

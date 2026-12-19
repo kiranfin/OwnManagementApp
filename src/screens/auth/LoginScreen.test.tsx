@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import * as alertStore from "../../store/alert.store";
 import { useAuthStore } from "../../store/auth.store";
 import { renderWithProviders as render } from "../../test/render";
 import { LoginScreen } from "./LoginScreen";
@@ -29,7 +29,7 @@ describe("LoginScreen", () => {
   });
 
   it("shows an alert with the reason when the login fails", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const alert = jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
     login.mockRejectedValue(new Error("E-Mail oder Passwort falsch"));
     render(<LoginScreen navigation={navigation} />);
 

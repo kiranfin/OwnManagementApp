@@ -18,7 +18,7 @@ export function Fab({ icon: Icon = Plus, label, onPress }: FabProps) {
     <Pressable
       accessibilityLabel={`Neu: ${label}`}
       accessibilityRole="button"
-      className="absolute bottom-0 right-0 h-[52px] flex-row items-center gap-2 rounded-full bg-accent pl-4 pr-5 shadow-lg active:opacity-80"
+      className="absolute bottom-0 right-0 h-[52px] flex-row items-center gap-2 rounded-full bg-accent pl-4 pr-5 shadow-lg active:opacity-70"
       onPress={onPress}
     >
       <Icon color={tokens.onAccent} size={20} strokeWidth={2.4} />

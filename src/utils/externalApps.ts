@@ -1,4 +1,5 @@
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+import { showAlert } from "../store/alert.store";
 
 export type ExternalAppId = "coc" | "tischtennis";
 
@@ -24,7 +25,7 @@ function showNotInstalled(app: ExternalApp) {
   const buttons = app.storeUrl
     ? [{ style: "cancel" as const, text: "Abbrechen" }, { onPress: () => openStore(app.storeUrl ?? ""), text: "Kiranfin Store öffnen" }]
     : [{ text: "OK" }];
-  Alert.alert(`${app.name} ist nicht installiert`, `Installiere ${app.name}, um alle Details zu sehen.`, buttons);
+  showAlert(`${app.name} ist nicht installiert`, `Installiere ${app.name}, um alle Details zu sehen.`, buttons, { tone: "info" });
 }
 
 /**

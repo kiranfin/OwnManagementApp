@@ -1,9 +1,10 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { NewsBlock, NewsSpan } from "../../types";
 import { Info, Quote } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { NewsImage } from "./NewsImage";
+import { PressableScale } from "../ui/PressableScale";
 
 export type LinkHandlers = {
   onArticle: (url: string) => void;
@@ -78,7 +79,7 @@ export function ArticleBlock({ block, links }: { block: NewsBlock; links: LinkHa
     case "teaser": {
       const onPress = linkPress(links, block.articleUrl, block.webUrl);
       return (
-        <Pressable accessibilityRole="link" className="flex-row items-start gap-3 rounded-md border border-line bg-surface p-3 active:opacity-70" disabled={!onPress} onPress={onPress}>
+        <PressableScale accessibilityRole="link" className="flex-row items-start gap-3 rounded-md border border-line bg-surface p-3" disabled={!onPress} onPress={onPress}>
           <View className="min-w-0 flex-1 gap-0.5">
             {block.topline ? (
               <Text tone="accent" variant="caption">
@@ -93,7 +94,7 @@ export function ArticleBlock({ block, links }: { block: NewsBlock; links: LinkHa
             ) : null}
           </View>
           {block.imageUrl ? <NewsImage style={{ borderRadius: 12, height: 64, width: 64 }} uri={block.imageUrl} /> : null}
-        </Pressable>
+        </PressableScale>
       );
     }
     case "info":

@@ -1,5 +1,6 @@
+import { haptic } from "../utils/haptics";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { ShoppingItemInput, ShoppingItemPatch, ShoppingListPatch, shoppingApi } from "../api/shopping.api";
 import { useSharedPollInterval } from "./useHousehold";
 import { mustQueueShoppingOp, queueShoppingOp } from "../offline/queueShopping";
@@ -9,6 +10,7 @@ import { useAuthStore } from "../store/auth.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
 import { PersonRef, ShoppingItem, ShoppingList } from "../types";
 import { isNetworkError, userErrorMessage } from "../utils/errors";
+import { replaceById } from "../utils/listCache";
 
 /** Changes that are on their way to the backend right now, over all screens. */
 const runningChanges = { current: 0 };
@@ -89,7 +91,8 @@ export function useShoppingActions() {
         return undefined;
       }
       write(previous);
-      Alert.alert(errorTitle, userErrorMessage(error));
+      haptic.error();
+      showAlert(errorTitle, userErrorMessage(error));
       return null;
     } finally {
       runningChanges.current -= 1;
@@ -123,8 +126,9 @@ export function useShoppingActions() {
     if (created) write(mapItems(read(), (items) => items.map((item) => (item.id === tempId ? created : item))));
   };
 
-  const updateItem = (item: ShoppingItem, patch: ShoppingItemPatch) =>
-    run(
+  const updateItem = (item: ShoppingItem, patch: ShoppingItemPatch) => {
+    if (patch.checked && !item.checked) haptic.light();
+    return run(
       "Eintrag konnte nicht gespeichert werden",
       (lists) => {
         const updated: ShoppingItem = { ...item, ...patch, ...checkedFields(item, patch.checked, me) } as ShoppingItem;
@@ -139,17 +143,21 @@ export function useShoppingActions() {
       () => shoppingApi.updateItem(token, item.id, patch),
       { itemId: item.id, patch, type: "update" }
     );
+  };
 
-  const removeItem = (item: ShoppingItem) =>
-    run(
+  const removeItem = (item: ShoppingItem) => {
+    haptic.medium();
+    return run(
       "Eintrag konnte nicht gelöscht werden",
       (lists) => mapItems(lists, (items) => items.filter((entry) => entry.id !== item.id)),
       () => shoppingApi.removeItem(token, item.id),
       { itemId: item.id, type: "remove" }
     );
+  };
 
   /** Deletes all items of a market or only the checked ones. Returns what was removed, for "Rückgängig". */
   const clearList = async (list: ShoppingList, onlyChecked: boolean) => {
+    haptic.medium();
     const removed = list.items.filter((item) => !onlyChecked || item.checked);
     const result = await run(
       "Markt konnte nicht geleert werden",
@@ -168,9 +176,20 @@ export function useShoppingActions() {
       { items: items.map(toInput), listId, type: "restore" }
     );
 
+  // The market shows at once with a temporary id, like an item. The answer swaps it for the real one.
   const createList = async (name: string, color: string, shared?: boolean) => {
-    const created = await run("Markt konnte nicht angelegt werden", (lists) => lists, () => shoppingApi.createList(token, { color, name, shared }));
-    if (created && !read().some((list) => list.id === created.id)) write([...read(), created]);
+    const tempId = createTempId();
+    const temp: ShoppingList = {
+      color,
+      householdId: null,
+      id: tempId,
+      items: [],
+      name,
+      position: read().reduce((highest, list) => Math.max(highest, list.position), -1) + 1,
+      shared: Boolean(shared)
+    };
+    const created = await run("Markt konnte nicht angelegt werden", (lists) => [...lists, temp], () => shoppingApi.createList(token, { color, name, shared }));
+    if (created) write(replaceById(read(), tempId, created));
     return created;
   };
 

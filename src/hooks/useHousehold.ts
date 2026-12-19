@@ -1,6 +1,6 @@
 import { useIsFocused } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { householdsApi } from "../api/households.api";
 import { useAuthStore } from "../store/auth.store";
 import { userErrorMessage } from "../utils/errors";
@@ -56,16 +56,20 @@ export function useSharedPollInterval() {
 /** Everything a joined or left household changes: who sees which routines, markets and dashboard counts. */
 const AFFECTED_ROOTS = ["households", "household", "shopping-lists", "dashboard"] as const;
 
-/** Invite, join, leave and remove. Each success reloads what the membership decides. */
+/** Invite, join, leave and remove. Each success reloads what the membership decides in the background. */
 export function useHouseholdActions() {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const queryClient = useQueryClient();
 
-  const reload = () => Promise.all(AFFECTED_ROOTS.map((root) => queryClient.invalidateQueries({ queryKey: [root] })));
+  // Not returned: a mutation stays pending until what `onSuccess` returns has settled, and the reload of four lists
+  // would keep "Verlassen" and "Entfernen" spinning although the backend already answered.
+  const reload = () => {
+    void Promise.all(AFFECTED_ROOTS.map((root) => queryClient.invalidateQueries({ queryKey: [root] })));
+  };
 
   const createInvite = useMutation({
     mutationFn: () => householdsApi.createInvite(token),
-    onError: (error) => Alert.alert("Code konnte nicht erstellt werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Code konnte nicht erstellt werden", userErrorMessage(error)),
     onSuccess: reload
   });
 
@@ -76,13 +80,13 @@ export function useHouseholdActions() {
 
   const leave = useMutation({
     mutationFn: () => householdsApi.leave(token),
-    onError: (error) => Alert.alert("Haushalt konnte nicht verlassen werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Haushalt konnte nicht verlassen werden", userErrorMessage(error)),
     onSuccess: reload
   });
 
   const removeMember = useMutation({
     mutationFn: (userId: string) => householdsApi.removeMember(token, userId),
-    onError: (error) => Alert.alert("Mitglied konnte nicht entfernt werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Mitglied konnte nicht entfernt werden", userErrorMessage(error)),
     onSuccess: reload
   });
 

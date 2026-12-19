@@ -36,6 +36,7 @@ export function useTodayTransit() {
   const userId = useAuthStore((state) => state.user?.id);
   const pollInterval = useFocusedPollInterval(REFETCH_MS);
   const [coords, setCoords] = useState<Coordinates | null>(null);
+  const [located, setLocated] = useState(false);
 
   const readLocation = useCallback(async () => {
     try {
@@ -50,6 +51,8 @@ export function useTodayTransit() {
     } catch (error) {
       // No location (GPS off, timeout) only costs the departures, it must never stop the rest of Heute.
       console.warn("Standort konnte nicht gelesen werden", error);
+    } finally {
+      setLocated(true);
     }
   }, []);
 
@@ -68,9 +71,14 @@ export function useTodayTransit() {
   const place = overview.data?.places.find((item) => item.id === overview.data?.activePlaceId) ?? null;
   const departures = [...(place?.connections ?? [])].sort((left, right) => departureTimestamp(left) - departureTimestamp(right)).slice(0, PREVIEW_COUNT);
 
+  // Waiting for the first position or for the departures. Without a position (no permission, GPS off) the wait is over.
+  const loading = !located || (Boolean(coords) && overview.isLoading);
+  const emptyText = loading ? "Standort wird gelesen" : coords ? "Kein Ort im Radius" : "Standort nicht verfügbar";
+
   return {
     departures,
-    emptyText: overview.isLoading || !coords ? "Standort wird gelesen" : "Kein Ort im Radius",
+    emptyText,
+    loading,
     placeName: place?.name ?? null,
     walkMinutes: place?.walkMinutes ?? null,
     readLocation

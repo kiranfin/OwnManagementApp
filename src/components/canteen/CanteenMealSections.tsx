@@ -7,6 +7,7 @@ import { Text } from "../ui/Text";
 import { SectionTitle } from "../ui/Typography";
 import { MealPhoto } from "./MealPhoto";
 import { MealTags } from "./MealTags";
+import { PressableScale } from "../ui/PressableScale";
 
 type MealListProps = {
   category: CanteenCategory;
@@ -58,7 +59,7 @@ export function MealCarousel({ category, onOpen, priceGroup }: MealListProps) {
           const diet = dietLabel(meal);
           const tag = diet ?? meal.labels[0] ?? meal.subcategory;
           return (
-            <Pressable accessibilityRole="button" className="w-[200px] overflow-hidden rounded-md border border-line bg-surface active:opacity-70" key={meal.id} onPress={() => onOpen(meal)}>
+            <PressableScale accessibilityRole="button" className="w-[200px] overflow-hidden rounded-md border border-line bg-surface" key={meal.id} onPress={() => onOpen(meal)}>
               <MealPhoto className="h-28 w-full" uri={meal.imageUrl} />
               <View className="gap-1.5 p-3">
                 <Text numberOfLines={2} variant="label">
@@ -73,7 +74,7 @@ export function MealCarousel({ category, onOpen, priceGroup }: MealListProps) {
                   </Text>
                 </View>
               </View>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </ScrollView>

@@ -27,7 +27,7 @@ export function RadioList<T extends string>({ onChange, options, value }: RadioL
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
-            className={`min-h-14 flex-row items-center gap-3 py-2 active:opacity-60 ${index > 0 ? "border-t border-line" : ""}`}
+            className={`min-h-14 flex-row items-center gap-3 py-2 active:opacity-70 ${index > 0 ? "border-t border-line" : ""}`}
             key={option.value}
             onPress={() => onChange(option.value)}
           >

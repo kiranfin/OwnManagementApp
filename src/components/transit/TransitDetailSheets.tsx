@@ -66,7 +66,7 @@ export function PlaceDetailSheet({ loading, onClose, onDelete, onEdit, place }: 
               Bearbeiten
             </Button>
           </View>
-          <Button disabled={loading} onPress={() => onDelete(place)} variant="danger-soft">
+          <Button loading={loading} onPress={() => onDelete(place)} variant="danger-soft">
             Löschen
           </Button>
         </View>
@@ -140,7 +140,7 @@ export function ConnectionDetailSheet({ connection, loading, onClose, onDelete, 
               Bearbeiten
             </Button>
           </View>
-          <Button disabled={loading} onPress={() => onDelete(connection)} variant="danger-soft">
+          <Button loading={loading} onPress={() => onDelete(connection)} variant="danger-soft">
             Löschen
           </Button>
         </View>

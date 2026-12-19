@@ -1,6 +1,8 @@
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect } from "react";
+import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useToastStore } from "../../store/toast.store";
 import { useTokens } from "../../theme/useTokens";
 import { LayoutGrid, LucideIcon, SlidersHorizontal, Sun } from "./icons";
 import { Text } from "./Text";
@@ -23,9 +25,14 @@ const tabIcons: Record<string, LucideIcon> = {
 export function TabBar({ descriptors, navigation, state }: BottomTabBarProps) {
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
+  const setTabBarHeight = useToastStore((store) => store.setTabBarHeight);
+
+  // Toasts sit above the tab bar, so the toast store needs to know how tall it is (and that it is gone after sign out).
+  useEffect(() => () => setTabBarHeight(0), [setTabBarHeight]);
+  const reportHeight = (event: LayoutChangeEvent) => setTabBarHeight(event.nativeEvent.layout.height);
 
   return (
-    <View className="flex-row border-t border-line bg-surface px-2 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+    <View className="flex-row border-t border-line bg-surface px-2 pt-2" onLayout={reportHeight} style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const { options } = descriptors[route.key];

@@ -2,6 +2,11 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
+- Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
+- Server Modul UX Redesign (server page, overview with plus menu, backend sheet and form, agent reinstall; approved 2026-12-18, plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq
+- Server verbinden (empty first open with only "Neu verbinden", 3 step connect sheet with name and address, live status, backend pick; approved 2026-12-17, plan `plans/server-connect-2.md`): https://claude.ai/artifact/1QDK2yHVx7oeQ8hPX2M9mW
+- Server, mehrere Server (board "Gewählt: B mit Übersicht und Details aus C" is the one to build, A, B and C are the variants it came from): https://claude.ai/artifact/BgTXsyDxJGknjZfC2cpkSg
 - Uni Widget Varianten (Heute variant E "Woche" and homescreen variant 3 "Woche" were chosen): https://claude.ai/artifact/2pMArTYg58dEK9VtsXjbzW
 - Uni Stundenplan und Abgaben (timetable, deadlines, exams, setup, assign; its Heute widget is replaced): https://claude.ai/artifact/ShEkyq5LzemAmgdSRXnzEn
 - CoC und Tischtennis 2 (war board, match ticket, Heute cards; replaces the first canvas): https://claude.ai/artifact/D9ceGQTeSSbyM5rRDRQm2s
@@ -81,14 +86,24 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
 - `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented` (`dense` for four segments), `Tag`, `StatusPill`.
 - `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `RadioList` (single choice on a surface, round indicator on the right, optional second line), `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
-- `BottomSheet`, `Toast` (one action, hides itself), `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
+- `BottomSheet` (no native window: it hands its layer to `SheetHost` in the app root, so it covers the whole screen including the tab bar; scrim fades, the sheet slides; handle and title row drag down to close, a flick or 120 px closes, `onClosed` runs after it left; the keyboard pushes the content with `react-native-keyboard-controller`, back dismisses the keyboard first; `maxHeight` sits on the sliding wrapper and the panel shrinks into it, a percentage height on the panel itself left an empty band under tall sheets). Sheets that return `null` without data cannot slide out, keep the last data while closing (see `FoodAmountSheet`). `Dialog` is the centered sibling with the same flags.
+- Toast: `showToast({ text, tone?, icon?, action? })` from `store/toast.store.ts`, drawn by the one `ToastHost` in the root, which sits after the `SheetHost` and so is above sheets. The look is `ToastCard`: a raised surface card (radius 16, hairline, shadow) with the tone in a small soft disc (`success` green check, `info` accent i, `error` red alert, `deleted` sunken trash; `icon` replaces the tone icon, e.g. a drop for water), the text and at most one action as a soft accent pill. A toast with an action shows its time left as a 2 px accent bar along the bottom edge. It rises and grows in, a replacement nudges in place, a swipe to the side dismisses it. It sits above the tab bar and rises with the keyboard. Screens never own a toast. Undo windows are `DEFAULT_TOAST_MS` (5 s) unless the flow needs another.
+- Alerts and confirmations: never the system `Alert.alert` or any other native dialog (the user decided this on 2026-12-19). `showAlert(title, message?, buttons?, { tone? })` from `store/alert.store.ts` has the same arguments as `Alert.alert` and queues the dialogs, `AlertHost` (mounted once in `App.tsx`) draws them on the `Dialog` card: a soft disc with the tone icon (`error` red alert, `warning` amber triangle for a question with a consequence, `info` accent i, `success` green check), the title centered, the message in soft ink and the buttons. One or two buttons share a row (cancel first, an outline `Button`), three stack with the cancel button last; a `destructive` button is the red `danger` `Button`, the others are primary. Without `tone` it follows the buttons (a red button is `warning`, several buttons `info`, a lone OK `error`), so failure messages need nothing and neutral hints (a missing permission, a missing name) pass `{ tone: "info" }`. A button closes the dialog first and then runs, so it may open the next one. The scrim and the back button dismiss without running a button. Anything else that would come from Android or iOS as a popup (confirm, picker, prompt) is built as a component the same way: a `Dialog` or `BottomSheet` in the design system. Only what the OS owns stays native: the share sheet, the photo and file picker and permission prompts.
+- `Avatar` (24, 32, 64, 112): profile picture or initials (accent for you, plum for the other person), `ring` for corners and stacks. The signed in user's own picture shows the local copy (`avatarPreviewUri`) right after choosing. It replaces the old `PersonBadge`. Photos come from `/users/<id>/avatar` with the token (`authedImageSource`).
+- `SwipePager` (months, weeks: neighbours sit beside the page, the finger drags real content, 30 % of the width or a flick over 600 px/s commits, `go(direction)` slides for the arrow buttons, haptic tick on commit). Every page has a fixed slot on an endless strip, so after a slide nothing jumps back and the page on screen is never built again; only the new neighbour is. Pages are memoized on their anchor string (`pageAnchorIso`), never on the offset. `fill` stretches the pages to the pager height (todo calendar), otherwise it takes the height of its tallest page. Used by the todo calendar, the birthday calendar and the date dialog. `DaySwipe` steps by one day, week or month where neighbours are not rendered (Health, Kantine, Schritte, Uni week): the content follows 35 % damped, and every change of `pageKey` (swipe, day strip, arrows) slides the new content in from its side. Their day and week queries keep the last data (`keepPreviousData`), shown faded through `pending` until the new one arrived, so a step never flashes a skeleton. `slide={false}` (Health and Schritte) keeps the content in place: no drag follow, no slide, only the fade and the counting numbers. The arrows stay for screen readers and for tapping.
+- `PressableScale`: the one press feedback for tiles, cards and rows that open something (scale 0.97, rows 0.99, opacity 0.88, `duration.fast`). With reduced motion only the opacity changes. Every other pressable (small icon buttons, plain rows) uses the one opacity `active:opacity-70`, no other value. `Card`, `ListRow`, `TodayWidget` (when it has `onPress`), `ModuleGrid` tiles and Haushalt tiles use it already.
+- `LoadingIndicator` has `size="inline"` (small tiles) for spots inside a sheet or form; `LoadingLine` is that small loader in front of one line of text (location being read, forecast loading, online search running); a waiting spot that only had text before uses it. No raw `ActivityIndicator` except the `Button` spinner and white spinners on photos.
+- `StateView` (loading, error and empty in one look; loading uses `LoadingIndicator`, four rounded tiles where an accent highlight runs around clockwise and the active tile grows for a moment),
   `SkeletonRows` for list screens while data loads.
 - `NoticePanel`: inline notice in place of a module's main block (radius 24, centered icon, title, text, at most one action) that keeps
   the rest of the screen visible. Neutral = dashed `line-strong` outline for "could not load", a tag tone (amber, green) fills it in the
   module color for a calm "nothing right now".
+- Pull to refresh: `Screen` takes `onRefresh` (a `refetch`) and shows the shared `RefreshControl` (`hooks/usePullRefreshControl`, at least 600 ms so it does not flicker). Screens with their own scroll view use the same hook.
+- `StaleNotice`: slim muted line under the header ("Stand von 14:02, nicht aktualisiert" and a text action "Erneut versuchen") when a refresh failed but cached data is still on screen. Takes the query, renders nothing while it is fine. The full error `StateView` is only for `isError && !data`.
 - `ProgressBar`: accent fill on a sunken track. With `tone` amber or green it sits on that tag background (fill in the tag text color,
-  track in the same color at 20 %), `reverse` fills from the right (opponent side), `thin` is 4px.
-- `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. Used for steps (168 on the Schritte screen, 64 on Heute); the calorie ring keeps its own rules.
+  track in the same color at 20 %), `reverse` fills from the right (opponent side), `thin` is 4px. The fill is `AnimatedFill`: it grows from empty when it appears and glides to a new value (`duration.slow`); the macro bars and the water segments (one after the other, `stagger`) use it too.
+- `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. It fills from empty and glides to a new value on the UI thread. Used for steps (168 on the Schritte screen, 64 on Heute) and the calorie ring (128, warning color over the budget).
+- `CountUpText`: a number that counts to its new value (`duration.slow`, `easeOutJs`) instead of the text being swapped, e.g. kcal, macros and water when the day changes or a glass is added. The first value shows at once. Use it where a number changes in place.
 - Icons: lucide through `ui/icons.ts`. Props that take an icon use `IconComponent` (color and size), so own drawn icons fit too:
   `PaddleIcon` (table tennis paddle with ball, lucide style) because lucide has none.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
@@ -112,6 +127,8 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 ## Heute (`src/components/today`)
 
 Variant E "Farbige Widgets" of the Heute canvas (https://claude.ai/artifact/Meoome7tWRCSE6ZqFLp1hD).
+
+- The Watchlist widget shows the cover of the next episode behind its plum color: `TodayWidget` has a `background` slot (clipped to the corners, no touches), the plum layer on top has `widgetCoverLayerOpacity` (0.85), Android blurs the cover by 2. Without a cover or when it fails to load the plain plum tile stays.
 
 - `TodayWidget`: a colored widget, radius 24 (`rounded-lg`), padding 16, no border. Each module keeps its tag color:
   Wetter blue, Bus und Bahn teal, Geburtstag red, Haushalt green, Mensa amber, Nachrichten stone, Watchlist plum,
@@ -155,8 +172,8 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
 
 - Shared markets carry the `Users` icon behind the count in their header. Private entries have no marker.
 - In Einkauf the other person's
-  initials sit in a round `PersonBadge` (tag plum, 24) right of the entry: who wrote it down, or who ticked it off once it is checked.
-  Own entries have no badge. The item sheet says "Hinzugefügt von" and "Abgehakt von".
+  `Avatar` (24) sits right of the entry: who wrote it down, or who ticked it off once it is checked.
+  Own entries have no avatar. The item sheet says "Hinzugefügt von" and "Abgehakt von".
 - The "Geteilt" switch (`SharedSwitch`, sunken row with a `Users` tile) is in the routine and market sheets and only shown to people
   who are in a household. New entries are shared by default.
 - Einkauf and Haushalt ask for changes every 8 seconds while the screen is focused and the user is in a household (`useSharedPollInterval`).
@@ -164,7 +181,7 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
 - Haushalt tiles (variant D of the Haushalt Redesign canvas): icon, round check, title and one status line, nothing else.
   The tile is tinted by its status (`householdStatusTone`): red overdue, orange due today, green upcoming, neutral when not planned.
   Done today is transparent with a light green outline, green icon tile, green check and green status. The grid gives every tile
-  exactly half the measured width, so a lone tile in the last row is not wider. The icon tile is 48 with a 26 icon. In a household a `PersonBadge` sits on the corner of the icon: whose turn it is,
+  exactly half the measured width, so a lone tile in the last row is not wider. The icon tile is 48 with a 26 icon. In a household a ringed `Avatar` (24) sits on the corner of the icon: whose turn it is,
   or who finished it today. Both and private routines have no badge. No filter chips, the header says "2 fällig, 1 erledigt".
 - The detail sheet (variant A) has no inner box: icon in the status color, title, Bearbeiten (pencil) and Löschen (trash, asks first)
   as icons in the header. The status is the large line ("2 Tage drüber"), the date under it, then quiet rows (Wiederholung, Zuständig, Zuletzt)
@@ -172,6 +189,7 @@ Canvas "Geteilter Haushalt" (link at the top). Two people share routines (Hausha
   (Ihr beide, Ich, the other person, Abwechselnd) instead of the segmented control of the canvas: four options plus names do not fit
   a segment on a phone. It only exists in a household of two. The edit sheet ends with "Verlauf" (three entries, "Alle anzeigen"
   opens the rest page by page).
+- Profile picture: Einstellungen starts with a `ProfileCard` (64 avatar with a camera badge, name, email) that opens `ProfileSheet` (112 avatar, "Foto wählen" or "Foto ändern", "Entfernen" with a confirm, name field). The photo is cut square by the system crop and shrunk to 256 px JPEG. The household rows show both avatars stacked, member rows and the assign chips show the avatar left. Only you and people in your household can load a picture, anyone else gets a 404.
 - Einstellungen, Benachrichtigungen has a "Geteilter Haushalt" row with a switch (`SharedPushRow`) in the module group, only in a household.
   The messages use the Android channel "Geteilter Haushalt". Tapping one opens Einkauf or Haushalt.
 - The code is shown large in the invite sheet and typed into six boxes (`CodeBoxes`). The link is handed to the system share sheet,
@@ -209,10 +227,10 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   turns into the problem in danger text. `SubtaskList` sits right under the title: rows of 44 with a square `Checkbox` (a bullet while the todo is
   being created), the title is edited in place, an x removes, "Sortieren" swaps the x for up and down arrows, the add row stays open for the next entry.
   `TodoBadges` (repeat icon, `SquareCheck` with "2/5", caption size) sits in the meta line of rows and the day popup, so rows keep their height.
-  Calendar chips only get the repeat icon in the lane text color. The delete question of a repeating todo stays a system alert.
+  Calendar chips only get the repeat icon in the lane text color. The delete question of a repeating todo is an `AlertHost` dialog with three buttons.
 - Watchlist (`src/components/watchlist`): `WatchSyncPanel` in the Allgemein tab. "Nächste Folge" is a plum box, "Automatisch aktualisieren" a
   `ListRow` with the sync state as subtitle and a `Switch`, then "Jetzt aktualisieren" (secondary) and "Ändern" (ghost). Without a link a sunken box
-  offers "Mit Datenbank verknüpfen", which swaps the sheet content for `WatchLinkPanel` (back button, search field, `WatchLookupList`, confirm alert).
+  offers "Mit Datenbank verknüpfen", which swaps the sheet content for `WatchLinkPanel` (back button, search field, `WatchLookupList`, confirm dialog).
   Synced episodes show a faint sync icon where manual ones have the trash.
 - Geburtstage (`src/components/birthdays`): the person sheet has "Vorher erinnern" as a chip row (Standard, Aus, 3, 7, 14 Tage, the default is named
   below) and, for saved people, "Geschenkideen": rows with a square checkbox ("gekauft"), title, note and price, an external link button when there is a
@@ -228,6 +246,41 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   course color, a submission is a dashed `warning-text` outline, an exam is `bg-ink`. Days before today are faded. Below `TodayUniNextRow`
   (course tile or a flag on `warning-soft` for submissions due today, title, place, the big time or day count with a countdown) and
   `UniWeekLegend`. The data comes from `uni/today` plus the dates of the week (`useUniEvents`), the logic lives in `utils/uniWeek.ts`.
+
+## Server (`src/components/server`, `src/screens/server`)
+
+Redesign approved 2026-12-18, canvas "Server Modul UX Redesign" (plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq. One agent per server reports to the backend, the pages read one overview (`useServerOverview`, pushed over the live socket, polled every 2 min as a fallback and every 30 s without a socket) and mutations write their answers into it. The overview page is a list, every server has its own page (`ServerDetailScreen`, route `ServerDetail`, deep link `server/:serverId`), sheets do the rest.
+
+**Overview (`ServerScreen`)**
+
+- Header with one `+` (accent soft round) that opens `AddChoiceSheet` ("Was möchtest du hinzufügen?", rows Backend and Server). No floating button, no refresh button: pull to refresh does it, the live socket does the rest.
+- `ServerStatusHero`: big count "5 / 5" of online backends (slow ones count as online), one sentence (`overviewSentence`) and the 30 day strip with the uptime. The box is `success-soft`, `warning-soft` when an agent is gone (backends are unknown) and `danger-soft` when a backend is offline. A gone agent is amber, never red: the backends are unknown, not down.
+- `ServerRows`: one row per server with the colored tile (`ServerTag`, seven tag colors, up to three characters), name, "provider, place, n Backends", three `ProgressRing`s for CPU, RAM and disk (accent, warning from 65 percent, danger from 85 percent) or the pill "Agent weg" / "Wartet auf Agent", and a chevron: a tap opens the server page. Started connections wait below as `PendingRow` (dashed tile, "Wartet auf Verbindung, bis 14:20", link "Befehl" and an x "Verbindung abbrechen" that withdraws the command, the row vanishes at once).
+- `NewFindsRow`: a slim accent soft line "2 neue Dienste auf kiranfin-2" with "Ansehen", only when some server has finds (`useAllFinds`). It opens that server's page.
+- `BackendGroups`: one card per server with a sunken header (tile, name, "3 online", "1 offline" or "Agent weg", chevron) that folds the group, and one row per backend: dot, name, meta line, `CheckStrip` of the last 12 checks, uptime 24 h. The detail sheet shows 30 checks.
+- Backend rows are `BackendRow`, also used on the server page. A row starts with a 36px sunken icon tile of the type (`kindMeta(kind).icon`: Globe for Webseite, Box for Minecraft, Plug for Port, SquareTerminal for Dienst) with the status dot on its top right corner (12px, 2px `surface` border, so it reads on the tile), then name and meta line, the check strip and the uptime.
+
+**Server page (`ServerDetailScreen`)**
+
+- Header: back, `ServerTag`, name, state line ("Online", "Agent weg seit 14:10", `serverStateLine`) and a pencil that opens `ServerFormSheet`.
+- `AgentNotice`: amber, only while the agent is waiting or gone, with "Agent neu installieren". A gone agent is amber, never red: the backends are unknown, not down.
+- One card: `UsageMeters` (CPU, RAM and disk as bars with absolute values, accent, warning from 65 percent, danger from 85) and `ServerChart` (CPU accent and RAM success on a fixed 0 to 100 axis, range chips 1 h, 24 h and 7 T).
+- `DiscoveredList` "Neu gefunden": only rendered with finds, accent soft box, name first, one short meta line ("Port 3000, /api/health antwortet 200", no command), "Ignorieren" and "Hinzufügen". A find with a real name (`nameSource` is not "port") and a health route is added at once, anything else opens the backend form prefilled (`canAddDirectly`).
+- Backends of this server (`BackendRow`) and a last row "Backend hinzufügen" (the server is fixed, the form shows no "Läuft auf" chips).
+- `ServerFactsCard` "Über den Server" (rows without data are left out) and `AgentCard`: "om-agent 1.3.0", last seen, and the row "Agent neu installieren" ("Zum Aktualisieren oder wenn er hängt", "Neue Version verfügbar" when the bundled agent is newer).
+
+**Sheets**
+
+- `BackendDetailSheet`: server tag line, title, pencil and trash icon buttons (the trash asks first). A large status line (`backendStatusLine`: "Online", "Offline seit 14:02", "Pausiert") with the reason below, three inline stats without boxes, the check bars, the health URL, the switch "Regelmäßig prüfen" (pausing is the switch, there is no Pausieren button) and one button "Jetzt prüfen" with the result line under it ("Gerade geprüft: 200 OK in 41 ms"). No "Quelle" and no "Zuletzt online" row.
+- `BackendFormSheet` (state in `useBackendForm`, pure helpers in `backendForm.ts`): "Läuft auf" chips, `CheckKindTiles` (2x2 tiles Webseite, Minecraft, Port, Dienst with icon, name and a one line hint, hidden while editing because the type is fixed), found services of that type as chips (a tap fills type, name and target), Name, `CheckTargetFields` (a URL, host plus port, or the name of a unit or container with a systemd/Docker `Segmented` under the Dienst tile), the automatic test when a valid target loses focus (result line per type, no "Testen" button), `BackendAdvanced` folded (website: "Gilt als online bei", "Zertifikat warnen" Aus/7/14/30 Tage, "Weiterleitungen folgen"; Minecraft: "Spielerzahl mitschreiben"; Dienst: "Warnen bei Neustarts pro Stunde"; Timeout for everything that waits for an answer) and one button ("Hinzufügen" or "Speichern").
+- Status tone `warning` (amber, `StatusPill`/`statusToneColors`) is "online, but look at it": "Zertifikat läuft ab", "Voll", "Startet ständig neu". It counts like slow in the counts and the hero, is never red and the sentence under the hero says "braucht einen Blick". A Dienst that is up says "Läuft" instead of "Online".
+- `BackendDetailSheet` per type (`KindDetails.tsx`, texts in `utils/serviceText.ts` and `utils/serviceDetails.ts`): the title line says "Minecraft auf oracle", three inline stats (Minecraft: Spieler, Uptime 24 h, Ping; Dienst: Uptime 24 h, Neustarts, RAM; Port: Uptime 24 h, 7 Tage, Verbindung), the chart (Minecraft: `players24h` as bars with "max. N", a failed check never shows there; others the check bars, units and containers only the state), rows of what the last check found (Version, MOTD, "Gerade online"; Zertifikat, Weiterleitung; Unit or Container, Art, Aktiv seit), the switch with its small line per type and "Jetzt prüfen". With the reason `agent_outdated` an amber box with the button "Agent neu installieren" sits above the rows.
+- `ServerFormSheet` only edits: live tag preview, Name and Kürzel in one row, color swatches, Anbieter and Ort side by side (free text, nothing is specific to one provider), Adresse, "Speichern" and then "Server entfernen" as `danger-text` with one line of explanation. Removing goes back to the overview.
+- `ServerEmptyState` (board "Server verbinden", approved 2026-12-17): no server means no header buttons and no subtitle, only an icon on a dot grid, "Noch kein Server", one sentence and the button "Neu verbinden". Started connections wait under "Angefangen" as `PendingRow` (with the x to cancel); with servers they sit below the server rows. There is no default server: a server exists when its agent reported.
+- `ConnectSheet`, three steps with a three part bar and "Schritt 2 von 3, Befehl": `ConnectAddressStep` (fields "Name" and "IP oder Domain", the name follows the domain until edited, the line under the address says ok, "Adresse im Heimnetz" or a warning, an invalid address is red and blocks, an unknown domain turns the button into "Trotzdem weiter"), `ConnectCommandStep` ("Auf kiranfin ausführen", the command block with "Kopieren" and "Teilen", "Gültig bis 14:20, nur für kiranfin", "Neuer Befehl", then `ConnectStages` with the three rows and their times, an amber box when the server reported from another address, a red box with the reason and "Neuer Befehl" when the install failed, an amber box for an expired command, "Backends wählen" at the end) and `ConnectBackendsStep` (green box "kiranfin ist verbunden", the found HTTP backends ticked, "n Backends hinzufügen", "Eigene URL hinzufügen", "Später"). "Erneut verbinden" skips step 1, has no bar and ends with "Fertig". The sheet gets a new `key` for every opening, so each opening asks for a fresh command.
+- "Agent neu installieren" (`ConnectSheet` with a server): no steps, no confirmation first, the sheet starts at the command ("Holt die neueste Version, Name, Farbe und Backends bleiben. Der alte Agent läuft weiter, bis der neue übernimmt.") and ends with "Fertig".
+- `ConnectCommandStep` has a ghost button "Abbrechen" under the checklist while the stage is open, started or failed. On a new connection it withdraws the command, closes the sheet and the page says "Verbindung abgebrochen". When reinstalling it only closes (the running agent stays).
+- `LiveDot` (pulsing green dot, still for "Bewegung reduzieren" and on a hidden screen) sits before the subtitle of the page header (`ScreenHeader` prop `live`) while the live socket is up.
 
 ## Benachrichtigungen (`src/notifications`)
 
@@ -270,8 +323,18 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
 
 ## Animation
 
-- Keep it subtle: things fade or grow in when they appear (300 to 900 ms, ease out), loops are slow and small.
-- Use the native driver wherever possible. Every animation checks `useReducedMotion()`.
+- Keep it subtle: things fade or grow in when they appear, loops are slow and small. Every animation checks `useReducedMotion()`.
+- All motion uses `src/theme/motion.ts`: `duration` (fast 150, base 220, slow 360, page 320 ms), `easing` (standard for arrivals, exit for leaving) and the one `spring`. No other numbers in components.
+- Everything that moves or loops runs in Reanimated on the UI thread (`useSharedValue`, `useAnimatedStyle`, `useLoopValue` for looping values). `Animated` from `react-native` is only for old code that is not touched. Reanimated components get colors and sizes through `style`, put `className` on a plain `View` inside. The static flag `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` is set in `package.json`. Worklets never read stores or call plain functions, they go through `runOnJS` (a toast that read its store inside the animation callback crashed the first preview build at start).
+- Looping animations pause while their screen is not focused (`useScreenFocused`). The loader (`LoadingIndicator`), `Skeleton` blocks (one shared pulse per `SkeletonRows`), `LiveDot` and the weather icons follow this.
+- Stacks change screens with the platform's own animation (`navigation/stackOptions.ts`, every stack uses it; a custom `slide_from_right` was tried in 0.25.0 and dropped). Heavy parts of a screen (long lists, charts, widgets from the fifth, the tiles of Wetter) mount after the screen change, and entrance animations of what is there from the start (the Wetter curve and week bars) wait for it too: `useAfterTransition()` is false until the transition ended (or a fallback of `duration.page`), reserve the same height until then. New screens with a lot below the fold use it.
+- Sheets and dialogs start their slide or fade together with their window, never on its `onShow` event (it comes a few frames late on Android and made every sheet and the day popup feel slow).
+- A screen that shows the same data as a Heute widget under another query key opens with that data as `placeholderData` (`utils/cachedPlaceholder.ts`, `freshestCachedData`), so it never starts with a loader: Wetter (72 hours, Heute has 24) and Bus und Bahn (exact position, Heute has a rounded one).
+- Press feedback: `PressableScale`. Checking a box pops it (`useCheckPop`, 1.15 then spring back).
+- Haptics (`utils/haptics.ts`, follows the system setting, no own switch of its own): `tick` when a pager or sheet snaps, `light` when something is completed (todo, Haushalt routine, Einkauf tick, episode watched), `medium` when something is deleted or a list is cleared, `error` when a change is rolled back (also in `optimisticChange`).
+- Deleting a single row (todo, routine, Watchlist entry, Geburtstag, Notiz, Einkauf item) never asks: the row leaves at once, a toast "… gelöscht" with "Rückgängig" stays 5 s and the request runs after that window (`utils/deleteWithUndo`, `store/undoableDeletion.store.ts`). Alerts stay for deleting many things or something with consequences (Liste leeren, Mahlzeit leeren, Server entfernen, Konto, a repeating todo asks "Nur diesen Termin" or "Ganze Serie").
+- Heute widgets with an add form (Haushalt, Notizen, Watchlist, Geburtstage) open it on a long press (`TodayWidget` `onCreate`, medium haptic, also an accessibility action). The tap is unchanged. Heute shows one "Stand von …, nicht aktualisiert" line when any shown query failed to refresh (`useStaleQueries`).
+- Filters and tabs of Todos (lane, view), Uni (tab), Watchlist (media, view) and Schritte (range) are kept until the app closes (`useRememberedState`). Closing the todo sheet that was opened from the day popup brings the popup back.
 - Weather: `components/weather/AnimatedWeatherIcon` for the big icons. Icons in lists stay static.
 
 ## Language

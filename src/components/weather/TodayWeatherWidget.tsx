@@ -7,6 +7,7 @@ import { WeatherHour } from "../../types";
 import { formatTemperature, upcomingHours, weatherIconForCode, weatherKindForCode, weatherOutlook } from "../../utils/weather";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { MapPin, Sun, Umbrella } from "../ui/icons";
+import { LoadingLine } from "../ui/LoadingLine";
 import { Text } from "../ui/Text";
 import { AnimatedWeatherIcon } from "./AnimatedWeatherIcon";
 
@@ -68,6 +69,7 @@ export function TodayWeatherWidget({ onPress }: { onPress: () => void }) {
   const hours = useMemo(() => stripHours(hourly ?? []), [hourly]);
   const outlook = useMemo(() => weatherOutlook(hourly ?? []), [hourly]);
   const temperature = formatTemperature(current?.temperatureC);
+  const waiting = !current && !forecast.isError;
   const condition = current?.weatherLabel ?? (forecast.isError ? "Nicht verfügbar" : "Wird geladen");
   const details = [
     current?.apparentTemperatureC != null ? `Gefühlt ${formatTemperature(current.apparentTemperatureC)}` : null,
@@ -85,9 +87,13 @@ export function TodayWeatherWidget({ onPress }: { onPress: () => void }) {
           <Text className={todayWidgetText[TONE]} tabular variant="numeral">
             {temperature}
           </Text>
-          <Text className={todayWidgetText[TONE]} numberOfLines={1} variant="h6">
-            {condition}
-          </Text>
+          {waiting ? (
+            <LoadingLine className={todayWidgetText[TONE]} label={condition} variant="h6" />
+          ) : (
+            <Text className={todayWidgetText[TONE]} numberOfLines={1} variant="h6">
+              {condition}
+            </Text>
+          )}
           {details ? (
             <Text className={todayWidgetText[TONE]} numberOfLines={1} tabular variant="bodyS">
               {details}

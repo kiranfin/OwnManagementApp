@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { AccentBand } from "../../components/auth/AccentBand";
 import { Screen } from "../../components/layout/Screen";
 import { Button } from "../../components/ui/Button";
@@ -18,7 +19,7 @@ export function RegisterScreen({ navigation }: { navigation: { goBack(): void } 
     try {
       await register({ displayName: displayName.trim() || undefined, email: email.trim(), password });
     } catch (err) {
-      Alert.alert("Registrierung fehlgeschlagen", err instanceof Error ? err.message : "Bitte prüfe deine Eingaben.");
+      showAlert("Registrierung fehlgeschlagen", err instanceof Error ? err.message : "Bitte prüfe deine Eingaben.");
     }
   }
 

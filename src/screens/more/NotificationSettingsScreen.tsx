@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { Activity, Bell, Cake, GraduationCap, Home, ListTodo, Tv } from "../../components/ui/icons";
 import { SharedPushRow } from "../../components/household/SharedPushRow";
 import { Screen } from "../../components/layout/Screen";
@@ -76,9 +77,11 @@ export function NotificationSettingsScreen({ navigation }: { navigation: { goBac
     setPermissionStatus(granted ? "granted" : "denied");
 
     if (!granted) {
-      Alert.alert(
+      showAlert(
         "Benachrichtigungen sind deaktiviert",
-        "Bitte erlaube Benachrichtigungen in den Systemeinstellungen, damit Erinnerungen geplant werden können."
+        "Bitte erlaube Benachrichtigungen in den Systemeinstellungen, damit Erinnerungen geplant werden können.",
+        undefined,
+        { tone: "info" }
       );
     }
 

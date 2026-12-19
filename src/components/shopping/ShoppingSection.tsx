@@ -59,7 +59,7 @@ export function ShoppingSection({
           accessibilityLabel={`${list.name}, ${sectionCountLabel(list)}`}
           accessibilityRole="button"
           accessibilityState={{ expanded: !collapsed }}
-          className="min-h-11 min-w-0 flex-1 flex-row items-center active:opacity-60"
+          className="min-h-11 min-w-0 flex-1 flex-row items-center active:opacity-70"
           onPress={() => onToggleCollapse(list)}
         >
           <View className="size-8 items-center justify-center">
@@ -77,7 +77,7 @@ export function ShoppingSection({
         <Pressable
           accessibilityLabel={`${list.name} bearbeiten`}
           accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full active:opacity-60"
+          className="size-11 items-center justify-center rounded-full active:opacity-70"
           hitSlop={4}
           onPress={() => onEdit(list)}
         >
@@ -86,7 +86,7 @@ export function ShoppingSection({
         <Pressable
           accessibilityLabel={`${list.name} leeren`}
           accessibilityRole="button"
-          className={`size-11 items-center justify-center rounded-full active:opacity-60 ${empty ? "opacity-35" : ""}`}
+          className={`size-11 items-center justify-center rounded-full active:opacity-70 ${empty ? "opacity-35" : ""}`}
           disabled={empty}
           hitSlop={4}
           onPress={() => onClear(list)}
@@ -114,7 +114,7 @@ export function ShoppingSection({
           {adding ? (
             <AddRow onAdd={(text) => onAdd(list, text)} onEnd={onEndAdd} />
           ) : (
-            <Pressable accessibilityRole="button" className="mx-1 min-h-11 flex-row items-center rounded-sm pl-0.5 active:opacity-60" onPress={() => onStartAdd(list)}>
+            <Pressable accessibilityRole="button" className="mx-1 min-h-11 flex-row items-center rounded-sm pl-0.5 active:opacity-70" onPress={() => onStartAdd(list)}>
               <View className="size-11 items-center justify-center">
                 <Plus color={tokens.inkMuted} size={18} />
               </View>

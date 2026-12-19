@@ -5,7 +5,7 @@ import { Food } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { ListGroup } from "../ui/ListGroup";
 import { SearchField } from "../ui/SearchField";
-import { SkeletonRows } from "../ui/Skeleton";
+import { LoadingLine } from "../ui/LoadingLine";
 import { StateView } from "../ui/StateView";
 import { Text } from "../ui/Text";
 import { FoodRow } from "./FoodRow";
@@ -28,7 +28,7 @@ export function FoodPickerSheet({ onClose, onPick, visible }: FoodPickerSheetPro
         <SearchField autoFocus onChangeText={setText} placeholder="Lebensmittel suchen" value={text} />
       </View>
       <BottomSheetScrollView contentContainerStyle={{ gap: 12, minHeight: 240, paddingBottom: 24, paddingHorizontal: 20 }}>
-        {search.pending || search.isLoading ? <SkeletonRows count={4} /> : null}
+        {search.pending || search.isLoading ? <LoadingLine label="Suche läuft" tone="muted" variant="bodyS" /> : null}
         {search.isError ? <StateView message={search.error.message} title="Suche fehlgeschlagen" type="error" /> : null}
         {search.active && !search.isLoading && !search.pending && !search.isError && search.items.length === 0 ? <StateView title="Nichts gefunden" /> : null}
         {search.items.length > 0 ? (

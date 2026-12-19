@@ -6,22 +6,23 @@ import { StepsMonthView } from "../../components/health/StepsMonthView";
 import { buildStepsOverview, StepsOverview } from "../../components/health/stepsOverview";
 import { StepsWeekView } from "../../components/health/StepsWeekView";
 import { Screen } from "../../components/layout/Screen";
+import { DaySwipe } from "../../components/ui/DaySwipe";
 import { Footprints, Target } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
 import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
-import { useNutritionDay } from "../../hooks/useNutritionDay";
+import { useNutritionDay, usePrefetchNutritionDay } from "../../hooks/useNutritionDay";
 import { useNutritionProfile, useUpdateNutritionProfile } from "../../hooks/useNutritionProfile";
 import { useConnectSteps, useHourlySteps, useStepsConnected, useStepsRange } from "../../hooks/useSteps";
 import { useHealthNavigation, useHealthRoute } from "../../navigation/healthRoutes";
 import { formatDayTitle, relativeDayLabel, shiftDay, todayDay } from "../../utils/nutritionDay";
 import { averageSteps, formatSteps, lastDays, monthBounds } from "../../utils/steps";
+import { StepsRange, stepsSwipeTarget } from "../../utils/stepsNavigation";
+import { useRememberedState } from "../../hooks/useRememberedState";
 
-type Range = "day" | "week" | "month";
-
-const RANGES: { label: string; value: Range }[] = [
+const RANGES: { label: string; value: StepsRange }[] = [
   { label: "Tag", value: "day" },
   { label: "Woche", value: "week" },
   { label: "Monat", value: "month" }
@@ -41,11 +42,12 @@ export function StepsScreen() {
   const route = useHealthRoute<"Steps">();
   const today = todayDay();
   const day = route.params?.day ?? today;
-  const [range, setRange] = useState<Range>("day");
+  const [range, setRange] = useRememberedState<StepsRange>("steps.range", "day");
   const [goalOpen, setGoalOpen] = useState(false);
   const connected = useStepsConnected();
   const connect = useConnectSteps();
   const dayQuery = useNutritionDay(day);
+  const prefetchDay = usePrefetchNutritionDay();
   const from = useMemo(() => {
     const history = shiftDay(day, -HISTORY_DAYS);
     const monthStart = monthBounds(day).first;
@@ -60,6 +62,18 @@ export function StepsScreen() {
     () => (dayQuery.data && rangeQuery.data ? buildStepsOverview(dayQuery.data, rangeQuery.data, hourly.data, today) : null),
     [dayQuery.data, hourly.data, rangeQuery.data, today]
   );
+
+  const swipeTo = (direction: -1 | 1) => {
+    const target = stepsSwipeTarget(day, range, direction, today);
+    if (target) navigation.setParams({ day: target });
+  };
+
+  const prefetchNeighbours = () => {
+    for (const direction of [-1, 1] as const) {
+      const target = stepsSwipeTarget(day, range, direction, today);
+      if (target) prefetchDay(target);
+    }
+  };
 
   const body = () => {
     if (!connected) {
@@ -89,7 +103,9 @@ export function StepsScreen() {
           subtitle={`${relativeDayLabel(day, today)}, ${formatDayTitle(day)}`}
           title="Schritte"
         />
-        {body()}
+        <DaySwipe onDragStart={prefetchNeighbours} onStep={swipeTo} pageKey={day} pending={dayQuery.isPlaceholderData || rangeQuery.isPlaceholderData} slide={false}>
+          {body()}
+        </DaySwipe>
       </Screen>
       <StepGoalSheet
         hint={overview ? goalHint(overview) : null}

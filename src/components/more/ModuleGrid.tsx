@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { LayoutChangeEvent, Pressable, View } from "react-native";
+import { LayoutChangeEvent, View } from "react-native";
 import { IconTile } from "../ui/ListGroup";
+import { PressableScale } from "../ui/PressableScale";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
 import { Module } from "./modules";
@@ -9,10 +10,10 @@ function ModuleTile({ module, onPress, width }: { module: Module; onPress?: () =
   const available = Boolean(onPress);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !available }}
-      className={`min-h-28 gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "active:opacity-80" : "opacity-50"}`}
+      className={`min-h-28 gap-2.5 rounded-md border border-line bg-surface p-3.5 ${available ? "" : "opacity-50"}`}
       disabled={!available}
       onPress={onPress}
       style={{ width }}
@@ -29,7 +30,7 @@ function ModuleTile({ module, onPress, width }: { module: Module; onPress?: () =
           {module.desc}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

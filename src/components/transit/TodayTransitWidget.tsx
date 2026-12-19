@@ -5,6 +5,7 @@ import { leaveInfo } from "../../utils/leaveTime";
 import { delayMinutes, departureCountdown, departureOf, formatStopName, getTransitLineColor } from "../../utils/transit";
 import { TodayWidget, TodayWidgetHeader, todayWidgetText } from "../today/TodayWidget";
 import { MapPin } from "../ui/icons";
+import { LoadingLine } from "../ui/LoadingLine";
 import { Text } from "../ui/Text";
 import { TransitIcon } from "./TransitBits";
 import { TransitLineBadge } from "./TransitLineBadge";
@@ -17,6 +18,8 @@ type TodayTransitWidgetProps = {
   departures: TransitActiveConnection[];
   /** Shown when there are no departures: reading the location or nothing in range. */
   emptyText: string;
+  /** True while the location or the departures are still loading: the empty text then comes with the loader. */
+  loading: boolean;
   onPress: () => void;
   placeName: string | null;
   /** Minutes to walk to the stop of the place. With it every departure shows when to leave. */
@@ -105,7 +108,7 @@ function DepartureBlock({ departure, small }: { departure: Departure; small?: bo
  * Bus und Bahn on Heute. Next to a birthday a half tile: the next departure big, the one after it smaller below.
  * Without a birthday the full row: both departures side by side with a vertical divider.
  */
-export function TodayTransitWidget({ departures, emptyText, onPress, placeName, walkMinutes, wide }: TodayTransitWidgetProps) {
+export function TodayTransitWidget({ departures, emptyText, loading, onPress, placeName, walkMinutes, wide }: TodayTransitWidgetProps) {
   const tokens = useTokens();
   const shown = departures.slice(0, 2).map((connection) => departureInfo(connection, tokens.inkMuted, walkMinutes));
   const [first, second] = shown;
@@ -117,9 +120,13 @@ export function TodayTransitWidget({ departures, emptyText, onPress, placeName, 
     <TodayWidget accessibilityLabel={label} onPress={onPress} size={wide ? "full" : "half"} tone={TONE}>
       <TodayWidgetHeader icon={MapPin} title={placeName ?? "Bus und Bahn"} tone={TONE} />
       {!first ? (
-        <Text className={todayWidgetText[TONE]} numberOfLines={2} variant="body">
-          {emptyText}
-        </Text>
+        loading ? (
+          <LoadingLine className={todayWidgetText[TONE]} label={emptyText} numberOfLines={2} variant="body" />
+        ) : (
+          <Text className={todayWidgetText[TONE]} numberOfLines={2} variant="body">
+            {emptyText}
+          </Text>
+        )
       ) : wide ? (
         <View className="flex-row items-stretch gap-4">
           <DepartureBlock departure={first} />

@@ -48,7 +48,7 @@ export function NoteEditorForm({ initial, isEditing, isSaving, onClose, onDirtyC
     <Screen>
       <ScreenHeader
         actions={
-          <Button disabled={!title.trim() || isSaving} onPress={() => onSave({ content, tags: currentTags, title: title.trim() })} size="sm">
+          <Button disabled={!title.trim()} loading={isSaving} onPress={() => onSave({ content, tags: currentTags, title: title.trim() })} size="sm">
             {isSaving ? "Wird gespeichert" : "Speichern"}
           </Button>
         }

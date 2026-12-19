@@ -7,7 +7,7 @@ import { itemMeta } from "../../utils/shopping";
 import { Checkbox } from "../ui/Checkbox";
 import { SlidersHorizontal, Star } from "../ui/icons";
 import { Text } from "../ui/Text";
-import { PersonBadge } from "../household/PersonBadge";
+import { Avatar } from "../ui/Avatar";
 
 type ShoppingRowProps = {
   editing: boolean;
@@ -70,7 +70,7 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
             returnKeyType="done"
             value={text}
           />
-          <Pressable accessibilityLabel="Details bearbeiten" accessibilityRole="button" className="size-11 items-center justify-center active:opacity-60" hitSlop={4} onPress={openDetails}>
+          <Pressable accessibilityLabel="Details bearbeiten" accessibilityRole="button" className="size-11 items-center justify-center active:opacity-70" hitSlop={4} onPress={openDetails}>
             <SlidersHorizontal color={tokens.inkSoft} size={18} />
           </Pressable>
         </>
@@ -80,7 +80,7 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
             accessibilityHint="Lange drücken öffnet die Details"
             accessibilityLabel={`${item.name} bearbeiten`}
             accessibilityRole="button"
-            className="min-w-0 flex-1 gap-px py-1.5 active:opacity-60"
+            className="min-w-0 flex-1 gap-px py-1.5 active:opacity-70"
             onLongPress={() => onDetails(item)}
             onPress={() => onStartEdit(item)}
           >
@@ -93,13 +93,13 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
               </Text>
             ) : null}
           </Pressable>
-          {badge ? <PersonBadge person={badge} /> : null}
+          {badge ? <Avatar person={badge} size={24} /> : null}
           {!item.checked ? (
             <Pressable
               accessibilityLabel={item.marked ? `${item.name} nicht mehr markieren` : `${item.name} markieren`}
               accessibilityRole="button"
               accessibilityState={{ selected: item.marked }}
-              className="size-11 items-center justify-center active:opacity-60"
+              className="size-11 items-center justify-center active:opacity-70"
               hitSlop={4}
               onPress={() => onMark(item)}
             >

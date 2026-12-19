@@ -10,12 +10,18 @@ import { HeroUINativeProvider } from "heroui-native";
 import { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CalendarSync } from "./calendar/CalendarSync";
+import { AlertHost } from "./components/ui/AlertHost";
 import { StateView } from "./components/ui/StateView";
+import { SheetHost } from "./components/ui/SheetHost";
+import { ToastHost } from "./components/ui/ToastHost";
 import { setupFocusManager, setupOnlineManager } from "./offline/network";
 import { queryClient } from "./offline/queryClient";
 import { persistOptions } from "./offline/queryPersister";
 import { NutritionOutboxSync } from "./offline/NutritionOutboxSync";
+import { SessionKeeper } from "./offline/SessionKeeper";
 import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
 import { HealthConnectSync } from "./health/HealthConnectSync";
 import { NotificationActions } from "./notifications/NotificationActions";
@@ -56,20 +62,28 @@ export function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <HeroUINativeProvider>
-        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-          <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
-          <NotificationScheduler />
-          <NotificationActions />
-          <HealthConnectSync />
-          <CalendarSync />
-          <ShoppingOutboxSync />
-          <NutritionOutboxSync />
-          <WidgetSync />
-          <RootNavigator />
-          <PushSync />
-        </PersistQueryClientProvider>
-      </HeroUINativeProvider>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <HeroUINativeProvider>
+            <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+              <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
+              <NotificationScheduler />
+              <NotificationActions />
+              <HealthConnectSync />
+              <CalendarSync />
+              <ShoppingOutboxSync />
+              <NutritionOutboxSync />
+              <SessionKeeper />
+              <WidgetSync />
+              <RootNavigator />
+              <SheetHost />
+              <ToastHost />
+              <AlertHost />
+              <PushSync />
+            </PersistQueryClientProvider>
+          </HeroUINativeProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

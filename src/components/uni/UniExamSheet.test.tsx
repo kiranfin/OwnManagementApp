@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import * as alertStore from "../../store/alert.store";
 import { renderWithProviders as render } from "../../test/render";
 import { examToForm, NEW_EXAM_FORM } from "../../utils/uniExamForm";
 import { UniExamSheet } from "./UniExamSheet";
@@ -20,7 +20,7 @@ describe("UniExamSheet", () => {
   });
 
   it("asks before it removes the exam", () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const alert = jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
     const onRemove = jest.fn();
     render(<UniExamSheet initial={examToForm(exam)} onClose={jest.fn()} onRemove={onRemove} onSave={jest.fn()} saving={false} title="Komplexität" />);
 

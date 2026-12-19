@@ -25,10 +25,10 @@ const sizeClasses: Record<CoverSize, string> = {
 const iconSizes: Record<CoverSize, number> = { card: 26, detail: 30, grid: 30, thumb: 18 };
 
 /** Cover image from a link or the backend, decoded at the shown size so long lists stay light. */
-export function CoverImage({ className, coverUrl, onError, uri }: { className: string; coverUrl: string; onError?: () => void; uri?: string }) {
+export function CoverImage({ blurRadius, className, coverUrl, onError, uri }: { blurRadius?: number; className: string; coverUrl: string; onError?: () => void; uri?: string }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
 
-  return <Image className={className} onError={onError} resizeMethod="resize" resizeMode="cover" source={uri ? { uri } : coverSource(coverUrl, token)} />;
+  return <Image blurRadius={blurRadius} className={className} onError={onError} resizeMethod="resize" resizeMode="cover" source={uri ? { uri } : coverSource(coverUrl, token)} />;
 }
 
 /** Cover of an entry, or a tinted tile with the type icon when there is no cover or it cannot be loaded. */

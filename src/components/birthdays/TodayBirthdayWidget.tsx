@@ -11,6 +11,7 @@ import { Text } from "../ui/Text";
 const TONE = "red";
 
 type TodayBirthdayWidgetProps = {
+  onCreate: () => void;
   onPress: () => void;
   /** From `birthdaysSoon`. The caller renders the widget only while one of the lists has someone. */
   today: Birthday[];
@@ -25,7 +26,7 @@ function giftLine(people: Birthday[]) {
 }
 
 /** Birthday tile on Heute, next to Bus und Bahn: today's people big, tomorrow's (or the open gift ideas) in the last line. */
-export function TodayBirthdayWidget({ onPress, today, tomorrow }: TodayBirthdayWidgetProps) {
+export function TodayBirthdayWidget({ onCreate, onPress, today, tomorrow }: TodayBirthdayWidgetProps) {
   const tokens = useTokens();
   const now = new Date();
   const isToday = today.length > 0;
@@ -36,7 +37,7 @@ export function TodayBirthdayWidget({ onPress, today, tomorrow }: TodayBirthdayW
   const next = isToday && tomorrow.length ? `Morgen ${namesWithAge(tomorrow, addDays(now, 1))}` : giftLine(people);
 
   return (
-    <TodayWidget accessibilityLabel={[`${names} ${when}`, next].filter(Boolean).join(". ")} onPress={onPress} size="half" tone={TONE}>
+    <TodayWidget accessibilityLabel={[`${names} ${when}`, next].filter(Boolean).join(". ")} createLabel="Geburtstag anlegen" onCreate={onCreate} onPress={onPress} size="half" tone={TONE}>
       <Cake color={tokens.tagRedText} size={24} />
       <View>
         <Text className={todayWidgetText[TONE]} numberOfLines={2} variant="h4">

@@ -1,9 +1,11 @@
 import { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { tv } from "tailwind-variants";
 import { Tokens } from "../../theme/palette";
 import { useTokens } from "../../theme/useTokens";
+import { haptic } from "../../utils/haptics";
 import { IconComponent } from "../ui/icons";
+import { PressableScale } from "../ui/PressableScale";
 import { Text } from "../ui/Text";
 
 /** Fill of a Heute widget. Every module has its own tag color, the server tile is dark. */
@@ -65,29 +67,58 @@ function todayWidgetColor(tone: TodayWidgetTone, tokens: Tokens) {
   return map[tone];
 }
 
+const CREATE_ACTION = "create";
+
 type TodayWidgetProps = {
   accessibilityLabel?: string;
+  /** Drawn behind the content, clipped to the rounded corners (a photo under a color layer). Does not take touches. */
+  background?: ReactNode;
   children: ReactNode;
   className?: string;
   /** Makes the whole widget a button that opens its module. Widgets with their own buttons inside leave it out. */
   onPress?: () => void;
+  /**
+   * Long press shortcut that goes straight to the module's "new" form (`createLabel` is its name for screen readers, e.g. "Eintrag anlegen").
+   * The widget keeps its normal tap.
+   */
+  onCreate?: () => void;
+  createLabel?: string;
   size?: TodayWidgetSize;
   tone: TodayWidgetTone;
 };
 
 /** One colored widget on Heute: radius 24, no border (except on surface), padding 16. */
-export function TodayWidget({ accessibilityLabel, children, className, onPress, size = "full", tone }: TodayWidgetProps) {
-  const classes = widget({ className, size, tone });
+export function TodayWidget({ accessibilityLabel, background, children, className, createLabel, onCreate, onPress, size = "full", tone }: TodayWidgetProps) {
+  const classes = widget({ className: `${background ? "overflow-hidden " : ""}${className ?? ""}`, size, tone });
+  const layer = background ? (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {background}
+    </View>
+  ) : null;
 
-  if (onPress) {
+  if (onPress || onCreate) {
     return (
-      <Pressable accessibilityLabel={accessibilityLabel} accessibilityRole="button" className={`${classes} active:opacity-80`} onPress={onPress}>
+      <PressableScale
+        accessibilityActions={onCreate ? [{ label: createLabel ?? "Neu anlegen", name: CREATE_ACTION }] : undefined}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="button"
+        className={classes}
+        onAccessibilityAction={() => onCreate?.()}
+        onLongPress={onCreate ? () => { haptic.medium(); onCreate(); } : undefined}
+        onPress={onPress}
+      >
+        {layer}
         {children}
-      </Pressable>
+      </PressableScale>
     );
   }
 
-  return <View className={classes}>{children}</View>;
+  return (
+    <View className={classes}>
+      {layer}
+      {children}
+    </View>
+  );
 }
 
 type TodayWidgetHeaderProps = {

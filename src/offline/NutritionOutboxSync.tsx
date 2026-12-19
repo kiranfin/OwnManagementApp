@@ -7,6 +7,7 @@ import { isNetworkError, userErrorMessage } from "../utils/errors";
 import { useIsOnline } from "./network";
 import { NutritionOp } from "./nutritionOutbox";
 import { queryClient } from "./queryClient";
+import { showToast } from "../store/toast.store";
 
 let flushing = false;
 
@@ -49,7 +50,7 @@ async function drainOutbox(token: string, userId: string) {
       if (isNetworkError(error)) return false;
       // The backend refused this change (for example the entry was deleted elsewhere). It can never succeed, so it is dropped.
       console.warn("Health: Änderung wurde verworfen", op, error);
-      store.setNotice(`Eine Änderung konnte nicht gesendet werden: ${userErrorMessage(error)}`);
+      showToast({ text: `Eine Änderung konnte nicht gesendet werden: ${userErrorMessage(error)}`, tone: "error" });
     } finally {
       store.setSending(false);
     }

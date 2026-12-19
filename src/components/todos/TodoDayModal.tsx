@@ -191,7 +191,7 @@ export function TodoDayModal({
           accessibilityLabel="Todo an diesem Tag hinzufügen"
           accessibilityRole="button"
           accessibilityState={{ disabled: !canAdd }}
-          className={`size-11 items-center justify-center rounded-sm ${canAdd ? "bg-accent active:opacity-80" : "bg-line"}`}
+          className={`size-11 items-center justify-center rounded-sm ${canAdd ? "bg-accent active:opacity-70" : "bg-line"}`}
           disabled={!canAdd}
           onPress={add}
         >

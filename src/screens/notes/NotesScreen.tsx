@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { NoteActionsSheet } from "../../components/notes/NoteActionsSheet";
-import { NoteDeletionToast } from "../../components/notes/NoteDeletionToast";
 import { NoteRow } from "../../components/notes/NoteRow";
 import { Chip } from "../../components/ui/Chip";
 import { Fab } from "../../components/ui/Fab";
@@ -12,6 +11,7 @@ import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { SearchField } from "../../components/ui/SearchField";
 import { SkeletonRows } from "../../components/ui/Skeleton";
+import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -45,7 +45,7 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
   const togglePin = useTogglePin();
   const deleteNote = useDeleteNote();
 
-  if (all.isError) {
+  if (all.isError && !all.data) {
     return <StateView actionLabel="Erneut versuchen" message={all.error.message} onAction={() => all.refetch()} title="Notizen konnten nicht geladen werden" type="error" />;
   }
 
@@ -70,13 +70,14 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
   return (
     <>
       <View className="flex-1">
-        <Screen fab>
+        <Screen fab onRefresh={() => all.refetch()}>
           <ScreenHeader
             actions={<IconButton accessibilityLabel="Notizen durchsuchen" active={searchOpen} icon={Search} onPress={searchOpen ? closeSearch : () => setSearchOpen(true)} />}
             onBack={() => navigation.goBack()}
             subtitle={subtitle(all.data?.length ?? 0)}
             title="Notizen"
           />
+          <StaleNotice query={all} />
 
           {searchOpen ? <SearchField autoFocus onChangeText={setSearch} placeholder="Notizen durchsuchen" value={search} /> : null}
 
@@ -128,7 +129,6 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
         <View className="absolute inset-x-4 bottom-4" pointerEvents="box-none">
           <Fab label="Notiz" onPress={() => navigation.navigate("NoteEditor")} />
         </View>
-        <NoteDeletionToast />
       </View>
 
       <NoteActionsSheet note={actionsFor} onClose={() => setActionsFor(null)} onDelete={deleteNote} onTogglePin={(note) => togglePin.mutate(note)} />

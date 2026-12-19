@@ -1,10 +1,7 @@
-import { ReactNode, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
-import { useTokens } from "../../theme/useTokens";
+import { ReactNode } from "react";
+import { ScrollView, View } from "react-native";
+import { usePullRefreshControl } from "../../hooks/usePullRefreshControl";
 import { SafeArea } from "../ui/SafeArea";
-
-/** The backend usually answers from its cache in a few ms. The spinner stays at least this long so it does not flicker. */
-const MIN_REFRESH_MS = 600;
 
 type ScreenProps = {
   children: ReactNode;
@@ -16,21 +13,11 @@ type ScreenProps = {
   onRefresh?: () => Promise<unknown>;
 };
 
+const noRefresh = () => Promise.resolve();
+
 /** Page on paper inside the safe area. Scrolls by default; side padding 16, gap 16. */
 export function Screen({ children, fab = false, inset = true, onRefresh, scroll = true }: ScreenProps) {
-  const tokens = useTokens();
-  // Only a pull sets this, so background refetches never show the spinner.
-  const [pullRefreshing, setPullRefreshing] = useState(false);
-
-  const pullToRefresh = async () => {
-    if (!onRefresh) return;
-    setPullRefreshing(true);
-    try {
-      await Promise.all([onRefresh(), new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS))]);
-    } finally {
-      setPullRefreshing(false);
-    }
-  };
+  const refreshControl = usePullRefreshControl(onRefresh ?? noRefresh);
 
   if (!scroll) {
     return (
@@ -46,9 +33,7 @@ export function Screen({ children, fab = false, inset = true, onRefresh, scroll 
         automaticallyAdjustKeyboardInsets
         contentContainerClassName={inset ? `gap-4 p-4 ${fab ? "pb-20" : ""}` : ""}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh ? <RefreshControl colors={[tokens.accent]} onRefresh={() => void pullToRefresh()} refreshing={pullRefreshing} tintColor={tokens.accentText} /> : undefined
-        }
+        refreshControl={onRefresh ? refreshControl : undefined}
         showsVerticalScrollIndicator={false}
       >
         {children}

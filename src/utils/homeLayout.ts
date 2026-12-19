@@ -55,7 +55,7 @@ export function normalizeHomeWidgetOrder(order: unknown): HomeWidgetId[] {
   return result;
 }
 
-/** Swaps the widget with its neighbour in that direction. Widgets not in `visible` (e.g. server without access) are skipped. */
+/** Swaps the widget with its neighbour in that direction. Widgets not in `visible` (e.g. steps on iOS) are skipped. */
 export function moveHomeWidget(order: HomeWidgetId[], id: HomeWidgetId, direction: -1 | 1, visible?: HomeWidgetId[]): HomeWidgetId[] {
   const next = normalizeHomeWidgetOrder(order);
   const from = next.indexOf(id);

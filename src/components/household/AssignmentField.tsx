@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { useAuthStore } from "../../store/auth.store";
 import { HouseholdMember, PersonRef } from "../../types";
+import { Avatar } from "../ui/Avatar";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Repeat } from "../ui/icons";
 import { Text } from "../ui/Text";
@@ -26,7 +27,7 @@ export function AssignmentField({ holder, members, onChange, value }: Assignment
       <ChipRow>
         <Chip active={value === ASSIGN_BOTH} label="Ihr beide" onPress={() => onChange(ASSIGN_BOTH)} />
         {members.map((member) => (
-          <Chip active={value === member.id} key={member.id} label={member.id === myId ? "Ich" : member.displayName} onPress={() => onChange(member.id)} />
+          <Chip active={value === member.id} key={member.id} leading={<Avatar person={member} size={24} />} label={member.id === myId ? "Ich" : member.displayName} onPress={() => onChange(member.id)} />
         ))}
         <Chip active={value === ASSIGN_ROTATE} icon={Repeat} label="Abwechselnd" onPress={() => onChange(ASSIGN_ROTATE)} />
       </ChipRow>
