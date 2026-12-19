@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, LayoutAnimation, Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { LayoutAnimation, Pressable, View } from "react-native";
+import Animated, { Easing, SharedValue, interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { duration, easing } from "../../theme/motion";
 import { useTokens } from "../../theme/useTokens";
 import { WeatherDay } from "../../types";
 import { formatMillimeters, formatShortDate, formatWeatherTime, formatWeekdayShort, weatherIconForCode } from "../../utils/weather";
@@ -8,11 +10,20 @@ import { Card } from "../ui/Card";
 import { ChevronDown } from "../ui/icons";
 import { Text } from "../ui/Text";
 
+/** The whole cascade of bars, linear: every bar eases on its own slice of it. */
+const GROW_MS = duration.slow * 2.5;
+/** Share of the cascade one bar takes to grow. */
+const BAR_SPAN = 0.58;
+/** Offset between two rows as a share of the cascade, so the bars start one after another. */
+const ROW_OFFSET = 0.07;
+const barEase = Easing.out(Easing.cubic);
+
 type DayRowProps = {
   day: WeatherDay;
   /** Current temperature, only for today. Shown as a dot on the bar. */
   currentTemperature: number | null;
-  grow: Animated.Value;
+  /** 0 to 1, linear, on the UI thread. */
+  grow: SharedValue<number>;
   index: number;
   isToday: boolean;
   onToggle: () => void;
@@ -35,21 +46,24 @@ function DetailTile({ label, value }: { label: string; value: string }) {
 function DayRow({ currentTemperature, day, grow, index, isToday, onToggle, open, weekMax, weekMin }: DayRowProps) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
-  const chevron = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const chevron = useSharedValue(open ? 1 : 0);
   const Icon = weatherIconForCode(day.weatherCode);
   const min = day.temperatureMinC ?? weekMin;
   const max = day.temperatureMaxC ?? weekMax;
   const span = Math.max(weekMax - weekMin, 1);
   const chance = Math.round(day.precipitationProbabilityMaxPercent ?? 0);
-  const start = Math.min(index * 0.07, 0.42);
-  const scale = grow.interpolate({ extrapolate: "clamp", inputRange: [start, start + 0.58], outputRange: [0, 1] });
-  const dotOpacity = grow.interpolate({ inputRange: [0, 0.8, 1], outputRange: [0, 0, 1] });
+  const start = Math.min(index * ROW_OFFSET, 1 - BAR_SPAN);
 
   useEffect(() => {
-    Animated.timing(chevron, { duration: reducedMotion ? 0 : 200, toValue: open ? 1 : 0, useNativeDriver: true }).start();
+    chevron.value = withTiming(open ? 1 : 0, { duration: reducedMotion ? 0 : duration.base, easing: easing.standard });
   }, [chevron, open, reducedMotion]);
 
-  const rotate = chevron.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] });
+  const barStyle = useAnimatedStyle(() => {
+    const progress = Math.min(Math.max((grow.value - start) / BAR_SPAN, 0), 1);
+    return { transform: [{ scaleX: barEase(progress) }] };
+  });
+  const dotStyle = useAnimatedStyle(() => ({ opacity: interpolate(grow.value, [0, 0.8, 1], [0, 0, 1]) }));
+  const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${chevron.value * 180}deg` }] }));
   const sun = day.sunrise && day.sunset ? `${formatWeatherTime(day.sunrise)} bis ${formatWeatherTime(day.sunset)}` : "--";
 
   return (
@@ -80,25 +94,32 @@ function DayRow({ currentTemperature, day, grow, index, isToday, onToggle, open,
         </Text>
         <View className="h-1.5 flex-1 rounded-full bg-surface-sunken">
           <Animated.View
-            className="absolute inset-y-0 rounded-full bg-accent"
-            style={{
-              left: `${((min - weekMin) / span) * 100}%`,
-              transform: [{ scaleX: scale }],
-              transformOrigin: "left",
-              width: `${Math.max(((max - min) / span) * 100, 4)}%`
-            }}
+            style={[
+              {
+                backgroundColor: tokens.accent,
+                borderRadius: 999,
+                bottom: 0,
+                left: `${((min - weekMin) / span) * 100}%`,
+                position: "absolute",
+                top: 0,
+                transformOrigin: "left",
+                width: `${Math.max(((max - min) / span) * 100, 4)}%`
+              },
+              barStyle
+            ]}
           />
           {isToday && typeof currentTemperature === "number" ? (
             <Animated.View
-              className="absolute -top-[3px] -ml-1.5 size-3 rounded-full border-[3px] border-ink bg-surface"
-              style={{ left: `${Math.min(Math.max((currentTemperature - weekMin) / span, 0), 1) * 100}%`, opacity: dotOpacity }}
-            />
+              style={[{ left: `${Math.min(Math.max((currentTemperature - weekMin) / span, 0), 1) * 100}%`, position: "absolute", top: -3 }, dotStyle]}
+            >
+              <View className="-ml-1.5 size-3 rounded-full border-[3px] border-ink bg-surface" />
+            </Animated.View>
           ) : null}
         </View>
         <Text className="w-[30px] text-right" tabular variant="h6">
           {Math.round(max)}°
         </Text>
-        <Animated.View style={{ transform: [{ rotate }] }}>
+        <Animated.View style={chevronStyle}>
           <ChevronDown color={tokens.inkMuted} size={16} />
         </Animated.View>
       </Pressable>
@@ -120,25 +141,35 @@ function DayRow({ currentTemperature, day, grow, index, isToday, onToggle, open,
   );
 }
 
+type DayListProps = {
+  /** Current temperature, drawn as a dot on today's bar. */
+  currentTemperature: number | null;
+  days: WeatherDay[];
+  /** False while the screen still slides in: the bars wait, so they do not grow under the slide. */
+  ready: boolean;
+  /** Changes when the forecast of another place arrived, the bars then grow again. A refresh of the same place does not. */
+  replayKey: string;
+};
+
 /** Seven days with a temperature bar each, scaled to the whole week. Tapping a day shows its details. */
-export function WeatherDayList({ currentTemperature, days }: { currentTemperature: number | null; days: WeatherDay[] }) {
+export function WeatherDayList({ currentTemperature, days, ready, replayKey }: DayListProps) {
   const reducedMotion = useReducedMotion();
   const [openDate, setOpenDate] = useState<string | null>(null);
-  const grow = useRef(new Animated.Value(0)).current;
+  const grow = useSharedValue(reducedMotion ? 1 : 0);
   const weekMin = Math.min(...days.map((day) => day.temperatureMinC ?? Infinity));
   const weekMax = Math.max(...days.map((day) => day.temperatureMaxC ?? -Infinity));
   const hasRange = Number.isFinite(weekMin) && Number.isFinite(weekMax);
-  const firstDate = days[0]?.date;
 
-  // Bars grow in one after another when the list appears or a new location loads.
+  // Bars grow in one after another once the screen is in and when another place loaded, on the UI thread.
   useEffect(() => {
     if (reducedMotion) {
-      grow.setValue(1);
+      grow.value = 1;
       return;
     }
-    grow.setValue(0);
-    Animated.timing(grow, { duration: 900, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }).start();
-  }, [firstDate, grow, reducedMotion, weekMax, weekMin]);
+    if (!ready) return;
+    grow.value = 0;
+    grow.value = withTiming(1, { duration: GROW_MS, easing: easing.linear });
+  }, [grow, ready, reducedMotion, replayKey]);
 
   const toggle = (date: string) => {
     if (!reducedMotion) LayoutAnimation.configureNext(LayoutAnimation.create(220, "easeInEaseOut", "opacity"));

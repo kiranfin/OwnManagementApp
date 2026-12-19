@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
-import { Animated, Easing, View } from "react-native";
+import { useEffect } from "react";
+import { View } from "react-native";
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { duration, easing } from "../../theme/motion";
 import { useTokens } from "../../theme/useTokens";
 import { WeatherCurrent, WeatherDay } from "../../types";
 import { formatTemperature, WeatherOutlook, weatherKindForCode } from "../../utils/weather";
@@ -9,12 +11,12 @@ import { Moon, Sun, Umbrella } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { AnimatedWeatherIcon } from "./AnimatedWeatherIcon";
 
-const ENTER_MS = 450;
+const ENTER_MS = duration.slow * 1.25;
 const ENTER_OFFSET = 10;
 
 type WeatherHeroProps = {
   current: WeatherCurrent | null;
-  /** Changes when the user picks another location, the card then slides in again. */
+  /** Changes when the forecast of another place arrived, the card then slides in again. */
   locationId: string;
   outlook: WeatherOutlook | null;
   today: WeatherDay | null;
@@ -24,20 +26,27 @@ type WeatherHeroProps = {
 export function WeatherHero({ current, locationId, outlook, today }: WeatherHeroProps) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
-  const enter = useRef(new Animated.Value(1)).current;
+  // Starts hidden, so the card is not drawn once and then hidden again for the first frame.
+  const enter = useSharedValue(reducedMotion ? 1 : 0);
   const OutlookIcon = outlook?.wet ? Umbrella : current?.isDay === false ? Moon : Sun;
 
   useEffect(() => {
-    if (reducedMotion) return;
-    enter.setValue(0);
-    Animated.timing(enter, { duration: ENTER_MS, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }).start();
+    if (reducedMotion) {
+      enter.value = 1;
+      return;
+    }
+    enter.value = 0;
+    enter.value = withTiming(1, { duration: ENTER_MS, easing: easing.standard });
   }, [enter, locationId, reducedMotion]);
 
-  const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] });
+  const enterStyle = useAnimatedStyle(() => ({
+    opacity: enter.value,
+    transform: [{ translateY: interpolate(enter.value, [0, 1], [ENTER_OFFSET, 0]) }]
+  }));
 
   return (
     <Card>
-      <Animated.View style={{ opacity: enter, transform: [{ translateY }] }}>
+      <Animated.View style={enterStyle}>
         <View className="flex-row items-center justify-between gap-3">
           <View className="min-w-0 flex-1 gap-0.5">
             <Text tabular variant="numeral">

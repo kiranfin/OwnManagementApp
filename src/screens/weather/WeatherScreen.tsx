@@ -13,9 +13,18 @@ import { WeatherDetailTiles } from "../../components/weather/WeatherDetailTiles"
 import { WeatherHero } from "../../components/weather/WeatherHero";
 import { WeatherHourlyCard } from "../../components/weather/WeatherHourlyCard";
 import { useAfterTransition } from "../../hooks/useAfterTransition";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { useShownWeatherPlace } from "../../hooks/useShownWeatherPlace";
 import { useWeatherForecast } from "../../hooks/useWeatherForecast";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../../store/weather.store";
+import { duration } from "../../theme/motion";
 import { formatWeatherTime, upcomingHours, weatherOutlook } from "../../utils/weather";
+
+/**
+ * The detail tiles mount this long after the screen slid in. Mounting them takes the UI thread for a moment, and while the
+ * curve draws and the week bars grow that made the bars jump ahead (half of their growth was skipped on the phone).
+ */
+const TILES_DELAY_MS = duration.slow * 2.5;
 
 /** Wetter: hero, hourly chart, seven days and detail tiles for the active location. */
 export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; navigate(route: string): void } }) {
@@ -25,9 +34,12 @@ export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; n
   const setActiveLocation = useWeatherSettingsStore((state) => state.setActiveLocation);
   const forecast = useWeatherForecast(72);
   const data = forecast.data;
-  // The week and the detail tiles sit below the fold and are heavy (charts, many rows): they mount after the screen slid in,
-  // so it opens at once instead of after a long first render.
+  // The charts start their entrance once the screen slid in. The detail tiles sit below the fold and are heavy: they mount
+  // after the entrance, so it opens at once and the animations get the frames.
   const settled = useAfterTransition();
+  const tilesReady = useDebouncedValue(settled, TILES_DELAY_MS);
+  // While another place loads, its predecessor stays visible but dimmed; the charts replay once the new forecast is there.
+  const { replayKey, switching } = useShownWeatherPlace(savedLocation.id, Boolean(data) && !forecast.isPlaceholderData);
 
   // Recomputed only when new data arrives, so the chart animations do not restart on every render.
   const view = useMemo(() => {
@@ -51,8 +63,6 @@ export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; n
   const current = data?.current ?? null;
   const today = data?.daily[0] ?? null;
   const tomorrow = data?.daily[1] ?? null;
-  // While another location loads, the old forecast stays visible but dimmed.
-  const switching = forecast.isPlaceholderData;
 
   return (
     <Screen onRefresh={() => forecast.refetch()}>
@@ -91,10 +101,10 @@ export function WeatherScreen({ navigation }: { navigation?: { goBack(): void; n
       ) : null}
 
       <View className={`gap-4 ${switching ? "opacity-55" : ""}`}>
-        <WeatherHero current={current} locationId={savedLocation.id} outlook={view.outlook} today={today} />
-        {view.hours.length ? <WeatherHourlyCard hours={view.hours} /> : null}
-        {settled && data?.daily.length ? <WeatherDayList currentTemperature={current?.temperatureC ?? null} days={data.daily.slice(0, 7)} /> : null}
-        {settled ? <WeatherDetailTiles current={current} hours={data?.hourly ?? []} now={view.now} today={today} tomorrow={tomorrow} /> : null}
+        <WeatherHero current={current} locationId={replayKey} outlook={view.outlook} today={today} />
+        {view.hours.length ? <WeatherHourlyCard hours={view.hours} ready={settled} replayKey={replayKey} /> : null}
+        {data?.daily.length ? <WeatherDayList currentTemperature={current?.temperatureC ?? null} days={data.daily.slice(0, 7)} ready={settled} replayKey={replayKey} /> : null}
+        {tilesReady ? <WeatherDetailTiles current={current} hours={data?.hourly ?? []} now={view.now} today={today} tomorrow={tomorrow} /> : null}
         <Text className="mx-1" tone="muted" variant="caption">
           Daten von Open-Meteo{current ? `, aktualisiert ${formatWeatherTime(data?.generatedAt ?? current.time)}` : ""}
         </Text>

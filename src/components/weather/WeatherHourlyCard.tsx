@@ -1,35 +1,35 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { duration, easing } from "../../theme/motion";
 import { useTokens } from "../../theme/useTokens";
 import { WeatherHour } from "../../types";
-import { formatMillimeters, formatWeekdayShort, weatherIconForCode } from "../../utils/weather";
+import { formatMillimeters } from "../../utils/weather";
 import { Card } from "../ui/Card";
-import { Navigation2 } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
 import { Text } from "../ui/Text";
+import { HOUR_CHART, HOUR_COLUMN, HourlyMode, WeatherHourColumn } from "./WeatherHourColumn";
 
-type Mode = "temp" | "rain" | "wind";
-
-const modes: { label: string; value: Mode }[] = [
+const modes: { label: string; value: HourlyMode }[] = [
   { label: "Temperatur", value: "temp" },
   { label: "Regen", value: "rain" },
   { label: "Wind", value: "wind" }
 ];
 
-const COLUMN = 48;
-const CHART = 84;
-const BAR_BOTTOM = 4;
+/** Values fade in and rain bars grow within this time. */
+const ENTER_MS = duration.slow * 1.5;
+/** The temperature curve draws itself a bit slower than the values appear. */
+const DRAW_MS = duration.slow * 2.5;
+/** Path length per pixel of width, roughly, so the draw covers about what is on screen. */
+const CURVE_STRETCH = 1.1;
+// An even draw across the screen. The standard curve starts so fast that the visible part was done after two frames and the
+// curve seemed to pop in.
+const drawEase = Easing.inOut(Easing.quad);
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-function hourLabel(hour: WeatherHour, index: number) {
-  if (index === 0) return "Jetzt";
-  const date = new Date(hour.time);
-  if (date.getHours() === 0) return formatWeekdayShort(date);
-  return `${date.getHours()} Uhr`;
-}
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 function hourNumber(hour: WeatherHour) {
   return new Date(hour.time).getHours();
@@ -44,7 +44,7 @@ function maxBy(hours: WeatherHour[], value: (hour: WeatherHour) => number | null
   }, null);
 }
 
-function summaryFor(mode: Mode, hours: WeatherHour[]) {
+function summaryFor(mode: HourlyMode, hours: WeatherHour[]) {
   if (mode === "temp") {
     const warmest = maxBy(hours, (hour) => hour.temperatureC);
     const coldest = maxBy(hours, (hour) => (typeof hour.temperatureC === "number" ? -hour.temperatureC : null));
@@ -64,59 +64,87 @@ function summaryFor(mode: Mode, hours: WeatherHour[]) {
   return `Wind in km/h, der Pfeil zeigt wohin er weht${gustText}`;
 }
 
-/** Next 24 hours in one card: a temperature curve, rain bars or wind arrows, switchable with a segmented control. */
-export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
-  const tokens = useTokens();
-  const reducedMotion = useReducedMotion();
-  const [mode, setMode] = useState<Mode>("temp");
-  const enter = useRef(new Animated.Value(1)).current;
-  const draw = useRef(new Animated.Value(1)).current;
+/** Curve and area paths of the temperatures, plus where each label sits. */
+function buildChart(hours: WeatherHour[]) {
+  const temps = hours.map((hour) => hour.temperatureC).filter((value): value is number => typeof value === "number");
+  const min = temps.length ? Math.min(...temps) : 0;
+  const max = temps.length ? Math.max(...temps) : 0;
+  const yOf = (value: number | null) => 70 - (((value ?? min) - min) / Math.max(max - min, 1)) * 44;
+  const points = hours.map((hour, index) => [HOUR_COLUMN / 2 + index * HOUR_COLUMN, yOf(hour.temperatureC)] as const);
 
-  const chart = useMemo(() => {
-    const temps = hours.map((hour) => hour.temperatureC).filter((value): value is number => typeof value === "number");
-    const min = temps.length ? Math.min(...temps) : 0;
-    const max = temps.length ? Math.max(...temps) : 0;
-    const yOf = (value: number | null) => 70 - (((value ?? min) - min) / Math.max(max - min, 1)) * 44;
-    const points = hours.map((hour, index) => [COLUMN / 2 + index * COLUMN, yOf(hour.temperatureC)] as const);
-
-    let line = "";
-    let length = 0;
-    points.forEach(([x, y], index) => {
-      if (index === 0) {
-        line = `M${x} ${y.toFixed(1)}`;
-        return;
-      }
-      const [px, py] = points[index - 1];
-      line += ` C${px + COLUMN / 2} ${py.toFixed(1)} ${x - COLUMN / 2} ${y.toFixed(1)} ${x} ${y.toFixed(1)}`;
-      length += Math.hypot(x - px, y - py);
-    });
-
-    const last = points[points.length - 1];
-    const area = points.length ? `${line} L${last[0]} ${CHART} L${points[0][0]} ${CHART} Z` : "";
-
-    return { area, firstY: points[0]?.[1] ?? 0, length: length * 1.1 + 1, line, yOf };
-  }, [hours]);
-
-  // Every mode switch fades the values in, rain bars grow and the temperature curve draws itself.
-  useEffect(() => {
-    if (reducedMotion) {
-      enter.setValue(1);
-      draw.setValue(1);
+  let line = "";
+  let length = 0;
+  points.forEach(([x, y], index) => {
+    if (index === 0) {
+      line = `M${x} ${y.toFixed(1)}`;
       return;
     }
+    const [px, py] = points[index - 1];
+    line += ` C${px + HOUR_COLUMN / 2} ${py.toFixed(1)} ${x - HOUR_COLUMN / 2} ${y.toFixed(1)} ${x} ${y.toFixed(1)}`;
+    length += Math.hypot(x - px, y - py);
+  });
 
-    enter.setValue(0);
-    Animated.timing(enter, { duration: 520, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }).start();
+  const last = points[points.length - 1];
+  const area = points.length ? `${line} L${last[0]} ${HOUR_CHART} L${points[0][0]} ${HOUR_CHART} Z` : "";
 
-    if (mode === "temp") {
-      draw.setValue(0);
-      Animated.timing(draw, { duration: 900, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: false }).start();
+  return { area, firstY: points[0]?.[1] ?? 0, labelTops: hours.map((hour) => yOf(hour.temperatureC) - 24), length: length * 1.1 + 1, line };
+}
+
+type HourlyCardProps = {
+  hours: WeatherHour[];
+  /** False while the screen still slides in: the values wait, so the entrance is not played under the slide. */
+  ready: boolean;
+  /** Changes when the forecast of another place arrived. The entrance then plays again; a refresh of the same place does not. */
+  replayKey: string;
+};
+
+/** Next 24 hours in one card: a temperature curve, rain bars or wind arrows, switchable with a segmented control. */
+export function WeatherHourlyCard({ hours, ready, replayKey }: HourlyCardProps) {
+  const tokens = useTokens();
+  const reducedMotion = useReducedMotion();
+  const { width: windowWidth } = useWindowDimensions();
+  const [mode, setMode] = useState<HourlyMode>("temp");
+  // Both start hidden, so nothing is drawn and then hidden again for the first frame.
+  const enter = useSharedValue(reducedMotion ? 1 : 0);
+  const draw = useSharedValue(reducedMotion ? 1 : 0);
+  const chart = useMemo(() => buildChart(hours), [hours]);
+
+  // The entrance plays once the screen is in, again on every mode switch and when another place loaded. New data of the
+  // same place (Heute's 24 hours swapped for the 72 of this screen, a refresh) keeps what is shown, so nothing flickers.
+  useEffect(() => {
+    if (reducedMotion) {
+      enter.value = 1;
+      draw.value = 1;
+      return;
     }
-  }, [draw, enter, hours, mode, reducedMotion]);
+    if (!ready) return;
 
-  const dashOffset = draw.interpolate({ inputRange: [0, 1], outputRange: [chart.length, 0] });
-  const labelOpacity = enter.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] });
-  const width = hours.length * COLUMN;
+    enter.value = 0;
+    enter.value = withTiming(1, { duration: ENTER_MS, easing: easing.standard });
+    if (mode === "temp") {
+      draw.value = 0;
+      draw.value = withTiming(1, { duration: DRAW_MS, easing: drawEase });
+    }
+  }, [draw, enter, mode, ready, reducedMotion, replayKey]);
+
+  // Hides the old mode at once, before the new one renders: otherwise the curve stayed alone on the card until the rain bars
+  // came, or the new values showed fully for a frame before growing in.
+  const changeMode = (next: HourlyMode) => {
+    if (next === mode) return;
+    if (!reducedMotion) {
+      enter.value = 0;
+      draw.value = 0;
+    }
+    setMode(next);
+  };
+
+  const curveLength = chart.length;
+  // Only the part on screen is drawn during the animation, the hours off to the right are added at its end.
+  const revealLength = Math.min(windowWidth * CURVE_STRETCH, curveLength);
+  const lineProps = useAnimatedProps(() => ({ strokeDashoffset: draw.value >= 1 ? 0 : curveLength - draw.value * revealLength }));
+  const dotProps = useAnimatedProps(() => ({ opacity: enter.value }));
+  const areaStyle = useAnimatedStyle(() => ({ opacity: enter.value }));
+  const width = hours.length * HOUR_COLUMN;
 
   return (
     <Card>
@@ -127,7 +155,7 @@ export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
         </Text>
       </View>
 
-      <Segmented onChange={setMode} options={modes} value={mode} />
+      <Segmented onChange={changeMode} options={modes} value={mode} />
 
       <Text tone="soft" variant="bodyS">
         {summaryFor(mode, hours)}
@@ -137,91 +165,30 @@ export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
         <View style={{ width }}>
           {mode === "temp" ? (
             <View pointerEvents="none" style={[styles.chartLayer, { width }]}>
-              <Animated.View style={[StyleSheet.absoluteFill, { opacity: enter }]}>
-                <Svg height={CHART} width={width}>
+              <Animated.View style={[StyleSheet.absoluteFill, areaStyle]}>
+                <Svg height={HOUR_CHART} width={width}>
                   <Path d={chart.area} fill={tokens.accent} fillOpacity={0.12} />
                 </Svg>
               </Animated.View>
-              <Svg height={CHART} width={width}>
+              <Svg height={HOUR_CHART} width={width}>
                 <AnimatedPath
+                  animatedProps={lineProps}
                   d={chart.line}
                   fill="none"
                   stroke={tokens.accent}
-                  strokeDasharray={[chart.length, chart.length]}
-                  strokeDashoffset={dashOffset}
+                  strokeDasharray={`${curveLength} ${curveLength}`}
                   strokeLinecap="round"
                   strokeWidth={2.5}
                 />
-                <Circle cx={COLUMN / 2} cy={chart.firstY} fill={tokens.surface} r={4.5} stroke={tokens.accent} strokeWidth={2.5} />
+                <AnimatedCircle animatedProps={dotProps} cx={HOUR_COLUMN / 2} cy={chart.firstY} fill={tokens.surface} r={4.5} stroke={tokens.accent} strokeWidth={2.5} />
               </Svg>
             </View>
           ) : null}
 
           <View className="flex-row">
-            {hours.map((hour, index) => {
-              const Icon = weatherIconForCode(hour.weatherCode, hour.isDay);
-              const strong = index === 0 || new Date(hour.time).getHours() === 0;
-              const chance = Math.round(hour.precipitationProbabilityPercent ?? 0);
-              const barHeight = Math.max(Math.round(chance * 0.56), 3);
-              const grow = enter.interpolate({
-                extrapolate: "clamp",
-                inputRange: [Math.min(index / hours.length, 0.6) * 0.5, Math.min(index / hours.length, 0.6) * 0.5 + 0.5],
-                outputRange: [0, 1]
-              });
-
-              return (
-                <View
-                  className={`items-center border-l ${index > 0 && new Date(hour.time).getHours() === 0 ? "border-line" : "border-transparent"}`}
-                  key={hour.time}
-                  style={{ width: COLUMN }}
-                >
-                  <Text className="h-[18px]" numberOfLines={1} tabular tone={strong ? "ink" : "muted"} variant="caption">
-                    {hourLabel(hour, index)}
-                  </Text>
-                  <View className="h-[34px] items-center justify-center">
-                    <Icon color={tokens.accentText} size={22} />
-                  </View>
-                  <View style={{ height: CHART, width: COLUMN }}>
-                    {mode === "temp" ? (
-                      <Animated.View className="absolute inset-x-0" style={{ opacity: labelOpacity, top: chart.yOf(hour.temperatureC) - 24 }}>
-                        <Text className="text-center" tabular variant="labelS">
-                          {typeof hour.temperatureC === "number" ? `${Math.round(hour.temperatureC)}°` : "--"}
-                        </Text>
-                      </Animated.View>
-                    ) : null}
-
-                    {mode === "rain" ? (
-                      <>
-                        <Animated.View className="absolute inset-x-0" style={{ opacity: labelOpacity, top: CHART - BAR_BOTTOM - barHeight - 20 }}>
-                          <Text className="text-center" tabular tone={chance >= 30 ? "accent" : "muted"} variant="caption">
-                            {chance} %
-                          </Text>
-                        </Animated.View>
-                        <Animated.View
-                          style={[
-                            styles.bar,
-                            { backgroundColor: chance >= 30 ? tokens.accent : tokens.line, height: barHeight, transform: [{ scaleY: grow }] }
-                          ]}
-                        />
-                      </>
-                    ) : null}
-
-                    {mode === "wind" ? (
-                      <Animated.View className="absolute inset-0" style={{ opacity: labelOpacity }}>
-                        <Text className="absolute inset-x-0 top-3.5 text-center" tabular variant="labelS">
-                          {typeof hour.windSpeedKmh === "number" ? Math.round(hour.windSpeedKmh) : "--"}
-                        </Text>
-                        <View className="absolute top-[42px] size-[22px] items-center justify-center rounded-full bg-surface-sunken" style={{ left: (COLUMN - 22) / 2 }}>
-                          <View style={{ transform: [{ rotate: `${(hour.windDirectionDegrees ?? 0) + 180}deg` }] }}>
-                            <Navigation2 color={tokens.inkSoft} size={12} />
-                          </View>
-                        </View>
-                      </Animated.View>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })}
+            {hours.map((hour, index) => (
+              <WeatherHourColumn count={hours.length} enter={enter} hour={hour} index={index} key={hour.time} mode={mode} tempLabelTop={chart.labelTops[index]} />
+            ))}
           </View>
         </View>
       </ScrollView>
@@ -230,19 +197,8 @@ export function WeatherHourlyCard({ hours }: { hours: WeatherHour[] }) {
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
-    bottom: BAR_BOTTOM,
-    left: (COLUMN - 20) / 2,
-    position: "absolute",
-    transformOrigin: "bottom",
-    width: 20
-  },
   chartLayer: {
-    height: CHART,
+    height: HOUR_CHART,
     left: 0,
     position: "absolute",
     top: 52
