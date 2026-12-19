@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingList } from "../../types";
 import { marketColor, marketColors, nextMarketColor, sectionCountLabel } from "../../utils/shopping";
@@ -62,7 +63,7 @@ export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onR
   const saveEdit = (list: ShoppingList) => {
     const name = editName.trim();
     if (!name) {
-      Alert.alert("Name fehlt", "Bitte gib einen Namen ein.");
+      showAlert("Name fehlt", "Bitte gib einen Namen ein.", undefined, { tone: "info" });
       return;
     }
     // The backend lets just the creator make a shared market private, so only a change is sent.
@@ -72,7 +73,7 @@ export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onR
 
   const confirmRemove = (list: ShoppingList) => {
     const count = list.items.length;
-    Alert.alert(
+    showAlert(
       `${list.name} löschen?`,
       count ? `Der Markt und seine ${count} Einträge werden gelöscht.` : "Der Markt wird gelöscht.",
       [

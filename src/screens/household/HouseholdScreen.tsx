@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { householdApi } from "../../api/household.api";
 import { CreateTaskSheet } from "../../components/household/CreateTaskSheet";
 import { normalizeHouseholdIcon } from "../../components/household/HouseholdIcon";
@@ -89,7 +90,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         ...assignmentBody(form, people.canAssign, people.me?.id),
         title: form.title.trim()
       }),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
     onSuccess: (created) => {
       setForm(initialRoutineForm);
       setCreateOpen(false);
@@ -109,7 +110,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         ...assignmentBody(editForm, people.canAssign, task.assignee?.id ?? people.me?.id),
         title: editForm.title.trim()
       }),
-    onError: (error) => Alert.alert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
     onSuccess: (updated) => {
       setEditingTask(null);
       setSelectedTask(null);

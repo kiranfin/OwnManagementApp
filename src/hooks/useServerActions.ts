@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { BulkServiceItem, serverApi, ServerInput, ServiceInput, ServiceTestInput, ServiceUpdate } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
 import { applyOptimistic, CacheSnapshot, restoreSnapshot } from "../utils/optimistic";
@@ -29,7 +29,7 @@ export function useServerActions() {
   const change = (apply: (overview: ServerOverview) => ServerOverview) =>
     queryClient.setQueryData<ServerOverview>(OVERVIEW_KEY, (overview) => (overview ? apply(overview) : overview));
   const reload = () => queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
-  const fail = (title: string) => (error: Error) => Alert.alert(title, errorMessage(error));
+  const fail = (title: string) => (error: Error) => showAlert(title, errorMessage(error));
   const withDone = (done?: () => void) => ({ onSuccess: () => done?.() });
   /**
    * A find that was dismissed or added is no find any more, so it leaves the list at once instead of before the next
@@ -98,7 +98,7 @@ export function useServerActions() {
     mutationFn: ({ key }) => serverApi.dismiss(token, key),
     onError: (error, _vars, context) => {
       restoreSnapshot(queryClient, context?.snapshot);
-      Alert.alert("Konnte nicht ignoriert werden", errorMessage(error));
+      showAlert("Konnte nicht ignoriert werden", errorMessage(error));
     },
     onMutate: async ({ key, serverId }) => ({ snapshot: await forgetFind(key, serverId) })
   });
@@ -110,7 +110,7 @@ export function useServerActions() {
     mutationKey: ADOPT_KEY,
     onError: (error, _vars, context) => {
       restoreSnapshot(queryClient, context?.snapshot);
-      Alert.alert("Backend konnte nicht hinzugefügt werden", errorMessage(error));
+      showAlert("Backend konnte nicht hinzugefügt werden", errorMessage(error));
     },
     onMutate: async ({ item, serverId }) => ({ snapshot: await forgetFind(item.key, serverId) }),
     onSuccess: (services) => change((overview) => services.reduce((current, service) => putService(current, service), overview))
@@ -121,7 +121,7 @@ export function useServerActions() {
     mutationFn: (service) => serverApi.updateService(token, service.id, { enabled: !service.enabled }),
     onError: (error, _service, context) => {
       restoreSnapshot(queryClient, context?.snapshot);
-      Alert.alert("Backend konnte nicht gespeichert werden", errorMessage(error));
+      showAlert("Backend konnte nicht gespeichert werden", errorMessage(error));
     },
     onMutate: async (service) => ({
       snapshot: await applyOptimistic<ServerOverview>(queryClient, { exact: true, queryKey: OVERVIEW_KEY }, (overview) => putService(overview, { ...service, enabled: !service.enabled }))

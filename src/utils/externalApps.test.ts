@@ -1,4 +1,5 @@
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+import * as alertStore from "../store/alert.store";
 import { EXTERNAL_APPS, openExternalApp } from "./externalApps";
 
 describe("openExternalApp", () => {
@@ -7,7 +8,7 @@ describe("openExternalApp", () => {
 
   beforeEach(() => {
     openURL = jest.spyOn(Linking, "openURL");
-    alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    alert = jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -26,7 +27,7 @@ describe("openExternalApp", () => {
 
     await openExternalApp("coc");
 
-    expect(alert).toHaveBeenCalledWith("CoC Tracker ist nicht installiert", expect.any(String), expect.arrayContaining([expect.objectContaining({ text: "Kiranfin Store öffnen" })]));
+    expect(alert).toHaveBeenCalledWith("CoC Tracker ist nicht installiert", expect.any(String), expect.arrayContaining([expect.objectContaining({ text: "Kiranfin Store öffnen" })]), { tone: "info" });
     const buttons = alert.mock.calls[0][2] as { onPress?: () => void; text: string }[];
     buttons.find((button) => button.text === "Kiranfin Store öffnen")?.onPress?.();
     expect(openURL).toHaveBeenLastCalledWith(EXTERNAL_APPS.coc.storeUrl);
@@ -37,7 +38,7 @@ describe("openExternalApp", () => {
 
     await openExternalApp("tischtennis");
 
-    expect(alert).toHaveBeenCalledWith("MyTTR Tracker ist nicht installiert", expect.any(String), [{ text: "OK" }]);
+    expect(alert).toHaveBeenCalledWith("MyTTR Tracker ist nicht installiert", expect.any(String), [{ text: "OK" }], { tone: "info" });
   });
 
   it("does not crash when the store is missing as well", async () => {

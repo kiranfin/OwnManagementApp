@@ -1,6 +1,6 @@
 import { haptic } from "../utils/haptics";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import {
   CreateWatchEpisodeInput,
   CreateWatchSeasonInput,
@@ -32,7 +32,7 @@ const WATCHED_KEY = ["watchlist", "watched"] as const;
 const episodeOf = ({ episode }: { episode: WatchEpisode }) => episode.id;
 
 function failure(title: string) {
-  return (error: unknown) => Alert.alert(title, userErrorMessage(error));
+  return (error: unknown) => showAlert(title, userErrorMessage(error));
 }
 
 /** The entries and the genres the user created. */
@@ -88,9 +88,11 @@ export function useWatchlistActions(handlers: WatchlistHandlers) {
       handlers.onImported();
       // The import creates many entries and fills genres of existing ones, only a reload shows that.
       void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
-      Alert.alert(
+      showAlert(
         "Import fertig",
-        `${result.created} von ${result.total} Einträgen neu importiert${result.skipped ? `, ${result.skipped} waren schon vorhanden` : ""}${result.updated ? `, bei ${result.updated} wurden Genres oder Cover ergänzt` : ""}.`
+        `${result.created} von ${result.total} Einträgen neu importiert${result.skipped ? `, ${result.skipped} waren schon vorhanden` : ""}${result.updated ? `, bei ${result.updated} wurden Genres oder Cover ergänzt` : ""}.`,
+        undefined,
+        { tone: "success" }
       );
     }
   });

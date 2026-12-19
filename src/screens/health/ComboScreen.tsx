@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { ComboInput } from "../../api/nutrition.api";
 import { FoodAmountSheet } from "../../components/health/FoodAmountSheet";
 import { FoodPickerSheet } from "../../components/health/FoodPickerSheet";
@@ -55,7 +56,7 @@ export function ComboScreen() {
 
   const remove = () => {
     if (!editing) return;
-    Alert.alert("Kombi löschen?", "Bereits eingetragene Mahlzeiten bleiben unverändert.", [
+    showAlert("Kombi löschen?", "Bereits eingetragene Mahlzeiten bleiben unverändert.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => void actions.removeCombo(editing.id).then((result) => result !== null && navigation.goBack()), style: "destructive", text: "Löschen" }
     ]);

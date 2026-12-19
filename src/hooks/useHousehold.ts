@@ -1,6 +1,6 @@
 import { useIsFocused } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { householdsApi } from "../api/households.api";
 import { useAuthStore } from "../store/auth.store";
 import { userErrorMessage } from "../utils/errors";
@@ -69,7 +69,7 @@ export function useHouseholdActions() {
 
   const createInvite = useMutation({
     mutationFn: () => householdsApi.createInvite(token),
-    onError: (error) => Alert.alert("Code konnte nicht erstellt werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Code konnte nicht erstellt werden", userErrorMessage(error)),
     onSuccess: reload
   });
 
@@ -80,13 +80,13 @@ export function useHouseholdActions() {
 
   const leave = useMutation({
     mutationFn: () => householdsApi.leave(token),
-    onError: (error) => Alert.alert("Haushalt konnte nicht verlassen werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Haushalt konnte nicht verlassen werden", userErrorMessage(error)),
     onSuccess: reload
   });
 
   const removeMember = useMutation({
     mutationFn: (userId: string) => householdsApi.removeMember(token, userId),
-    onError: (error) => Alert.alert("Mitglied konnte nicht entfernt werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Mitglied konnte nicht entfernt werden", userErrorMessage(error)),
     onSuccess: reload
   });
 

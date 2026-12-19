@@ -1,6 +1,7 @@
 import { haptic } from "../../utils/haptics";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Platform, View } from "react-native";
+import { Platform, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { CalorieSummary } from "../../components/health/CalorieSummary";
 import { CopyMealSheet } from "../../components/health/CopyMealSheet";
 import { StepsCard } from "../../components/health/StepsCard";
@@ -104,7 +105,7 @@ export function HealthScreen() {
 
   const clear = (meal: Meal) => {
     setMenuMeal(null);
-    Alert.alert("Mahlzeit leeren?", "Alle Einträge dieser Mahlzeit werden gelöscht.", [
+    showAlert("Mahlzeit leeren?", "Alle Einträge dieser Mahlzeit werden gelöscht.", [
       { style: "cancel", text: "Abbrechen" },
       {
         onPress: () => {

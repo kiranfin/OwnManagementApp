@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { nutritionApi } from "../api/nutrition.api";
 import { isHealthConnectAvailable, readHourlySteps, requestHealthPermissions } from "../health/healthConnect";
 import { useAuthStore } from "../store/auth.store";
@@ -21,14 +22,14 @@ export function useConnectSteps() {
 
   return useCallback(async () => {
     if (!(await isHealthConnectAvailable())) {
-      Alert.alert("Health Connect", "Health Connect ist auf diesem Gerät nicht verfügbar. Installiere oder aktualisiere es im Play Store.");
+      showAlert("Health Connect", "Health Connect ist auf diesem Gerät nicht verfügbar. Installiere oder aktualisiere es im Play Store.", undefined, { tone: "info" });
       return;
     }
     if (await requestHealthPermissions()) {
       setActivity(true);
       return;
     }
-    Alert.alert("Health Connect", "Ohne Erlaubnis kann die App keine Schritte lesen. Du kannst sie in Health Connect jederzeit erteilen.");
+    showAlert("Health Connect", "Ohne Erlaubnis kann die App keine Schritte lesen. Du kannst sie in Health Connect jederzeit erteilen.", undefined, { tone: "info" });
   }, [setActivity]);
 }
 

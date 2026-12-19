@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { useTokens } from "../../theme/useTokens";
 import { MediaType } from "../../types";
@@ -82,7 +83,7 @@ export function GenreManageSheet({ genresByType, initialType, loading, onAdd, on
 
   const confirmRemove = (genre: string) => {
     const count = usage.get(`${mediaType}:${genre}`) ?? 0;
-    Alert.alert(`${genre} löschen?`, count ? `Das Genre wird auch bei ${count} ${count === 1 ? "Eintrag" : "Einträgen"} entfernt.` : "Das Genre wird aus der Liste entfernt.", [
+    showAlert(`${genre} löschen?`, count ? `Das Genre wird auch bei ${count} ${count === 1 ? "Eintrag" : "Einträgen"} entfernt.` : "Das Genre wird aus der Liste entfernt.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => onRemove(genre, mediaType), style: "destructive", text: "Löschen" }
     ]);

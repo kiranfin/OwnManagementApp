@@ -1,7 +1,8 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useTokens } from "../../theme/useTokens";
 import { isUploadedCover } from "../../utils/watchCover";
 import { formatDate } from "../../utils/watchlist";
@@ -63,7 +64,7 @@ export function CoverField({ form, onChange }: { form: WatchItemForm; onChange: 
       });
       onChange({ ...form, coverUpload: { mimeType: "image/jpeg", name: "cover.jpg", uri: small.uri }, coverUrl: "" });
     } catch (error) {
-      Alert.alert("Bild konnte nicht geladen werden", error instanceof Error ? error.message : "Fehler");
+      showAlert("Bild konnte nicht geladen werden", error instanceof Error ? error.message : "Fehler");
     } finally {
       setBusy(false);
     }

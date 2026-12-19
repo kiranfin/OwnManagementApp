@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { CanteenEntryInput, EntryInput, EntryPatch, nutritionApi } from "../api/nutrition.api";
 import { NutritionOp } from "../offline/nutritionOutbox";
 import { mustQueueNutritionOp, queueNutritionOp } from "../offline/queueNutrition";
@@ -59,7 +59,7 @@ export function useNutritionActions() {
         return undefined;
       }
       for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
-      Alert.alert(errorTitle, userErrorMessage(error));
+      showAlert(errorTitle, userErrorMessage(error));
       return null;
     } finally {
       runningChanges.current -= 1;

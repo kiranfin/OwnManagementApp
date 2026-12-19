@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
-import { Alert } from "react-native";
+import { showAlert } from "./alert.store";
 import { authApi, AvatarUpload, LoginInput, RegisterInput } from "../api/auth.api";
 import { ApiError, PROACTIVE_REFRESH_MS, setAuthRefreshHandler } from "../api/client";
 import { userErrorMessage } from "../utils/errors";
@@ -179,7 +179,7 @@ async function changeAvatar(set: StoreSet, get: StoreGet, next: { avatarUrl: str
   } catch (error) {
     if (get().user?.id === previousUser.id) set({ avatarPreviewUri, user: previousUser });
     haptic.error();
-    Alert.alert(errorTitle, userErrorMessage(error));
+    showAlert(errorTitle, userErrorMessage(error));
   }
 }
 

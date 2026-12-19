@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { AlertCircle, Check, LocateFixed, MapPin, SearchX, Trash2 } from "../../components/ui/icons";
 import { weatherApi } from "../../api/weather.api";
 import { Screen } from "../../components/layout/Screen";
@@ -104,7 +105,7 @@ export function WeatherLocationsScreen({ navigation }: { navigation?: { goBack()
         source: "current"
       };
     },
-    onError: (error) => Alert.alert("Standort konnte nicht gelesen werden", error instanceof Error ? error.message : "Fehler"),
+    onError: (error) => showAlert("Standort konnte nicht gelesen werden", error instanceof Error ? error.message : "Fehler"),
     onSuccess: (location) => {
       upsertLocation(location);
       invalidateWeather();

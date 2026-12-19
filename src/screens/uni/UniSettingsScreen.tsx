@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { Screen } from "../../components/layout/Screen";
 import { UniFailingNotice } from "../../components/uni/UniFailingNotice";
 import { UniFeedForm } from "../../components/uni/UniFeedForm";
@@ -55,7 +56,7 @@ export function UniSettingsScreen({ navigation }: UniSettingsScreenProps) {
   const open = groupLinks(links.data ?? []).open.length;
   const now = new Date();
   const confirmRemove = (source: UniSource) =>
-    Alert.alert(`${uniSourceName(source)} Link entfernen?`, "Termine und Todos bleiben, aber sie werden nicht mehr aktualisiert.", [
+    showAlert(`${uniSourceName(source)} Link entfernen?`, "Termine und Todos bleiben, aber sie werden nicht mehr aktualisiert.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => removeFeed.mutate(source, { onSuccess: () => setEditing(null) }), style: "destructive", text: "Entfernen" }
     ]);

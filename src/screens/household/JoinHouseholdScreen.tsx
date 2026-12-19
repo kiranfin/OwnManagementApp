@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { householdsApi } from "../../api/households.api";
 import { CodeBoxes, CodeState } from "../../components/household/CodeBoxes";
 import { Screen } from "../../components/layout/Screen";
@@ -58,7 +59,7 @@ export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenPr
       await join.mutateAsync(code);
       navigation.popToTop();
     } catch (error) {
-      Alert.alert("Beitreten nicht möglich", userErrorMessage(error));
+      showAlert("Beitreten nicht möglich", userErrorMessage(error));
     }
   };
 

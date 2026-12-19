@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { birthdaysApi, CreateBirthdayInput, ImportBirthdayEntry, ImportBirthdaysResult, UpdateBirthdayInput } from "../api/birthdays.api";
 import { useAuthStore } from "../store/auth.store";
 import { Birthday } from "../types";
@@ -31,13 +31,13 @@ export function useBirthdayActions() {
 
   const create = useMutation<Birthday, Error, CreateBirthdayInput>({
     mutationFn: (input) => birthdaysApi.create(token, input),
-    onError: (error) => Alert.alert("Geburtstag konnte nicht gespeichert werden", errorMessage(error)),
+    onError: (error) => showAlert("Geburtstag konnte nicht gespeichert werden", errorMessage(error)),
     onSettled: refresh
   });
 
   const update = useMutation<Birthday, Error, { id: string; input: UpdateBirthdayInput }>({
     mutationFn: ({ id, input }) => birthdaysApi.update(token, id, input),
-    onError: (error) => Alert.alert("Geburtstag konnte nicht gespeichert werden", errorMessage(error)),
+    onError: (error) => showAlert("Geburtstag konnte nicht gespeichert werden", errorMessage(error)),
     onSettled: refresh
   });
 
@@ -80,7 +80,7 @@ export function useBirthdayImport() {
       }
       return total;
     },
-    onError: (error) => Alert.alert("Import fehlgeschlagen", errorMessage(error)),
+    onError: (error) => showAlert("Import fehlgeschlagen", errorMessage(error)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["birthdays"] })
   });
 }

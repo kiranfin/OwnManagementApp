@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { formatDayLabel } from "../../utils/todoDates";
 import { CreateUniExamInput } from "../../api/uni.api";
 import { ExamForm, examFormError, examFormToInput } from "../../utils/uniExamForm";
@@ -37,7 +38,7 @@ export function UniExamSheet({ initial, onClose, onRemove, onSave, saving, title
   const patch = (changes: Partial<ExamForm>) => setForm((current) => ({ ...current, ...changes }));
 
   const confirmRemove = () =>
-    Alert.alert("Prüfung entfernen?", `Die Prüfung von „${title}“ verschwindet aus der App. Das Fach bleibt.`, [
+    showAlert("Prüfung entfernen?", `Die Prüfung von „${title}“ verschwindet aus der App. Das Fach bleibt.`, [
       { style: "cancel", text: "Abbrechen" },
       { onPress: onRemove, style: "destructive", text: "Entfernen" }
     ]);

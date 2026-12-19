@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { UpdateUniCourseInput } from "../../api/uni.api";
 import { Screen } from "../../components/layout/Screen";
 import { UniCourseDeadlines } from "../../components/uni/UniCourseDeadlines";
@@ -63,7 +64,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
   const save = (changes: UpdateUniCourseInput) => updateCourse.mutate({ id: course.id, ...changes });
 
   const confirmRemove = () =>
-    Alert.alert("Fach löschen?", `„${course.title}“ wird gelöscht. Seine Termine verschwinden, ILIAS Einträge warten wieder auf ein Fach, Abgaben bleiben ohne Fach bestehen.`, [
+    showAlert("Fach löschen?", `„${course.title}“ wird gelöscht. Seine Termine verschwinden, ILIAS Einträge warten wieder auf ein Fach, Abgaben bleiben ohne Fach bestehen.`, [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => removeCourse.mutate(course.id, { onSuccess: navigation.goBack }), style: "destructive", text: "Löschen" }
     ]);

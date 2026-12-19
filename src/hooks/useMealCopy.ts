@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { nutritionApi } from "../api/nutrition.api";
 import { useAuthStore } from "../store/auth.store";
 import { Meal, NutritionDay } from "../types";
@@ -27,14 +27,14 @@ export function useCopyFromYesterday() {
       });
       const entries = mealEntries(source, meal);
       if (entries.length === 0) {
-        Alert.alert("Nichts zu kopieren", "Gestern gab es hier keine Einträge.");
+        showAlert("Nichts zu kopieren", "Gestern gab es hier keine Einträge.", undefined, { tone: "info" });
         return 0;
       }
       const copied = await copyEntries(entries, day, meal);
       // `null`: the copy failed, it was rolled back and the alert is shown.
       return copied === null ? 0 : entries.length;
     } catch (error) {
-      Alert.alert("Einträge konnten nicht kopiert werden", userErrorMessage(error));
+      showAlert("Einträge konnten nicht kopiert werden", userErrorMessage(error));
       return 0;
     }
   };

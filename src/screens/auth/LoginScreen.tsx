@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { AccentBand } from "../../components/auth/AccentBand";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
@@ -24,7 +25,7 @@ export function LoginScreen({ navigation }: { navigation: { navigate(route: stri
     try {
       await login({ email: email.trim(), password });
     } catch (err) {
-      Alert.alert("Login fehlgeschlagen", err instanceof Error ? err.message : "Bitte prüfe deine Eingaben.");
+      showAlert("Login fehlgeschlagen", err instanceof Error ? err.message : "Bitte prüfe deine Eingaben.");
     }
   }
 
@@ -35,7 +36,7 @@ export function LoginScreen({ navigation }: { navigation: { navigate(route: stri
     try {
       await switchAccount(userId);
     } catch (err) {
-      Alert.alert("Accountwechsel fehlgeschlagen", err instanceof Error ? err.message : "Bitte logge dich erneut ein.");
+      showAlert("Accountwechsel fehlgeschlagen", err instanceof Error ? err.message : "Bitte logge dich erneut ein.");
     } finally {
       setSwitchingAccountId(null);
     }

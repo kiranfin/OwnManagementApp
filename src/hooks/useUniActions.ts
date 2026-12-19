@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { AssignUniLinksInput, CreateUniCourseInput, CreateUniExamInput, UpdateUniCourseInput, UpdateUniEventInput, UpdateUniSettingsInput, uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
 import { UniCourse, UniEvent, UniEventsAnswer, UniFeedStatus, UniIliasLink, UniSettings, UniSource } from "../types";
@@ -45,13 +45,13 @@ export function useUniActions() {
 
   const removeFeed = useMutation<{ success: true }, Error, UniSource>({
     mutationFn: (source) => uniApi.removeFeed(token, source),
-    onError: (error) => Alert.alert("Link konnte nicht entfernt werden", errorMessage(error)),
+    onError: (error) => showAlert("Link konnte nicht entfernt werden", errorMessage(error)),
     onSuccess: (_result, source) => queryClient.setQueryData<UniFeedStatus[]>(key("feeds"), (current) => current?.filter((feed) => feed.source !== source))
   });
 
   const syncNow = useMutation<UniFeedStatus[], Error, void>({
     mutationFn: () => uniApi.syncNow(token),
-    onError: (error) => Alert.alert("Synchronisieren nicht möglich", errorMessage(error)),
+    onError: (error) => showAlert("Synchronisieren nicht möglich", errorMessage(error)),
     onSuccess: (feeds) => {
       queryClient.setQueryData(key("feeds"), feeds);
       refreshData();
@@ -69,7 +69,7 @@ export function useUniActions() {
     },
     onError: (error, _input, context) => {
       if (context?.previous) queryClient.setQueryData(key("settings"), context.previous);
-      Alert.alert("Einstellung konnte nicht gespeichert werden", errorMessage(error));
+      showAlert("Einstellung konnte nicht gespeichert werden", errorMessage(error));
     },
     onSuccess: (settings) => queryClient.setQueryData(key("settings"), settings)
   });
@@ -78,7 +78,7 @@ export function useUniActions() {
   const assignLinks = useMutation<UniIliasLink[], Error, AssignUniLinksInput>({
     mutationFn: (input) => uniApi.assignLinks(token, input),
     mutationKey: ASSIGN_KEY,
-    onError: (error) => Alert.alert("Zuordnung konnte nicht gespeichert werden", errorMessage(error)),
+    onError: (error) => showAlert("Zuordnung konnte nicht gespeichert werden", errorMessage(error)),
     onSuccess: (links) => {
       queryClient.setQueryData(key("links"), links);
       // The todos of those objects moved to another course, so courses, Heute and the todo list changed too.
@@ -94,7 +94,7 @@ export function useUniActions() {
     mutationFn: ({ id, ...input }) => uniApi.updateCourse(token, id, input),
     onError: (error, _input, context) => {
       restoreSnapshot(queryClient, context?.snapshot);
-      Alert.alert("Fach konnte nicht gespeichert werden", errorMessage(error));
+      showAlert("Fach konnte nicht gespeichert werden", errorMessage(error));
     },
     onMutate: async ({ id, ...input }) => ({
       snapshot: await applyOptimistic<UniCourse[]>(queryClient, { exact: true, queryKey: key("courses") }, (courses) => courses.map((entry) => (entry.id === id ? { ...entry, ...input } : entry)))
@@ -108,7 +108,7 @@ export function useUniActions() {
 
   const createCourse = useMutation<UniCourse, Error, CreateUniCourseInput>({
     mutationFn: (input) => uniApi.createCourse(token, input),
-    onError: (error) => Alert.alert("Fach konnte nicht angelegt werden", errorMessage(error)),
+    onError: (error) => showAlert("Fach konnte nicht angelegt werden", errorMessage(error)),
     // A deleted course with the same title comes back under its old id, so an entry of that id is replaced.
     onSuccess: (course) => {
       queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => (current ? [...current.filter((entry) => entry.id !== course.id), course] : current));
@@ -120,7 +120,7 @@ export function useUniActions() {
   // The course comes back with its new exam: it goes into the list, Heute and the week may show it too.
   const addExam = useMutation<UniCourse, Error, { courseId: string } & CreateUniExamInput>({
     mutationFn: ({ courseId, ...input }) => uniApi.addExam(token, courseId, input),
-    onError: (error) => Alert.alert("Prüfung konnte nicht angelegt werden", errorMessage(error)),
+    onError: (error) => showAlert("Prüfung konnte nicht angelegt werden", errorMessage(error)),
     onSuccess: (course) => {
       queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.map((entry) => (entry.id === course.id ? course : entry)));
       void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
@@ -131,7 +131,7 @@ export function useUniActions() {
   // The course leaves the list. Its ILIAS objects wait for a course again and its todos lose the course.
   const removeCourse = useMutation<{ success: true }, Error, string>({
     mutationFn: (id) => uniApi.removeCourse(token, id),
-    onError: (error) => Alert.alert("Fach konnte nicht gelöscht werden", errorMessage(error)),
+    onError: (error) => showAlert("Fach konnte nicht gelöscht werden", errorMessage(error)),
     onSuccess: (_result, id) => {
       queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.filter((entry) => entry.id !== id));
       void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
@@ -144,7 +144,7 @@ export function useUniActions() {
   // The merged course leaves the list and its dates, objects and submissions now belong to the other one.
   const mergeCourse = useMutation<UniCourse, Error, { id: string; intoId: string }>({
     mutationFn: ({ id, intoId }) => uniApi.mergeCourse(token, id, intoId),
-    onError: (error) => Alert.alert("Fächer konnten nicht zusammengeführt werden", errorMessage(error)),
+    onError: (error) => showAlert("Fächer konnten nicht zusammengeführt werden", errorMessage(error)),
     onSuccess: (course, { id }) => {
       queryClient.setQueryData<UniCourse[]>(key("courses"), (current) => current?.filter((entry) => entry.id !== id).map((entry) => (entry.id === course.id ? course : entry)));
       void queryClient.invalidateQueries({ queryKey: ["uni", "events"] });
@@ -160,7 +160,7 @@ export function useUniActions() {
     mutationFn: ({ id, ...input }) => uniApi.updateEvent(token, id, input),
     onError: (error, _input, context) => {
       restoreSnapshot(queryClient, context?.snapshot);
-      Alert.alert("Termin konnte nicht gespeichert werden", errorMessage(error));
+      showAlert("Termin konnte nicht gespeichert werden", errorMessage(error));
     },
     onMutate: async ({ dismissed, id, kind }) => ({
       snapshot: await applyOptimistic<UniEventsAnswer>(queryClient, { queryKey: ["uni", "events"] }, (answer) =>

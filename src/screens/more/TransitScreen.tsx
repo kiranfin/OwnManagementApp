@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { Screen } from "../../components/layout/Screen";
 import { Button } from "../../components/ui/Button";
 import { Chip, ChipRow } from "../../components/ui/Chip";
@@ -209,7 +210,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
         loading={actions.removePlace.isPending || actions.updatePlace.isPending}
         onClose={() => setDetailPlaceId(null)}
         onDelete={(place) =>
-          Alert.alert("Ort löschen", `${place.name} inklusive Verbindungen löschen?`, [
+          showAlert("Ort löschen", `${place.name} inklusive Verbindungen löschen?`, [
             { style: "cancel", text: "Abbrechen" },
             { onPress: () => actions.removePlace.mutate(place), style: "destructive", text: "Löschen" }
           ])
@@ -227,7 +228,7 @@ export function TransitScreen({ navigation }: { navigation?: { goBack(): void } 
         onClose={() => setSelectedConnectionId(null)}
         walkMinutes={selectedConnectionPlace?.walkMinutes ?? null}
         onDelete={(connection) =>
-          Alert.alert("Verbindung löschen", `${connection.name} löschen?`, [
+          showAlert("Verbindung löschen", `${connection.name} löschen?`, [
             { style: "cancel", text: "Abbrechen" },
             { onPress: () => actions.removeConnection.mutate(connection), style: "destructive", text: "Löschen" }
           ])

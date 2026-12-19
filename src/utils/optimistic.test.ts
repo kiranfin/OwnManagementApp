@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import * as alertStore from "../store/alert.store";
 import { ApiError } from "../api/client";
 import { optimisticChange } from "./optimistic";
 
@@ -10,7 +10,7 @@ describe("optimisticChange", () => {
 
   beforeEach(() => {
     queryClient = new QueryClient();
-    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
   });
 
   it("changes the cache before the request answers and returns the answer", async () => {
@@ -31,7 +31,7 @@ describe("optimisticChange", () => {
     expect(seenDuringRequest).toEqual([1, 2, 3]);
     expect(answer).toBe("saved");
     expect(queryClient.getQueryData(["list", "a"])).toEqual([1, 2, 3]);
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(alertStore.showAlert).not.toHaveBeenCalled();
   });
 
   it("puts every matching query back and alerts when the request fails", async () => {
@@ -51,7 +51,7 @@ describe("optimisticChange", () => {
     expect(queryClient.getQueryData(["list", "a"])).toEqual([1]);
     expect(queryClient.getQueryData(["list", "b"])).toEqual([2]);
     expect(queryClient.getQueryData(["other"])).toEqual([9]);
-    expect(Alert.alert).toHaveBeenCalledWith("Konnte nicht gespeichert werden", "Keine Verbindung. Die Änderung wurde nicht gespeichert.");
+    expect(alertStore.showAlert).toHaveBeenCalledWith("Konnte nicht gespeichert werden", "Keine Verbindung. Die Änderung wurde nicht gespeichert.");
   });
 
   it("leaves queries without data alone", async () => {

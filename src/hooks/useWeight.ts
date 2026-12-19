@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { nutritionApi } from "../api/nutrition.api";
 import { useAuthStore } from "../store/auth.store";
 import { userErrorMessage } from "../utils/errors";
@@ -25,7 +25,7 @@ export function useWeightActions() {
       await queryClient.invalidateQueries({ queryKey: ["nutrition", userId] });
       return true;
     } catch (error) {
-      Alert.alert(errorTitle, userErrorMessage(error));
+      showAlert(errorTitle, userErrorMessage(error));
       return false;
     }
   }

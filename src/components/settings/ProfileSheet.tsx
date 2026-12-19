@@ -1,7 +1,8 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useHousehold } from "../../hooks/useHousehold";
 import { useAuthStore } from "../../store/auth.store";
 import { userErrorMessage } from "../../utils/errors";
@@ -49,14 +50,14 @@ export function ProfileSheet({ onClose, visible }: ProfileSheetProps) {
       });
       await setAvatar({ mimeType: "image/jpeg", name: "avatar.jpg", uri: small.uri });
     } catch (error) {
-      Alert.alert("Bild konnte nicht geladen werden", userErrorMessage(error));
+      showAlert("Bild konnte nicht geladen werden", userErrorMessage(error));
     } finally {
       setPicking(false);
     }
   };
 
   const confirmRemove = () =>
-    Alert.alert("Foto entfernen?", "Dann siehst du wieder deine Initialen.", [
+    showAlert("Foto entfernen?", "Dann siehst du wieder deine Initialen.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => void removeAvatar(), style: "destructive", text: "Entfernen" }
     ]);
@@ -64,7 +65,7 @@ export function ProfileSheet({ onClose, visible }: ProfileSheetProps) {
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      Alert.alert("Name fehlt", "Bitte gib einen Namen ein.");
+      showAlert("Name fehlt", "Bitte gib einen Namen ein.", undefined, { tone: "info" });
       return;
     }
 
@@ -73,7 +74,7 @@ export function ProfileSheet({ onClose, visible }: ProfileSheetProps) {
       await updateProfile({ displayName: trimmed });
       onClose();
     } catch (error) {
-      Alert.alert("Name konnte nicht gespeichert werden", userErrorMessage(error));
+      showAlert("Name konnte nicht gespeichert werden", userErrorMessage(error));
     } finally {
       setSaving(false);
     }

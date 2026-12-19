@@ -1,5 +1,5 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { CreateNoteInput, NoteFilters, UpdateNoteInput, notesApi } from "../api/notes.api";
 import { useAuthStore } from "../store/auth.store";
 import { useUndoableDeletionStore } from "../store/undoableDeletion.store";
@@ -68,7 +68,7 @@ export function useCreateNote() {
 
   return useMutation({
     mutationFn: (input: CreateNoteInput) => notesApi.create(token, input),
-    onError: (error) => Alert.alert("Notiz konnte nicht gespeichert werden", errorMessage(error)),
+    onError: (error) => showAlert("Notiz konnte nicht gespeichert werden", errorMessage(error)),
     onSuccess: (note) => {
       queryClient.setQueryData(noteKey(userId, note.id), note);
       invalidateAll(queryClient);
@@ -97,7 +97,7 @@ export function useUpdateNote() {
     },
     onError: (error, _variables, context) => {
       if (context) restore(queryClient, userId, context);
-      Alert.alert("Notiz konnte nicht gespeichert werden", errorMessage(error));
+      showAlert("Notiz konnte nicht gespeichert werden", errorMessage(error));
     },
     // A refetch between two quick changes would bring back the older state, so wait for the last one.
     onSettled: () => {
@@ -123,7 +123,7 @@ export function useTogglePin() {
     },
     onError: (error, _note, context) => {
       if (context) restore(queryClient, userId, context);
-      Alert.alert("Notiz konnte nicht geändert werden", errorMessage(error));
+      showAlert("Notiz konnte nicht geändert werden", errorMessage(error));
     },
     onSettled: () => invalidateAll(queryClient)
   });
@@ -163,7 +163,7 @@ export function useDeleteNote() {
       commit: () => {
         notesApi
           .remove(token, note.id)
-          .catch((error: unknown) => Alert.alert("Notiz konnte nicht gelöscht werden", errorMessage(error)))
+          .catch((error: unknown) => showAlert("Notiz konnte nicht gelöscht werden", errorMessage(error)))
           .finally(() => invalidateAll(queryClient));
       },
       restore: () => {

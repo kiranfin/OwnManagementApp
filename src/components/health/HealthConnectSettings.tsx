@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { isHealthConnectAvailable, requestHealthPermissions } from "../../health/healthConnect";
 import { useHealthConnectStore } from "../../store/healthConnect.store";
 import { Footprints, Scale } from "../ui/icons";
@@ -24,7 +25,7 @@ export function HealthConnectSettings() {
       apply(true);
       return;
     }
-    Alert.alert("Health Connect", "Ohne Erlaubnis kann die App keine Schritte und kein Gewicht lesen. Du kannst sie in Health Connect jederzeit erteilen.");
+    showAlert("Health Connect", "Ohne Erlaubnis kann die App keine Schritte und kein Gewicht lesen. Du kannst sie in Health Connect jederzeit erteilen.", undefined, { tone: "info" });
   };
 
   return (

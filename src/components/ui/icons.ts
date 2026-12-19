@@ -136,6 +136,7 @@ export { default as TextAlignStart } from "lucide-react-native/icons/text-align-
 export { default as Thermometer } from "lucide-react-native/icons/thermometer";
 export { default as Toilet } from "lucide-react-native/icons/toilet";
 export { default as Trash2 } from "lucide-react-native/icons/trash";
+export { default as TriangleAlert } from "lucide-react-native/icons/triangle-alert";
 export { default as TreePine } from "lucide-react-native/icons/tree-pine";
 export { default as Trophy } from "lucide-react-native/icons/trophy";
 export { default as Tv } from "lucide-react-native/icons/tv";

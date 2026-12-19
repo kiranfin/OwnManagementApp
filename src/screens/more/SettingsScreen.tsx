@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { calendarSyncSupported, requestCalendarAccess } from "../../calendar/deviceCalendar";
 import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
@@ -66,7 +67,7 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
       return;
     }
 
-    Alert.alert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Todos synchronisiert werden können.");
+    showAlert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Todos synchronisiert werden können.", undefined, { tone: "info" });
   };
 
   const toggleCalendarImport = async (enabled: boolean) => {
@@ -80,7 +81,7 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
       return;
     }
 
-    Alert.alert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Termine als Todos angezeigt werden können.");
+    showAlert("Kalenderzugriff fehlt", "Bitte erlaube den Zugriff auf den Kalender in den Systemeinstellungen, damit Termine als Todos angezeigt werden können.", undefined, { tone: "info" });
   };
 
   return (

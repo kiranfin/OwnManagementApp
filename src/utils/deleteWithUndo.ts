@@ -1,5 +1,5 @@
 import { QueryClient, QueryFilters } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { useUndoableDeletionStore } from "../store/undoableDeletion.store";
 import { userErrorMessage } from "./errors";
 import { haptic } from "./haptics";
@@ -35,7 +35,7 @@ export async function deleteWithUndo<TData>({ change, errorTitle, filters, onSet
         .catch((error: unknown) => {
           restoreSnapshot(queryClient, snapshot);
           haptic.error();
-          Alert.alert(errorTitle, userErrorMessage(error));
+          showAlert(errorTitle, userErrorMessage(error));
         })
         .finally(() => onSettled?.());
     },

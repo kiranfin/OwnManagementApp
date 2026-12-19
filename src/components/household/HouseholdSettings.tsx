@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useHousehold, useHouseholdActions } from "../../hooks/useHousehold";
 import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
@@ -24,13 +25,13 @@ export function HouseholdSettings({ onEnterCode }: HouseholdSettingsProps) {
   const [inviting, setInviting] = useState(false);
 
   const confirmLeave = () =>
-    Alert.alert("Haushalt verlassen?", "Geteilte Einträge bleiben beim Haushalt. Deine privaten Einträge behältst du.", [
+    showAlert("Haushalt verlassen?", "Geteilte Einträge bleiben beim Haushalt. Deine privaten Einträge behältst du.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => leave.mutate(), style: "destructive", text: "Verlassen" }
     ]);
 
   const confirmRemove = (member: HouseholdMember) =>
-    Alert.alert(`${member.displayName} entfernen?`, "Die Person verliert den Zugriff auf alle geteilten Einträge.", [
+    showAlert(`${member.displayName} entfernen?`, "Die Person verliert den Zugriff auf alle geteilten Einträge.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => removeMember.mutate(member.id), style: "destructive", text: "Entfernen" }
     ]);

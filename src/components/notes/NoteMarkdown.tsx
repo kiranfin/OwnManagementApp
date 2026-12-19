@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Alert, Linking, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import Markdown from "react-native-markdown-display";
 import { fonts } from "../../theme/fonts";
 import { Tokens } from "../../theme/palette";
@@ -14,7 +15,7 @@ const MONO = Platform.select({ default: "monospace", ios: "Menlo" });
 
 function openLink(url: string) {
   if (!SAFE_LINK.test(url)) return false;
-  Linking.openURL(url).catch(() => Alert.alert("Link konnte nicht geöffnet werden", url));
+  Linking.openURL(url).catch(() => showAlert("Link konnte nicht geöffnet werden", url));
   // The library must not open the link a second time.
   return false;
 }

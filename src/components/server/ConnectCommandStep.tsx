@@ -1,6 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
-import { Alert, Share, View } from "react-native";
+import { Share, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { ConnectTarget } from "../../api/server.api";
 import { useConnectCommand, useConnectStatus } from "../../hooks/useServerConnect";
 import { formatTimeOfDay } from "../../utils/server";
@@ -66,7 +67,7 @@ export function ConnectCommandStep({ address, name, onCancel, onNext, reconnect,
     try {
       await Share.share({ message: command.command });
     } catch (error) {
-      Alert.alert("Teilen nicht möglich", error instanceof Error ? error.message : "Fehler");
+      showAlert("Teilen nicht möglich", error instanceof Error ? error.message : "Fehler");
     }
   };
 

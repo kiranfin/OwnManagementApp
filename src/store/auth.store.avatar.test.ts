@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import * as alertStore from "./alert.store";
 import { authApi } from "../api/auth.api";
 import { User } from "../types";
 import { useAuthStore } from "./auth.store";
@@ -14,7 +14,7 @@ const upload = { mimeType: "image/jpeg", name: "avatar.jpg", uri: "file:///avata
 describe("auth store profile picture", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
     useAuthStore.setState({ accessToken: "token", avatarPreviewUri: null, refreshToken: "refresh", savedAccounts: [], user });
   });
 
@@ -36,7 +36,7 @@ describe("auth store profile picture", () => {
 
     expect(useAuthStore.getState().user).toEqual(user);
     expect(useAuthStore.getState().avatarPreviewUri).toBeNull();
-    expect(Alert.alert).toHaveBeenCalledWith("Profilbild konnte nicht gespeichert werden", expect.any(String));
+    expect(alertStore.showAlert).toHaveBeenCalledWith("Profilbild konnte nicht gespeichert werden", expect.any(String));
   });
 
   it("restores the picture when removing it fails", async () => {
@@ -45,6 +45,6 @@ describe("auth store profile picture", () => {
     await useAuthStore.getState().removeAvatar();
 
     expect(useAuthStore.getState().user?.avatarUrl).toBe(user.avatarUrl);
-    expect(Alert.alert).toHaveBeenCalledWith("Profilbild konnte nicht entfernt werden", expect.any(String));
+    expect(alertStore.showAlert).toHaveBeenCalledWith("Profilbild konnte nicht entfernt werden", expect.any(String));
   });
 });

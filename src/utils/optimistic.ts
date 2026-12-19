@@ -1,5 +1,5 @@
 import { QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { userErrorMessage } from "./errors";
 import { haptic } from "./haptics";
 
@@ -44,7 +44,7 @@ export async function optimisticChange<TData, TAnswer>(
   } catch (error) {
     restoreSnapshot(queryClient, snapshot);
     haptic.error();
-    Alert.alert(errorTitle, userErrorMessage(error));
+    showAlert(errorTitle, userErrorMessage(error));
     return null;
   }
 }

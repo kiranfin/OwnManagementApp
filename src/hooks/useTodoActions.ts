@@ -1,6 +1,6 @@
 import { haptic } from "../utils/haptics";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { CreateTodoInput, todosApi, UpdateTodoInput } from "../api/todos.api";
 import { isRepeating } from "../components/todos/recurrence";
 import { useAuthStore } from "../store/auth.store";
@@ -59,7 +59,7 @@ export function useTodoActions() {
     onError: (error, _todo, context) => {
       rollback(context);
       haptic.error();
-      Alert.alert("Todo konnte nicht aktualisiert werden", userErrorMessage(error));
+      showAlert("Todo konnte nicht aktualisiert werden", userErrorMessage(error));
     },
     onMutate: (todo) => {
       const status = todo.status === "DONE" ? "OPEN" : "DONE";
@@ -84,7 +84,7 @@ export function useTodoActions() {
     mutationFn: (todo) => todosApi.skip(token, todo.id),
     onError: (error, _todo, context) => {
       rollback(context);
-      Alert.alert("Termin konnte nicht übersprungen werden", userErrorMessage(error));
+      showAlert("Termin konnte nicht übersprungen werden", userErrorMessage(error));
     },
     onMutate: (todo) => patchCache(todo.id, () => null),
     onSettled: refresh,
@@ -97,7 +97,7 @@ export function useTodoActions() {
     mutationFn: ({ input, todo }) => todosApi.update(token, todo.id, input),
     onError: (error, _vars, context) => {
       rollback(context);
-      Alert.alert("Todo konnte nicht gespeichert werden", userErrorMessage(error));
+      showAlert("Todo konnte nicht gespeichert werden", userErrorMessage(error));
     },
     onMutate: ({ input, todo }) =>
       patchCache(todo.id, (item) => ({
@@ -120,7 +120,7 @@ export function useTodoActions() {
     onError: (error, _vars, context) => {
       rollback(context);
       haptic.error();
-      Alert.alert("Todo konnte nicht gelöscht werden", userErrorMessage(error));
+      showAlert("Todo konnte nicht gelöscht werden", userErrorMessage(error));
     },
     onMutate: ({ todo }) => {
       haptic.medium();
@@ -134,7 +134,7 @@ export function useTodoActions() {
     mutationFn: (input) => todosApi.create(token, input),
     onError: (error, _input, context) => {
       if (context) queryClient.setQueryData<Todo[]>(queryKey, (current) => current && removeById(current, context.tempId));
-      Alert.alert("Todo konnte nicht erstellt werden", userErrorMessage(error));
+      showAlert("Todo konnte nicht erstellt werden", userErrorMessage(error));
     },
     onMutate: async (input) => {
       const tempId = createTempId();
@@ -158,7 +158,7 @@ export function useTodoActions() {
         startAt: todo.startAt ? localDateTimeWithOffset(new Date(todo.startAt)) : undefined,
         title: todo.title
       }),
-    onError: (error) => Alert.alert("Termin konnte nicht übernommen werden", userErrorMessage(error)),
+    onError: (error) => showAlert("Termin konnte nicht übernommen werden", userErrorMessage(error)),
     onSettled: refresh,
     onSuccess: (created) => applySaved(created)
   });
@@ -186,7 +186,7 @@ export function useTodoActions() {
       };
 
       if (isRepeating(todo)) {
-        Alert.alert("Wiederholendes Todo löschen?", `„${todo.title}“ wiederholt sich.`, [
+        showAlert("Wiederholendes Todo löschen?", `„${todo.title}“ wiederholt sich.`, [
           { style: "cancel", text: "Abbrechen" },
           { onPress: confirmed(() => skip.mutate(todo)), text: "Nur diesen Termin" },
           { onPress: confirmed(() => remove.mutate({ series: true, todo })), style: "destructive", text: "Ganze Serie" }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { ConnectTarget, serverApi } from "../api/server.api";
 import { useAuthStore } from "../store/auth.store";
 import { AddressCheck, ConnectCommand, ConnectProgress, ConnectStatus } from "../types";
@@ -38,7 +38,7 @@ export function useConnectCommand(target: ConnectTarget) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
   const mutation = useMutation<ConnectCommand, Error, void>({
     mutationFn: () => serverApi.createConnect(token, target),
-    onError: (error) => Alert.alert("Befehl konnte nicht erstellt werden", error.message)
+    onError: (error) => showAlert("Befehl konnte nicht erstellt werden", error.message)
   });
   const { mutate } = mutation;
 

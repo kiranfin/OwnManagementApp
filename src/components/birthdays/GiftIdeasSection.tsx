@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useGiftActions } from "../../hooks/useGiftActions";
 import { Birthday, GiftIdea } from "../../types";
 import { formatGiftPrice, giftsOf, sortGifts } from "../../utils/gifts";
@@ -23,7 +24,7 @@ async function openGiftLink(url: string) {
     await Linking.openURL(target);
   } catch (error) {
     console.warn("Gift link could not be opened", error);
-    Alert.alert("Link lässt sich nicht öffnen", target);
+    showAlert("Link lässt sich nicht öffnen", target);
   }
 }
 
@@ -47,7 +48,7 @@ export function GiftIdeasSection({ birthday }: { birthday: Birthday }) {
   };
 
   const confirmRemove = (gift: GiftIdea) =>
-    Alert.alert("Idee löschen?", `„${gift.title}“ wird gelöscht.`, [
+    showAlert("Idee löschen?", `„${gift.title}“ wird gelöscht.`, [
       { style: "cancel", text: "Abbrechen" },
       {
         onPress: () => {

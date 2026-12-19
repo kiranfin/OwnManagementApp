@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { transitApi } from "../api/transit.api";
 import { centerCoordinates, ConnectionForm, inputFromConnectionForm, PlaceForm } from "../components/transit/transitForms";
 import { useAuthStore } from "../store/auth.store";
@@ -23,7 +23,7 @@ function errorMessage(error: unknown) {
 }
 
 function failure(title: string) {
-  return (error: unknown) => Alert.alert(title, errorMessage(error));
+  return (error: unknown) => showAlert(title, errorMessage(error));
 }
 
 /** Own position: the last known one right away, the exact one a moment later. */

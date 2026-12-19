@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { nutritionApi } from "../api/nutrition.api";
 import { useAuthStore } from "../store/auth.store";
 import { NutritionProfile, NutritionProfileResponse } from "../types";
@@ -32,7 +32,7 @@ export function useUpdateNutritionProfile() {
     mutationKey: PROFILE_KEY,
     onError: (error, _patch, context) => {
       restoreSnapshot(queryClient, context?.snapshot);
-      Alert.alert("Ziele konnten nicht gespeichert werden", userErrorMessage(error));
+      showAlert("Ziele konnten nicht gespeichert werden", userErrorMessage(error));
     },
     onMutate: async (patch) => ({
       snapshot: await applyOptimistic<NutritionProfileResponse>(queryClient, profileFilter, (current) => ({ ...current, profile: { ...current.profile, ...patch } }))

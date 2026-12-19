@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { BulkServiceItem } from "../../api/server.api";
 import { BackendFormPrefill } from "../../components/server/useBackendForm";
 import { showToast, ToastTone } from "../../store/toast.store";
@@ -96,7 +96,7 @@ export function useServerFlows(serverId: string | null) {
 
   /** Asks first, then removes. `removed` runs afterwards (the server page goes back to the overview). */
   const confirmRemoveServer = (server: ServerView, removed: () => void) =>
-    Alert.alert(`${server.name} entfernen?`, removeServerText(server), [
+    showAlert(`${server.name} entfernen?`, removeServerText(server), [
       { style: "cancel", text: "Abbrechen" },
       {
         onPress: () =>
@@ -110,7 +110,7 @@ export function useServerFlows(serverId: string | null) {
     ]);
 
   const confirmRemoveBackend = (service: MonitoredService) =>
-    Alert.alert(`${service.name} entfernen?`, "Der Verlauf der Checks wird mit gelöscht.", [
+    showAlert(`${service.name} entfernen?`, "Der Verlauf der Checks wird mit gelöscht.", [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => actions.removeService(service.id, () => setDetailId(null)), style: "destructive", text: "Entfernen" }
     ]);

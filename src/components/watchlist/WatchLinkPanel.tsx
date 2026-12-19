@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { WatchLookupResult, watchlistApi } from "../../api/watchlist.api";
 import { useAuthStore } from "../../store/auth.store";
 import { WatchItem } from "../../types";
@@ -53,7 +54,7 @@ export function WatchLinkPanel({ item, linking, onBack, onLink }: WatchLinkPanel
   };
 
   const pick = (result: WatchLookupResult) =>
-    Alert.alert(`Mit „${result.title}“ verknüpfen?`, linkConfirmMessage(item, result), [
+    showAlert(`Mit „${result.title}“ verknüpfen?`, linkConfirmMessage(item, result), [
       { style: "cancel", text: "Abbrechen" },
       { onPress: () => void link(result), text: "Verknüpfen" }
     ]);

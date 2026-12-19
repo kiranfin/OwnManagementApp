@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CalendarSync } from "./calendar/CalendarSync";
+import { AlertHost } from "./components/ui/AlertHost";
 import { StateView } from "./components/ui/StateView";
 import { SheetHost } from "./components/ui/SheetHost";
 import { ToastHost } from "./components/ui/ToastHost";
@@ -77,6 +78,7 @@ export function App() {
               <RootNavigator />
               <SheetHost />
               <ToastHost />
+              <AlertHost />
               <PushSync />
             </PersistQueryClientProvider>
           </HeroUINativeProvider>

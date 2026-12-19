@@ -1,6 +1,6 @@
 import { haptic } from "../utils/haptics";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../store/alert.store";
 import { ShoppingItemInput, ShoppingItemPatch, ShoppingListPatch, shoppingApi } from "../api/shopping.api";
 import { useSharedPollInterval } from "./useHousehold";
 import { mustQueueShoppingOp, queueShoppingOp } from "../offline/queueShopping";
@@ -92,7 +92,7 @@ export function useShoppingActions() {
       }
       write(previous);
       haptic.error();
-      Alert.alert(errorTitle, userErrorMessage(error));
+      showAlert(errorTitle, userErrorMessage(error));
       return null;
     } finally {
       runningChanges.current -= 1;

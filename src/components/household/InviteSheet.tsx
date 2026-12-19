@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Alert, Share, View } from "react-native";
+import { Share, View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useHouseholdActions } from "../../hooks/useHousehold";
 import { inviteExpiryText, inviteShareText } from "../../utils/invite";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
@@ -27,7 +28,7 @@ export function InviteSheet({ onClose, visible }: InviteSheetProps) {
     try {
       await Share.share({ message: inviteShareText(invite.code, invite.link) });
     } catch (error) {
-      Alert.alert("Teilen nicht möglich", error instanceof Error ? error.message : "Fehler");
+      showAlert("Teilen nicht möglich", error instanceof Error ? error.message : "Fehler");
     }
   };
 

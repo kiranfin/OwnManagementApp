@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "../../store/alert.store";
 import { useNotificationSettingsStore } from "../../store/notification.store";
 import { Birthday } from "../../types";
 import { formatBirthdayDate, turningAge } from "../../utils/birthdays";
@@ -76,7 +77,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
 
   const save = () => {
     if (!trimmedName) {
-      Alert.alert("Name fehlt", "Bitte gib einen Namen ein.");
+      showAlert("Name fehlt", "Bitte gib einen Namen ein.", undefined, { tone: "info" });
       return;
     }
 

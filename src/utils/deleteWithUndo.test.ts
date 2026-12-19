@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import * as alertStore from "../store/alert.store";
 import { UNDO_WINDOW_MS, useUndoableDeletionStore } from "../store/undoableDeletion.store";
 import { deleteWithUndo } from "./deleteWithUndo";
 
@@ -25,7 +25,7 @@ function setup(request: () => Promise<unknown>) {
 describe("deleteWithUndo", () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    jest.spyOn(alertStore, "showAlert").mockImplementation(() => undefined);
     useUndoableDeletionStore.setState({ pending: null });
   });
 
@@ -71,6 +71,6 @@ describe("deleteWithUndo", () => {
     await jest.advanceTimersByTimeAsync(UNDO_WINDOW_MS + 10);
 
     expect(queryClient.getQueryData(KEY)).toEqual([{ id: "a" }, { id: "b" }]);
-    expect(Alert.alert).toHaveBeenCalledWith("Konnte nicht gelöscht werden", expect.any(String));
+    expect(alertStore.showAlert).toHaveBeenCalledWith("Konnte nicht gelöscht werden", expect.any(String));
   });
 });
