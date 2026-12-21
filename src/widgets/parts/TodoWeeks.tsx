@@ -1,16 +1,10 @@
-import { FlexWidget, HexColor } from "react-native-android-widget";
+import { FlexWidget } from "react-native-android-widget";
 import { WEEKDAY_LABELS } from "../../utils/calendarGrid";
-import { CHIP_GAP, CHIP_HEIGHT, ChipTone, DAY_NUMBER_HEIGHT, DayCell } from "../models/todos";
+import { CHIP_GAP, CHIP_HEIGHT, DAY_NUMBER_HEIGHT, DayCell } from "../models/todos";
 import { WidgetColors } from "../theme";
+import { pillColors } from "./tones";
 import { Label } from "./Label";
 import { Column, Gap, Row } from "./blocks";
-
-function chipColors(tone: ChipTone, colors: WidgetColors): { background: HexColor; text: HexColor } {
-  if (tone === "amber") return { background: colors.amber, text: colors.amberT };
-  if (tone === "green") return { background: colors.green, text: colors.greenT };
-  if (tone === "stone") return { background: colors.stone, text: colors.stoneT };
-  return { background: colors.accSoft, text: colors.accT };
-}
 
 function numberColor(cell: DayCell, colors: WidgetColors) {
   if (cell.weekend === "sat") return colors.sat;
@@ -58,10 +52,10 @@ function DayColumn({ cell, colors, first }: { cell: DayCell; colors: WidgetColor
     >
       <DayNumber cell={cell} colors={colors} />
       {cell.chips.map((chip) => {
-        const tone = chipColors(chip.tone, colors);
+        const pill = pillColors(colors, chip.tone);
         return (
-          <FlexWidget key={chip.id} style={{ backgroundColor: tone.background, borderRadius: 4, height: CHIP_HEIGHT, marginTop: CHIP_GAP, paddingHorizontal: 3, width: "match_parent" }}>
-            <Label color={tone.text} lineHeight={CHIP_HEIGHT} size={11} text={chip.title} />
+          <FlexWidget key={chip.id} style={{ backgroundColor: pill.background, borderRadius: 4, height: CHIP_HEIGHT, marginTop: CHIP_GAP, paddingHorizontal: 3, width: "match_parent" }}>
+            <Label color={pill.color} lineHeight={CHIP_HEIGHT} size={11} text={chip.title} />
           </FlexWidget>
         );
       })}

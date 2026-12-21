@@ -136,3 +136,13 @@ describe("teamOptions", () => {
     expect(options[1]).toEqual({ label: "Erwachsene", subtitle: "Erwachsenen Bezirksklasse, Gr.1", value: "3096497" });
   });
 });
+
+describe("match location", () => {
+  it("reads the hall of a meeting and leaves it out when the schedule names none", () => {
+    const [first] = normalizeSchedule(schedule, CLUB);
+    expect(first.location).toEqual({ city: "Mundelsheim", hall: "Käsberghalle", street: "Karl-Epple-Straße 13", zip: "74395" });
+
+    const bare = { data: { data: { "2026-12-12": [{ date: "2026-12-12T09:00:00Z", meeting_id: "1", team_away: "B", team_home: "A" }] } } };
+    expect(normalizeSchedule(bare, CLUB)[0].location).toBeUndefined();
+  });
+});

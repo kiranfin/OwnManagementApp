@@ -1,3 +1,5 @@
+import type { TagColor } from "./tag";
+import type { CalendarMatch } from "./tischtennis";
 export type User = {
   id: string;
   email: string;
@@ -257,7 +259,7 @@ export type Category = {
 };
 
 /** Where a todo comes from. Missing means it is a normal todo of the app (backend). */
-export type TodoSource = "samsung";
+export type TodoSource = "samsung" | "tischtennis";
 
 export type TodoSubtask = {
   id: string;
@@ -272,6 +274,10 @@ export type Todo = {
   source?: TodoSource;
   /** Only set on imported entries: the event has no times, just days. */
   allDay?: boolean;
+  /** Only set on Tischtennis matches: the color of the team in the calendar. */
+  color?: TagColor;
+  /** Only set on Tischtennis matches: what the detail sheet shows. */
+  match?: CalendarMatch;
   title: string;
   description: string | null;
   status: TodoStatus;
@@ -613,5 +619,6 @@ export * from "./coc";
 export * from "./nutrition";
 export * from "./server";
 export * from "./sleep";
+export * from "./tag";
 export * from "./tischtennis";
 export * from "./uni";

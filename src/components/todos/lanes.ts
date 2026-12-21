@@ -1,9 +1,9 @@
 import { Flame, GraduationCap, ListTodo, Zap } from "../ui/icons";
 import type { Tokens } from "../../theme/palette";
-import { PriorityLane, Todo, UniColor } from "../../types";
-import { uniTone } from "../../utils/uni";
+import { PriorityLane, TagColor, Todo } from "../../types";
 import { isExamTodo } from "../../utils/uniDeadlines";
 import { TagTone, tagClasses } from "../ui/Tag";
+import { tagTone } from "../ui/tagInk";
 
 export type LaneFilter = "ALL" | PriorityLane;
 
@@ -73,8 +73,8 @@ export function nextLane(lane: PriorityLane): PriorityLane {
   return LANES[(LANES.indexOf(lane) + 1) % LANES.length];
 }
 
-/** The 2px left edge of a chip in the color of a course (the text tone of its tag). */
-const COURSE_EDGE: Record<UniColor, string> = {
+/** The 2px left edge of a chip in a tag color (the text tone of its tag). */
+const TAG_EDGE: Record<TagColor, string> = {
   AMBER: "border-tag-amber-text",
   BLUE: "border-tag-blue-text",
   GREEN: "border-tag-green-text",
@@ -85,11 +85,13 @@ const COURSE_EDGE: Record<UniColor, string> = {
 };
 
 /**
- * Class names of a calendar chip or bar: tinted box, text and the 2px left edge. Device calendar entries are stone and
+ * Class names of a calendar chip or bar: tinted box, text and the 2px left edge. Tischtennis matches take the color of
+ * their team, device calendar entries are stone and
  * an exam takes the color of its course (`courseColor`) instead of the green of the Uni lane.
  */
-export function todoChipClasses(todo: Todo, courseColor?: UniColor) {
-  if (courseColor && isExamTodo(todo) && !todo.source) return { ...tagClasses[uniTone(courseColor)], edge: COURSE_EDGE[courseColor] };
+export function todoChipClasses(todo: Todo, courseColor?: TagColor) {
+  const color = todo.color ?? (courseColor && isExamTodo(todo) && !todo.source ? courseColor : undefined);
+  if (color) return { ...tagClasses[tagTone(color)], edge: TAG_EDGE[color] };
   if (todo.source) return { box: "bg-tag-stone", edge: "border-ink-muted", text: "text-tag-stone-text" };
   if (todo.priorityLane === "MAIN") return { box: "bg-accent-soft", edge: "border-accent", text: "text-accent-text" };
   if (todo.priorityLane === "SIDE") return { box: "bg-tag-amber", edge: "border-warning", text: "text-tag-amber-text" };

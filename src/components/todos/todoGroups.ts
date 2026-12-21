@@ -44,6 +44,8 @@ export function groupTodos(todos: Todo[], now: Date): TodoGroup[] {
 
   const groups: Record<GroupKey, Todo[]> = { later: [], none: [], overdue: [], today: [], tomorrow: [], week: [] };
   for (const todo of todos) {
+    // A played match stays in the calendar, but there is nothing left to do about it.
+    if (todo.source === "tischtennis" && isOverdue(todo, now)) continue;
     if (!todo.startAt) {
       groups.none.push(todo);
       continue;

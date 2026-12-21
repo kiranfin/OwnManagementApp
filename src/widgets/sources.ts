@@ -13,11 +13,15 @@ import { watchlistApi } from "../api/watchlist.api";
 import { weatherApi } from "../api/weather.api";
 import { useCanteenSettingsStore } from "../store/canteen.store";
 import { useShoppingOutboxStore } from "../store/shoppingOutbox.store";
+import { clubScheduleKey, ClubSchedule } from "../hooks/useTischtennis";
+import { useTischtennisStore } from "../store/tischtennis.store";
 import { selectActiveWeatherLocation, useWeatherSettingsStore } from "../store/weather.store";
 import { ActivityDay, Birthday, CanteenDay, CanteenPriceGroup, HouseholdTask, Note, NutritionDay, NutritionProfileResponse, ShoppingList, SleepNight, TodayDashboard, Todo, TransitOverview, UniEventsAnswer, UniToday, WatchItem, WeatherForecast } from "../types";
 import { defaultCanteenDate } from "../utils/canteen";
 import { shiftDay, todayDay } from "../utils/nutritionDay";
 import { sleepKey } from "../utils/sleepCache";
+import { currentSeason } from "../utils/tischtennis";
+import { matchesToTodos } from "../utils/tischtennisCalendar";
 import { startOfWeek, weekRange } from "../utils/uni";
 import { Cached, loadFresh, readCached, readNewest } from "./cache";
 import { readLastLocation } from "./lastLocation";
@@ -72,6 +76,18 @@ export const nutritionProfileSource = (userId: string): Source<NutritionProfileR
   fetch: () => nutritionApi.profile(currentToken()),
   key: ["nutrition", userId, "profile"]
 });
+
+/**
+ * The matches of the teams chosen for the calendar, from the schedule the app last loaded. Never a request: the shared
+ * backend asks myTischtennis for each one.
+ */
+export async function readCalendarMatches(now: Date): Promise<Todo[]> {
+  if (!useTischtennisStore.persist.hasHydrated()) await useTischtennisStore.persist.rehydrate();
+  const { calendarTeams, club } = useTischtennisStore.getState();
+  if (!club || !calendarTeams.length) return [];
+  const schedule = readCached<ClubSchedule>(clubScheduleKey(club, currentSeason(now))).data;
+  return schedule ? matchesToTodos(schedule.matches, calendarTeams) : [];
+}
 
 /** Nights of the last seven wake days up to today, for the Schlaf widget. */
 export const sleepWeekSource = (userId: string, now: Date): Source<SleepNight[]> => {

@@ -1,9 +1,9 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { UniColor } from "../../types";
-import { courseInk } from "./toneInk";
+import { TagColor } from "../../types";
+import { tagInk } from "./tagInk";
 
-const COLORS: { color: UniColor; label: string }[] = [
+const COLORS: { color: TagColor; label: string }[] = [
   { color: "BLUE", label: "Blau" },
   { color: "PLUM", label: "Pflaume" },
   { color: "AMBER", label: "Senf" },
@@ -13,17 +13,22 @@ const COLORS: { color: UniColor; label: string }[] = [
   { color: "STONE", label: "Stein" }
 ];
 
-type UniColorDotsProps = { onChange: (color: UniColor) => void; value: UniColor };
+type ColorDotsProps = {
+  /** Names the group for screen readers. */
+  accessibilityLabel?: string;
+  onChange: (color: TagColor) => void;
+  value: TagColor;
+};
 
-/** The seven course colors as dots, the chosen one with a ring. Each dot is 44px to hit. */
-export function UniColorDots({ onChange, value }: UniColorDotsProps) {
+/** The seven tag colors as dots, the chosen one with a ring. Each dot is 44px to hit. */
+export function ColorDots({ accessibilityLabel = "Farbe", onChange, value }: ColorDotsProps) {
   const tokens = useTokens();
 
   return (
-    <View accessibilityLabel="Farbe" accessibilityRole="radiogroup" className="flex-row justify-between">
+    <View accessibilityLabel={accessibilityLabel} accessibilityRole="radiogroup" className="flex-row justify-between">
       {COLORS.map((entry) => {
         const selected = entry.color === value;
-        const ink = courseInk(tokens, entry.color);
+        const ink = tagInk(tokens, entry.color);
 
         return (
           <Pressable accessibilityLabel={entry.label} accessibilityRole="radio" accessibilityState={{ checked: selected }} className="size-11 items-center justify-center" key={entry.color} onPress={() => onChange(entry.color)}>

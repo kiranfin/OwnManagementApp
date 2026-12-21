@@ -1,5 +1,7 @@
 /** The parts of the MyTTR Tracker backend answers (`{ data, meta }`) that this app reads. */
 
+import type { TagColor } from "./tag";
+
 /** One result of `GET /api/search/clubs`. */
 export type TischtennisClub = {
   /** Club number (`clubnr`). */
@@ -16,6 +18,15 @@ export type TischtennisTeam = {
   name: string;
 };
 
+/** Where a meeting is played. */
+export type TischtennisLocation = { city: string; hall: string; street: string; zip: string };
+
+/** A team whose matches show up in the calendar, with its color there. Stored on the phone. */
+export type TischtennisCalendarTeam = { color: TagColor; id: string; name: string };
+
+/** The match behind a calendar entry, seen from the own team. */
+export type CalendarMatch = { isHome: boolean; league: string; location?: TischtennisLocation; team: string };
+
 export type TischtennisMatchStatus = "done" | "live" | "postponed" | "scheduled";
 
 /** One club meeting from the schedule, seen from the club (and optionally one of its teams). */
@@ -29,6 +40,8 @@ export type TischtennisMatch = {
   /** Our side plays at home. */
   isHome: boolean;
   league: string;
+  /** Missing when the backend has none, and in schedules cached before 0.28.0. */
+  location?: TischtennisLocation;
   /** Name of our team. */
   own: string;
   /** Name of the other team. */

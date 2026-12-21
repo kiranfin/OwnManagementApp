@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
+import { TischtennisCalendarRow } from "../../components/tischtennis/TischtennisCalendarRow";
 import { TischtennisMatchList } from "../../components/tischtennis/TischtennisMatchList";
 import { TischtennisNextMatch } from "../../components/tischtennis/TischtennisNextMatch";
 import { TischtennisSetup } from "../../components/tischtennis/TischtennisSetup";
@@ -23,14 +24,24 @@ function openApp() {
 }
 
 /** Ticket for the next meeting and the rest by month, or a notice while loading failed or the season is over. */
-function MatchesSection({ matches }: { matches: ReturnType<typeof useNextMatches> }) {
+function MatchesSection({ calendarRow, matches }: { calendarRow: ReactNode; matches: ReturnType<typeof useNextMatches> }) {
   const { next, schedule, team } = matches;
   if (schedule.isPending) return <SkeletonRows count={4} />;
   if (schedule.isError && !schedule.data) {
-    return <NoticePanel actionLabel="Erneut versuchen" icon={AlertCircle} message={schedule.error.message} onAction={() => void schedule.refetch()} title="Spielplan nicht ladbar" />;
+    return (
+      <>
+        <NoticePanel actionLabel="Erneut versuchen" icon={AlertCircle} message={schedule.error.message} onAction={() => void schedule.refetch()} title="Spielplan nicht ladbar" />
+        {calendarRow}
+      </>
+    );
   }
   if (!next.length) {
-    return <NoticePanel icon={PaddleIcon} message="Die Saison ist gespielt. Der neue Spielplan kommt im Sommer." title="Keine Spiele mehr" tone="green" />;
+    return (
+      <>
+        <NoticePanel icon={PaddleIcon} message="Die Saison ist gespielt. Der neue Spielplan kommt im Sommer." title="Keine Spiele mehr" tone="green" />
+        {calendarRow}
+      </>
+    );
   }
 
   const now = new Date();
@@ -38,6 +49,7 @@ function MatchesSection({ matches }: { matches: ReturnType<typeof useNextMatches
   return (
     <>
       <TischtennisNextMatch match={first} now={now} />
+      {calendarRow}
       {rest.length ? <TischtennisMatchList matches={rest} now={now} showLeague={!team} /> : null}
     </>
   );
@@ -72,7 +84,7 @@ export function TischtennisScreen({ navigation }: { navigation?: { goBack(): voi
     <Screen onRefresh={() => queryClient.invalidateQueries({ queryKey: ["tischtennis", "schedule"] })}>
       {header(club.name)}
       <TischtennisTeamFilter />
-      <MatchesSection matches={matches} />
+      <MatchesSection calendarRow={<TischtennisCalendarRow club={club} />} matches={matches} />
 
       <View className="items-center pt-2">
         <Button onPress={() => setChanging(true)} variant="ghost">

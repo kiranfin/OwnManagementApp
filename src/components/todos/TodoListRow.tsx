@@ -1,11 +1,12 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Todo } from "../../types";
-import { CalendarDays, FileText } from "../ui/icons";
+import { FileText } from "../ui/icons";
 import { TodoCheck } from "../ui/Checkbox";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 import { laneName, laneTone } from "./lanes";
+import { SourceBadge, SourceIcon } from "./SourceBadge";
 import { hasTodoBadges, TodoBadges } from "./TodoBadges";
 import { GroupKey, whenLabel } from "./todoGroups";
 
@@ -17,7 +18,7 @@ type TodoListRowProps = {
   todo: Todo;
 };
 
-/** One todo in a ListGroup: check, title with time, repeat and subtask badges or note hint, lane tag. Device calendar entries are read only. */
+/** One todo in a ListGroup: check, title with time, repeat and subtask badges or note hint, lane tag. Device calendar entries and matches are read only. */
 export function TodoListRow({ done, group = "none", onOpen, onToggle, todo }: TodoListRowProps) {
   const tokens = useTokens();
   const overdue = group === "overdue";
@@ -28,7 +29,7 @@ export function TodoListRow({ done, group = "none", onOpen, onToggle, todo }: To
     <Pressable accessibilityRole="button" className="min-h-14 flex-row items-center gap-1 bg-surface pl-1 pr-4 active:bg-surface-sunken" onPress={onOpen}>
       {todo.source ? (
         <View className="size-11 items-center justify-center">
-          <CalendarDays color={tokens.inkMuted} size={20} />
+          <SourceIcon color={todo.color} source={todo.source} />
         </View>
       ) : (
         <TodoCheck accessibilityLabel={done ? "Wieder öffnen" : "Als erledigt markieren"} done={Boolean(done)} onPress={onToggle} overdue={overdue} />
@@ -44,7 +45,7 @@ export function TodoListRow({ done, group = "none", onOpen, onToggle, todo }: To
                 {when}
               </Text>
             ) : null}
-            {todo.source ? <Tag label="Samsung" /> : null}
+            {todo.source ? <SourceBadge color={todo.color} source={todo.source} /> : null}
             <TodoBadges todo={todo} />
           </View>
         ) : null}

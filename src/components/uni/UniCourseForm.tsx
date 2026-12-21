@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { UniColor, UniCourse } from "../../types";
 import { Field } from "../ui/Field";
-import { UniColorDots } from "./UniColorDots";
+import { ColorDots } from "../ui/ColorDots";
 
 const MAX_ABBREVIATION = 4;
 const MAX_TITLE = 120;
@@ -36,7 +36,7 @@ export function UniCourseForm({ course, onChange }: UniCourseFormProps) {
     <View className="gap-3 rounded-md border border-line bg-surface p-4">
       <Field label="Name" maxLength={MAX_TITLE} onBlur={commitTitle} onChangeText={setTitle} onSubmitEditing={commitTitle} returnKeyType="done" value={title} />
       <Field autoCapitalize="characters" label="Kürzel" maxLength={MAX_ABBREVIATION} onBlur={commitAbbreviation} onChangeText={setAbbreviation} onSubmitEditing={commitAbbreviation} returnKeyType="done" value={abbreviation} />
-      <UniColorDots onChange={(color) => onChange({ color })} value={course.color} />
+      <ColorDots onChange={(color) => onChange({ color })} value={course.color} />
     </View>
   );
 }

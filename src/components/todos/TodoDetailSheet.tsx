@@ -7,6 +7,7 @@ import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { TodoCheck } from "../ui/Checkbox";
 import { Check, RotateCcw, Trash2, X } from "../ui/icons";
+import { MatchSheet } from "../tischtennis/MatchSheet";
 import { ExternalTodoSheet } from "./ExternalTodoSheet";
 import { TodoDetailForm, todoToForm } from "./todoForm";
 import { LanePill, TodoFormFields } from "./TodoFormFields";
@@ -51,6 +52,7 @@ export function TodoDetailSheet({
   }, [todo?.id]);
 
   if (!todo || !form) return null;
+  if (todo.source === "tischtennis") return <MatchSheet onClose={onClose} todo={todo} />;
   if (todo.source) return <ExternalTodoSheet onClose={onClose} onTakeOver={onTakeOver} takingOver={takingOver} todo={todo} />;
 
   const done = todo.status === "DONE";

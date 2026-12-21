@@ -36,3 +36,13 @@ describe("groupTodos", () => {
     expect(groupTodos([running], NOW).map((group) => group.key)).toEqual(["today"]);
   });
 });
+
+describe("played matches", () => {
+  const match = (id: string, start: Date) => ({ ...todo(id, start), source: "tischtennis" }) as Todo;
+
+  it("never land in Überfällig, today's and coming ones stay", () => {
+    const groups = groupTodos([match("played", new Date(2026, 11, 8, 19, 0)), match("tonight", new Date(2026, 11, 9, 19, 0))], NOW);
+
+    expect(groups.map((group) => [group.key, group.todos.map((entry) => entry.id)])).toEqual([["today", ["tonight"]]]);
+  });
+});

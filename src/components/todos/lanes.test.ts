@@ -39,3 +39,9 @@ describe("todoChipClasses", () => {
     expect(todoChipClasses(todo({ externalKey: "exam:1", source: "samsung" }), "RED").box).toBe("bg-tag-stone");
   });
 });
+
+describe("a Tischtennis match", () => {
+  it("is drawn in the color of its team", () => {
+    expect(todoChipClasses(todo({ color: "TEAL", source: "tischtennis" }))).toEqual({ box: "bg-tag-teal", edge: "border-tag-teal-text", text: "text-tag-teal-text" });
+  });
+});

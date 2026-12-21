@@ -1,7 +1,9 @@
 /** Uni module: the answers of `/api/uni`. Times are ISO strings, days are worked out on the phone. */
 
+import type { TagColor } from "./tag";
+
 export type UniSource = "CAMPUS" | "ILIAS";
-export type UniColor = "BLUE" | "PLUM" | "AMBER" | "TEAL" | "RED" | "STONE" | "GREEN";
+export type UniColor = TagColor;
 export type UniReminder = "EVENING_BEFORE" | "DAY_BEFORE" | "THREE_HOURS" | "OFF";
 export type UniEventKind = "LECTURE" | "EXERCISE" | "SEMINAR" | "EXAM" | "OTHER";
 export type UniSuggestionLevel = "SURE" | "GUESS";

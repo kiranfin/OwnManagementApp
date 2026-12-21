@@ -116,3 +116,15 @@ describe("chipTone", () => {
     expect(chipTone(todo("d", null, { source: "samsung" }))).toBe("stone");
   });
 });
+
+describe("Tischtennis matches", () => {
+  const match = todo("match", at(7, 19), { color: "PLUM", source: "tischtennis" });
+
+  it("show in the calendar weeks in their team tone", () => {
+    expect(calendarWeeks([match], 1, 95, NOW)[0][0].chips).toEqual([{ id: "match", title: "match", tone: "plum" }]);
+  });
+
+  it("are not in today's list", () => {
+    expect(todayTodos([match], NOW)).toEqual([]);
+  });
+});

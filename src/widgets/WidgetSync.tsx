@@ -3,6 +3,7 @@ import { AppState, Platform } from "react-native";
 import { queryClient } from "../offline/queryClient";
 import { useAuthStore } from "../store/auth.store";
 import { useThemeStore } from "../store/theme.store";
+import { useTischtennisStore } from "../store/tischtennis.store";
 import { WidgetName, widgetsForQueryRoot } from "./registry";
 import { updateAllWidgets, updateWidgets } from "./updates";
 
@@ -51,6 +52,9 @@ function AndroidWidgetSync() {
   // By value: the same accent as a new object is no change and must not redraw the widgets.
   const accentKey = useThemeStore((state) => JSON.stringify(state.accent));
 
+  // The chosen teams and their colors, which the Todos calendar shows.
+  const calendarTeams = useTischtennisStore((state) => JSON.stringify(state.calendarTeams));
+
   useCacheSync();
 
   useEffect(() => {
@@ -65,6 +69,10 @@ function AndroidWidgetSync() {
   useEffect(() => {
     void updateAllWidgets("cached");
   }, [accentKey, mode, userId]);
+
+  useEffect(() => {
+    void updateWidgets(widgetsForQueryRoot("tischtennis"), "cached");
+  }, [calendarTeams]);
 
   return null;
 }

@@ -9,7 +9,7 @@ import { ExternalLink, FileText } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { IconTile } from "../ui/ListGroup";
 import { Text } from "../ui/Text";
-import { courseInk } from "./toneInk";
+import { tagInk } from "../ui/tagInk";
 
 const IGNORE = "ignore";
 
@@ -49,7 +49,7 @@ export function UniOpenLinkCard({ courses, group, onAssign, onOpen, saving }: Un
       </Text>
       <ChipRow>
         {courses.map((course) => (
-          <Chip active={choice === course.id} dotColor={courseInk(tokens, course.color)} key={course.id} label={course.abbreviation} onPress={() => setChoice(course.id)} />
+          <Chip active={choice === course.id} dotColor={tagInk(tokens, course.color)} key={course.id} label={course.abbreviation} onPress={() => setChoice(course.id)} />
         ))}
         <Chip active={choice === IGNORE} label="Ignorieren" onPress={() => setChoice(IGNORE)} />
       </ChipRow>
