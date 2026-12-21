@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { nutritionApi } from "../api/nutrition.api";
 import { requestSleepPermission } from "../health/healthConnect";
-import { importSleepHistory } from "../health/sleepHistory";
+import { pickSleepSessions } from "../health/sleepFile";
+import { importSleepFile, importSleepHistory } from "../health/sleepHistory";
 import { hasUsageAccess, isUsageEventsAvailable, openUsageAccessSettings } from "../health/usageEvents";
 import { removeNight, saveNight } from "../health/sleepSave";
 import { syncSleep } from "../health/sleepSync";
@@ -74,6 +75,9 @@ export function useSleepSyncNow() {
   }, [profile, queryClient, token, userId]);
 }
 
+/** Shown when Health Connect holds no sleep at all: Samsung Health only writes it after it was allowed to in its own settings. */
+const NO_SLEEP_IN_HEALTH_CONNECT = "In Health Connect liegt noch kein Schlaf. Öffne Samsung Health, dann Einstellungen, Verbundene Dienste, Health Connect, und erlaube dort das Schreiben von Schlaf. Hol den Verlauf danach noch einmal.";
+
 /** Takes the nights of the last 30 days from Health Connect (Samsung Health, a watch or a ring), then works out the recent ones. */
 export function useSleepHistoryImport() {
   const token = useAuthStore((state) => state.accessToken);
@@ -91,11 +95,47 @@ export function useSleepHistoryImport() {
         showAlert("Health Connect", "Ohne die Erlaubnis für Schlaf kann die App keine Nächte holen. Du kannst sie in Health Connect jederzeit erteilen.", undefined, { tone: "info" });
         return;
       }
-      const saved = await importSleepHistory({ latencyMin, queryClient, token, userId });
+      const { found, saved } = await importSleepHistory({ latencyMin, queryClient, token, userId });
       await syncNow();
+      if (found === 0) {
+        showAlert("Health Connect hat keinen Schlaf", NO_SLEEP_IN_HEALTH_CONNECT, undefined, { tone: "info" });
+        return;
+      }
       showToast({ text: saved === 0 ? "Keine neuen Nächte in Health Connect gefunden." : `${saved} ${saved === 1 ? "Nacht" : "Nächte"} übernommen.`, tone: saved === 0 ? "info" : "success" });
     } catch (error) {
       showAlert("Verlauf konnte nicht geholt werden", userErrorMessage(error));
+    } finally {
+      setRunning(false);
+    }
+  }, [latencyMin, queryClient, syncNow, token, userId]);
+
+  return { run, running };
+}
+
+/** Takes the nights of the last year from the sleep file of a Samsung Health export (Einstellungen, Persönliche Daten herunterladen). */
+export function useSleepFileImport() {
+  const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
+  const { latencyMin } = useSleepSettings();
+  const syncNow = useSleepSyncNow();
+  const [running, setRunning] = useState(false);
+
+  const run = useCallback(async () => {
+    if (!token || !userId) return;
+    setRunning(true);
+    try {
+      const sessions = await pickSleepSessions();
+      if (!sessions) return;
+      const { found, saved } = await importSleepFile(sessions, { latencyMin, queryClient, token, userId });
+      await syncNow();
+      if (found === 0) {
+        showAlert("Keine Nacht gefunden", "In der Datei steht keine Nacht von mindestens drei Stunden aus dem letzten Jahr.", undefined, { tone: "info" });
+        return;
+      }
+      showToast({ text: saved === 0 ? "Keine neuen Nächte in der Datei gefunden." : `${saved} ${saved === 1 ? "Nacht" : "Nächte"} übernommen.`, tone: saved === 0 ? "info" : "success" });
+    } catch (error) {
+      showAlert("Datei konnte nicht gelesen werden", userErrorMessage(error));
     } finally {
       setRunning(false);
     }

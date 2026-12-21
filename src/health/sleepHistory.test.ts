@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { nutritionApi } from "../api/nutrition.api";
 import { SleepNight } from "../types";
 import { readSleepSessions } from "./healthConnect";
-import { HISTORY_DAYS, importSleepHistory } from "./sleepHistory";
+import { FILE_DAYS, HISTORY_DAYS, importSleepFile, importSleepHistory } from "./sleepHistory";
 import { saveNight } from "./sleepSave";
 
 jest.mock("../api/nutrition.api", () => ({ nutritionApi: { sleep: jest.fn() } }));
@@ -59,7 +59,7 @@ describe("importSleepHistory", () => {
     sleepMock.mockResolvedValue([]);
     readMock.mockResolvedValue([session("2026-12-21"), session("2026-12-20"), session("2026-12-10")]);
 
-    expect(await importSleepHistory(context)).toBe(3);
+    expect(await importSleepHistory(context)).toEqual({ found: 3, saved: 3 });
     expect(saveMock.mock.calls.map((call) => call[3]).sort()).toEqual(["2026-12-10", "2026-12-20", "2026-12-21"]);
     expect(saveMock.mock.calls[0][4]).toMatchObject({ source: "HEALTH_CONNECT" });
   });
@@ -79,7 +79,7 @@ describe("importSleepHistory", () => {
     sleepMock.mockResolvedValue([stored("2026-12-21", { corrected: true, source: "MANUAL" }), stored("2026-12-20", { ignored: true }), stored("2026-12-19", { source: "HEALTH_CONNECT" })]);
     readMock.mockResolvedValue([session("2026-12-21"), session("2026-12-20"), session("2026-12-19")]);
 
-    expect(await importSleepHistory(context)).toBe(0);
+    expect(await importSleepHistory(context)).toEqual({ found: 3, saved: 0 });
     expect(saveMock).not.toHaveBeenCalled();
   });
 
@@ -92,12 +92,40 @@ describe("importSleepHistory", () => {
     expect(saveMock.mock.calls[0][4]).toMatchObject({ phoneBedAt: "2026-12-20T23:20:00.000Z", phoneWakeAt: "2026-12-21T06:10:00.000Z", source: "HEALTH_CONNECT" });
   });
 
+  it("reports nothing found when Health Connect holds no night at all", async () => {
+    sleepMock.mockResolvedValue([]);
+    readMock.mockResolvedValue([]);
+
+    expect(await importSleepHistory(context)).toEqual({ found: 0, saved: 0 });
+  });
+
   it("does not count a night the backend refused", async () => {
     sleepMock.mockResolvedValue([]);
     readMock.mockResolvedValue([session("2026-12-21"), session("2026-12-20")]);
     saveMock.mockResolvedValueOnce(new Error("refused"));
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    expect(await importSleepHistory(context)).toBe(1);
+    expect(await importSleepHistory(context)).toEqual({ found: 2, saved: 1 });
+  });
+
+  describe("importSleepFile", () => {
+    it("takes the nights of the sessions from a year back, with no read of Health Connect", async () => {
+      sleepMock.mockResolvedValue([]);
+
+      const result = await importSleepFile([session("2026-12-21"), session("2026-03-01"), session("2025-11-01")], context);
+
+      expect(FILE_DAYS).toBe(365);
+      expect(sleepMock).toHaveBeenCalledWith("t", "2025-12-22", "2026-12-21");
+      expect(readMock).not.toHaveBeenCalled();
+      expect(result).toEqual({ found: 2, saved: 2 });
+      expect(saveMock.mock.calls.map((call) => call[3]).sort()).toEqual(["2026-03-01", "2026-12-21"]);
+    });
+
+    it("leaves corrected nights alone like the Health Connect import", async () => {
+      sleepMock.mockResolvedValue([stored("2026-12-21", { corrected: true, source: "MANUAL" })]);
+
+      expect(await importSleepFile([session("2026-12-21")], context)).toEqual({ found: 1, saved: 0 });
+      expect(saveMock).not.toHaveBeenCalled();
+    });
   });
 });

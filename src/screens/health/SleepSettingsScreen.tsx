@@ -4,13 +4,13 @@ import { Button } from "../../components/ui/Button";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { RadioList, RadioOption } from "../../components/ui/RadioList";
-import { History } from "../../components/ui/icons";
+import { FileText, History } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Stepper } from "../../components/ui/Stepper";
 import { Text } from "../../components/ui/Text";
 import { requestSleepPermission } from "../../health/healthConnect";
 import { useUpdateNutritionProfile } from "../../hooks/useNutritionProfile";
-import { useSleepHistoryImport, useSleepSettings, useSleepSyncNow, useUsageAccess } from "../../hooks/useSleep";
+import { useSleepFileImport, useSleepHistoryImport, useSleepSettings, useSleepSyncNow, useUsageAccess } from "../../hooks/useSleep";
 import { useHealthNavigation } from "../../navigation/healthRoutes";
 import { showAlert } from "../../store/alert.store";
 import { SleepSourceMode } from "../../types";
@@ -31,6 +31,7 @@ export function SleepSettingsScreen() {
   const access = useUsageAccess();
   const syncNow = useSleepSyncNow();
   const history = useSleepHistoryImport();
+  const file = useSleepFileImport();
 
   const changeSource = async (source: SleepSourceMode) => {
     update.mutate({ sleepSource: source });
@@ -71,7 +72,16 @@ export function SleepSettingsScreen() {
           subtitle={history.running ? "Wird geholt" : "Die Nächte der letzten 30 Tage von Samsung Health, Uhr oder Ring übernehmen"}
           title="Verlauf aus Health Connect holen"
         />
+        <ListRow
+          chevron
+          icon={FileText}
+          iconTone="night"
+          onPress={file.running ? undefined : () => void file.run()}
+          subtitle={file.running ? "Wird gelesen" : "Ältere Nächte aus dem Export von Samsung Health übernehmen"}
+          title="Samsung Health Datei einlesen"
+        />
       </ListGroup>
+      <Text tone="muted" variant="caption">Den Export gibt es in Samsung Health unter Einstellungen, Persönliche Daten herunterladen. Entpacke die ZIP Datei in Eigene Dateien und wähle hier die Datei com.samsung.shealth.sleep mit der Endung .csv. Es werden die Nächte des letzten Jahres übernommen, Korrigiertes bleibt unberührt.</Text>
       <ListGroup>
         <ListRow
           subtitle={!access.available ? "Diese Version kann die Nutzung noch nicht lesen" : access.granted ? "Erlaubt" : "Nicht erlaubt, ohne sie gibt es keine Nächte vom Handy"}
