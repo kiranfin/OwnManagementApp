@@ -1,25 +1,24 @@
 import { View } from "react-native";
-import { uniTone } from "../../utils/uni";
 import { UniWeekDay, UniWeekMark, UniWeekMarkKind } from "../../utils/uniWeek";
-import { tagClasses } from "../ui/Tag";
 import { Text } from "../ui/Text";
+import { ColorLook, useColorLook } from "../ui/useColorLook";
 
 const KIND_WORD: Record<UniWeekMarkKind, string> = { deadline: "Abgabe", exam: "Prüfung", lecture: "Termin" };
 
 /** A date is filled in the course color, a submission is a dashed warning outline, an exam is dark. */
-function markClasses(mark: UniWeekMark) {
+function markLook(mark: UniWeekMark, colorLook: ReturnType<typeof useColorLook>): ColorLook {
   if (mark.kind === "deadline") return { box: "border-[1.5px] border-dashed border-warning-text", text: "text-warning-text" };
   if (mark.kind === "exam") return { box: "bg-ink", text: "text-paper" };
 
-  return tagClasses[uniTone(mark.color)];
+  return colorLook(mark.color);
 }
 
 function Mark({ mark }: { mark: UniWeekMark }) {
-  const classes = markClasses(mark);
+  const look = markLook(mark, useColorLook());
 
   return (
-    <View className={`h-[22px] w-full items-center justify-center rounded-xs ${classes.box}`}>
-      <Text className={classes.text} numberOfLines={1} variant="caption">
+    <View className={`h-[22px] w-full items-center justify-center rounded-xs ${look.box}`} style={look.boxStyle}>
+      <Text className={look.text} style={look.textStyle} numberOfLines={1} variant="caption">
         {mark.abbreviation}
       </Text>
     </View>

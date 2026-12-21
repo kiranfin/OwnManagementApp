@@ -1,7 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Todo, UniCourseRef } from "../../types";
 import { deadlinePill, deadlineWhen } from "../../utils/uniDeadlines";
-import { uniTone } from "../../utils/uni";
 import { TodoCheck } from "../ui/Checkbox";
 import { StatusPill } from "../ui/StatusPill";
 import { Tag } from "../ui/Tag";
@@ -31,7 +30,7 @@ export function UniDeadlineRow({ course, now, onOpen, onToggle, todo }: UniDeadl
             {todo.title}
           </Text>
           <View className="flex-row items-center gap-1.5">
-            {course ? <Tag label={course.abbreviation} tone={uniTone(course.color)} /> : null}
+            {course ? <Tag label={course.abbreviation} color={course.color} /> : null}
             <Text numberOfLines={1} tabular tone="muted" variant="bodyS">
               {deadlineWhen(todo)}
             </Text>

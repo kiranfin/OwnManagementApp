@@ -1,7 +1,6 @@
 import { View } from "react-native";
 import { useUniCourses } from "../../hooks/useUni";
 import { Todo } from "../../types";
-import { uniTone } from "../../utils/uni";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 
@@ -18,7 +17,7 @@ export function UniTodoBadge({ todo }: { todo: Todo }) {
 
   return (
     <View className="flex-row items-center gap-1.5">
-      {course ? <Tag label={course.abbreviation} tone={uniTone(course.color)} /> : null}
+      {course ? <Tag label={course.abbreviation} color={course.color} /> : null}
       {todo.sourceMissingAt && todo.status === "OPEN" ? (
         <Text tone="faint" variant="caption">
           Nicht mehr in ILIAS

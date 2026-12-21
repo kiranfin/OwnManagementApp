@@ -3,6 +3,7 @@ import { PriorityLane, Todo } from "../../types";
 import { groupTodosByDay, startOfWeek } from "../../utils/calendarGrid";
 import { addDays, dayDiff, formatClock, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { coversDay, isOverdue, openTodoCounts, startForDay } from "../../utils/todoRange";
+import { isHexColor } from "../../theme/userColor";
 import type { PillTone } from "../parts/tones";
 
 /** Todos that can be ticked in a widget: open ones of the backend. Entries of the device calendar are not shown. */
@@ -57,7 +58,7 @@ export function nextTodoLine(todo: Todo, others: number) {
 export type ChipTone = Exclude<PillTone, "plain">;
 
 export function chipTone(todo: Todo): ChipTone {
-  if (todo.color) return tagTone(todo.color);
+  if (todo.color) return isHexColor(todo.color) ? todo.color : tagTone(todo.color);
   if (todo.source) return "stone";
   const lane: PriorityLane = todo.priorityLane;
   return lane === "MAIN" ? "accent" : lane === "SIDE" ? "amber" : "green";

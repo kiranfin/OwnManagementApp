@@ -222,13 +222,15 @@ Canvas "CoC und Tischtennis 2" (link at the top). Both modules show a small part
 Mockup shown and approved in the chat on 2026-12-21 (no canvas artifact).
 
 - Under the next match ticket a `ListGroup` row "Im Kalender" (green calendar tile): the chosen team names or "Aus" as subtitle, one dot per team color, chevron.
-  The sheet has one row per team (name, league, `Switch`) with `ColorDots` below while it is on. A new team gets Türkis, Pflaume, Rot, Blau, Senf, Grün, Stein in this order,
+  The sheet has one row per team (name, league, `Switch`) with `ColorChoice` below while it is on. A new team gets Türkis, Pflaume, Rot, Blau, Senf, Grün, Stein in this order,
   because Grün, Senf and Stein already mean Uni / Work, Side and Samsung in the calendar.
 - A match is a read only calendar entry titled with the opponent only; the color says which team plays. No check and no swipe. In the day popup and the list
   the paddle icon in the team color stands where the check is, with a "Tischtennis" badge in that color (`SourceBadge`). Lane filters hide matches.
 - A tap opens `MatchSheet`: badge, own team with "gegen" or "bei", opponent, rows for date and time, Heim or Auswärts with the hall address, league, and
   "In MyTTR Tracker öffnen".
-- `ColorDots` (`src/components/ui/ColorDots.tsx`) is the picker of the seven tag colors (44px targets, ring on the chosen one), used by Uni courses and here.
+- `ColorChoice` (`src/components/ui/ColorChoice.tsx`) is how a color is set: preset dots (44px targets, ring on the chosen one) plus "Weitere Farben", which unfolds the
+  color wheel (`ColorPicker`). Used by Uni courses, Tischtennis teams, servers and shopping markets. A color of the wheel is stored as `#RRGGBB`; boxes and text
+  take their tones from `theme/userColor.ts` (contrast safe like a custom accent), dots and icons the color itself. `useColorLook` gives the classes or styles.
   `tagInk` and `tagTone` (`ui/tagInk.ts`) turn a color into its text color or tag tone.
 
 ## Todos, Watchlist and Geburtstage extras

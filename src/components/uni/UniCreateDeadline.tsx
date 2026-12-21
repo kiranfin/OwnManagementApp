@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTodoActions } from "../../hooks/useTodoActions";
 import { UniCourse } from "../../types";
-import { uniTone } from "../../utils/uni";
 import { CreateTodoSheet } from "../todos/CreateTodoSheet";
 import { BottomSheet } from "../ui/BottomSheet";
 import { ListGroup, ListRow } from "../ui/ListGroup";
@@ -27,7 +26,7 @@ export function UniCreateDeadline({ course, courses, onClose }: UniCreateDeadlin
       <BottomSheet onClose={onClose} title="Für welches Fach?">
         <ListGroup>
           {courses.map((entry) => (
-            <ListRow key={entry.id} onPress={() => setPicked(entry)} right={<Tag label={entry.abbreviation} tone={uniTone(entry.color)} />} title={entry.title} />
+            <ListRow key={entry.id} onPress={() => setPicked(entry)} right={<Tag label={entry.abbreviation} color={entry.color} />} title={entry.title} />
           ))}
         </ListGroup>
       </BottomSheet>

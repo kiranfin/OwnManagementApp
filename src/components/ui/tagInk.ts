@@ -1,5 +1,6 @@
 import { Tokens } from "../../theme/palette";
-import { TagColor } from "../../types";
+import { isHexColor } from "../../theme/userColor";
+import { TagColor, UserColor } from "../../types/tag";
 import type { TagTone } from "./Tag";
 
 const INK_KEY = {
@@ -12,8 +13,8 @@ const INK_KEY = {
   TEAL: "tagTealText"
 } as const satisfies Record<TagColor, keyof Tokens>;
 
-/** The text color of a color's tag, for places that need a plain color (dots, icons). */
-export const tagInk = (tokens: Tokens, color: TagColor) => tokens[INK_KEY[color]];
+/** The plain color of a tag color, for dots and icons. A picked color is its own. */
+export const tagInk = (tokens: Tokens, color: UserColor) => (isHexColor(color) ? color : tokens[INK_KEY[color]]);
 
 const TONES = {
   AMBER: "amber",

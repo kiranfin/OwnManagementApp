@@ -45,3 +45,9 @@ describe("a Tischtennis match", () => {
     expect(todoChipClasses(todo({ color: "TEAL", source: "tischtennis" }))).toEqual({ box: "bg-tag-teal", edge: "border-tag-teal-text", text: "text-tag-teal-text" });
   });
 });
+
+describe("todoChipClasses with a picked color", () => {
+  it("leaves the classes empty and hands the color on", () => {
+    expect(todoChipClasses(todo({ color: "#123456", source: "tischtennis" }))).toEqual({ box: "", edge: "", hex: "#123456", text: "" });
+  });
+});

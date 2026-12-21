@@ -1,6 +1,7 @@
 import { Flame, GraduationCap, ListTodo, Zap } from "../ui/icons";
 import type { Tokens } from "../../theme/palette";
-import { PriorityLane, TagColor, Todo } from "../../types";
+import { isHexColor } from "../../theme/userColor";
+import { HexColor, PriorityLane, TagColor, Todo, UserColor } from "../../types";
 import { isExamTodo } from "../../utils/uniDeadlines";
 import { TagTone, tagClasses } from "../ui/Tag";
 import { tagTone } from "../ui/tagInk";
@@ -89,8 +90,10 @@ const TAG_EDGE: Record<TagColor, string> = {
  * their team, device calendar entries are stone and
  * an exam takes the color of its course (`courseColor`) instead of the green of the Uni lane.
  */
-export function todoChipClasses(todo: Todo, courseColor?: TagColor) {
+export function todoChipClasses(todo: Todo, courseColor?: UserColor): { box: string; edge: string; hex?: HexColor; text: string } {
   const color = todo.color ?? (courseColor && isExamTodo(todo) && !todo.source ? courseColor : undefined);
+  // A picked color has no classes, the calendar paints it from `hex`.
+  if (color && isHexColor(color)) return { box: "", edge: "", hex: color, text: "" };
   if (color) return { ...tagClasses[tagTone(color)], edge: TAG_EDGE[color] };
   if (todo.source) return { box: "bg-tag-stone", edge: "border-ink-muted", text: "text-tag-stone-text" };
   if (todo.priorityLane === "MAIN") return { box: "bg-accent-soft", edge: "border-accent", text: "text-accent-text" };

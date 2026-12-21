@@ -6,9 +6,10 @@ import { BackendSwitcher } from "../../components/dev/BackendSwitcher";
 import { Screen } from "../../components/layout/Screen";
 import { HouseholdSettings } from "../../components/household/HouseholdSettings";
 import { AccentPicker } from "../../components/settings/AccentPicker";
+import { IgnoredEventsSheet } from "../../components/settings/IgnoredEventsSheet";
 import { ProfileCard } from "../../components/settings/ProfileCard";
 import { ProfileSheet } from "../../components/settings/ProfileSheet";
-import { Bell, CalendarArrowDown, CalendarSync, Database, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
+import { Bell, CalendarArrowDown, CalendarSync, Database, EyeOff, LogOut, Moon, Sun, UserRound } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
@@ -17,6 +18,7 @@ import { Text } from "../../components/ui/Text";
 import { useAuthStore } from "../../store/auth.store";
 import { getApiUrl, useBackendStore } from "../../store/backend.store";
 import { useCalendarSettingsStore } from "../../store/calendar.store";
+import { useIgnoredEventsStore } from "../../store/ignoredEvents.store";
 import { useNotificationSettingsStore } from "../../store/notification.store";
 import { useThemeStore } from "../../store/theme.store";
 
@@ -54,6 +56,8 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
   const setCalendarSyncEnabled = useCalendarSettingsStore((state) => state.setSyncEnabled);
   const calendarImportEnabled = useCalendarSettingsStore((state) => state.importEnabled);
   const setCalendarImportEnabled = useCalendarSettingsStore((state) => state.setImportEnabled);
+  const ignoredEventCount = useIgnoredEventsStore((state) => state.ignored.length);
+  const [showingIgnored, setShowingIgnored] = useState(false);
   useBackendStore(); // re-render when the backend target or URL changes
 
   const toggleCalendarSync = async (enabled: boolean) => {
@@ -133,6 +137,9 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
               title="Kalender in Todos"
             />
           ) : null}
+          {calendarSyncSupported && ignoredEventCount > 0 ? (
+            <ListRow chevron icon={EyeOff} onPress={() => setShowingIgnored(true)} title="Ignorierte Termine" value={`${ignoredEventCount}`} />
+          ) : null}
           <ListRow icon={Database} title="API" value={getApiUrl()} />
         </ListGroup>
       </View>
@@ -152,6 +159,7 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
         </ListGroup>
       </View>
 
+      {showingIgnored ? <IgnoredEventsSheet onClose={() => setShowingIgnored(false)} /> : null}
       <ProfileSheet onClose={() => setEditingProfile(false)} visible={editingProfile} />
     </Screen>
   );

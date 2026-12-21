@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useUniActions } from "../../hooks/useUniActions";
 import { UniCourse } from "../../types";
-import { uniTone } from "../../utils/uni";
 import { NEW_EXAM_FORM } from "../../utils/uniExamForm";
 import { BottomSheet } from "../ui/BottomSheet";
 import { ListGroup, ListRow } from "../ui/ListGroup";
@@ -25,7 +24,7 @@ export function UniExamCreate({ course, courses, onClose }: UniExamCreateProps) 
       <BottomSheet onClose={onClose} title="Für welches Fach?">
         <ListGroup>
           {courses.map((entry) => (
-            <ListRow key={entry.id} onPress={() => setPicked(entry)} right={<Tag label={entry.abbreviation} tone={uniTone(entry.color)} />} title={entry.title} />
+            <ListRow key={entry.id} onPress={() => setPicked(entry)} right={<Tag label={entry.abbreviation} color={entry.color} />} title={entry.title} />
           ))}
         </ListGroup>
       </BottomSheet>

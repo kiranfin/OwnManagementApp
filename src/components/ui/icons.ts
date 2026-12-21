@@ -97,6 +97,7 @@ export { default as Package } from "lucide-react-native/icons/package";
 export { default as Paintbrush } from "lucide-react-native/icons/paintbrush";
 export { default as Palette } from "lucide-react-native/icons/palette";
 export { default as Eye } from "lucide-react-native/icons/eye";
+export { default as EyeOff } from "lucide-react-native/icons/eye-off";
 export { default as NotebookText } from "lucide-react-native/icons/notebook-text";
 export { default as PawPrint } from "lucide-react-native/icons/paw-print";
 export { default as Pill } from "lucide-react-native/icons/pill";

@@ -1,5 +1,6 @@
 import { FlexWidget, HexColor } from "react-native-android-widget";
 import { UniCourseRef } from "../../types";
+import { isHexColor } from "../../theme/userColor";
 import { uniTone } from "../../utils/uni";
 import { UniWeekDay, UniWeekMark } from "../../utils/uniWeek";
 import { WidgetColors } from "../theme";
@@ -23,7 +24,7 @@ function markColors(colors: WidgetColors, mark: UniWeekMark): { background?: Hex
   if (mark.kind === "deadline") return { border: colors.warn, dot: colors.warn, text: colors.warn };
   if (mark.kind === "exam") return { background: colors.ink, dot: colors.ink, text: colors.surface };
 
-  const pill = pillColors(colors, uniTone(mark.color));
+  const pill = pillColors(colors, isHexColor(mark.color) ? mark.color : uniTone(mark.color));
   return { background: pill.background, dot: pill.color, text: pill.color };
 }
 
@@ -110,7 +111,7 @@ export function DotWeek({ colors, days, faint, ink, label, size }: DotWeekProps)
 
 /** A course tile, or the flag of submissions due today when there is no single course. */
 export function CourseTile({ colors, course, size }: { colors: WidgetColors; course: UniCourseRef | null; size: number }) {
-  const pill = course ? pillColors(colors, uniTone(course.color)) : { background: colors.amber, color: colors.amberT };
+  const pill = course ? pillColors(colors, isHexColor(course.color) ? course.color : uniTone(course.color)) : { background: colors.amber, color: colors.amberT };
   return (
     <FlexWidget style={{ alignItems: "center", backgroundColor: pill.background, borderRadius: Math.round(size * 0.3), height: size, justifyContent: "center", width: size }}>
       {course ? <Label color={pill.color} lineHeight={14} size={10} text={course.abbreviation} weight={700} /> : <Icon color={pill.color} icon="flag" size={size / 2} />}

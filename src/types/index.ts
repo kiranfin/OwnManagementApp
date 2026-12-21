@@ -1,4 +1,4 @@
-import type { TagColor } from "./tag";
+import type { UserColor } from "./tag";
 import type { CalendarMatch } from "./tischtennis";
 export type User = {
   id: string;
@@ -275,7 +275,7 @@ export type Todo = {
   /** Only set on imported entries: the event has no times, just days. */
   allDay?: boolean;
   /** Only set on Tischtennis matches: the color of the team in the calendar. */
-  color?: TagColor;
+  color?: UserColor;
   /** Only set on Tischtennis matches: what the detail sheet shows. */
   match?: CalendarMatch;
   title: string;

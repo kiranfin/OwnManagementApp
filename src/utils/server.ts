@@ -1,8 +1,6 @@
-import { tagClasses } from "../components/ui/Tag";
 import {
   ConnectStatus,
   MonitoredService,
-  ServerColor,
   ServerLive,
   ServerOverview,
   ServerView,
@@ -83,11 +81,6 @@ export function shouldPollConnect(status: ConnectStatus | undefined, now = Date.
   // Once the agent has its token only its first report is missing, however old the command is.
   if (status.stage === "enrolled") return true;
   return new Date(status.expiresAt).getTime() > now;
-}
-
-/** Tag tile colors of a server (the server colors are a subset of the tag tones). */
-export function serverTagClasses(color: ServerColor) {
-  return tagClasses[color];
 }
 
 export type UsageTone = "accent" | "warning" | "danger";

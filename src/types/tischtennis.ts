@@ -1,6 +1,6 @@
 /** The parts of the MyTTR Tracker backend answers (`{ data, meta }`) that this app reads. */
 
-import type { TagColor } from "./tag";
+import type { UserColor } from "./tag";
 
 /** One result of `GET /api/search/clubs`. */
 export type TischtennisClub = {
@@ -22,7 +22,7 @@ export type TischtennisTeam = {
 export type TischtennisLocation = { city: string; hall: string; street: string; zip: string };
 
 /** A team whose matches show up in the calendar, with its color there. Stored on the phone. */
-export type TischtennisCalendarTeam = { color: TagColor; id: string; name: string };
+export type TischtennisCalendarTeam = { color: UserColor; id: string; name: string };
 
 /** The match behind a calendar entry, seen from the own team. */
 export type CalendarMatch = { isHome: boolean; league: string; location?: TischtennisLocation; team: string };

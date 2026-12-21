@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { UniCourse } from "../../types";
-import { LinkGroup, linkSummary, uniTone } from "../../utils/uni";
+import { LinkGroup, linkSummary } from "../../utils/uni";
 import { Button } from "../ui/Button";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
@@ -26,7 +26,7 @@ export function UniAssignedRow({ course, group, onReopen, reopenLabel }: UniAssi
           {linkSummary(group)}
         </Text>
       </View>
-      {course ? <Tag label={course.abbreviation} tone={uniTone(course.color)} /> : null}
+      {course ? <Tag label={course.abbreviation} color={course.color} /> : null}
       <Button onPress={() => onReopen(group)} size="sm" variant="ghost">
         {reopenLabel}
       </Button>

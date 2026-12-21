@@ -5,7 +5,8 @@ import { TischtennisClub, TischtennisTeam } from "../../types";
 import { nextTeamColor } from "../../utils/tischtennisCalendar";
 import { todoSheetContent } from "../todos/todoSheetLayout";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
-import { ColorDots } from "../ui/ColorDots";
+import { ColorChoice } from "../ui/ColorChoice";
+import { useTagColorOptions } from "../ui/useTagColorOptions";
 import { AlertCircle } from "../ui/icons";
 import { ListGroup } from "../ui/ListGroup";
 import { NoticePanel } from "../ui/NoticePanel";
@@ -18,6 +19,7 @@ import { Text } from "../ui/Text";
 function TeamRow({ team }: { team: TischtennisTeam }) {
   const chosen = useTischtennisStore((state) => state.calendarTeams);
   const setCalendarTeam = useTischtennisStore((state) => state.setCalendarTeam);
+  const colorOptions = useTagColorOptions();
   const removeCalendarTeam = useTischtennisStore((state) => state.removeCalendarTeam);
   const entry = chosen.find((candidate) => candidate.id === team.id);
 
@@ -43,7 +45,7 @@ function TeamRow({ team }: { team: TischtennisTeam }) {
       {entry ? (
         // Little side padding, so the seven 44px dots fit a 360 wide phone.
         <View className="px-1 pt-1">
-          <ColorDots accessibilityLabel={`Farbe für ${team.name}`} onChange={(color) => setCalendarTeam({ ...entry, color })} value={entry.color} />
+          <ColorChoice accessibilityLabel={`Farbe für ${team.name}`} onChange={(color) => setCalendarTeam({ ...entry, color })} options={colorOptions} value={entry.color} />
         </View>
       ) : null}
     </View>
