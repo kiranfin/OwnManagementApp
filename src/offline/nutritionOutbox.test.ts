@@ -57,4 +57,22 @@ describe("nutrition outbox", () => {
       { entryId: "other", type: "removeEntry" }
     ]);
   });
+
+  describe("sleep nights", () => {
+    const input = { asleepMin: 420, awakenings: [], awakeMin: 0, bedAt: "2026-12-20T22:30:00.000Z", clientId: "c1", confidence: "OK" as const, source: "PHONE" as const, wakeAt: "2026-12-21T05:30:00.000Z" };
+    const put = (day: string, extra: Partial<typeof input> & { corrected?: boolean } = {}): NutritionOp => ({ day, input: { ...input, ...extra }, type: "putSleep" });
+
+    it("keeps one change per day, the newest", () => {
+      const ops = enqueueNutritionOp(enqueueNutritionOp([put("2026-12-21"), put("2026-12-20")], put("2026-12-21", { clientId: "c2" })), { day: "2026-12-20", type: "removeSleep" });
+
+      expect(ops).toEqual([put("2026-12-21", { clientId: "c2" }), { day: "2026-12-20", type: "removeSleep" }]);
+    });
+
+    it("never lets an estimate replace a waiting correction", () => {
+      const fixed = put("2026-12-21", { clientId: "c2", corrected: true });
+
+      expect(enqueueNutritionOp([fixed], put("2026-12-21", { clientId: "c3" }))).toEqual([fixed]);
+      expect(enqueueNutritionOp([put("2026-12-21")], fixed)).toEqual([fixed]);
+    });
+  });
 });

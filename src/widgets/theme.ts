@@ -19,6 +19,8 @@ export type WidgetColors = {
   ink: HexColor;
   line: HexColor;
   muted: HexColor;
+  night: HexColor;
+  nightT: HexColor;
   ok: HexColor;
   onAcc: HexColor;
   plum: HexColor;
@@ -64,6 +66,8 @@ export function widgetColors(mode: ThemeMode, accent: AccentChoice): WidgetColor
     ink: hex(tokens.ink),
     line: hex(tokens.line),
     muted: hex(tokens.inkMuted),
+    night: hex(tokens.tagNight),
+    nightT: hex(tokens.tagNightText),
     ok: hex(tokens.successText),
     onAcc: hex(tokens.onAccent),
     plum: hex(tokens.tagPlum),

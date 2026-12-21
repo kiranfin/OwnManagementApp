@@ -2,12 +2,11 @@ import { ActivityDay, NutritionDay } from "../../types";
 import { formatKcal } from "../../utils/nutrition";
 import { averageSteps, formatKm, formatSteps, lastDays, stepPercent, stepRest, stepShare, stepsByDay, stepsKm, stepStreak, weekdayShort } from "../../utils/steps";
 import { todayDay } from "../../utils/nutritionDay";
+import type { WeekBarDay } from "../parts/WeekBars";
 
 const PERCENT = 100;
 /** A number read by the app longer ago than this asks to open the app, because the widget cannot read on its own. */
 export const STALE_AFTER_MS = 30 * 60_000;
-
-export type StepsWidgetDay = { current: boolean; letter: string; reached: boolean; short: string; steps: number };
 
 export type StepsWidgetView = {
   activeKcal: string;
@@ -31,7 +30,7 @@ export type StepsWidgetView = {
   /** Time of the number ("Stand 17:40"), null when unknown. */
   readAt: number | null;
   /** The last seven days up to today, oldest first. */
-  week: StepsWidgetDay[];
+  week: WeekBarDay[];
   weekGoal: number;
 };
 
@@ -74,7 +73,7 @@ export function buildStepsView({ day, liveSteps, now, range, readTime }: StepsWi
     week: days.map((entry) => {
       const steps = byDay.get(entry) ?? 0;
       const short = weekdayShort(entry);
-      return { current: entry === today, letter: short.charAt(0), reached: steps >= goal, short, steps };
+      return { current: entry === today, letter: short.charAt(0), reached: steps >= goal, short, value: steps };
     }),
     weekGoal: goal
   };

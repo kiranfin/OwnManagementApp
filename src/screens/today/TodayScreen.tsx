@@ -5,6 +5,7 @@ import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWid
 import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
 import { TodayCocWidget } from "../../components/coc/TodayCocWidget";
 import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
+import { TodaySleepWidget } from "../../components/health/TodaySleepWidget";
 import { TodayStepsWidget } from "../../components/health/TodayStepsWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
 import { TodayUniWidget } from "../../components/uni/TodayUniWidget";
@@ -65,9 +66,9 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const transit = useTodayTransit();
   const household = useTodayHousehold(dashboard.data?.household);
   const layout = useHomeLayoutStore();
-  // Steps need Health Connect (Android). Otherwise they are left out, also in reorder mode.
+  // Steps need Health Connect and sleep the usage log (Android). Otherwise they are left out, also in reorder mode.
   const order = useMemo(
-    () => normalizeHomeWidgetOrder(layout.order).filter((id) => id !== "steps" || Platform.OS === "android"),
+    () => normalizeHomeWidgetOrder(layout.order).filter((id) => (id !== "steps" && id !== "sleep") || Platform.OS === "android"),
     [layout.order]
   );
   const settled = useAfterTransition();
@@ -121,6 +122,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
     notes: () => (
       <TodayNotesWidget notes={data?.notes.pinned ?? []} onCreate={() => navigation.navigate("NoteEditor")} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />
     ),
+    sleep: () => <TodaySleepWidget onOpen={() => navigation.navigate("Sleep")} />,
     steps: () => <TodayStepsWidget onOpen={() => navigation.navigate("Steps")} />,
     server: () => <TodayServerWidget onPress={() => navigation.navigate("Server")} />,
     tischtennis: () => <TodayTischtennisWidget onPress={() => navigation.navigate("Tischtennis")} />,

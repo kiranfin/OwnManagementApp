@@ -318,6 +318,8 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
   so a submission chip has a solid warning outline. Without a calendar link it points to "Uni einrichten".
 - Schritte (green) has no buttons, a tap opens the Schritte screen: 2x1 the number, 4x1 number and bar, 2x2 ring and number, 4x2 number and the week as bars, 4x4 ring, stats, week and streak.
   It reads today's steps from Health Connect in the widget task when background reading was granted, otherwise it shows the number the app synced with "Stand 9:12" (and "App öffnen" in 4x1 once it is older than 30 minutes).
+- Schlaf ("Nacht" blue, `night` and `nightT` of the widget colors) has no buttons, a tap opens the Schlaf page: 2x1 duration and caption, 4x1 duration, goal gap and bar, 2x2 duration, bar and times, 4x2 duration with percent and the week as bars, 4x4 duration, bar, times, awake time, week with average and the rhythm.
+  The widget cannot read the usage log, so it shows the newest night the app saved. While the night of today is not worked out yet the caption says "Nacht auf Montag". Before the first start of Schlaf it says to set it up in the app.
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
   Check every size by placing the widget on the home screen and resizing it.
 
@@ -360,3 +362,9 @@ These were decided on purpose, do not change them without asking:
 - Heute: variant E "Farbige Widgets" (colored widgets, not the fold list of variant D). Bus und Bahn takes the full width when nobody has a birthday,
   Mensa and Nachrichten always show images.
 - Before larger UI changes, make a mockup first and get it approved.
+
+## Schlaf
+
+- Schlaf has its own tag pair "Nacht" (`tag-night`, `tag-night-text`: muted night blue, light `#E2E4F0` / `#353D6E`, dark `#1D2033` / `#B4BCEB`). It is used for `IconTile` (`tone="night"`), the Heute tile (`TodayWidget` tone `night`) and the bars and calendar of the Schlaf page. It is not a `TagTone`, so widgets on the homescreen do not know it.
+- Nights are tinted by their length against the goal: good (90 % and more) night blue, fair (75 % and more) amber, short red. The week view draws floating bars from bedtime to wake time (20:00 to 11:00), the month a calendar like Schritte.
+- Estimates are silent: an unsure night only gets a quiet line of text, never a question or a button, and no notification exists for sleep.

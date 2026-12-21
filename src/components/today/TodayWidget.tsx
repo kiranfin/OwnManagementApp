@@ -9,7 +9,7 @@ import { PressableScale } from "../ui/PressableScale";
 import { Text } from "../ui/Text";
 
 /** Fill of a Heute widget. Every module has its own tag color, the server tile is dark. */
-type TodayWidgetTone = "amber" | "blue" | "green" | "ink" | "plum" | "red" | "stone" | "surface" | "teal";
+type TodayWidgetTone = "amber" | "blue" | "green" | "ink" | "night" | "plum" | "red" | "stone" | "surface" | "teal";
 
 /**
  * "full" spans the row. "half" tiles sit two in a row inside `TodayWidgetGrid`; a half tile without
@@ -25,6 +25,7 @@ const widget = tv({
       blue: "bg-tag-blue",
       green: "bg-tag-green",
       ink: "bg-ink",
+      night: "bg-tag-night",
       plum: "bg-tag-plum",
       red: "bg-tag-red",
       stone: "bg-tag-stone",
@@ -44,6 +45,7 @@ export const todayWidgetText: Record<TodayWidgetTone, string> = {
   blue: "text-tag-blue-text",
   green: "text-tag-green-text",
   ink: "text-paper",
+  night: "text-tag-night-text",
   plum: "text-tag-plum-text",
   red: "text-tag-red-text",
   stone: "text-tag-stone-text",
@@ -58,6 +60,7 @@ function todayWidgetColor(tone: TodayWidgetTone, tokens: Tokens) {
     blue: tokens.tagBlueText,
     green: tokens.tagGreenText,
     ink: tokens.paper,
+    night: tokens.tagNightText,
     plum: tokens.tagPlumText,
     red: tokens.tagRedText,
     stone: tokens.tagStoneText,

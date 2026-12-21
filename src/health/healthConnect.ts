@@ -15,6 +15,8 @@ import {
   SdkAvailabilityStatus
 } from "react-native-health-connect";
 import { WeightPoint } from "../types";
+import type { HourSteps } from "../utils/sleepDetect";
+import type { SessionLike } from "./sleepSessions";
 import { parseIsoDate, toIsoDate } from "../utils/todoDates";
 
 /** What the app reads. Nothing is ever written to Health Connect. */
@@ -23,6 +25,9 @@ export const HEALTH_PERMISSIONS: Permission[] = [
   { accessType: "read", recordType: "ActiveCaloriesBurned" },
   { accessType: "read", recordType: "Weight" }
 ];
+
+/** Asked only when the user turns on the watch source of the sleep page, so steps keep working without it. */
+export const SLEEP_PERMISSIONS: Permission[] = [{ accessType: "read", recordType: "SleepSession" }];
 
 /**
  * Lets the homescreen widget read today's steps while the app is closed (Android 14 and newer, or a Health Connect
@@ -140,4 +145,36 @@ export async function readRecentWeights(days: number): Promise<WeightPoint[]> {
   const startTime = new Date(Date.now() - days * 86_400_000).toISOString();
   const { records } = await readRecords("Weight", { timeRangeFilter: { operator: "after", startTime } });
   return latestWeightPerDay(records);
+}
+
+/** True when the sleep sessions of a watch or ring may be read. */
+export async function hasSleepPermission() {
+  if (!(await isHealthConnectAvailable())) return false;
+  await initialize();
+  const granted = await getGrantedPermissions();
+  return SLEEP_PERMISSIONS.every((wanted) => granted.some((entry) => entry.recordType === wanted.recordType && entry.accessType === wanted.accessType));
+}
+
+/** Opens the system permission dialog for sleep. Resolves to true when it was granted. */
+export async function requestSleepPermission() {
+  if (!(await isHealthConnectAvailable())) return false;
+  await initialize();
+  await requestPermission(SLEEP_PERMISSIONS);
+  return hasSleepPermission();
+}
+
+/** Sleep sessions that overlap a time range (epoch ms), from every app that writes them to Health Connect. */
+export async function readSleepSessions(from: number, to: number): Promise<SessionLike[]> {
+  const { records } = await readRecords("SleepSession", { timeRangeFilter: { endTime: new Date(to).toISOString(), operator: "between", startTime: new Date(from).toISOString() } });
+  return records.map((record) => ({ endTime: record.endTime, stages: record.stages, startTime: record.startTime }));
+}
+
+/** Steps of every full hour in a time range (epoch ms), so the sleep detection can tell that someone was up at night. */
+export async function readStepHours(from: number, to: number): Promise<HourSteps[]> {
+  const buckets = await aggregateGroupByDuration({
+    recordType: "Steps",
+    timeRangeFilter: { endTime: new Date(to).toISOString(), operator: "between", startTime: new Date(from).toISOString() },
+    timeRangeSlicer: { duration: "HOURS", length: 1 }
+  });
+  return buckets.map((bucket) => ({ start: Date.parse(bucket.startTime), steps: Math.round(bucket.result.COUNT_TOTAL) }));
 }

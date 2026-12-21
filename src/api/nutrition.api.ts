@@ -12,6 +12,8 @@ import {
   NutritionStats,
   Per100,
   RecentFood,
+  SleepNight,
+  SleepNightInput,
   WaterEntry,
   WeightPoint
 } from "../types";
@@ -94,5 +96,10 @@ export const nutritionApi = {
   putActivity: (token: string, day: string, input: { activeKcal: number; steps: number }) =>
     apiRequest<unknown>(`${base}/activity/${day}`, { body: input, method: "PUT", token }),
   activity: (token: string, from: string, to: string) => apiRequest<ActivityDay[]>(`${base}/activity?${range(from, to)}`, { token }),
-  stats: (token: string, from: string, to: string) => apiRequest<NutritionStats>(`${base}/stats?${range(from, to)}`, { token })
+  stats: (token: string, from: string, to: string) => apiRequest<NutritionStats>(`${base}/stats?${range(from, to)}`, { token }),
+
+  sleep: (token: string, from: string, to: string) => apiRequest<SleepNight[]>(`${base}/sleep?${range(from, to)}`, { token }),
+  /** Answers the stored night, which is the old one when the user corrected it before (the backend keeps corrections). */
+  putSleep: (token: string, day: string, input: SleepNightInput) => apiRequest<SleepNight>(`${base}/sleep/${day}`, { body: input, method: "PUT", token }),
+  removeSleep: (token: string, day: string) => apiRequest<void>(`${base}/sleep/${day}`, { method: "DELETE", token })
 };

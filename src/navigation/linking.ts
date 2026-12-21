@@ -29,6 +29,8 @@ export const linking: LinkingOptions<TabsParamList> = {
           NotesList: "notizen",
           Server: "server",
           ServerDetail: "server/:serverId",
+          Sleep: "health/schlaf",
+          SleepSettings: "health/schlaf/einstellungen",
           Steps: "health/schritte",
           Shopping: { parse: { create: parseCreate, market: String }, path: "einkauf" },
           TodayHome: "heute",

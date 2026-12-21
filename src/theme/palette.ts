@@ -50,6 +50,8 @@ export type BaseTokens = {
   tagAmberText: string;
   tagRed: string;
   tagRedText: string;
+  tagNight: string;
+  tagNightText: string;
   tagPlum: string;
   tagPlumText: string;
   tagTeal: string;
@@ -93,6 +95,8 @@ export const baseTokens: Record<ThemeMode, BaseTokens> = {
     tagAmberText: "#7A4A06",
     tagRed: "#F8E0DC",
     tagRedText: "#9A2F23",
+    tagNight: "#E2E4F0",
+    tagNightText: "#353D6E",
     tagPlum: "#EFE0EA",
     tagPlumText: "#753A62",
     tagTeal: "#D8ECEE",
@@ -134,6 +138,8 @@ export const baseTokens: Record<ThemeMode, BaseTokens> = {
     tagAmberText: "#F1C27E",
     tagRed: "#3B1E1A",
     tagRedText: "#F4A59A",
+    tagNight: "#1D2033",
+    tagNightText: "#B4BCEB",
     tagPlum: "#33202D",
     tagPlumText: "#E3B0D2",
     tagTeal: "#152A2C",

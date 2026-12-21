@@ -612,5 +612,6 @@ export type NewsArticle = {
 export * from "./coc";
 export * from "./nutrition";
 export * from "./server";
+export * from "./sleep";
 export * from "./tischtennis";
 export * from "./uni";

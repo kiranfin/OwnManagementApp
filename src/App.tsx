@@ -24,6 +24,7 @@ import { NutritionOutboxSync } from "./offline/NutritionOutboxSync";
 import { SessionKeeper } from "./offline/SessionKeeper";
 import { ShoppingOutboxSync } from "./offline/ShoppingOutboxSync";
 import { HealthConnectSync } from "./health/HealthConnectSync";
+import { SleepNightSync } from "./health/SleepNightSync";
 import { NotificationActions } from "./notifications/NotificationActions";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { PushSync } from "./notifications/PushSync";
@@ -70,6 +71,7 @@ export function App() {
               <NotificationScheduler />
               <NotificationActions />
               <HealthConnectSync />
+              <SleepNightSync />
               <CalendarSync />
               <ShoppingOutboxSync />
               <NutritionOutboxSync />
