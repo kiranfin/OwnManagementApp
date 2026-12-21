@@ -33,7 +33,7 @@ export function DateField({ label, onChange, placeholder = "Datum wählen", valu
           {value ? formatDate(value) : placeholder}
         </Text>
         {value ? (
-          <Pressable accessibilityLabel={`${label} leeren`} hitSlop={10} onPress={() => onChange("")}>
+          <Pressable accessibilityLabel={`${label} leeren`} accessibilityRole="button" className="-mr-3.5 size-11 items-center justify-center active:opacity-70" onPress={() => onChange("")}>
             <X color={tokens.inkMuted} size={16} />
           </Pressable>
         ) : null}

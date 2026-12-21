@@ -146,7 +146,7 @@ export function ShoppingScreen({ navigation, route }: ShoppingScreenProps) {
                     setMarketsOpen(true);
                   }}
                   onEndAdd={() => setAddingIn((current) => (current === list.id ? null : current))}
-                  onEndEdit={() => setEditingId(null)}
+                  onEndEdit={(item) => setEditingId((current) => (current === item.id ? null : current))}
                   onMark={(item) => actions.updateItem(item, { marked: !item.marked })}
                   onStartAdd={(target) => {
                     setEditingId(null);

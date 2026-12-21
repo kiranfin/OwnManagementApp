@@ -28,7 +28,7 @@ const LAST_END_HOUR = 23;
 
 function TimePill({ onPress, time }: { onPress: () => void; time: string }) {
   return (
-    <Pressable accessibilityLabel="Zeit ändern" accessibilityRole="button" className="h-9 min-w-16 items-center justify-center rounded-full bg-accent-soft px-3" onPress={onPress}>
+    <Pressable accessibilityLabel="Zeit ändern" accessibilityRole="button" className="h-9 min-w-16 items-center justify-center rounded-full bg-accent-soft px-3" hitSlop={4} onPress={onPress}>
       <Text tabular tone="accent" variant="labelS">
         {time}
       </Text>

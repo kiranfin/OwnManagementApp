@@ -116,7 +116,7 @@ export function FoodAmountSheet({ food: openFood, lastAmount, meal: initialMeal,
             </Pressable>
           </View>
 
-          <Stepper accessibilityLabel={`Menge in ${unit}`} max={MAX_AMOUNT} min={1} onChange={(next) => choose(next)} step={AMOUNT_STEP} unit={unit} value={amount} />
+          <Stepper accessibilityLabel={`Menge in ${unit}`} live max={MAX_AMOUNT} min={1} onChange={(next) => choose(next)} step={AMOUNT_STEP} unit={unit} value={amount} />
 
           <ChipRow>
             {chips.map((chip) => (

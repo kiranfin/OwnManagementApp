@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Checkbox } from "../ui/Checkbox";
@@ -122,6 +122,7 @@ function SubtaskRow({ entry, first, last, onMove, onRemove, onRename, onToggle, 
 function AddSubtaskRow({ divider, full, onAdd }: { divider: boolean; full: boolean; onAdd: (title: string) => void }) {
   const tokens = useTokens();
   const [draft, setDraft] = useState("");
+  const input = useRef<TextInput>(null);
 
   const add = () => {
     if (!draft.trim()) return;
@@ -141,9 +142,13 @@ function AddSubtaskRow({ divider, full, onAdd }: { divider: boolean; full: boole
 
   return (
     <View className={`min-h-11 flex-row items-center ${divider ? "border-t border-line" : ""}`}>
-      <View className="size-11 items-center justify-center">
-        <Plus color={tokens.accentText} size={18} />
-      </View>
+      <IconButton
+        accessibilityLabel={draft.trim() ? "Unteraufgabe speichern" : "Neue Unteraufgabe"}
+        icon={Plus}
+        onPress={() => (draft.trim() ? add() : input.current?.focus())}
+        size={18}
+        tone="plain"
+      />
       <TextInput
         accessibilityLabel="Unteraufgabe hinzufügen"
         blurOnSubmit={false}
@@ -152,6 +157,7 @@ function AddSubtaskRow({ divider, full, onAdd }: { divider: boolean; full: boole
         onSubmitEditing={add}
         placeholder="Unteraufgabe hinzufügen"
         placeholderTextColor={tokens.inkMuted}
+        ref={input}
         returnKeyType="next"
         value={draft}
       />

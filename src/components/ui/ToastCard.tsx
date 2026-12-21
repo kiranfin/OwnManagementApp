@@ -53,22 +53,24 @@ export function ToastCard({ onAction, toast }: ToastCardProps) {
           </Pressable>
         ) : null}
       </View>
-      {hasAction ? <Countdown durationMs={toast.durationMs} id={toast.id} /> : null}
+      {hasAction ? <Countdown durationMs={toast.durationMs} expiresAt={toast.expiresAt} /> : null}
     </View>
   );
 }
 
 /** Thin accent bar that runs empty over the toast's lifetime, so an undo window is visible. Restarts for every new toast. */
-function Countdown({ durationMs, id }: { durationMs: number; id: number }) {
+function Countdown({ durationMs, expiresAt }: { durationMs: number; expiresAt: number }) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
   const left = useSharedValue(1);
 
   useEffect(() => {
-    left.value = 1;
-    if (!reducedMotion) left.value = withTiming(0, { duration: durationMs, easing: easing.linear });
+    // Less than the full time when the toast moved into or out of a dialog.
+    const remainingMs = Math.min(durationMs, Math.max(0, expiresAt - Date.now()));
+    left.value = remainingMs / durationMs;
+    if (!reducedMotion) left.value = withTiming(0, { duration: remainingMs, easing: easing.linear });
     return () => cancelAnimation(left);
-  }, [durationMs, id, left, reducedMotion]);
+  }, [durationMs, expiresAt, left, reducedMotion]);
 
   const style = useAnimatedStyle(() => ({ width: `${left.value * 100}%` }));
   return <Animated.View style={[styles.countdown, { backgroundColor: tokens.accent }, style]} />;

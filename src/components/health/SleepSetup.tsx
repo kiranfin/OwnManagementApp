@@ -64,7 +64,7 @@ export function SleepSetup({ initialGoalMin, onDone }: SleepSetupProps) {
       {step === 3 ? (
         <>
           <Text tone="soft" variant="bodyS">Wie viel Schlaf brauchst du pro Nacht? Daran messen die Karten, ob eine Nacht gut war.</Text>
-          <Stepper accessibilityLabel="Schlafziel in Minuten" max={SLEEP_GOAL_MAX} min={SLEEP_GOAL_MIN} onChange={setGoal} step={SLEEP_GOAL_STEP_MIN} unit="min" value={goal} />
+          <Stepper accessibilityLabel="Schlafziel in Minuten" live max={SLEEP_GOAL_MAX} min={SLEEP_GOAL_MIN} onChange={setGoal} step={SLEEP_GOAL_STEP_MIN} unit="min" value={goal} />
           <Text tone="muted" variant="caption">{formatDuration(goal)}</Text>
           <Button block onPress={() => onDone(goal)}>
             Fertig

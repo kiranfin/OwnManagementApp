@@ -68,4 +68,23 @@ describe("SwipePager", () => {
     expect(mounts).toEqual(["Monat 14"]);
     jest.useRealTimers();
   });
+
+  // Regression: a tap or swipe during a slide was dropped, and a swipe could block the pager for good.
+  it("makes every step that is asked for while it still slides", () => {
+    jest.useFakeTimers();
+    const pager = createRef<SwipePagerHandle>();
+    render(<MonthPager mounts={[]} pagerRef={pager} />);
+    fireEvent(screen.getByText("Monat 12"), "layout", LAYOUT);
+
+    act(() => {
+      pager.current?.go(1);
+      pager.current?.go(1);
+      pager.current?.go(1);
+    });
+    for (let round = 0; round < 4; round += 1) act(() => jest.runAllTimers());
+
+    expect(screen.getByText("Monat 16")).toBeTruthy();
+    expect(screen.queryByText("Monat 13")).toBeNull();
+    jest.useRealTimers();
+  });
 });

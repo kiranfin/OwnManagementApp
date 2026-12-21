@@ -42,6 +42,22 @@ describe("BottomSheet", () => {
     expect(StyleSheet.flatten(wrapper?.props.style).maxHeight).toBe("88%");
   });
 
+  // Regression: without a commit after the slide, React Native measured the sheet below the screen and dropped taps on its buttons.
+  it("commits a changed native prop once the slide in is done", () => {
+    render(
+      <BottomSheet onClose={jest.fn()}>
+        <Text>Inhalt</Text>
+      </BottomSheet>
+    );
+    const panelId = () => screen.UNSAFE_getAllByProps({ accessibilityViewIsModal: true })[0].props.nativeID;
+    const before = panelId();
+
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(panelId()).not.toBe(before);
+  });
+
   it("calls onClose only after the exit animation when the close button is pressed", () => {
     const onClose = jest.fn();
     render(

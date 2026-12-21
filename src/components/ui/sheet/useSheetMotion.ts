@@ -3,6 +3,7 @@ import { useWindowDimensions } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
+import { useRestCommit } from "../../../hooks/useRestCommit";
 import { duration, easing, spring } from "../../../theme/motion";
 import { haptic } from "../../../utils/haptics";
 
@@ -35,6 +36,8 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
   const reducedMotion = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
+  // The sheet comes from below the screen, so its buttons need the commit once it rests.
+  const { restId, settle } = useRestCommit();
   const open = useSharedValue(0);
   const dragY = useSharedValue(0);
   const crossed = useSharedValue(false);
@@ -76,11 +79,13 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
       isOpen.current = true;
       dragY.value = 0;
       setMounted(true);
-      open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard });
+      open.value = withTiming(1, { duration: reducedMotion ? 0 : duration.slow, easing: easing.standard }, (finished) => {
+        if (finished) runOnJS(settle)();
+      });
     } else if (isOpen.current) {
       animateOut(false);
     }
-  }, [animateOut, dragY, open, reducedMotion, visible]);
+  }, [animateOut, dragY, open, reducedMotion, settle, visible]);
 
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - open.value) * windowHeight + dragY.value }] }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: open.value * (1 - Math.min(Math.max(dragY.value / windowHeight, 0), 1)) }));
@@ -99,10 +104,14 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
         .onEnd((event) => {
           crossed.value = false;
           if (shouldCloseSheet(event.translationY, event.velocityY)) runOnJS(close)();
-          else dragY.value = withSpring(0, spring);
+          else {
+            dragY.value = withSpring(0, spring, (finished) => {
+              if (finished) runOnJS(settle)();
+            });
+          }
         }),
-    [close, crossed, dragY, tick]
+    [close, crossed, dragY, settle, tick]
   );
 
-  return { close, mounted, pan, scrimStyle, sheetStyle };
+  return { close, mounted, pan, restId, scrimStyle, sheetStyle };
 }

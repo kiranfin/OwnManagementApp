@@ -113,7 +113,7 @@ export function CanteenScreen({ navigation }: { navigation?: { goBack(): void } 
             </Card>
           ) : day && sections && counts ? (
             <>
-              <ScrollView className="-mx-4" contentContainerClassName="gap-2 px-4" horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView className="-mx-4" contentContainerClassName="gap-2 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
                 {FILTERS.filter((item) => item.value === "all" || item.value === filter || counts[item.value] > 0).map((item) => (
                   <Chip active={filter === item.value} count={counts[item.value]} key={item.value} label={item.label} onPress={() => setFilter(item.value)} />
                 ))}

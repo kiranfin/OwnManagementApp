@@ -15,7 +15,7 @@ type ShoppingRowProps = {
   /** Saves the typed text. Empty text deletes the item. */
   onCommit: (item: ShoppingItem, text: string) => void;
   onDetails: (item: ShoppingItem) => void;
-  onEndEdit: () => void;
+  onEndEdit: (item: ShoppingItem) => void;
   onMark: (item: ShoppingItem) => void;
   onStartEdit: (item: ShoppingItem) => void;
   onToggle: (item: ShoppingItem) => void;
@@ -38,8 +38,16 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
     if (committed.current) return;
     committed.current = true;
     onCommit(item, text);
-    onEndEdit();
+    onEndEdit(item);
   };
+
+  // A tap on another row (or its details) ends the edit without a blur event, because the input is gone at once.
+  const latestCommit = useRef(commit);
+  latestCommit.current = commit;
+  useEffect(() => {
+    if (!editing) return undefined;
+    return () => latestCommit.current();
+  }, [editing]);
 
   const openDetails = () => {
     commit();

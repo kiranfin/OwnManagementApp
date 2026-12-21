@@ -42,6 +42,7 @@ export function NewsScreen({ navigation }: { navigation?: NewsNavigation }) {
     <SafeArea className="flex-1 bg-paper">
       <ScrollView
         contentContainerClassName="grow gap-4 p-4 pb-2"
+        keyboardShouldPersistTaps="handled"
         refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
@@ -52,7 +53,7 @@ export function NewsScreen({ navigation }: { navigation?: NewsNavigation }) {
           title="News"
         />
 
-        <ScrollView className="grow-0 -mx-4" contentContainerClassName="gap-2 px-4" horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView className="grow-0 -mx-4" contentContainerClassName="gap-2 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
           {NEWS_FEEDS.map((item) => (
             <Chip active={feed === item.id} key={item.id} label={item.label} onPress={() => setFeed(item.id)} />
           ))}

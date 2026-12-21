@@ -34,6 +34,7 @@ function ReminderTimePill({ disabled, onPress, time }: ReminderTimePillProps) {
       accessibilityRole="button"
       className="h-9 min-w-16 items-center justify-center rounded-full bg-accent-soft px-3"
       disabled={disabled}
+      hitSlop={4}
       onPress={onPress}
     >
       <Text tabular tone="accent" variant="labelS">

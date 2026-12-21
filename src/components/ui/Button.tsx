@@ -72,6 +72,7 @@ export function Button({ block, children, disabled, icon: Icon, loading, onPress
     <HeroButton
       accessibilityState={{ busy: loading, disabled: disabled || loading }}
       className={button({ block, size, variant })}
+      hitSlop={size === "sm" ? 4 : undefined}
       isDisabled={disabled || loading}
       onPress={onPress}
       style={style}

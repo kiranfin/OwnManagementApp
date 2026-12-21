@@ -85,4 +85,17 @@ describe("ShoppingRow", () => {
     expect(handlers.onCommit).toHaveBeenCalledWith(expect.objectContaining({ id: "i1" }), "Hafermilch");
     expect(handlers.onEndEdit).toHaveBeenCalledTimes(1);
   });
+
+  // Regression: a tap on another row removes the input without a blur event, the typed text was lost.
+  it("saves the typed text when another row takes over the edit", () => {
+    const handlers = { onCommit: jest.fn(), onDetails: jest.fn(), onEndEdit: jest.fn(), onMark: jest.fn(), onStartEdit: jest.fn(), onToggle: jest.fn() };
+    const item = makeItem();
+    const { rerender } = render(<ShoppingRow editing item={item} {...handlers} />);
+    fireEvent.changeText(screen.getByLabelText("Eintrag bearbeiten"), "Hafermilch");
+
+    rerender(<ShoppingRow editing={false} item={item} {...handlers} />);
+
+    expect(handlers.onCommit).toHaveBeenCalledTimes(1);
+    expect(handlers.onCommit).toHaveBeenCalledWith(item, "Hafermilch");
+  });
 });

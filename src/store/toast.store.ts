@@ -29,9 +29,13 @@ export type ToastOptions = {
  * A toast that is on screen. The id grows with every toast, so a host can tell a replacement from a re-render. The duration
  * is filled in, the host draws the countdown of an undo from it.
  */
-export type ActiveToast = ToastOptions & { durationMs: number; id: number };
+export type ActiveToast = ToastOptions & { durationMs: number; /** Clock time (ms) at which it goes. */ expiresAt: number; id: number };
 
 type ToastState = {
+  /** Open dialogs, the topmost last. They are native windows above the app, so the toast is drawn in the topmost one. */
+  dialogs: string[];
+  addDialog: (id: string) => void;
+  removeDialog: (id: string) => void;
   hide: () => void;
   /** Height of the tab bar (0 when there is none). Toasts on a tab screen sit above it. */
   setTabBarHeight: (height: number) => void;
@@ -43,8 +47,11 @@ type ToastState = {
 let nextId = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** The one toast of the app. Shown by `ToastHost` (root and inside every sheet), never by a screen on its own. */
+/** The one toast of the app. Shown by `ToastHost` (root and inside every dialog), never by a screen on its own. */
 export const useToastStore = create<ToastState>((set, get) => ({
+  addDialog: (id) => set({ dialogs: [...get().dialogs, id] }),
+  dialogs: [],
+  removeDialog: (id) => set({ dialogs: get().dialogs.filter((dialog) => dialog !== id) }),
   hide: () => {
     clearTimeout(timer);
     set({ toast: null });
@@ -53,7 +60,7 @@ export const useToastStore = create<ToastState>((set, get) => ({
   show: (options) => {
     clearTimeout(timer);
     const durationMs = options.durationMs ?? DEFAULT_TOAST_MS;
-    set({ toast: { ...options, durationMs, id: nextId++ } });
+    set({ toast: { ...options, durationMs, expiresAt: Date.now() + durationMs, id: nextId++ } });
     timer = setTimeout(() => get().hide(), durationMs);
   },
   tabBarHeight: 0,

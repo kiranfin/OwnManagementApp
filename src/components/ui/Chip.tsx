@@ -27,6 +27,7 @@ export function Chip({ active, count, dotColor, icon: Icon, label, leading, onPr
       accessibilityRole="button"
       accessibilityState={{ selected: Boolean(active) }}
       className={`h-9 flex-row items-center gap-1.5 rounded-full px-3 active:opacity-70 ${active ? "bg-accent-soft" : "border border-line bg-surface"}`}
+      hitSlop={4}
       onPress={onPress}
     >
       {leading}

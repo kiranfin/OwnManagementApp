@@ -32,6 +32,7 @@ export function Segmented<T extends string>({ dense, onChange, options, value }:
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             className={`h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-full ${dense ? "px-1" : "px-4"} ${selected ? "bg-surface shadow-sm" : ""}`}
+            hitSlop={4}
             key={option.value}
             onPress={() => onChange(option.value)}
           >

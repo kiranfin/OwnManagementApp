@@ -82,7 +82,7 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
           {searchOpen ? <SearchField autoFocus onChangeText={setSearch} placeholder="Notizen durchsuchen" value={search} /> : null}
 
           {tags.length ? (
-            <ScrollView contentContainerClassName="gap-2" horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView contentContainerClassName="gap-2" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
               <Chip active={!tag} label="Alle" onPress={() => setTag(undefined)} />
               {tags.map((entry) => (
                 <Chip active={tag === entry} key={entry} label={entry} onPress={() => setTag(tag === entry ? undefined : entry)} />

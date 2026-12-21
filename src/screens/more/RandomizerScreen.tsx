@@ -31,6 +31,7 @@ export function RandomizerScreen({ navigation }: { navigation: { goBack(): void 
   const [draft, setDraft] = useState("");
   const [result, setResult] = useState<string | null>(null);
   const [isRolling, setIsRolling] = useState(false);
+  const choiceInput = useRef<TextInput>(null);
   const spin = useRef(new Animated.Value(0)).current;
   const reveal = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(1)).current;
@@ -108,8 +109,13 @@ export function RandomizerScreen({ navigation }: { navigation: { goBack(): void 
                 />
               </View>
             ))}
-            <View className="min-h-14 flex-row items-center gap-3 px-4">
-              <Plus color={tokens.inkMuted} size={20} />
+            <View className="min-h-14 flex-row items-center gap-1 pl-1 pr-4">
+              <IconButton
+                accessibilityLabel={draft.trim() ? "Option speichern" : "Neue Option"}
+                icon={Plus}
+                onPress={() => (draft.trim() ? addChoice() : choiceInput.current?.focus())}
+                tone="plain"
+              />
               <TextInput
                 accessibilityLabel="Option hinzufügen"
                 className="h-12 flex-1 text-base text-ink"
@@ -117,6 +123,7 @@ export function RandomizerScreen({ navigation }: { navigation: { goBack(): void 
                 onSubmitEditing={addChoice}
                 placeholder="Option hinzufügen"
                 placeholderTextColor={tokens.inkMuted}
+                ref={choiceInput}
                 returnKeyType="done"
                 value={draft}
               />
