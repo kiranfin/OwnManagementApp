@@ -9,9 +9,12 @@ const EXAM_KEY_PREFIX = "exam:";
 const SOON_DAYS = 7;
 const DONE_LIMIT = 10;
 
+/** The todo the backend made of an exam date. */
+export const isExamTodo = (todo: Pick<Todo, "externalKey">): boolean => Boolean(todo.externalKey?.startsWith(EXAM_KEY_PREFIX));
+
 /** A submission of the Uni module: imported from ILIAS, or made by hand for a course. Device calendar entries and exam todos never are. */
 export function isUniDeadline(todo: Todo): boolean {
-  if (todo.source || todo.status === "ARCHIVED" || todo.externalKey?.startsWith(EXAM_KEY_PREFIX)) return false;
+  if (todo.source || todo.status === "ARCHIVED" || isExamTodo(todo)) return false;
 
   return Boolean(todo.uniCourseId) || Boolean(todo.externalKey?.startsWith(ILIAS_KEY_PREFIX));
 }

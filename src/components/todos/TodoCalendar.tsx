@@ -6,6 +6,7 @@ import { PriorityLane, Todo } from "../../types";
 import { buildWeeks, CalendarMode, groupTodosByDay, pageAnchorIso, rangeTitle, shiftAnchor, startOfMonth, startOfWeek } from "../../utils/calendarGrid";
 import { parseIsoDate, toIsoDate } from "../../utils/todoDates";
 import { useAfterTransition } from "../../hooks/useAfterTransition";
+import { useCourseColors } from "../../hooks/useUni";
 import { useTodoDayPopup } from "../../hooks/useTodoDayPopup";
 import { Button } from "../ui/Button";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../ui/icons";
@@ -48,6 +49,7 @@ export function TodoCalendar({ defaultLane, detailOpen, onCreate, onDelete, onMo
   const pager = useRef<SwipePagerHandle>(null);
   const popup = useTodoDayPopup(onOpen);
   const barsReady = useAfterTransition();
+  const courseColors = useCourseColors();
   const detailWasOpen = useRef(false);
   const { returnToPopup } = popup;
 
@@ -127,6 +129,7 @@ export function TodoCalendar({ defaultLane, detailOpen, onCreate, onDelete, onMo
                 anchorIso={pageAnchorIso(mode, anchor, offset)}
                 barsReady={offset === 0 || barsReady}
                 byDay={byDay}
+                courseColors={courseColors}
                 mode={mode}
                 onPickDay={pickDay}
                 selectedDay={offset === 0 ? popup.selectedDay : null}

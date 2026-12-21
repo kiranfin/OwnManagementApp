@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { uniApi } from "../api/uni.api";
 import { useAuthStore } from "../store/auth.store";
+import { UniColor } from "../types";
 import { weekRange } from "../utils/uni";
 
 const FEEDS_STALE_MS = 60 * 1000;
@@ -30,6 +32,13 @@ export function useUniCourses() {
   const { enabled, token, userId } = useUniAuth();
 
   return useQuery({ enabled, queryFn: () => uniApi.courses(token), queryKey: ["uni", "courses", userId], staleTime: COURSES_STALE_MS });
+}
+
+/** The color of every course by id, for the calendar chips of exams. Empty until the courses are loaded. */
+export function useCourseColors(): ReadonlyMap<string, UniColor> {
+  const { data } = useUniCourses();
+
+  return useMemo(() => new Map((data ?? []).map((course) => [course.id, course.color])), [data]);
 }
 
 /** ILIAS objects of the last weeks with their course or suggestion, for the assign screen. */

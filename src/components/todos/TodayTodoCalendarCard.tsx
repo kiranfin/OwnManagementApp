@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTodoDayPopup } from "../../hooks/useTodoDayPopup";
+import { useCourseColors } from "../../hooks/useUni";
 import { Todo } from "../../types";
 import { buildWeeks, groupTodosByDay, layoutWeekBars, startOfWeek } from "../../utils/calendarGrid";
 import { parseIsoDate, startOfDay, toIsoDate } from "../../utils/todoDates";
@@ -30,6 +31,7 @@ type TodayTodoCalendarCardProps = {
  */
 export function TodayTodoCalendarCard({ onCreate, onDelete, onMoveToTomorrow, onOpen, onShowAll, onToggle, todos }: TodayTodoCalendarCardProps) {
   const popup = useTodoDayPopup(onOpen);
+  const courseColors = useCourseColors();
   const today = new Date();
   const todayKey = toIsoDate(today);
   // Keyed on the date, so the weeks are rebuilt once the day changes and not on every render.
@@ -61,6 +63,7 @@ export function TodayTodoCalendarCard({ onCreate, onDelete, onMoveToTomorrow, on
         <TodoWeekRow
           byDay={byDay}
           chip={TODO_CHIP_SIZES.regular}
+          courseColors={courseColors}
           isDimmed={(day) => day.getTime() < todayStart}
           key={toIsoDate(week[0])}
           layout={layouts[index]}
