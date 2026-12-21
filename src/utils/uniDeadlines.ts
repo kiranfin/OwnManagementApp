@@ -4,12 +4,14 @@ import { countdownLabel, startOfWeek } from "./uni";
 import { addDays, dayDiff, formatClock, formatDayLabel } from "./todoDates";
 
 const ILIAS_KEY_PREFIX = "ilias:";
+/** The backend makes a todo of every exam, so it shows in the todo calendar. It is no submission. */
+const EXAM_KEY_PREFIX = "exam:";
 const SOON_DAYS = 7;
 const DONE_LIMIT = 10;
 
-/** A submission of the Uni module: imported from ILIAS, or made by hand for a course. Device calendar entries never are. */
+/** A submission of the Uni module: imported from ILIAS, or made by hand for a course. Device calendar entries and exam todos never are. */
 export function isUniDeadline(todo: Todo): boolean {
-  if (todo.source || todo.status === "ARCHIVED") return false;
+  if (todo.source || todo.status === "ARCHIVED" || todo.externalKey?.startsWith(EXAM_KEY_PREFIX)) return false;
 
   return Boolean(todo.uniCourseId) || Boolean(todo.externalKey?.startsWith(ILIAS_KEY_PREFIX));
 }
@@ -89,7 +91,7 @@ export function deadlinesOfWeek(todos: Todo[], weekStart: Date): Todo[] {
 
 /** The open and the finished submissions of one course, both in due order (the finished ones newest first). */
 export function deadlinesOfCourse(todos: Todo[], courseId: string): { done: Todo[]; open: Todo[] } {
-  const own = todos.filter((todo) => todo.uniCourseId === courseId);
+  const own = todos.filter((todo) => todo.uniCourseId === courseId && isUniDeadline(todo));
 
   return { done: own.filter((todo) => todo.status === "DONE").sort((a, b) => byDue(b, a)), open: own.filter((todo) => todo.status === "OPEN").sort(byDue) };
 }
