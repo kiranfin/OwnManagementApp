@@ -135,8 +135,20 @@ export function toNightInput(detected: DetectedNight, labels: Map<string, string
   };
 }
 
+/** What the phone alone worked out, kept next to a watch night. The bedtime is when the phone was put away, without the sleep latency. */
+export function phoneEstimate(detected: DetectedNight, latencyMin: number) {
+  return { phoneBedAt: new Date(detected.bedAt - latencyMin * MS_PER_MIN).toISOString(), phoneWakeAt: new Date(detected.wakeAt).toISOString() };
+}
+
+/** The phone's estimate of a night that is about to be replaced by the user's times: the kept one, or the night itself when it came from the phone. */
+function keptPhoneEstimate(night: SleepNight, latencyMin: number) {
+  if (night.phoneBedAt && night.phoneWakeAt) return { phoneBedAt: night.phoneBedAt, phoneWakeAt: night.phoneWakeAt };
+  if (night.source !== "PHONE") return {};
+  return { phoneBedAt: new Date(Date.parse(night.bedAt) - latencyMin * MS_PER_MIN).toISOString(), phoneWakeAt: night.wakeAt };
+}
+
 /** The night with times the user set. Awakenings outside the new span are dropped, the rest stays awake time. */
-export function correctedNight(night: SleepNight, bedAt: string, wakeAt: string, clientId: string): SleepNightInput {
+export function correctedNight(night: SleepNight, bedAt: string, wakeAt: string, clientId: string, latencyMin: number): SleepNightInput {
   const bed = Date.parse(bedAt);
   const wake = Date.parse(wakeAt);
   const awakenings: SleepAwakening[] = night.awakenings.filter((entry) => Date.parse(entry.at) >= bed && Date.parse(entry.at) < wake);
@@ -150,6 +162,7 @@ export function correctedNight(night: SleepNight, bedAt: string, wakeAt: string,
     confidence: "OK",
     corrected: true,
     firstApp: night.firstApp ?? undefined,
+    ...keptPhoneEstimate(night, latencyMin),
     preSleepApps: night.preSleepApps ?? undefined,
     preSleepMin: night.preSleepMin ?? undefined,
     source: "MANUAL",
@@ -164,8 +177,57 @@ export function manualNight(bedAt: string, wakeAt: string, clientId: string): Sl
 }
 
 /** The night put into the input shape again, with `ignored` set. A thrown away night is never replaced by an estimate. */
-export function ignoredNight(night: SleepNight, clientId: string): SleepNightInput {
-  return { ...correctedNight(night, night.bedAt, night.wakeAt, clientId), ignored: true };
+export function ignoredNight(night: SleepNight, clientId: string, latencyMin: number): SleepNightInput {
+  return { ...correctedNight(night, night.bedAt, night.wakeAt, clientId, latencyMin), ignored: true };
+}
+
+/** The phone and the other source (watch or the user) differ from this many minutes on, at either end of the night. */
+export const COMPARE_DIFF_MIN = 30;
+
+/**
+ * Compares the phone's own estimate with a watch night or the user's times. Null without an estimate or for a night that
+ * came from the phone. The phone's bedtime counts with the sleep latency, as the app would have used it.
+ */
+export function phoneComparison(night: SleepNight, latencyMin: number) {
+  if (night.source === "PHONE" || !night.phoneBedAt || !night.phoneWakeAt) return null;
+  const phoneBed = new Date(Date.parse(night.phoneBedAt) + latencyMin * MS_PER_MIN).toISOString();
+  const bedDiff = Math.abs(Date.parse(night.bedAt) - Date.parse(phoneBed)) / MS_PER_MIN;
+  const wakeDiff = Math.abs(Date.parse(night.wakeAt) - Date.parse(night.phoneWakeAt)) / MS_PER_MIN;
+  const other = night.source === "HEALTH_CONNECT" ? "Uhr" : "Deine Zeiten";
+  const agrees = bedDiff < COMPARE_DIFF_MIN && wakeDiff < COMPARE_DIFF_MIN;
+  const text = agrees
+    ? `${other} und Handy liegen nah beieinander`
+    : `Handy ${isoToClock(phoneBed)} bis ${isoToClock(night.phoneWakeAt)}, ${other} ${isoToClock(night.bedAt)} bis ${isoToClock(night.wakeAt)}`;
+  return { agrees, text };
+}
+
+/** Nights of a watch looked at to learn the latency, and how many are needed before the app changes the setting. */
+const WATCH_LATENCY_NIGHTS = 14;
+const WATCH_LATENCY_MIN_NIGHTS = 3;
+/** A gap this long between the phone put away and the watch's sleep is no latency but a wrong estimate, it is left out. */
+const WATCH_LATENCY_OUTLIER_MIN = 90;
+
+function median(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/**
+ * The sleep latency the watch nights suggest: the usual time between putting the phone away and falling asleep, in steps of
+ * 10 minutes. Null while there are fewer than three nights or when it would change the setting by less than one step.
+ */
+export function latencyFromWatch(nights: SleepNight[], currentMin: number) {
+  const gaps = nights
+    .filter((night) => night.source === "HEALTH_CONNECT" && night.phoneBedAt !== null && !night.ignored)
+    .sort((a, b) => b.day.localeCompare(a.day))
+    .slice(0, WATCH_LATENCY_NIGHTS)
+    .map((night) => Math.round((Date.parse(night.bedAt) - Date.parse(night.phoneBedAt ?? night.bedAt)) / MS_PER_MIN))
+    .filter((gap) => Math.abs(gap) <= WATCH_LATENCY_OUTLIER_MIN);
+  if (gaps.length < WATCH_LATENCY_MIN_NIGHTS) return null;
+  const typical = median(gaps);
+  if (Math.abs(typical - currentMin) < LATENCY_STEP_MIN) return null;
+  return Math.min(LATENCY_MAX_MIN, Math.max(0, Math.round(typical / LATENCY_STEP_MIN) * LATENCY_STEP_MIN));
 }
 
 /**

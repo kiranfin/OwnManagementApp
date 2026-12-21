@@ -52,7 +52,7 @@ export function SleepScreen() {
   // The next alarm is read once per visit: it only labels the marker of the latest night.
   const alarmAt = useMemo(() => nextAlarmAt(), []);
 
-  const overview = useMemo(() => (query.data ? buildSleepOverview(query.data, day, settings.goalMin, today, alarmAt) : null), [alarmAt, day, query.data, settings.goalMin, today]);
+  const overview = useMemo(() => (query.data ? buildSleepOverview(query.data, day, settings.goalMin, settings.latencyMin, today, alarmAt) : null), [alarmAt, day, query.data, settings.goalMin, settings.latencyMin, today]);
   const recent = useMemo(() => (overview ? lastDays(day, 14).flatMap((entry) => overview.byDay.get(entry) ?? []) : []), [day, overview]);
 
   const swipeTo = (direction: -1 | 1) => {

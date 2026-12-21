@@ -1,14 +1,16 @@
 import { QueryClient } from "@tanstack/react-query";
 import { nutritionApi } from "../api/nutrition.api";
 import { createTempId } from "../offline/tempId";
+import { useSleepStore } from "../store/sleep.store";
+import { showToast } from "../store/toast.store";
 import { NutritionProfile, SleepNight, SleepNightInput } from "../types";
 import { shiftDay, todayDay } from "../utils/nutritionDay";
 import { sleepKey } from "../utils/sleepCache";
-import { toNightInput } from "../utils/sleep";
-import { DetectedNight, detectNight, HourSteps, nightWindow } from "../utils/sleepDetect";
+import { latencyFromWatch, phoneEstimate, toNightInput } from "../utils/sleep";
+import { DETECTION_VERSION, DetectedNight, detectNight, HourSteps, nightWindow } from "../utils/sleepDetect";
 import { hasHealthPermissions, hasSleepPermission, readSleepSessions, readStepHours } from "./healthConnect";
 import { nightFromSessions } from "./sleepSessions";
-import { saveNight } from "./sleepSave";
+import { removeNight, saveNight } from "./sleepSave";
 import { hasUsageAccess, readAppLabels, readUsageEvents } from "./usageEvents";
 import { UsageEvent } from "../../modules/usage-events";
 
@@ -18,6 +20,8 @@ export const SYNC_NIGHTS = 7;
 const EARLIEST_TODAY_HOUR = 5;
 /** Nights this recent are looked at again, so a night taken over early is corrected once the morning is over. */
 const RECHECK_NIGHTS = 2;
+/** Watch nights the latency is learned from. */
+const LEARN_NIGHTS = 14;
 
 export type SleepSyncContext = {
   profile: Pick<NutritionProfile, "sleepLatencyMin" | "sleepSource">;
@@ -34,10 +38,10 @@ function wakeDays(now: Date): Days {
   return { from: shiftDay(last, -(SYNC_NIGHTS - 1)), list: Array.from({ length: SYNC_NIGHTS }, (_, index) => shiftDay(last, index - (SYNC_NIGHTS - 1))), to: last };
 }
 
-function isSettled(night: SleepNight | undefined, day: string, today: string) {
+function isSettled(night: SleepNight | undefined, day: string, today: string, recheckAll: boolean) {
   if (!night) return false;
   if (night.corrected || night.ignored || night.source === "HEALTH_CONNECT") return true;
-  return day < shiftDay(today, -(RECHECK_NIGHTS - 1));
+  return !recheckAll && day < shiftDay(today, -(RECHECK_NIGHTS - 1));
 }
 
 async function stepsOfWindow(from: number, to: number): Promise<HourSteps[]> {
@@ -72,16 +76,38 @@ function sameNight(stored: SleepNight | undefined, input: SleepNightInput) {
   return stored !== undefined && stored.bedAt === input.bedAt && stored.wakeAt === input.wakeAt && stored.confidence === input.confidence && stored.source === input.source;
 }
 
+/** True when the usage log has anything in the window, so a night without a gap is a finding and not just a log that is too old. */
+function logCovers(events: UsageEvent[], day: string) {
+  const { from, to } = nightWindow(day);
+  return events.some((event) => event.t >= from && event.t <= to);
+}
+
+/**
+ * Takes over the latency the watch nights suggest, once at least three nights have a phone estimate next to them. The phone
+ * estimate is only worked out for the last week, so the nights come from the backend.
+ */
+async function learnLatency({ profile, queryClient, token, userId }: SleepSyncContext, last: string) {
+  const nights = await nutritionApi.sleep(token, shiftDay(last, -(LEARN_NIGHTS - 1)), last);
+  const learned = latencyFromWatch(nights, profile.sleepLatencyMin);
+  if (learned === null) return;
+  queryClient.setQueryData(["nutrition", userId, "profile"], await nutritionApi.updateProfile(token, { sleepLatencyMin: learned }));
+  showToast({ text: `Einschlafzeit auf ${learned} min gestellt, wie sie die Uhr zeigt.`, tone: "info" });
+}
+
 /**
  * Works out the nights of the last week that are not stored yet (and the last two again) and sends them. A night from a
- * watch wins over the phone estimate in "Automatisch". Corrected and ignored nights are never touched.
+ * watch wins over the phone estimate in "Automatisch", with the phone's own estimate kept next to it so the app can compare
+ * both and learn the sleep latency. Corrected and ignored nights are never touched. A phone night that the detection no
+ * longer finds (it was wrong) is removed.
  */
-export async function syncSleep({ profile, queryClient, token, userId }: SleepSyncContext) {
+export async function syncSleep(context: SleepSyncContext) {
+  const { profile, queryClient, token, userId } = context;
   const days = wakeDays(new Date());
   const today = todayDay();
   const stored = await queryClient.fetchQuery({ queryFn: () => nutritionApi.sleep(token, days.from, days.to), queryKey: sleepKey(userId, days.from, days.to), staleTime: 0 });
   const byDay = new Map(stored.map((night) => [night.day, night]));
-  const open = days.list.filter((day) => !isSettled(byDay.get(day), day, today));
+  const recheckAll = useSleepStore.getState().detectionVersion < DETECTION_VERSION;
+  const open = days.list.filter((day) => !isSettled(byDay.get(day), day, today, recheckAll));
   if (open.length === 0) return;
 
   const useWatch = profile.sleepSource !== "PHONE";
@@ -92,12 +118,9 @@ export async function syncSleep({ profile, queryClient, token, userId }: SleepSy
 
   for (const day of open) {
     const watch = useWatch ? await fromWatch(day) : null;
-    if (watch) {
-      inputs.set(day, watch);
-      continue;
-    }
-    const night = usePhone ? await detectDay(day, events, profile.sleepLatencyMin) : null;
-    if (night) detected.set(day, night);
+    const phone = usePhone ? await detectDay(day, events, profile.sleepLatencyMin) : null;
+    if (watch) inputs.set(day, { ...watch, ...(phone ? phoneEstimate(phone, profile.sleepLatencyMin) : {}) });
+    else if (phone) detected.set(day, phone);
   }
 
   const packages = [...new Set([...detected.values()].flatMap((night) => [...night.preSleepPackages.map((entry) => entry.pkg), ...(night.firstPackage ? [night.firstPackage] : [])]))];
@@ -109,5 +132,16 @@ export async function syncSleep({ profile, queryClient, token, userId }: SleepSy
     const error = await saveNight(queryClient, token, userId, day, input);
     // A refused write is not shown: the next sync tries the night again.
     if (error) console.warn("Nacht konnte nicht gespeichert werden", day, error);
+  }
+
+  const wrong = usePhone ? open.filter((day) => !inputs.has(day) && byDay.get(day)?.source === "PHONE" && logCovers(events, day)) : [];
+  for (const day of wrong) {
+    const error = await removeNight(queryClient, token, userId, day);
+    if (error) console.warn("Nacht konnte nicht entfernt werden", day, error);
+  }
+
+  if (recheckAll) useSleepStore.getState().setDetectionVersion(DETECTION_VERSION);
+  if ([...inputs.values()].some((input) => input.source === "HEALTH_CONNECT" && input.phoneBedAt)) {
+    await learnLatency(context, days.to).catch((error) => console.warn("Einschlafzeit konnte nicht gelernt werden", error));
   }
 }

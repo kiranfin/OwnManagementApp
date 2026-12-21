@@ -52,6 +52,17 @@ describe("detectNight", () => {
     expect(detect(events)).toMatchObject({ awakeMin: 0, bedAt: at(20, 23, 35) });
   });
 
+  it("does not take an evening without the phone for sleep", () => {
+    // 19:00 to 23:00 without the phone is the longest gap, but the real night (phone in use until 00:30 and again at 04:00) is shorter.
+    const events = [...phoneUse(at(20, 18), at(20, 19)), ...phoneUse(at(20, 23), at(21, 0, 30)), ...phoneUse(at(21, 4), at(21, 4, 20)), ...morning];
+
+    expect(detect(events)).toMatchObject({ bedAt: at(21, 0, 30), wakeAt: at(21, 4) });
+  });
+
+  it("has no night when only the evening was quiet", () => {
+    expect(detect([...phoneUse(at(20, 18), at(20, 19)), ...phoneUse(at(20, 22, 40), at(20, 23)), ...phoneUse(at(21, 2, 30), at(21, 3)), ...phoneUse(at(21, 3, 20), at(21, 3, 40))])).toBeNull();
+  });
+
   it("has no night when the longest gap is under three hours", () => {
     const events = [...phoneUse(at(20, 21), at(20, 23)), ...phoneUse(at(21, 1, 30), at(21, 1, 50)), ...phoneUse(at(21, 3, 30), at(21, 3, 40))];
 

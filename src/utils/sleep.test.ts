@@ -10,7 +10,10 @@ import {
   formatMinuteOfDay,
   goalGapLabel,
   ignoredNight,
+  latencyFromWatch,
   learnLatency,
+  phoneComparison,
+  phoneEstimate,
   manualNight,
   regularityLabel,
   sleepByDay,
@@ -29,6 +32,8 @@ const night = (day: string, bed: string, wake: string, overrides: Partial<SleepN
   day,
   firstApp: null,
   ignored: false,
+  phoneBedAt: null,
+  phoneWakeAt: null,
   preSleepApps: null,
   preSleepMin: null,
   source: "PHONE",
@@ -138,7 +143,7 @@ describe("building nights to send", () => {
       awakenings: [{ at: "2026-12-20T22:30:00.000Z", min: 10 }, { at: "2026-12-21T03:00:00.000Z", min: 5 }]
     });
 
-    const fixed = correctedNight(base, "2026-12-20T23:00:00.000Z", "2026-12-21T06:00:00.000Z", "c2");
+    const fixed = correctedNight(base, "2026-12-20T23:00:00.000Z", "2026-12-21T06:00:00.000Z", "c2", 0);
 
     expect(fixed).toMatchObject({ asleepMin: 415, awakeMin: 5, corrected: true, source: "MANUAL" });
     expect(fixed.awakenings).toHaveLength(1);
@@ -146,7 +151,7 @@ describe("building nights to send", () => {
 
   it("makes manual and ignored nights that no estimate can replace", () => {
     expect(manualNight("2026-12-20T23:00:00.000Z", "2026-12-21T07:00:00.000Z", "c3")).toMatchObject({ asleepMin: 480, corrected: true, source: "MANUAL" });
-    expect(ignoredNight(sample, "c4")).toMatchObject({ corrected: true, ignored: true });
+    expect(ignoredNight(sample, "c4", 0)).toMatchObject({ corrected: true, ignored: true });
   });
 });
 
@@ -179,5 +184,76 @@ describe("clock helpers", () => {
     expect(local(clockToIso("2026-12-21", "00:40", "bed")).getDate()).toBe(21);
     expect(local(clockToIso("2026-12-21", "06:55", "wake")).getDate()).toBe(21);
     expect(isoToClock(clockToIso("2026-12-21", "06:55", "wake"))).toBe("06:55");
+  });
+});
+
+describe("phone estimate", () => {
+  const detected = { asleepMin: 400, awakeMin: 0, awakenings: [], bedAt: Date.parse("2026-12-20T23:20:00.000Z"), confidence: "OK" as const, firstPackage: null, preSleepMin: 0, preSleepPackages: [], wakeAt: Date.parse("2026-12-21T06:10:00.000Z") };
+
+  it("keeps the time the phone was put away, without the latency", () => {
+    expect(phoneEstimate(detected, 20)).toEqual({ phoneBedAt: "2026-12-20T23:00:00.000Z", phoneWakeAt: "2026-12-21T06:10:00.000Z" });
+  });
+
+  it("carries the estimate into a correction, from the kept one or from a phone night", () => {
+    const fromPhone = correctedNight(sample, "2026-12-20T23:00:00.000Z", "2026-12-21T06:00:00.000Z", "c2", 10);
+    expect(fromPhone).toMatchObject({ phoneBedAt: "2026-12-20T22:20:00.000Z", phoneWakeAt: sample.wakeAt });
+
+    const watch = night("2026-12-21", "2026-12-20T23:30:00.000Z", "2026-12-21T06:00:00.000Z", { phoneBedAt: "2026-12-20T23:00:00.000Z", phoneWakeAt: "2026-12-21T06:20:00.000Z", source: "HEALTH_CONNECT" });
+    expect(correctedNight(watch, watch.bedAt, watch.wakeAt, "c3", 10)).toMatchObject({ phoneBedAt: "2026-12-20T23:00:00.000Z", phoneWakeAt: "2026-12-21T06:20:00.000Z" });
+    expect(correctedNight(night("2026-12-21", watch.bedAt, watch.wakeAt, { source: "MANUAL" }), watch.bedAt, watch.wakeAt, "c4", 10).phoneBedAt).toBeUndefined();
+  });
+});
+
+describe("phoneComparison", () => {
+  const watch = (overrides: Partial<SleepNight> = {}) => night("2026-12-21", "2026-12-20T23:30:00.000Z", "2026-12-21T06:00:00.000Z", { phoneBedAt: "2026-12-20T23:10:00.000Z", phoneWakeAt: "2026-12-21T06:10:00.000Z", source: "HEALTH_CONNECT", ...overrides });
+
+  it("says nothing for a phone night or without an estimate", () => {
+    expect(phoneComparison(sample, 0)).toBeNull();
+    expect(phoneComparison(watch({ phoneBedAt: null, phoneWakeAt: null }), 0)).toBeNull();
+  });
+
+  it("agrees when both ends are within half an hour, counting the latency", () => {
+    expect(phoneComparison(watch(), 0)).toEqual({ agrees: true, text: "Uhr und Handy liegen nah beieinander" });
+    expect(phoneComparison(watch({ phoneBedAt: "2026-12-20T22:50:00.000Z" }), 20)?.agrees).toBe(true);
+    expect(phoneComparison(watch({ phoneBedAt: "2026-12-20T22:50:00.000Z" }), 0)?.agrees).toBe(false);
+  });
+
+  it("names both times when they differ, and who the other side is", () => {
+    const result = phoneComparison(watch({ source: "MANUAL", wakeAt: "2026-12-21T07:00:00.000Z" }), 0);
+
+    expect(result?.agrees).toBe(false);
+    expect(result?.text).toMatch(/^Handy \d{2}:\d{2} bis \d{2}:\d{2}, Deine Zeiten \d{2}:\d{2} bis \d{2}:\d{2}$/);
+  });
+});
+
+describe("latencyFromWatch", () => {
+  /** A watch night whose sleep came `gapMin` minutes after the phone was put away. */
+  const watchNight = (index: number, gapMin: number) => {
+    const day = `2026-12-${String(10 + index).padStart(2, "0")}`;
+    const away = Date.parse(`${day}T00:30:00.000Z`);
+    return night(day, new Date(away + gapMin * 60_000).toISOString(), `${day}T07:00:00.000Z`, { phoneBedAt: new Date(away).toISOString(), phoneWakeAt: `${day}T07:00:00.000Z`, source: "HEALTH_CONNECT" });
+  };
+
+  it("needs three watch nights with a phone estimate", () => {
+    expect(latencyFromWatch([watchNight(0, 20), watchNight(1, 20)], 0)).toBeNull();
+    expect(latencyFromWatch([watchNight(0, 20), watchNight(1, 20), night("2026-12-14", "2026-12-14T00:00:00.000Z", "2026-12-14T07:00:00.000Z")], 0)).toBeNull();
+  });
+
+  it("takes the usual gap in steps of ten minutes", () => {
+    expect(latencyFromWatch([watchNight(0, 20), watchNight(1, 25), watchNight(2, 18), watchNight(3, 22)], 0)).toBe(20);
+  });
+
+  it("leaves out nights where the estimate was far off", () => {
+    expect(latencyFromWatch([watchNight(0, 10), watchNight(1, 10), watchNight(2, 10), watchNight(3, 200)], 0)).toBe(10);
+  });
+
+  it("does not change the setting for less than one step", () => {
+    expect(latencyFromWatch([watchNight(0, 15), watchNight(1, 14), watchNight(2, 16)], 10)).toBeNull();
+    expect(latencyFromWatch([watchNight(0, 10), watchNight(1, 10), watchNight(2, 10)], 10)).toBeNull();
+  });
+
+  it("caps the latency at 30 minutes and never goes below zero", () => {
+    expect(latencyFromWatch([watchNight(0, 60), watchNight(1, 60), watchNight(2, 60)], 0)).toBe(30);
+    expect(latencyFromWatch([watchNight(0, -20), watchNight(1, -20), watchNight(2, -20)], 20)).toBe(0);
   });
 });

@@ -5,6 +5,11 @@ const MS_PER_MIN = 60_000;
 const MINUTES_PER_DAY = 1440;
 const HOUR_MS = 60 * MS_PER_MIN;
 
+/**
+ * Version of the rules of `detectNight`. When it grows, the app works the last nights out again once, so nights that the old
+ * rules got wrong (an evening without the phone) are corrected. Corrected, ignored and watch nights stay.
+ */
+export const DETECTION_VERSION = 2;
 /** A night is at least this long, otherwise the day has none ("keine Nacht erkannt"). */
 export const MIN_NIGHT_MIN = 180;
 /** Use inside the night of at most this long is a short awakening, not the end of the night. */
@@ -17,6 +22,8 @@ const BRIDGE_TO_MIN = 6 * 60;
 /** The phone is put away for the night between 19:00 and 06:00. */
 const NIGHT_START_FROM_MIN = 19 * 60;
 const NIGHT_START_TO_MIN = 6 * 60;
+/** Every night covers this time of day. An evening without the phone (19:00 to 22:40) is not sleep, it never reaches 03:00. */
+const CORE_MIN = 3 * 60;
 /** Window of a night: 18:00 of the day before to 14:00 of the wake day. */
 const WINDOW_START_HOUR = 18;
 const WINDOW_END_HOUR = 14;
@@ -139,6 +146,12 @@ function widen(uses: Interval[], index: number, tzOffsetMin: number): Candidate 
   return candidate;
 }
 
+/** True when the stretch includes 03:00 local time, which every real night does. */
+function coversCore(candidate: Candidate, tzOffsetMin: number) {
+  const untilCoreMin = (CORE_MIN - localMinute(candidate.start, tzOffsetMin) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return untilCoreMin * MS_PER_MIN <= candidate.end - candidate.start;
+}
+
 /** Minutes each app was in the foreground in [from, to], most used first. */
 function appMinutes(events: UsageEvent[], from: number, to: number) {
   const marks = events.filter((event) => event.kind === "app" || event.kind === "screenOff").sort((a, b) => a.t - b.t);
@@ -170,7 +183,8 @@ function isUnsure(steps: HourSteps[], start: number, end: number) {
 
 /**
  * Works out one night from the usage events of its window: the longest stretch without real use that starts in the
- * evening or night, widened over short awakenings. Returns null when there is no such stretch of at least three hours.
+ * evening or night and includes 03:00, widened over short awakenings. Returns null when there is no such stretch of at
+ * least three hours.
  */
 export function detectNight(input: DetectInput): DetectedNight | null {
   const uses = phoneUseIntervals(input.events, input.from, input.to);
@@ -179,6 +193,7 @@ export function detectNight(input: DetectInput): DetectedNight | null {
   for (let index = 0; index + 1 < uses.length; index += 1) {
     if (!inDayRange(localMinute(uses[index].end, input.tzOffsetMin), NIGHT_START_FROM_MIN, NIGHT_START_TO_MIN)) continue;
     const candidate = widen(uses, index, input.tzOffsetMin);
+    if (!coversCore(candidate, input.tzOffsetMin)) continue;
     if (!best || candidate.end - candidate.start > best.end - best.start) best = candidate;
   }
   if (!best || best.end - best.start < MIN_NIGHT_MIN * MS_PER_MIN) return null;

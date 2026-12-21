@@ -15,6 +15,8 @@ function night(day: string, asleepMin: number, extra: Partial<SleepNight> = {}):
     day,
     firstApp: null,
     ignored: false,
+    phoneBedAt: null,
+    phoneWakeAt: null,
     preSleepApps: null,
     preSleepMin: null,
     source: "PHONE",

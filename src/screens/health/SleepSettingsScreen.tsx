@@ -4,12 +4,13 @@ import { Button } from "../../components/ui/Button";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { RadioList, RadioOption } from "../../components/ui/RadioList";
+import { History } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Stepper } from "../../components/ui/Stepper";
 import { Text } from "../../components/ui/Text";
 import { requestSleepPermission } from "../../health/healthConnect";
 import { useUpdateNutritionProfile } from "../../hooks/useNutritionProfile";
-import { useSleepSettings, useSleepSyncNow, useUsageAccess } from "../../hooks/useSleep";
+import { useSleepHistoryImport, useSleepSettings, useSleepSyncNow, useUsageAccess } from "../../hooks/useSleep";
 import { useHealthNavigation } from "../../navigation/healthRoutes";
 import { showAlert } from "../../store/alert.store";
 import { SleepSourceMode } from "../../types";
@@ -29,6 +30,7 @@ export function SleepSettingsScreen() {
   const update = useUpdateNutritionProfile();
   const access = useUsageAccess();
   const syncNow = useSleepSyncNow();
+  const history = useSleepHistoryImport();
 
   const changeSource = async (source: SleepSourceMode) => {
     update.mutate({ sleepSource: source });
@@ -58,7 +60,18 @@ export function SleepSettingsScreen() {
       <View className="gap-2">
         <Text tone="muted" variant="caption">Quelle</Text>
         <RadioList onChange={(source) => void changeSource(source)} options={SOURCES} value={settings.source} />
+        <Text tone="muted" variant="caption">Samsung Health schreibt den Schlaf nach Health Connect, wenn du es dort unter Einstellungen, Health Connect für Schlaf erlaubst. Mit Handy und Uhr zusammen vergleicht die App beide Nächte und stellt die Einschlafzeit selbst ein.</Text>
       </View>
+      <ListGroup>
+        <ListRow
+          chevron
+          icon={History}
+          iconTone="night"
+          onPress={history.running ? undefined : () => void history.run()}
+          subtitle={history.running ? "Wird geholt" : "Die Nächte der letzten 30 Tage von Samsung Health, Uhr oder Ring übernehmen"}
+          title="Verlauf aus Health Connect holen"
+        />
+      </ListGroup>
       <ListGroup>
         <ListRow
           subtitle={!access.available ? "Diese Version kann die Nutzung noch nicht lesen" : access.granted ? "Erlaubt" : "Nicht erlaubt, ohne sie gibt es keine Nächte vom Handy"}

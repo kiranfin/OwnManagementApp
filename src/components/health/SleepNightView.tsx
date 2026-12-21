@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { SleepNight } from "../../types";
-import { alarmNote, averageClockMinutes, bedtimeSpread, formatDuration, formatMinuteOfDay, inBedMinutes, isoToClock, minuteOfDay, regularityLabel } from "../../utils/sleep";
+import { alarmNote, averageClockMinutes, bedtimeSpread, formatDuration, formatMinuteOfDay, inBedMinutes, isoToClock, minuteOfDay, phoneComparison, regularityLabel } from "../../utils/sleep";
 import { Button } from "../ui/Button";
 import { Moon } from "../ui/icons";
 import { StateView } from "../ui/StateView";
@@ -82,6 +82,20 @@ function BeforeSleepCard({ alarmAt, night }: { alarmAt: number | null; night: Sl
   );
 }
 
+/** One quiet line when the phone's own estimate is kept next to a watch night or the user's times. It never asks anything. */
+function CompareRow({ latencyMin, night }: { latencyMin: number; night: SleepNight }) {
+  const comparison = phoneComparison(night, latencyMin);
+  if (!comparison) return null;
+  return (
+    <View className="gap-0.5 rounded-md border border-line bg-surface px-4 py-3.5">
+      <Text variant="h6">{night.source === "HEALTH_CONNECT" ? "Vergleich mit der Uhr" : "Vergleich mit dem Handy"}</Text>
+      <Text tone={comparison.agrees ? "muted" : "soft"} variant="bodyS">
+        {comparison.text}
+      </Text>
+    </View>
+  );
+}
+
 function RhythmRow({ nights }: { nights: SleepNight[] }) {
   const spread = bedtimeSpread(nights);
   const average = averageClockMinutes(nights.map((entry) => minuteOfDay(entry.bedAt)), true);
@@ -122,6 +136,7 @@ export function SleepNightView({ onAdd, onCorrect, onReset, overview, recent, ti
         <SleepTimeline alarmAt={overview.day === overview.today ? overview.alarmAt : null} night={night} />
       </View>
       <TimesCard night={night} onCorrect={() => onCorrect(night)} onReset={() => onReset(night)} />
+      <CompareRow latencyMin={overview.latencyMin} night={night} />
       <BeforeSleepCard alarmAt={overview.day === overview.today ? overview.alarmAt : null} night={night} />
       <RhythmRow nights={recent} />
     </View>

@@ -71,6 +71,7 @@ export { default as GlassWater } from "lucide-react-native/icons/glass-water";
 export { default as GraduationCap } from "lucide-react-native/icons/graduation-cap";
 export { default as Hammer } from "lucide-react-native/icons/hammer";
 export { default as Heart } from "lucide-react-native/icons/heart";
+export { default as History } from "lucide-react-native/icons/rotate-ccw-clock";
 export { default as Home } from "lucide-react-native/icons/house";
 export { default as Info } from "lucide-react-native/icons/info";
 export { default as KeyRound } from "lucide-react-native/icons/key-round";

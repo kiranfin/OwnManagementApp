@@ -14,6 +14,8 @@ const NIGHT: SleepNight = {
   day: "2026-12-21",
   firstApp: "Wecker",
   ignored: false,
+  phoneBedAt: null,
+  phoneWakeAt: null,
   preSleepApps: [{ label: "Videos", min: 25 }],
   preSleepMin: 40,
   source: "PHONE",
@@ -23,7 +25,7 @@ const NIGHT: SleepNight = {
 
 function renderView(nights: SleepNight[]) {
   const handlers = { onAdd: jest.fn(), onCorrect: jest.fn(), onReset: jest.fn() };
-  const overview = buildSleepOverview(nights, "2026-12-21", 480, "2026-12-21", null);
+  const overview = buildSleepOverview(nights, "2026-12-21", 480, 0, "2026-12-21", null);
   render(<SleepNightView {...handlers} overview={overview} recent={nights} title="Letzte Nacht" />);
   return handlers;
 }
@@ -62,6 +64,25 @@ describe("SleepNightView", () => {
     fireEvent.press(screen.getByRole("button", { name: "Nacht eintragen" }));
 
     expect(handlers.onAdd).toHaveBeenCalled();
+  });
+
+  it("compares the phone's estimate with the watch night in one quiet line", () => {
+    renderView([{ ...NIGHT, phoneBedAt: "2026-12-20T22:40:00.000Z", phoneWakeAt: "2026-12-21T06:00:00.000Z", source: "HEALTH_CONNECT" }]);
+
+    expect(screen.getByText("Vergleich mit der Uhr")).toBeTruthy();
+    expect(screen.getByText("Uhr und Handy liegen nah beieinander")).toBeTruthy();
+  });
+
+  it("names both times when the phone and the watch are far apart", () => {
+    renderView([{ ...NIGHT, phoneBedAt: "2026-12-20T19:00:00.000Z", phoneWakeAt: "2026-12-20T22:40:00.000Z", source: "HEALTH_CONNECT" }]);
+
+    expect(screen.getByText(/^Handy \d{2}:\d{2} bis \d{2}:\d{2}, Uhr \d{2}:\d{2} bis \d{2}:\d{2}$/)).toBeTruthy();
+  });
+
+  it("shows no comparison for a night from the phone", () => {
+    renderView([NIGHT]);
+
+    expect(screen.queryByText(/Vergleich mit/)).toBeNull();
   });
 
   it("hints quietly at an unsure night without asking anything", () => {

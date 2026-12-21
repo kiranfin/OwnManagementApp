@@ -2,6 +2,8 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { nutritionApi } from "../api/nutrition.api";
+import { requestSleepPermission } from "../health/healthConnect";
+import { importSleepHistory } from "../health/sleepHistory";
 import { hasUsageAccess, isUsageEventsAvailable, openUsageAccessSettings } from "../health/usageEvents";
 import { removeNight, saveNight } from "../health/sleepSave";
 import { syncSleep } from "../health/sleepSync";
@@ -72,6 +74,36 @@ export function useSleepSyncNow() {
   }, [profile, queryClient, token, userId]);
 }
 
+/** Takes the nights of the last 30 days from Health Connect (Samsung Health, a watch or a ring), then works out the recent ones. */
+export function useSleepHistoryImport() {
+  const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
+  const { latencyMin } = useSleepSettings();
+  const syncNow = useSleepSyncNow();
+  const [running, setRunning] = useState(false);
+
+  const run = useCallback(async () => {
+    if (!token || !userId) return;
+    setRunning(true);
+    try {
+      if (!(await requestSleepPermission())) {
+        showAlert("Health Connect", "Ohne die Erlaubnis für Schlaf kann die App keine Nächte holen. Du kannst sie in Health Connect jederzeit erteilen.", undefined, { tone: "info" });
+        return;
+      }
+      const saved = await importSleepHistory({ latencyMin, queryClient, token, userId });
+      await syncNow();
+      showToast({ text: saved === 0 ? "Keine neuen Nächte in Health Connect gefunden." : `${saved} ${saved === 1 ? "Nacht" : "Nächte"} übernommen.`, tone: saved === 0 ? "info" : "success" });
+    } catch (error) {
+      showAlert("Verlauf konnte nicht geholt werden", userErrorMessage(error));
+    } finally {
+      setRunning(false);
+    }
+  }, [latencyMin, queryClient, syncNow, token, userId]);
+
+  return { run, running };
+}
+
 /** Changes of single nights. Every change shows in the lists at once and waits in the Health outbox without a connection. */
 export function useSleepActions() {
   const token = useAuthStore((state) => state.accessToken) ?? "";
@@ -95,7 +127,7 @@ export function useSleepActions() {
   /** The user set other times. Two equal corrections of the bedtime in a row teach the app the sleep latency. */
   const correct = useCallback(
     async (night: SleepNight, bedAt: string, wakeAt: string) => {
-      const saved = await save(night.day, correctedNight(night, bedAt, wakeAt, createTempId()));
+      const saved = await save(night.day, correctedNight(night, bedAt, wakeAt, createTempId(), latencyMin));
       if (!saved || night.source !== "PHONE") return saved;
       const phoneAwayAt = new Date(Date.parse(night.bedAt) - latencyMin * MS_PER_MIN).toISOString();
       const learned = learnLatency(lastGuess, phoneAwayAt, bedAt);
@@ -111,7 +143,7 @@ export function useSleepActions() {
 
   const addManual = useCallback((day: string, bedAt: string, wakeAt: string) => save(day, manualNight(bedAt, wakeAt, createTempId())), [save]);
 
-  const ignore = useCallback((night: SleepNight) => save(night.day, ignoredNight(night, createTempId())), [save]);
+  const ignore = useCallback((night: SleepNight) => save(night.day, ignoredNight(night, createTempId(), latencyMin)), [latencyMin, save]);
 
   /** Forgets a correction or an ignored night and lets the app work the night out again. */
   const reset = useCallback(

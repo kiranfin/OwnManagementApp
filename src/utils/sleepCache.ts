@@ -25,6 +25,8 @@ export function nightFromInput(day: string, input: SleepNightInput): SleepNight 
     day,
     firstApp: input.firstApp ?? null,
     ignored: input.ignored === true,
+    phoneBedAt: input.phoneBedAt ?? null,
+    phoneWakeAt: input.phoneWakeAt ?? null,
     preSleepApps: input.preSleepApps ?? null,
     preSleepMin: input.preSleepMin ?? null,
     source: input.source,

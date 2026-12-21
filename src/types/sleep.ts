@@ -20,6 +20,9 @@ export type SleepNight = {
   day: string;
   firstApp: string | null;
   ignored: boolean;
+  /** When the phone was put away and picked up again, as the phone alone worked it out (no sleep latency). Null when nothing was kept. */
+  phoneBedAt: string | null;
+  phoneWakeAt: string | null;
   preSleepApps: PreSleepApp[] | null;
   preSleepMin: number | null;
   source: SleepSource;
@@ -28,11 +31,13 @@ export type SleepNight = {
 };
 
 /** What the app sends for a night (the backend adds `day` from the route and `ignored` and `corrected` default to false). */
-export type SleepNightInput = Omit<SleepNight, "day" | "firstApp" | "preSleepApps" | "preSleepMin" | "stages" | "corrected" | "ignored"> & {
+export type SleepNightInput = Omit<SleepNight, "day" | "firstApp" | "phoneBedAt" | "phoneWakeAt" | "preSleepApps" | "preSleepMin" | "stages" | "corrected" | "ignored"> & {
   clientId: string;
   corrected?: boolean;
   firstApp?: string;
   ignored?: boolean;
+  phoneBedAt?: string;
+  phoneWakeAt?: string;
   preSleepApps?: PreSleepApp[];
   preSleepMin?: number;
   stages?: SleepStage[];
