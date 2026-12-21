@@ -48,7 +48,8 @@ function useCacheSync() {
 function AndroidWidgetSync() {
   const userId = useAuthStore((state) => state.user?.id);
   const mode = useThemeStore((state) => state.mode);
-  const accent = useThemeStore((state) => state.accent);
+  // By value: the same accent as a new object is no change and must not redraw the widgets.
+  const accentKey = useThemeStore((state) => JSON.stringify(state.accent));
 
   useCacheSync();
 
@@ -63,7 +64,7 @@ function AndroidWidgetSync() {
   // Sign in, sign out, switching accounts and a new theme all change what every widget looks like.
   useEffect(() => {
     void updateAllWidgets("cached");
-  }, [accent, mode, userId]);
+  }, [accentKey, mode, userId]);
 
   return null;
 }
