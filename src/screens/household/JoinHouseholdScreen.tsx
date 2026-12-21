@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Input, InputRef } from "../../components/ui/Input";
 import { showAlert } from "../../store/alert.store";
 import { householdsApi } from "../../api/households.api";
 import { CodeBoxes, CodeState } from "../../components/household/CodeBoxes";
@@ -29,7 +30,7 @@ export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenPr
   const updateProfile = useAuthStore((state) => state.updateProfile);
   const { household } = useHousehold();
   const { join } = useHouseholdActions();
-  const input = useRef<TextInput>(null);
+  const input = useRef<InputRef>(null);
   const [code, setCode] = useState(() => normalizeInviteCode(route.params?.code ?? ""));
   const [name, setName] = useState("");
   const [focused, setFocused] = useState(false);
@@ -73,7 +74,7 @@ export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenPr
 
       <Pressable accessibilityLabel="Code eingeben" accessibilityRole="button" onPress={() => input.current?.focus()}>
         <CodeBoxes focusAt={focused && !complete ? code.length : undefined} state={state} value={code} />
-        <TextInput
+        <Input
           accessibilityLabel="Einladungscode"
           autoCapitalize="characters"
           autoCorrect={false}
@@ -82,7 +83,8 @@ export function JoinHouseholdScreen({ navigation, route }: JoinHouseholdScreenPr
           className="absolute size-full opacity-0"
           maxLength={INVITE_CODE_LENGTH * 2}
           onBlur={() => setFocused(false)}
-          onChangeText={(text) => setCode(normalizeInviteCode(text))}
+          format={normalizeInviteCode}
+          onChangeText={setCode}
           onFocus={() => setFocused(true)}
           ref={input}
           value={code}

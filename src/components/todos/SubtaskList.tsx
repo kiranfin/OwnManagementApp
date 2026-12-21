@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Checkbox } from "../ui/Checkbox";
 import { IconButton } from "../ui/IconButton";
 import { ArrowDown, ArrowUp, Plus, X } from "../ui/icons";
+import { Input, InputRef } from "../ui/Input";
 import { Text } from "../ui/Text";
 
 /** The backend keeps at most this many subtasks per todo. */
@@ -96,7 +97,7 @@ function SubtaskRow({ entry, first, last, onMove, onRemove, onRename, onToggle, 
           <View className="size-1.5 rounded-full bg-ink-muted" />
         </View>
       )}
-      <TextInput
+      <Input
         accessibilityLabel={`Unteraufgabe ${entry.title}`}
         className={`min-w-0 flex-1 py-2.5 text-base ${entry.done ? "text-ink-muted line-through" : "text-ink"}`}
         editable={!sorting}
@@ -122,7 +123,7 @@ function SubtaskRow({ entry, first, last, onMove, onRemove, onRename, onToggle, 
 function AddSubtaskRow({ divider, full, onAdd }: { divider: boolean; full: boolean; onAdd: (title: string) => void }) {
   const tokens = useTokens();
   const [draft, setDraft] = useState("");
-  const input = useRef<TextInput>(null);
+  const input = useRef<InputRef>(null);
 
   const add = () => {
     if (!draft.trim()) return;
@@ -149,7 +150,7 @@ function AddSubtaskRow({ divider, full, onAdd }: { divider: boolean; full: boole
         size={18}
         tone="plain"
       />
-      <TextInput
+      <Input
         accessibilityLabel="Unteraufgabe hinzufügen"
         blurOnSubmit={false}
         className="min-w-0 flex-1 py-2.5 pr-4 text-base text-ink"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane, Todo } from "../../types";
@@ -10,6 +10,7 @@ import { TodoCheck } from "../ui/Checkbox";
 import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
 import { CheckCircle2, Clock, Plus, Repeat, X } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 import { laneName, laneTone } from "./lanes";
@@ -178,7 +179,7 @@ export function TodoDayModal({
       ) : null}
 
       <View className="flex-row items-center gap-2 rounded-md bg-surface-sunken py-1.5 pl-3.5 pr-1.5">
-        <TextInput
+        <Input
           accessibilityLabel="Schnell hinzufügen"
           blurOnSubmit={false}
           className="flex-1 py-2 text-base text-ink"

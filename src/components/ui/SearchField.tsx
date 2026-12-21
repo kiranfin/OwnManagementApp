@@ -1,6 +1,7 @@
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Search, X } from "./icons";
+import { Input } from "./Input";
 
 type SearchFieldProps = {
   autoFocus?: boolean;
@@ -16,7 +17,7 @@ export function SearchField({ autoFocus, onChangeText, placeholder = "Suchen", v
   return (
     <View className="h-11 flex-row items-center gap-2 rounded-full bg-surface-sunken pl-3 pr-2">
       <Search color={tokens.inkMuted} size={18} />
-      <TextInput
+      <Input
         accessibilityLabel={placeholder}
         autoFocus={autoFocus}
         className="flex-1 text-base text-ink"

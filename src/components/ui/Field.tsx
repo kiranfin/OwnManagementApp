@@ -1,11 +1,12 @@
 import { forwardRef, useState } from "react";
-import { TextInput, TextInputProps, View } from "react-native";
+import { View } from "react-native";
 import { twMerge } from "tailwind-merge";
 import { useTokens } from "../../theme/useTokens";
 import { AlertCircle } from "./icons";
+import { Input, InputRef, InputProps } from "./Input";
 import { Text } from "./Text";
 
-type FieldProps = TextInputProps & {
+type FieldProps = InputProps & {
   /** Error text under the field. The field gets a danger outline. */
   error?: string;
   /** Helper text under the field, hidden while there is an error. */
@@ -21,7 +22,7 @@ type FieldProps = TextInputProps & {
  * Labeled text input: sunken, 48px (multiline grows), 2px focus outline, error row below.
  * Replaces both TextField and TextArea of the design system (`multiline` switches).
  */
-export const Field = forwardRef<TextInput, FieldProps>(function Field({ error, helper, hideLabel, inputClassName, label, multiline, onBlur, onFocus, ...props }, ref) {
+export const Field = forwardRef<InputRef, FieldProps>(function Field({ error, helper, hideLabel, inputClassName, label, multiline, onBlur, onFocus, ...props }, ref) {
   const tokens = useTokens();
   const [focused, setFocused] = useState(false);
   const outline = error ? "border-danger-text bg-surface" : focused ? "border-focus bg-surface" : "border-transparent bg-surface-sunken";
@@ -33,7 +34,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ error, h
           {label}
         </Text>
       )}
-      <TextInput
+      <Input
         {...props}
         accessibilityLabel={props.accessibilityLabel ?? label}
         className={twMerge(`rounded-sm border-2 px-4 text-base text-ink ${multiline ? "min-h-[120px] py-3" : "h-12"} ${outline}`, inputClassName)}

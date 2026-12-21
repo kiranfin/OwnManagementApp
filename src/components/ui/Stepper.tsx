@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityActionEvent, Pressable, TextInput, View } from "react-native";
+import { AccessibilityActionEvent, Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Minus, Plus } from "./icons";
+import { Input } from "./Input";
 import { Text } from "./Text";
 
 type StepperProps = {
@@ -84,7 +85,7 @@ export function Stepper({ accessibilityLabel, decimals = 0, live = false, max = 
         <Minus color={current <= min ? tokens.inkFaint : tokens.ink} size={20} />
       </Pressable>
       <View className="min-w-0 flex-1 flex-row items-baseline justify-center gap-1">
-        <TextInput
+        <Input
           accessibilityLabel={`${accessibilityLabel}, Wert`}
           className="min-w-[56px] text-center text-[28px] font-bold text-ink"
           inputMode={decimals > 0 ? "decimal" : "numeric"}

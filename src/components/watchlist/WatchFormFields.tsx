@@ -1,7 +1,7 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { showAlert } from "../../store/alert.store";
 import { useTokens } from "../../theme/useTokens";
 import { isUploadedCover } from "../../utils/watchCover";
@@ -10,6 +10,7 @@ import { CalendarModal } from "../todos/CalendarModal";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Calendar, Plus, Trash2, Upload, X } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Text } from "../ui/Text";
 import { CoverImage } from "./WatchCover";
 import { WatchItemForm } from "./watchForm";
@@ -76,7 +77,7 @@ export function CoverField({ form, onChange }: { form: WatchItemForm; onChange: 
         Cover
       </Text>
       {previewUri || /^https?:\/\//i.test(previewUrl) || uploaded ? <CoverImage className="h-[104px] w-[72px] rounded-sm bg-surface-sunken" coverUrl={previewUrl} uri={previewUri} /> : null}
-      <TextInput
+      <Input
         accessibilityLabel="Link zum Cover"
         autoCapitalize="none"
         autoCorrect={false}
@@ -128,7 +129,7 @@ export function GenreField({ genres, onChange, suggestions }: { genres: string[]
           ))}
         </ChipRow>
       ) : null}
-      <TextInput
+      <Input
         accessibilityLabel="Genre suchen oder neu anlegen"
         autoCapitalize="words"
         className="h-12 rounded-sm bg-surface-sunken px-4 text-base text-ink"

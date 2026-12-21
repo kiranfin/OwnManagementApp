@@ -10,6 +10,7 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
+import { digitsOnly } from "../ui/Input";
 import { Database } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { CoverField, DateField, GenreField } from "./WatchFormFields";
@@ -118,7 +119,7 @@ export function WatchItemFormSheet({ form, genreSuggestions, loading, lookup = f
             <DateField label="Erscheinungsdatum" onChange={(releaseDate) => onChange({ ...form, releaseDate })} value={form.releaseDate} />
           </View>
           <View className="w-24">
-            <Field keyboardType="number-pad" label="Rating" maxLength={2} onChangeText={(value) => onChange({ ...form, rating: value.replace(/\D/g, "") })} placeholder="1 bis 10" value={form.rating} />
+            <Field format={digitsOnly} keyboardType="number-pad" label="Rating" maxLength={2} onChangeText={(rating) => onChange({ ...form, rating })} placeholder="1 bis 10" value={form.rating} />
           </View>
         </View>
 

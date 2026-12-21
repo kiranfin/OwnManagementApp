@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { ShoppingClearSheet } from "../../components/shopping/ShoppingClearSheet";
 import { ShoppingItemSheet } from "../../components/shopping/ShoppingItemSheet";
@@ -7,6 +7,7 @@ import { ShoppingMarketsSheet } from "../../components/shopping/ShoppingMarketsS
 import { ShoppingSection } from "../../components/shopping/ShoppingSection";
 import { ArrowUpDown, Plus, RotateCcw, ShoppingBasket } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { Input } from "../../components/ui/Input";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
@@ -238,7 +239,7 @@ function NewMarketRow({ color, onCreate, onEnd }: { color: string; onCreate: (na
   return (
     <View className="flex-row items-center gap-2.5 rounded-md border border-line bg-surface py-1.5 pl-4 pr-2">
       <View className="size-2.5 rounded-[3px]" style={{ backgroundColor: color }} />
-      <TextInput
+      <Input
         accessibilityLabel="Name vom neuen Markt"
         autoCapitalize="words"
         autoFocus

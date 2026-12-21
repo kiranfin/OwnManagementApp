@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { sectionCountLabel, sortItems } from "../../utils/shopping";
 import { ChevronDown, Pencil, Plus, Trash2, Users } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Text } from "../ui/Text";
 import { ShoppingRow } from "./ShoppingRow";
 
@@ -169,7 +170,7 @@ function AddRow({ onAdd, onEnd }: { onAdd: (text: string) => void; onEnd: () => 
       <View className="size-11 items-center justify-center">
         <View className="size-[22px] rounded-xs border-2 border-dashed border-line-strong opacity-60" />
       </View>
-      <TextInput
+      <Input
         accessibilityLabel="Neuer Eintrag"
         autoFocus
         className="mx-1 h-10 min-w-0 flex-1 rounded-xs bg-surface-sunken px-2.5 text-base text-ink"

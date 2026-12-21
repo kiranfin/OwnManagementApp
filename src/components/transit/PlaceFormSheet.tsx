@@ -40,7 +40,7 @@ export function PlaceFormSheet({ form, hasCoords, hintText, loading, onChange, o
     <BottomSheet onClose={onClose} title={title} visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 24, paddingHorizontal: 20 }}>
         <NameRow icon={form.icon} name={form.name} namePlaceholder="z.B. Universität Stuttgart" onChangeIcon={(icon) => onChange({ ...form, icon })} onChangeName={(name) => onChange({ ...form, name })} />
-        <Field keyboardType="decimal-pad" label="Radius in km" onChangeText={(radiusKm) => onChange({ ...form, radiusKm: radiusKm.replace(",", ".") })} placeholder="1.5" value={form.radiusKm} />
+        <Field keyboardType="decimal-pad" format={(value) => value.replace(",", ".")} label="Radius in km" onChangeText={(radiusKm) => onChange({ ...form, radiusKm })} placeholder="1.5" value={form.radiusKm} />
         <Field
           error={walkValid ? undefined : "Bitte eine ganze Zahl von 0 bis 120 eingeben."}
           helper="Damit siehst du bei jeder Verbindung, wann du losgehen musst. Leer lassen, wenn nichts angezeigt werden soll."

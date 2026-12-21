@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import { Animated, Easing, Pressable, TextInput, View } from "react-native";
+import { Animated, Easing, Pressable, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { RandomizerResult } from "../../components/randomizer/RandomizerResult";
 import { Button } from "../../components/ui/Button";
 import { Coins, Dices, Plus, RotateCcw, X } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
+import { Input, InputRef } from "../../components/ui/Input";
 import { ListGroup } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
@@ -31,7 +32,7 @@ export function RandomizerScreen({ navigation }: { navigation: { goBack(): void 
   const [draft, setDraft] = useState("");
   const [result, setResult] = useState<string | null>(null);
   const [isRolling, setIsRolling] = useState(false);
-  const choiceInput = useRef<TextInput>(null);
+  const choiceInput = useRef<InputRef>(null);
   const spin = useRef(new Animated.Value(0)).current;
   const reveal = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(1)).current;
@@ -116,7 +117,7 @@ export function RandomizerScreen({ navigation }: { navigation: { goBack(): void 
                 onPress={() => (draft.trim() ? addChoice() : choiceInput.current?.focus())}
                 tone="plain"
               />
-              <TextInput
+              <Input
                 accessibilityLabel="Option hinzufügen"
                 className="h-12 flex-1 text-base text-ink"
                 onChangeText={setDraft}

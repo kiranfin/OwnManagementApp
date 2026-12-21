@@ -11,7 +11,15 @@ module.exports = defineConfig([
   { ignores: ["android/", "ios/", ".expo/", "coverage/", "node_modules/"] },
   {
     rules: {
-      "react-hooks/exhaustive-deps": "error"
+      "react-hooks/exhaustive-deps": "error",
+      // A plain controlled TextInput writes text backwards inside a BottomSheet, see components/ui/Input.tsx.
+      "no-restricted-imports": ["error", { paths: [{ name: "react-native", importNames: ["TextInput", "TextInputProps"], message: "Use Input from src/components/ui/Input." }] }]
+    }
+  },
+  {
+    files: ["src/components/ui/Input.tsx"],
+    rules: {
+      "no-restricted-imports": "off"
     }
   },
   {

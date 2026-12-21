@@ -65,7 +65,7 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
             <Field label="Name" maxLength={40} onChangeText={setName} placeholder="z. B. kiranfin-2" value={name} />
           </View>
           <View className="flex-1">
-            <Field autoCapitalize="characters" label="Kürzel" maxLength={SHORT_LENGTH} onChangeText={(value) => setShort(value.toUpperCase())} value={short} />
+            <Field autoCapitalize="characters" format={(value) => value.toUpperCase()} label="Kürzel" maxLength={SHORT_LENGTH} onChangeText={setShort} value={short} />
           </View>
         </View>
 

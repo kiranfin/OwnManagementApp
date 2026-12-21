@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem } from "../../types";
 import { itemMeta } from "../../utils/shopping";
 import { Checkbox } from "../ui/Checkbox";
 import { SlidersHorizontal, Star } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Text } from "../ui/Text";
 import { Avatar } from "../ui/Avatar";
 
@@ -66,7 +67,7 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
 
       {editing ? (
         <>
-          <TextInput
+          <Input
             accessibilityLabel="Eintrag bearbeiten"
             autoFocus
             className="mx-1 h-10 min-w-0 flex-1 rounded-xs bg-surface-sunken px-2.5 text-base text-ink"
