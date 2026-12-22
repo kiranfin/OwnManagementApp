@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Vorlesungen Modul (page with hero and semester strip, weeks, "Ohne Woche", connect, link subjects, check dates, wide Heute widget; board "HeuteHalb" is not built; approved 2026-12-22, plan `plans/lectures.md`): https://claude.ai/artifact/W8JtiXRgdnhPf5zDVQuRVE
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
 - Server Modul UX Redesign (server page, overview with plus menu, backend sheet and form, agent reinstall; approved 2026-12-18, plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq
@@ -263,6 +264,18 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   course color, a submission is a dashed `warning-text` outline, an exam is `bg-ink`. Days before today are faded. Below `TodayUniNextRow`
   (course tile or a flag on `warning-soft` for submissions due today, title, place, the big time or day count with a countdown) and
   `UniWeekLegend`. The data comes from `uni/today` plus the dates of the week (`useUniEvents`), the logic lives in `utils/uniWeek.ts`.
+
+## Vorlesungen (`src/components/lectures`, `src/screens/lectures`)
+
+Canvas "Vorlesungen Modul" (link at the top). How many lectures of KiranfinStudy are still unread, by week, and the way back into reading.
+
+- Vorlesungen is teal (`tag-teal`), icon `BookOpen`. The courses keep the color they have in Uni (`UniCourseTile`, `useCourseTones`).
+- What counts: only reading in KiranfinStudy, there is no tick here. A lecture date that is over is open while its lecture is unread. One that Study has no summary for yet counts as open too. Subjects "Ohne Woche" only say "14 von 19 gelesen" and are not part of the big number. Without a reading state from the phone there is no number at all.
+- `LectureSemesterStrip`: one column per week, one square per lecture date (16, radius 5), the calendar week below, the current week in an accent pill. A tap opens the week in the list below (on Heute the columns are not buttons). Each column is one element for screen readers ("Kalenderwoche 51, 4 von 6 offen").
+- The states of a square differ in fill and outline, never only in color: open is filled with the course color, read is its soft tint, not in Study is a dashed outline, still to come is a plain line outline. `LectureLegend` names them on the page.
+- Page: hero in teal (number, sentence, strip on a surface inset, legend, the button to continue), then "Nach Woche" (accordion, read weeks fold away behind one button) and "Ohne Woche" (progress bar in the course color). A tap on a lecture opens it in KiranfinStudy.
+- What to continue: a started open lecture first, otherwise the oldest open one with a summary.
+- Heute widget (board "HeuteBreit"): header with "11 offen, 1 Std 29 Min" (or "Alles gelesen") and "Alle", the strip on a surface inset without legend, and one surface row with course tile, title and "Weiterlesen, noch 6 Min" that opens Study directly. No row when nothing can be read, no widget when not connected, without a reading state or without a lecture date up to this week.
 
 ## Server (`src/components/server`, `src/screens/server`)
 
