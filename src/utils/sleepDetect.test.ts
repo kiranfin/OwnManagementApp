@@ -63,6 +63,28 @@ describe("detectNight", () => {
     expect(detect([...phoneUse(at(20, 18), at(20, 19)), ...phoneUse(at(20, 22, 40), at(20, 23)), ...phoneUse(at(21, 2, 30), at(21, 3)), ...phoneUse(at(21, 3, 20), at(21, 3, 40))])).toBeNull();
   });
 
+  it("takes a night that starts after 03:00", () => {
+    // The real night of 2026-12-22: on the phone until 03:37, screen lit up by notifications in the morning, up at 10:24.
+    const lateEvening = [...phoneUse(at(21, 0, 6), at(21, 0, 8)), ...phoneUse(at(21, 1, 7), at(21, 2, 49)), ...phoneUse(at(21, 3, 5), at(21, 3, 37))];
+    const blips = [on(at(21, 7, 9)), off(at(21, 7, 10)), on(at(21, 9, 20)), off(at(21, 9, 21))];
+
+    expect(detect([...lateEvening, ...blips, ...phoneUse(at(21, 10, 24), at(21, 11))])).toMatchObject({ asleepMin: 407, bedAt: at(21, 3, 37), wakeAt: at(21, 10, 24) });
+  });
+
+  it("accepts a start until the core of the night is over", () => {
+    const nightFrom = (hour: number, minute: number) => detect([...phoneUse(at(21, 1), at(21, hour, minute)), ...phoneUse(at(21, 12), at(21, 12, 10))]);
+
+    expect(nightFrom(3, 0)).toMatchObject({ bedAt: at(21, 3), wakeAt: at(21, 12) });
+    expect(nightFrom(5, 59)).toMatchObject({ bedAt: at(21, 5, 59), wakeAt: at(21, 12) });
+    expect(nightFrom(6, 0)).toBeNull();
+  });
+
+  it("keeps the night of an early riser who leaves the phone alone afterwards", () => {
+    const events = [...evening, ...phoneUse(at(21, 5, 10), at(21, 5, 30)), ...phoneUse(at(21, 10), at(21, 10, 10))];
+
+    expect(detect(events)).toMatchObject({ bedAt: at(20, 22, 50), wakeAt: at(21, 5, 10) });
+  });
+
   it("has no night when the longest gap is under three hours", () => {
     const events = [...phoneUse(at(20, 21), at(20, 23)), ...phoneUse(at(21, 1, 30), at(21, 1, 50)), ...phoneUse(at(21, 3, 30), at(21, 3, 40))];
 
