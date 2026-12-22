@@ -2,9 +2,9 @@
  * Widgets below the todo calendar on Heute. Weather, Bus und Bahn with birthdays and the todo calendar
  * have a fixed place above them, so only these can be reordered.
  */
-export type HomeWidgetId = "household" | "uni" | "canteen" | "health" | "steps" | "sleep" | "news" | "watchlist" | "server" | "notes" | "coc" | "tischtennis";
+export type HomeWidgetId = "household" | "uni" | "lectures" | "canteen" | "health" | "steps" | "sleep" | "news" | "watchlist" | "server" | "notes" | "coc" | "tischtennis";
 
-export const defaultHomeWidgetOrder: HomeWidgetId[] = ["household", "uni", "canteen", "health", "steps", "sleep", "news", "watchlist", "server", "notes", "coc", "tischtennis"];
+export const defaultHomeWidgetOrder: HomeWidgetId[] = ["household", "uni", "lectures", "canteen", "health", "steps", "sleep", "news", "watchlist", "server", "notes", "coc", "tischtennis"];
 
 /** Names in the reorder list. */
 export const homeWidgetLabels: Record<HomeWidgetId, string> = {
@@ -12,6 +12,7 @@ export const homeWidgetLabels: Record<HomeWidgetId, string> = {
   coc: "Clash of Clans",
   health: "Health",
   household: "Haushalt",
+  lectures: "Vorlesungen",
   news: "Nachrichten",
   notes: "Angeheftete Notizen",
   server: "Server",
@@ -25,7 +26,7 @@ export const homeWidgetLabels: Record<HomeWidgetId, string> = {
 const knownIds = new Set<string>(defaultHomeWidgetOrder);
 
 /** Widgets added later that belong next to a related one instead of at the end of a saved layout. */
-const PLACE_AFTER: Partial<Record<HomeWidgetId, HomeWidgetId>> = { sleep: "steps", steps: "health", uni: "household" };
+const PLACE_AFTER: Partial<Record<HomeWidgetId, HomeWidgetId>> = { lectures: "uni", sleep: "steps", steps: "health", uni: "household" };
 
 function isWidgetId(value: unknown): value is HomeWidgetId {
   return typeof value === "string" && knownIds.has(value);

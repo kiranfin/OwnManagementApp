@@ -8,6 +8,7 @@ import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
 import { TodaySleepWidget } from "../../components/health/TodaySleepWidget";
 import { TodayStepsWidget } from "../../components/health/TodayStepsWidget";
 import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
+import { TodayLecturesWidget } from "../../components/lectures/TodayLecturesWidget";
 import { TodayUniWidget } from "../../components/uni/TodayUniWidget";
 import { TodayHouseholdWidget } from "../../components/household/TodayHouseholdWidget";
 import { Screen } from "../../components/layout/Screen";
@@ -30,6 +31,7 @@ import { TodayWeatherWidget } from "../../components/weather/TodayWeatherWidget"
 import { useBirthdays } from "../../hooks/useBirthdays";
 import { useAfterTransition } from "../../hooks/useAfterTransition";
 import { useDashboardToday } from "../../hooks/useDashboardToday";
+import { useLecturesRefresh } from "../../hooks/useLecturesSync";
 import { useClockTick } from "../../hooks/useScreenTimers";
 import { useTodayHousehold } from "../../hooks/useTodayHousehold";
 import { useTodayTransit } from "../../hooks/useTodayTransit";
@@ -50,7 +52,7 @@ type TodayNavigation = {
 const MINUTE_TICK_MS = 30_000;
 /** Widgets drawn in the first commit. The rest mounts after the first interactions so the screen shows up quickly. */
 const FIRST_WIDGET_COUNT = 4;
-const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis", "uni"];
+const REFRESH_KEYS = ["todos", "household", "birthdays", "canteen", "nutrition", "news", "watchlist", "server", "weather", "coc", "tischtennis", "uni", "lectures"];
 
 /**
  * Heute: the date, weather, Bus und Bahn next to a birthday (full width when nobody has one), the todo calendar
@@ -64,6 +66,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const birthdays = useBirthdays();
   const todoActions = useTodoActions();
   const transit = useTodayTransit();
+  const syncLectures = useLecturesRefresh();
   const household = useTodayHousehold(dashboard.data?.household);
   const layout = useHomeLayoutStore();
   // Steps need Health Connect and sleep the usage log (Android). Otherwise they are left out, also in reorder mode.
@@ -89,12 +92,14 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const refresh = useCallback(async () => {
     // The location is read in the background. Waiting for a GPS fix would keep the pull spinner open for long.
     void readLocation();
+    // Study answers in its own time, the reading state updates when it does.
+    syncLectures();
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["dashboard", "today"] }),
       queryClient.invalidateQueries({ queryKey: ["transit", "overview"] }),
       ...REFRESH_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
     ]);
-  }, [queryClient, readLocation]);
+  }, [queryClient, readLocation, syncLectures]);
 
   const data = dashboard.data;
   const fallbackTodos = useMemo(() => [...(data?.todos.main ?? []), ...(data?.todos.side ?? []), ...(data?.todos.uniWork ?? [])], [data]);
@@ -118,6 +123,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
         tasks={household.tasks}
       />
     ),
+    lectures: () => <TodayLecturesWidget onOpen={() => navigation.navigate("Lectures")} />,
     news: () => <TodayNewsWidget onOpenItem={(item) => openNewsItem(navigation, item)} onShowAll={() => navigation.navigate("News")} />,
     notes: () => (
       <TodayNotesWidget notes={data?.notes.pinned ?? []} onCreate={() => navigation.navigate("NoteEditor")} onOpen={(note) => navigation.navigate("NoteDetail", { noteId: note.id })} onShowAll={() => navigation.navigate("NotesList")} />

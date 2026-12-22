@@ -20,34 +20,55 @@ function useSquareStyle(): (entry: LectureEntry) => ViewStyle {
   };
 }
 
-type LectureSemesterStripProps = { onPick: (weekStart: number) => void; weeks: LectureWeek[] };
-
-/** The semester so far, a column per week. The current week carries the accent, a tap opens a week in the list. */
-export function LectureSemesterStrip({ onPick, weeks }: LectureSemesterStripProps) {
+/** The squares of a week and its number below. */
+function WeekColumn({ week }: { week: LectureWeek }) {
   const squareStyle = useSquareStyle();
 
   return (
+    <>
+      <View className="w-full flex-col-reverse items-center gap-[3px]">
+        {week.entries.map((entry) => (
+          <View className="aspect-square w-4 max-w-[82%] rounded-[5px] border-[1.5px]" key={entry.key} style={squareStyle(entry)} />
+        ))}
+      </View>
+      <View className={`h-6 w-full max-w-6 items-center justify-center rounded-full ${week.isCurrent ? "bg-accent" : ""}`}>
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} tabular tone={week.isCurrent ? "onAccent" : "muted"} variant="caption">
+          {isoWeek(week.start)}
+        </Text>
+      </View>
+    </>
+  );
+}
+
+type LectureSemesterStripProps = {
+  /** A tap opens a week in the list. Without it (Heute) the columns are not buttons. */
+  onPick?: (weekStart: number) => void;
+  weeks: LectureWeek[];
+};
+
+const COLUMN = "min-h-[104px] min-w-0 flex-1 items-center justify-end gap-1.5";
+
+/** The semester so far, a column per week. The current week carries the accent. */
+export function LectureSemesterStrip({ onPick, weeks }: LectureSemesterStripProps) {
+  return (
     <View className="flex-row items-end">
-      {weeks.map((week) => (
-        <Pressable
-          accessibilityLabel={weekSpokenLabel(week)}
-          accessibilityRole="button"
-          className="min-h-[104px] min-w-0 flex-1 items-center justify-end gap-1.5 active:opacity-70"
-          key={week.start.getTime()}
-          onPress={() => onPick(week.start.getTime())}
-        >
-          <View className="w-full flex-col-reverse items-center gap-[3px]">
-            {week.entries.map((entry) => (
-              <View className="aspect-square w-4 max-w-[82%] rounded-[5px] border-[1.5px]" key={entry.key} style={squareStyle(entry)} />
-            ))}
+      {weeks.map((week) =>
+        onPick ? (
+          <Pressable
+            accessibilityLabel={weekSpokenLabel(week)}
+            accessibilityRole="button"
+            className={`${COLUMN} active:opacity-70`}
+            key={week.start.getTime()}
+            onPress={() => onPick(week.start.getTime())}
+          >
+            <WeekColumn week={week} />
+          </Pressable>
+        ) : (
+          <View accessibilityLabel={weekSpokenLabel(week)} accessible className={COLUMN} key={week.start.getTime()}>
+            <WeekColumn week={week} />
           </View>
-          <View className={`h-6 w-full max-w-6 items-center justify-center rounded-full ${week.isCurrent ? "bg-accent" : ""}`}>
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} tabular tone={week.isCurrent ? "onAccent" : "muted"} variant="caption">
-              {isoWeek(week.start)}
-            </Text>
-          </View>
-        </Pressable>
-      ))}
+        )
+      )}
     </View>
   );
 }

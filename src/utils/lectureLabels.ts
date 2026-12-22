@@ -1,5 +1,6 @@
 /** German wording of the Vorlesungen module. */
 
+import { Lecture } from "../types";
 import { LectureEntry, LectureWeek, minutesLeft, UndatedSubject, isoWeek } from "./lectures";
 import { addDays, formatWeekday, startOfDay } from "./todoDates";
 
@@ -64,6 +65,12 @@ export function entryName({ slot, subject }: LectureEntry): string {
 }
 
 export const entrySpokenLabel = (entry: LectureEntry) => `${entryName(entry)}, ${entryTitle(entry)}, ${entryStateLabel(entry)}`;
+
+/** The line under the next lecture on Heute: "Weiterlesen, noch 6 Min" or "Lesen, 13 Min". */
+export function readHint(lecture: Lecture): string {
+  const left = minutesLeft(lecture);
+  return lecture.position > 0 ? `Weiterlesen, noch ${left} Min` : `Lesen, ${left} Min`;
+}
 
 /** "ASE 8 weiterlesen, noch 6 Min" for a started lecture, else "ASE 8 lesen, 13 Min". */
 export function continueLabel(entry: LectureEntry): string {

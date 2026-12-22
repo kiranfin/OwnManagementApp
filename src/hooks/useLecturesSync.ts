@@ -1,6 +1,10 @@
-import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";
+import { useAuthStore } from "../store/auth.store";
+import { LecturesView } from "../types";
 import { openExternalApp } from "../utils/externalApps";
+import { lecturesKey } from "./useLectures";
 import { useLecturesActions } from "./useLecturesActions";
 import { useScreenFocused } from "./useScreenFocused";
 
@@ -46,4 +50,15 @@ export function useLecturesSync(enabled: boolean) {
       clearTimeout(second);
     };
   }, [enabled, focused, mutate]);
+}
+
+/** For pull to refresh on a page that shows more than this module: asks Study for news, only while connected. */
+export function useLecturesRefresh() {
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
+  const { mutate } = useLecturesActions().sync;
+
+  return useCallback(() => {
+    if (queryClient.getQueryData<LecturesView>(lecturesKey(userId))?.connection) mutate();
+  }, [mutate, queryClient, userId]);
 }
