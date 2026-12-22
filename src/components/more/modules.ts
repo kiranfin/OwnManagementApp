@@ -1,5 +1,6 @@
 import {
   Activity,
+  BookOpen,
   Bus,
   Cake,
   Cloud,
@@ -48,7 +49,8 @@ export const modules: Module[] = [
   { id: "health", label: "Health", icon: Activity, tone: "red", desc: "Kalorien und Wasser", route: "Health" },
   { id: "coc", label: "Clash of Clans", icon: Sword, tone: "amber", desc: "Krieg und Profil", route: "Coc" },
   { id: "tischtennis", label: "Tischtennis", icon: Trophy, tone: "green", desc: "Nächste Spiele", route: "Tischtennis" },
-  { id: "uni", label: "Uni", icon: GraduationCap, tone: "green", desc: "Stundenplan und Abgaben", route: "Uni" }
+  { id: "uni", label: "Uni", icon: GraduationCap, tone: "green", desc: "Stundenplan und Abgaben", route: "Uni" },
+  { id: "lectures", label: "Vorlesungen", icon: BookOpen, tone: "teal", desc: "Was noch zu lesen ist", route: "Lectures" }
 ];
 
 export const moduleIds = modules.map((module) => module.id);

@@ -27,6 +27,10 @@ import { NoteEditorScreen } from "../screens/notes/NoteEditorScreen";
 import { NotesScreen } from "../screens/notes/NotesScreen";
 import { HouseholdScreen } from "../screens/household/HouseholdScreen";
 import { JoinHouseholdScreen } from "../screens/household/JoinHouseholdScreen";
+import { LecturesConnectScreen } from "../screens/lectures/LecturesConnectScreen";
+import { LecturesDatesScreen } from "../screens/lectures/LecturesDatesScreen";
+import { LecturesLinkScreen } from "../screens/lectures/LecturesLinkScreen";
+import { LecturesScreen } from "../screens/lectures/LecturesScreen";
 import { TischtennisScreen } from "../screens/tischtennis/TischtennisScreen";
 import { TodayScreen } from "../screens/today/TodayScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
@@ -37,10 +41,11 @@ import { useTokens } from "../theme/useTokens";
 import { healthScreens } from "./healthScreens";
 import { stackScreenOptions } from "./stackOptions";
 import { HealthRoutes } from "./healthRoutes";
+import { LectureRoutes } from "./lectureRoutes";
 import { NoteRoutes } from "./noteRoutes";
 
 const Tabs = createBottomTabNavigator();
-type TodayStackParamList = NoteRoutes & HealthRoutes & {
+type TodayStackParamList = NoteRoutes & HealthRoutes & LectureRoutes & {
   TodayHome: undefined;
   TodosList: { create?: boolean } | undefined;
   Birthdays: { create?: boolean } | undefined;
@@ -64,7 +69,7 @@ type TodayStackParamList = NoteRoutes & HealthRoutes & {
   WeatherLocations: undefined;
 };
 
-type MoreStackParamList = NoteRoutes & HealthRoutes & {
+type MoreStackParamList = NoteRoutes & HealthRoutes & LectureRoutes & {
   MoreHome: undefined;
   Randomizer: undefined;
   Server: undefined;
@@ -92,6 +97,9 @@ type MoreStackParamList = NoteRoutes & HealthRoutes & {
 export type SettingsStackParamList = {
   HealthReminders: undefined;
   JoinHousehold: { code?: string } | undefined;
+  LecturesConnect: undefined;
+  LecturesDates: { subjectId: string };
+  LecturesLink: undefined;
   NotificationSettings: undefined;
   SettingsHome: undefined;
   UniAssign: undefined;
@@ -137,6 +145,10 @@ function TodayNavigator() {
       <TodayStack.Screen name="UniCourse" component={UniCourseScreen} />
       <TodayStack.Screen name="UniAssign" component={UniAssignScreen} />
       <TodayStack.Screen name="UniSettings" component={UniSettingsScreen} />
+      <TodayStack.Screen name="Lectures" component={LecturesScreen} />
+      <TodayStack.Screen name="LecturesConnect" component={LecturesConnectScreen} />
+      <TodayStack.Screen name="LecturesLink" component={LecturesLinkScreen} />
+      <TodayStack.Screen name="LecturesDates" component={LecturesDatesScreen} />
       <TodayStack.Screen name="Weather" component={WeatherScreen} />
       <TodayStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} />
       {healthScreens.map((screen) => (
@@ -172,6 +184,10 @@ function MoreNavigator() {
       <MoreStack.Screen name="UniAssign" component={UniAssignScreen} />
       <MoreStack.Screen name="UniSettings" component={UniSettingsScreen} />
       <MoreStack.Screen name="Transit" component={TransitScreen} />
+      <MoreStack.Screen name="Lectures" component={LecturesScreen} />
+      <MoreStack.Screen name="LecturesConnect" component={LecturesConnectScreen} />
+      <MoreStack.Screen name="LecturesLink" component={LecturesLinkScreen} />
+      <MoreStack.Screen name="LecturesDates" component={LecturesDatesScreen} />
       <MoreStack.Screen name="Weather" component={WeatherScreen} />
       <MoreStack.Screen name="WeatherLocations" component={WeatherLocationsScreen} />
       {healthScreens.map((screen) => (
@@ -190,6 +206,9 @@ function SettingsNavigator() {
       <SettingsStack.Screen name="HealthReminders" component={HealthRemindersScreen} />
       <SettingsStack.Screen name="UniSettings" component={UniSettingsScreen} />
       <SettingsStack.Screen name="UniAssign" component={UniAssignScreen} />
+      <SettingsStack.Screen name="LecturesConnect" component={LecturesConnectScreen} />
+      <SettingsStack.Screen name="LecturesLink" component={LecturesLinkScreen} />
+      <SettingsStack.Screen name="LecturesDates" component={LecturesDatesScreen} />
     </SettingsStack.Navigator>
   );
 }

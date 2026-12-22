@@ -5,6 +5,8 @@ import { Text } from "./Text";
 type ProgressTone = "accent" | "amber" | "green";
 
 type ProgressBarProps = {
+  /** Fill in a color that is not a tone, e.g. the color of a course. Sits on the sunken track like the accent. */
+  color?: string;
   /** 0 to 1. */
   value: number;
   label?: string;
@@ -28,7 +30,7 @@ const FILL: Record<ProgressTone, string> = {
 };
 
 /** Track with a filled share that glides to a new value. Used in Watchlist, Server and the CoC war board. */
-export function ProgressBar({ label, reverse, thin, tone = "accent", value, valueLabel }: ProgressBarProps) {
+export function ProgressBar({ color, label, reverse, thin, tone = "accent", value, valueLabel }: ProgressBarProps) {
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   const track = tone === "accent" ? "bg-surface-sunken" : "";
 
@@ -50,7 +52,7 @@ export function ProgressBar({ label, reverse, thin, tone = "accent", value, valu
         className={`overflow-hidden rounded-full ${thin ? "h-1" : "h-2"} ${track} ${reverse ? "flex-row justify-end" : ""}`}
       >
         {tone === "accent" ? null : <View className={`absolute inset-0 opacity-20 ${FILL[tone]}`} />}
-        <AnimatedFill className={`rounded-full ${FILL[tone]}`} value={value} />
+        <AnimatedFill className={color ? "rounded-full" : `rounded-full ${FILL[tone]}`} style={color ? { backgroundColor: color } : undefined} value={value} />
       </View>
     </View>
   );

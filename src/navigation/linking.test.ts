@@ -28,6 +28,18 @@ describe("deep links", () => {
     expect(paramsOf("einkauf?create=1")).toMatchObject({ create: true });
   });
 
+  it("opens the Vorlesungen screens", () => {
+    const routeOf = (path: string) => {
+      let route = stateOf(path)?.routes[0] as { name: string; state?: { routes: unknown[] } } | undefined;
+      while (route?.state) route = route.state.routes[route.state.routes.length - 1] as typeof route;
+      return route?.name;
+    };
+
+    expect(routeOf("vorlesungen")).toBe("Lectures");
+    expect(routeOf("vorlesungen/verbinden")).toBe("LecturesConnect");
+    expect(routeOf("vorlesungen/faecher")).toBe("LecturesLink");
+  });
+
   it("opens the Uni screens", () => {
     const routeOf = (path: string) => {
       let route = stateOf(path)?.routes[0] as { name: string; state?: { routes: unknown[] } } | undefined;

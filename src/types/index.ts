@@ -621,4 +621,5 @@ export * from "./server";
 export * from "./sleep";
 export * from "./tag";
 export * from "./tischtennis";
+export * from "./lectures";
 export * from "./uni";
