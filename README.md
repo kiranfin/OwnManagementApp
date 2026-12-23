@@ -24,6 +24,14 @@ npm run lint       # ESLint, zero warnings allowed
 
 GitHub Actions runs all three on every push to `main` and `dev` and on pull requests (`.github/workflows/ci.yml`).
 
+### Releases
+
+Every push or merge to `main` builds an Android APK and publishes it as a GitHub release (`.github/workflows/release.yml`). The tag is the version of `app.json` (`v0.28.4`); a second push with the same version gets `v0.28.4-2`. Versions below 1.0.0 are marked as pre-releases. The APK is built for arm64 phones only.
+
+The workflow needs two repository secrets, `EXPO_PUBLIC_SERVER_API_URL` and `EXPO_PUBLIC_COC_APP_KEY`. Both can be taken from the local `.env` with `gh secret set -f .env`.
+
+The APK is signed with the debug key of the Expo template, the same one local builds use, so it installs over a local build. The Android version code comes from the version (`app.config.js`, 0.28.4 is 28004). An `android/` folder from before that keeps its old, lower code until `npx expo prebuild --platform android` runs again.
+
 ### Backend switch (dev builds only)
 
 In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur Dev)" switch between the hosted server and the backend on your local PC. The URL of the selected backend is editable and stored on the device. Defaults come from `EXPO_PUBLIC_SERVER_API_URL` (falls back to `EXPO_PUBLIC_API_URL`) and `EXPO_PUBLIC_LOCAL_API_URL`. The local PC address is detected automatically from the Metro bundle URL (port 3000); it is not available in tunnel mode, then enter your LAN IP manually, e.g. `http://192.168.0.10:3000/api`. Clearing the URL field restores the default. Each backend keeps its own login session. Preview/production builds always use the server.
