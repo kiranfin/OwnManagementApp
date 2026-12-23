@@ -24,13 +24,21 @@ npm run lint       # ESLint, zero warnings allowed
 
 GitHub Actions runs all three on every push to `main` and `dev` and on pull requests (`.github/workflows/ci.yml`).
 
+### Releases
+
+Every push or merge to `main` builds an Android APK and publishes it as a GitHub release (`.github/workflows/release.yml`). The tag is the version of `app.json` (`v0.28.4`); a second push with the same version gets `v0.28.4-2`. Versions below 1.0.0 are marked as pre-releases. The APK is built for arm64 phones only.
+
+The workflow needs two repository secrets, `EXPO_PUBLIC_SERVER_API_URL` and `EXPO_PUBLIC_COC_APP_KEY`. Both can be taken from the local `.env` with `gh secret set -f .env`.
+
+The APK is signed with the debug key of the Expo template, the same one local builds use, so it installs over a local build. The Android version code comes from the version (`app.config.js`, 0.28.4 is 28004). An `android/` folder from before that keeps its old, lower code until `npx expo prebuild --platform android` runs again.
+
 ### Backend switch (dev builds only)
 
 In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur Dev)" switch between the hosted server and the backend on your local PC. The URL of the selected backend is editable and stored on the device. Defaults come from `EXPO_PUBLIC_SERVER_API_URL` (falls back to `EXPO_PUBLIC_API_URL`) and `EXPO_PUBLIC_LOCAL_API_URL`. The local PC address is detected automatically from the Metro bundle URL (port 3000); it is not available in tunnel mode, then enter your LAN IP manually, e.g. `http://192.168.0.10:3000/api`. Clearing the URL field restores the default. Each backend keeps its own login session. Preview/production builds always use the server.
 
 ### Android homescreen widgets
 
-Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist, Notizen, Health, Wasser and Schritte (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json` or of the library patch in `patches/`. They do not run in Expo Go.
+Widgets for Heute, Todos, Einkauf, Wetter, Bus und Bahn, Haushalt, Geburtstage, Kantine, Watchlist, Notizen, Health, Wasser, Schritte and Schlaf (more follow) use `react-native-android-widget`, a native module, so they need a new dev build (`npm run android` or an EAS build) after every change of the widget list in `app.json` or of the library patch in `patches/`. They do not run in Expo Go.
 
 ### Launcher shortcuts (Android)
 
@@ -55,7 +63,7 @@ New native parts, so a new dev build is needed after pulling this (`npm run andr
 
 - `expo-camera` for the barcode scanner. The camera permission text is set in `app.json`.
 - `react-native-health-connect` reads steps, active kcal and weights from Health Connect (Android only, switched on in Health, Ziele). It needs `minSdkVersion` 26, which `expo-build-properties` sets in `app.json`. For a release on Google Play the Health Connect data access must be declared in the Play Console (read only: steps, active calories, weight).
-- The Health, Wasser and Schritte widgets are new entries of the widget list.
+- The Health, Wasser, Schritte and Schlaf widgets are new entries of the widget list.
 - Steps (app 0.13.0, backend 0.6.0) add the permission `READ_HEALTH_DATA_IN_BACKGROUND`, so the Schritte widget can read the steps while the app is closed. It is asked for together with the other Health Connect permissions where Health Connect supports it; without it the widget shows the number of the last app sync. A new dev build is needed, and the background access must be declared in the Play Console as well.
 
 The water reminder has a "+250 ml" button: it opens the app, which adds the glass. Reminders are local notifications for today and tomorrow and are planned again whenever the app opens or the diary changes.

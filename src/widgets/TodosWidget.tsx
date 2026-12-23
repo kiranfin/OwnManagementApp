@@ -7,13 +7,14 @@ import { RoundCheck } from "./parts/checks";
 import { Label } from "./parts/Label";
 import { TodoWeeks } from "./parts/TodoWeeks";
 import { StatusLine, WidgetShell } from "./parts/WidgetShell";
-import { loadSource, readSource, todosSource } from "./sources";
+import { loadSource, readCalendarMatches, readSource, todosSource } from "./sources";
 import { WidgetColors } from "./theme";
 import { defineWidget } from "./types";
 import { Todo } from "../types";
 import { isOverdue } from "../utils/todoRange";
 import { formatClock } from "../utils/todoDates";
 
+/** `todos` also holds the calendar matches: only the calendar sizes show them, the others skip entries with a source. */
 type TodosData = { offline: boolean; todos: Todo[]; updatedAt: number | null };
 
 const LINK = "todos";
@@ -136,15 +137,17 @@ function TodayList({ colors, data, height, now }: { colors: WidgetColors; data: 
 
 /** The Todos widget: calendar of 2 to 4 weeks, this week, the next todo, today's list. */
 export const TodosWidget = defineWidget<TodosData>({
-  fetch: async ({ session }) => {
+  fetch: async ({ now, session }) => {
     const result = await loadSource(todosSource(session.userId));
-    return { offline: result.offline, todos: result.data ?? [], updatedAt: result.updatedAt };
+    const matches = await readCalendarMatches(now);
+    return { offline: result.offline, todos: [...(result.data ?? []), ...matches], updatedAt: result.updatedAt };
   },
   link: LINK,
-  queryRoots: ["todos"],
-  read: ({ session }) => {
+  queryRoots: ["todos", "tischtennis"],
+  read: async ({ now, session }) => {
     const result = readSource(todosSource(session.userId));
-    return result.data ? { offline: false, todos: result.data, updatedAt: result.updatedAt } : null;
+    if (!result.data) return null;
+    return { offline: false, todos: [...result.data, ...(await readCalendarMatches(now))], updatedAt: result.updatedAt };
   },
   title: "Todos",
   view: (data, { colors, now }, { height, width }) => {

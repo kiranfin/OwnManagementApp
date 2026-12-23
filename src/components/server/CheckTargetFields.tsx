@@ -1,6 +1,7 @@
 import { CheckKind } from "../../types";
 import { isServiceKind, kindMeta } from "../../utils/checkKinds";
 import { Field } from "../ui/Field";
+import { digitsOnly } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
 import { TargetDraft } from "./backendForm";
 
@@ -41,7 +42,8 @@ export function CheckTargetFields({ draft, kind, onBlur, onChange, onKindChange 
           label="Port"
           maxLength={5}
           onBlur={onBlur}
-          onChangeText={(port) => onChange({ ...draft, port: port.replace(/\D/g, "") })}
+          format={digitsOnly}
+          onChangeText={(port) => onChange({ ...draft, port })}
           placeholder={kind === "minecraft" ? "25565" : "5432"}
           value={draft.port}
         />

@@ -22,8 +22,8 @@ describe("buildStepsView", () => {
     expect(view.readAt).toBe(now.getTime());
     expect(view.stale).toBe(false);
     expect(view.week).toHaveLength(7);
-    expect(view.week[6]).toMatchObject({ current: true, reached: false, steps: 7842 });
-    expect(view.week[5]).toMatchObject({ reached: true, steps: 11020 });
+    expect(view.week[6]).toMatchObject({ current: true, reached: false, value: 7842 });
+    expect(view.week[5]).toMatchObject({ reached: true, value: 11020 });
   });
 
   it("marks an old read of the app as stale and caps the bar when the goal is passed", () => {

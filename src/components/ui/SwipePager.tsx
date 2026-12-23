@@ -1,8 +1,9 @@
 import { ReactNode, Ref, useCallback, useImperativeHandle, useLayoutEffect, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { runOnJS, runOnUI, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { useRestCommit } from "../../hooks/useRestCommit";
 import { duration, easing, spring } from "../../theme/motion";
 import { haptic } from "../../utils/haptics";
 import { swipeDirection } from "../../utils/swipeCommit";
@@ -55,11 +56,16 @@ export function SwipePager({ className, fill = false, onShift, ref, renderPage }
   const shown = useSharedValue(0);
   /** True from the end of a slide until React rendered the new neighbours, a drag in between has nothing to show. */
   const busy = useSharedValue(false);
+  /** Steps asked for while the strip was busy (quick swipes or arrow taps), made one after another once it is free. */
+  const queued = useSharedValue(0);
+  /** The running drag began while the strip was still sliding: it does not move the strip, it only counts as a step. */
+  const late = useSharedValue(false);
   const x = useSharedValue(0);
   const dragStart = useSharedValue(0);
   const pageWidth = useSharedValue(0);
   const reducedMotion = useReducedMotion();
   const slideMs = reducedMotion ? 0 : duration.base;
+  const { restId, settle: commitPosition } = useRestCommit();
 
   const settle = useCallback(
     (direction: -1 | 1) => {
@@ -70,11 +76,7 @@ export function SwipePager({ className, fill = false, onShift, ref, renderPage }
     [onShift]
   );
 
-  useLayoutEffect(() => {
-    busy.value = false;
-  }, [base, busy]);
-
-  /** Slides the strip one slot on and reports it once it arrived. Runs on either thread (arrows on JS, swipes on the UI thread). */
+  /** Slides the strip one slot on and reports it once it arrived. Runs on the UI thread. */
   const slide = useCallback(
     (direction: -1 | 1) => {
       "worklet";
@@ -89,13 +91,34 @@ export function SwipePager({ className, fill = false, onShift, ref, renderPage }
     [busy, pageWidth, settle, shown, slideMs, x]
   );
 
-  const slideTo = useCallback(
+  /** Goes one step, now or as soon as the strip is free. Like `release` it runs on the UI thread, where `busy` cannot change in between. */
+  const step = useCallback(
     (direction: -1 | 1) => {
-      if (busy.value || pageWidth.value === 0) return;
-      slide(direction);
+      "worklet";
+      if (pageWidth.value === 0) return;
+      if (busy.value) queued.value += direction;
+      else slide(direction);
     },
-    [busy, pageWidth, slide]
+    [busy, pageWidth, queued, slide]
   );
+
+  const release = () => {
+    "worklet";
+    busy.value = false;
+    if (queued.value === 0) return;
+    const direction = queued.value > 0 ? 1 : -1;
+    queued.value -= direction;
+    slide(direction);
+  };
+
+  // React has rendered the new neighbours: the strip is free again and goes on with the next step that was asked for.
+  useLayoutEffect(() => {
+    runOnUI(release)();
+    // Only a new page frees the strip, a new `onShift` in the middle of a slide must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base]);
+
+  const slideTo = useCallback((direction: -1 | 1) => runOnUI(step)(direction), [step]);
 
   useImperativeHandle(ref, () => ({ go: slideTo }), [slideTo]);
 
@@ -103,18 +126,27 @@ export function SwipePager({ className, fill = false, onShift, ref, renderPage }
     .activeOffsetX([-ACTIVE_OFFSET_X, ACTIVE_OFFSET_X])
     .failOffsetY([-FAIL_OFFSET_Y, FAIL_OFFSET_Y])
     .onStart(() => {
+      late.value = busy.value;
       dragStart.value = x.value;
     })
     .onUpdate((event) => {
-      if (busy.value) return;
+      if (late.value || busy.value) return;
       const rest = -shown.value * pageWidth.value;
       x.value = Math.max(rest - pageWidth.value, Math.min(rest + pageWidth.value, dragStart.value + event.translationX));
     })
     .onEnd((event) => {
+      // Never touch `x` while the strip slides: that would cancel the slide, whose end is what frees the pager again.
+      if (late.value || busy.value) {
+        const lateDirection = swipeDirection(event.translationX, event.velocityX, pageWidth.value);
+        if (lateDirection !== 0) step(lateDirection);
+        return;
+      }
       const rest = -shown.value * pageWidth.value;
-      const direction = busy.value ? 0 : swipeDirection(x.value - rest, event.velocityX, pageWidth.value);
+      const direction = swipeDirection(x.value - rest, event.velocityX, pageWidth.value);
       if (direction === 0) {
-        x.value = withSpring(rest, spring);
+        x.value = withSpring(rest, spring, (finished) => {
+          if (finished) runOnJS(commitPosition)();
+        });
         return;
       }
       slide(direction);
@@ -151,7 +183,7 @@ export function SwipePager({ className, fill = false, onShift, ref, renderPage }
   return (
     <View className={`overflow-hidden ${className ?? ""}`} onLayout={onLayout} style={fill ? undefined : { height: tallest }}>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[StyleSheet.absoluteFill, stripStyle]}>
+        <Animated.View nativeID={restId} style={[StyleSheet.absoluteFill, stripStyle]}>
           {OFFSETS.map((offset) => {
             const slot = base + offset;
             return (

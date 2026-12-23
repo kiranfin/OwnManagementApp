@@ -1,12 +1,13 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { PendingConnect, ServerView } from "../../types";
-import { serverSubtitle, serverTagClasses, serverUsage, usageTone } from "../../utils/server";
+import { serverSubtitle, serverUsage, usageTone } from "../../utils/server";
 import { PendingRow } from "./PendingRow";
 import { ProgressRing } from "../ui/ProgressRing";
 import { ChevronRight } from "../ui/icons";
 import { StatusPill } from "../ui/StatusPill";
 import { Text } from "../ui/Text";
+import { useColorLook } from "../ui/useColorLook";
 import { SectionTitle } from "../ui/Typography";
 
 const RING_SIZE = 36;
@@ -14,11 +15,11 @@ const RING_STROKE = 4;
 
 /** Colored tile with the short name of a server. */
 export function ServerTag({ server, size = 32 }: { server: Pick<ServerView, "color" | "short">; size?: number }) {
-  const classes = serverTagClasses(server.color);
+  const look = useColorLook()(server.color);
 
   return (
-    <View className={`items-center justify-center rounded-xs ${classes.box}`} style={{ height: size, width: size }}>
-      <Text className={classes.text} variant="caption">
+    <View className={`items-center justify-center rounded-xs ${look.box}`} style={[{ height: size, width: size }, look.boxStyle]}>
+      <Text className={look.text} style={look.textStyle} variant="caption">
         {server.short}
       </Text>
     </View>

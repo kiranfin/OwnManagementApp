@@ -1,4 +1,5 @@
 /** Health module types. They mirror the backend DTOs in `OwnManagementBackend/src/nutrition`. */
+import type { SleepSourceMode } from "./sleep";
 
 export type Meal = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";
 export type FoodUnit = "G" | "ML";
@@ -104,6 +105,11 @@ export type NutritionProfile = {
   kcalOverride: number | null;
   proteinPct: number;
   sex: NutritionSex | null;
+  /** Wanted sleep per night in minutes. */
+  sleepGoalMin: number;
+  /** Minutes between putting the phone away and falling asleep, taken off a phone night. */
+  sleepLatencyMin: number;
+  sleepSource: SleepSourceMode;
   stepGoal: number;
   /** One notification a day once the steps reach the goal. */
   stepGoalNotify: boolean;

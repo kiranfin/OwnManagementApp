@@ -70,13 +70,13 @@ export function MealSection({ entries, kcal, meal, onAdd, onCopyFromYesterday, o
 
       {empty ? (
         <View className="flex-row gap-2 pb-3 pl-[60px] pr-3 pt-1">
-          <Pressable accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 rounded-full bg-accent-soft px-3 active:opacity-70" onPress={onAdd}>
+          <Pressable accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 rounded-full bg-accent-soft px-3 active:opacity-70" hitSlop={4} onPress={onAdd}>
             <Plus color={tokens.accentText} size={16} />
             <Text tone="accent" variant="labelS">
               Eintragen
             </Text>
           </Pressable>
-          <Pressable accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 rounded-full border border-line px-3 active:opacity-70" onPress={onCopyFromYesterday}>
+          <Pressable accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 rounded-full border border-line px-3 active:opacity-70" hitSlop={4} onPress={onCopyFromYesterday}>
             <Copy color={tokens.inkSoft} size={16} />
             <Text tone="soft" variant="labelS">
               Von gestern

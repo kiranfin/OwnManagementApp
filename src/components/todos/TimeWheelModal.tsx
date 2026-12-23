@@ -35,12 +35,15 @@ export function Wheel({ formatLabel = pad, onChange, values, value, width = 84 }
   const scrollRef = useRef<ScrollView>(null);
   const initialIndex = Math.max(0, values.indexOf(value));
   const [activeIndex, setActiveIndex] = useState(initialIndex);
+  /** The finger moves the wheel (or it still rolls on), as opposed to a jump after a tap. */
+  const dragging = useRef(false);
 
   const indexFromEvent = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
     Math.min(values.length - 1, Math.max(0, Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT)));
 
   const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = indexFromEvent(event);
+    dragging.current = false;
     setActiveIndex(index);
     onChange(values[index]);
   };
@@ -51,13 +54,18 @@ export function Wheel({ formatLabel = pad, onChange, values, value, width = 84 }
       <ScrollView
         contentContainerStyle={{ paddingVertical: PADDING }}
         decelerationRate="fast"
+        keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
         onLayout={() => scrollRef.current?.scrollTo({ animated: false, y: initialIndex * ITEM_HEIGHT })}
         onMomentumScrollEnd={settle}
         onScroll={(event) => {
           const index = indexFromEvent(event);
-          if (index !== activeIndex) setActiveIndex(index);
+          if (index === activeIndex || !dragging.current) return;
+          setActiveIndex(index);
+          // Reported while it still rolls, so "Fertig" takes the value on screen and not the one before the swipe.
+          onChange(values[index]);
         }}
+        onScrollBeginDrag={() => (dragging.current = true)}
         onScrollEndDrag={(event) => {
           // Android without momentum never fires onMomentumScrollEnd.
           if (!event.nativeEvent.velocity?.y) settle(event);
@@ -75,6 +83,7 @@ export function Wheel({ formatLabel = pad, onChange, values, value, width = 84 }
               className="items-center justify-center"
               key={item}
               onPress={() => {
+                dragging.current = false;
                 scrollRef.current?.scrollTo({ animated: true, y: index * ITEM_HEIGHT });
                 setActiveIndex(index);
                 onChange(item);

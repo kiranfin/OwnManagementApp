@@ -6,6 +6,7 @@ import { formatDate, toNumber } from "../../utils/watchlist";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
 import { Field } from "../ui/Field";
+import { digitsOnly } from "../ui/Input";
 import { ChevronDown, Minus, Plus, RefreshCw, Trash2 } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { ProgressBar } from "../ui/ProgressBar";
@@ -102,7 +103,7 @@ export function SeasonCard({ busy, onAddEpisode, onRemoveEpisode, onRemoveSeason
 
           {adding ? (
             <View className="gap-3 pt-2">
-              <Field keyboardType="number-pad" label="Folgennummer" onChangeText={(value) => setForm({ ...form, episodeNumber: value.replace(/\D/g, "") })} value={form.episodeNumber} />
+              <Field format={digitsOnly} keyboardType="number-pad" label="Folgennummer" onChangeText={(episodeNumber) => setForm({ ...form, episodeNumber })} value={form.episodeNumber} />
               <Field label="Titel" onChangeText={(title) => setForm({ ...form, title })} value={form.title} />
               <DateField label="Erscheinungsdatum" onChange={(releaseDate) => setForm({ ...form, releaseDate })} value={form.releaseDate} />
               <Button block disabled={!toNumber(form.episodeNumber) || busy} onPress={submit} size="sm">
@@ -140,7 +141,7 @@ export function AddSeasonForm({ busy, onSubmit }: { busy: boolean; onSubmit: (fo
 
   return (
     <View className="gap-3 rounded-md border border-line bg-surface p-3">
-      <Field keyboardType="number-pad" label="Staffelnummer" onChangeText={(value) => setForm({ ...form, seasonNumber: value.replace(/\D/g, "") })} value={form.seasonNumber} />
+      <Field format={digitsOnly} keyboardType="number-pad" label="Staffelnummer" onChangeText={(seasonNumber) => setForm({ ...form, seasonNumber })} value={form.seasonNumber} />
       <Field label="Titel" onChangeText={(title) => setForm({ ...form, title })} placeholder="Optional" value={form.title} />
       <DateField label="Erscheinungsdatum" onChange={(releaseDate) => setForm({ ...form, releaseDate })} value={form.releaseDate} />
       <Button

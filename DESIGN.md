@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Vorlesungen Modul (page with hero and semester strip, weeks, "Ohne Woche", connect, link subjects, check dates, wide Heute widget; board "HeuteHalb" is not built; approved 2026-12-22, plan `plans/lectures.md`): https://claude.ai/artifact/W8JtiXRgdnhPf5zDVQuRVE
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
 - Server Modul UX Redesign (server page, overview with plus menu, backend sheet and form, agent reinstall; approved 2026-12-18, plan `plans/server-ux-redesign.md`): https://claude.ai/artifact/Y8BZUSGFFP3Xa86t7LzVsq
@@ -85,6 +86,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   With `onBack` back button (or `onClose` with an X for editors), title, short summary and optional actions.
 - `Button` (primary, secondary = soft accent, outline, ghost, danger, danger-soft, danger-text), `IconButton`, `Fab`.
 - `Card`, `ListGroup` with `ListRow` and `IconTile`, `Chip` and `ChipRow`, `Segmented` (`dense` for four segments), `Tag`, `StatusPill`.
+- `Input` is the only text input of the app (lint forbids React Native's `TextInput`): it holds the typed text itself, so it works inside a `BottomSheet`. Reshape typed text (digits, upper case) with its `format` prop, never only in `onChangeText`.
 - `Field` (labeled input with focus and error state, `hideLabel` and `inputClassName` for editors), `SearchField`, `RadioList` (single choice on a surface, round indicator on the right, optional second line), `Checkbox` (rounded square), `TodoCheck` (round), `Switch`.
 - `BottomSheet` (no native window: it hands its layer to `SheetHost` in the app root, so it covers the whole screen including the tab bar; scrim fades, the sheet slides; handle and title row drag down to close, a flick or 120 px closes, `onClosed` runs after it left; the keyboard pushes the content with `react-native-keyboard-controller`, back dismisses the keyboard first; `maxHeight` sits on the sliding wrapper and the panel shrinks into it, a percentage height on the panel itself left an empty band under tall sheets). Sheets that return `null` without data cannot slide out, keep the last data while closing (see `FoodAmountSheet`). `Dialog` is the centered sibling with the same flags.
 - Toast: `showToast({ text, tone?, icon?, action? })` from `store/toast.store.ts`, drawn by the one `ToastHost` in the root, which sits after the `SheetHost` and so is above sheets. The look is `ToastCard`: a raised surface card (radius 16, hairline, shadow) with the tone in a small soft disc (`success` green check, `info` accent i, `error` red alert, `deleted` sunken trash; `icon` replaces the tone icon, e.g. a drop for water), the text and at most one action as a soft accent pill. A toast with an action shows its time left as a 2 px accent bar along the bottom edge. It rises and grows in, a replacement nudges in place, a swipe to the side dismisses it. It sits above the tab bar and rises with the keyboard. Screens never own a toast. Undo windows are `DEFAULT_TOAST_MS` (5 s) unless the flow needs another.
@@ -100,7 +102,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   module color for a calm "nothing right now".
 - Pull to refresh: `Screen` takes `onRefresh` (a `refetch`) and shows the shared `RefreshControl` (`hooks/usePullRefreshControl`, at least 600 ms so it does not flicker). Screens with their own scroll view use the same hook.
 - `StaleNotice`: slim muted line under the header ("Stand von 14:02, nicht aktualisiert" and a text action "Erneut versuchen") when a refresh failed but cached data is still on screen. Takes the query, renders nothing while it is fine. The full error `StateView` is only for `isError && !data`.
-- `ProgressBar`: accent fill on a sunken track. With `tone` amber or green it sits on that tag background (fill in the tag text color,
+- `ProgressBar`: accent fill on a sunken track (`color` gives a course color on the same track). With `tone` amber or green it sits on that tag background (fill in the tag text color,
   track in the same color at 20 %), `reverse` fills from the right (opponent side), `thin` is 4px. The fill is `AnimatedFill`: it grows from empty when it appears and glides to a new value (`duration.slow`); the macro bars and the water segments (one after the other, `stagger`) use it too.
 - `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. It fills from empty and glides to a new value on the UI thread. Used for steps (168 on the Schritte screen, 64 on Heute) and the calorie ring (128, warning color over the budget).
 - `CountUpText`: a number that counts to its new value (`duration.slow`, `easeOutJs`) instead of the text being swapped, e.g. kcal, macros and water when the day changes or a glass is added. The first value shows at once. Use it where a number changes in place.
@@ -217,6 +219,22 @@ Canvas "CoC und Tischtennis 2" (link at the top). Both modules show a small part
   The league is only shown with all teams. Season over is a green `NoticePanel`, a failed load a neutral one. Setup is two steps with step
   bars and the question as title (club search, optional team).
 
+### Matches in the calendar
+
+Mockup shown and approved in the chat on 2026-12-21 (no canvas artifact).
+
+- Under the next match ticket a `ListGroup` row "Im Kalender" (green calendar tile): the chosen team names or "Aus" as subtitle, one dot per team color, chevron.
+  The sheet has one row per team (name, league, `Switch`) with `ColorChoice` below while it is on. A new team gets Türkis, Pflaume, Rot, Blau, Senf, Grün, Stein in this order,
+  because Grün, Senf and Stein already mean Uni / Work, Side and Samsung in the calendar.
+- A match is a read only calendar entry titled with the opponent only; the color says which team plays. No check and no swipe. In the day popup and the list
+  the paddle icon in the team color stands where the check is, with a "Tischtennis" badge in that color (`SourceBadge`). Lane filters hide matches.
+- A tap opens `MatchSheet`: badge, own team with "gegen" or "bei", opponent, rows for date and time, Heim or Auswärts with the hall address, league, and
+  "In MyTTR Tracker öffnen".
+- `ColorChoice` (`src/components/ui/ColorChoice.tsx`) is how a color is set: preset dots (44px targets, ring on the chosen one) plus "Weitere Farben", which unfolds the
+  color wheel (`ColorPicker`). Used by Uni courses, Tischtennis teams, servers and shopping markets. A color of the wheel is stored as `#RRGGBB`; boxes and text
+  take their tones from `theme/userColor.ts` (contrast safe like a custom accent), dots and icons the color itself. `useColorLook` gives the classes or styles.
+  `tagInk` and `tagTone` (`ui/tagInk.ts`) turn a color into its text color or tag tone.
+
 ## Todos, Watchlist and Geburtstage extras
 
 Built without a canvas on purpose (the user asked to skip the mockup), from the existing building blocks only.
@@ -246,6 +264,18 @@ Built without a canvas on purpose (the user asked to skip the mockup), from the 
   course color, a submission is a dashed `warning-text` outline, an exam is `bg-ink`. Days before today are faded. Below `TodayUniNextRow`
   (course tile or a flag on `warning-soft` for submissions due today, title, place, the big time or day count with a countdown) and
   `UniWeekLegend`. The data comes from `uni/today` plus the dates of the week (`useUniEvents`), the logic lives in `utils/uniWeek.ts`.
+
+## Vorlesungen (`src/components/lectures`, `src/screens/lectures`)
+
+Canvas "Vorlesungen Modul" (link at the top). How many lectures of KiranfinStudy are still unread, by week, and the way back into reading.
+
+- Vorlesungen is teal (`tag-teal`), icon `BookOpen`. The courses keep the color they have in Uni (`UniCourseTile`, `useCourseTones`).
+- What counts: only reading in KiranfinStudy, there is no tick here. A lecture date that is over is open while its lecture is unread. One that Study has no summary for yet counts as open too. Subjects "Ohne Woche" only say "14 von 19 gelesen" and are not part of the big number. Without a reading state from the phone there is no number at all.
+- `LectureSemesterStrip`: one column per week, one square per lecture date (16, radius 5), the calendar week below, the current week in an accent pill. A tap opens the week in the list below (on Heute the columns are not buttons). Each column is one element for screen readers ("Kalenderwoche 51, 4 von 6 offen").
+- The states of a square differ in fill and outline, never only in color: open is filled with the course color, read is its soft tint, not in Study is a dashed outline, still to come is a plain line outline. `LectureLegend` names them on the page.
+- Page: hero in teal (number, sentence, strip on a surface inset, legend, the button to continue), then "Nach Woche" (accordion, read weeks fold away behind one button) and "Ohne Woche" (progress bar in the course color). A tap on a lecture opens it in KiranfinStudy.
+- What to continue: a started open lecture first, otherwise the oldest open one with a summary.
+- Heute widget (board "HeuteBreit"): header with "11 offen, 1 Std 29 Min" (or "Alles gelesen") and "Alle", the strip on a surface inset without legend, and one surface row with course tile, title and "Weiterlesen, noch 6 Min" that opens Study directly. No row when nothing can be read, no widget when not connected, without a reading state or without a lecture date up to this week.
 
 ## Server (`src/components/server`, `src/screens/server`)
 
@@ -318,6 +348,8 @@ Android homescreen widgets, canvas "Android Homescreen Widgets" (https://claude.
   so a submission chip has a solid warning outline. Without a calendar link it points to "Uni einrichten".
 - Schritte (green) has no buttons, a tap opens the Schritte screen: 2x1 the number, 4x1 number and bar, 2x2 ring and number, 4x2 number and the week as bars, 4x4 ring, stats, week and streak.
   It reads today's steps from Health Connect in the widget task when background reading was granted, otherwise it shows the number the app synced with "Stand 9:12" (and "App öffnen" in 4x1 once it is older than 30 minutes).
+- Schlaf ("Nacht" blue, `night` and `nightT` of the widget colors) has no buttons, a tap opens the Schlaf page: 2x1 duration and caption, 4x1 duration, goal gap and bar, 2x2 duration, bar and times, 4x2 duration with percent and the week as bars, 4x4 duration, bar, times, awake time, week with average and the rhythm.
+  The widget cannot read the usage log, so it shows the newest night the app saved. While the night of today is not worked out yet the caption says "Nacht auf Montag". Before the first start of Schlaf it says to set it up in the app.
 - Building a widget: data and wording in `models/` (pure, tested), the layout in `<Name>Widget.tsx` as plain functions without hooks, registered in `registry.ts` and in the `react-native-android-widget` plugin in `app.json`.
   Check every size by placing the widget on the home screen and resizing it.
 
@@ -360,3 +392,10 @@ These were decided on purpose, do not change them without asking:
 - Heute: variant E "Farbige Widgets" (colored widgets, not the fold list of variant D). Bus und Bahn takes the full width when nobody has a birthday,
   Mensa and Nachrichten always show images.
 - Before larger UI changes, make a mockup first and get it approved.
+
+## Schlaf
+
+- Schlaf has its own tag pair "Nacht" (`tag-night`, `tag-night-text`: muted night blue, light `#E2E4F0` / `#353D6E`, dark `#1D2033` / `#B4BCEB`). It is used for `IconTile` (`tone="night"`), the Heute tile (`TodayWidget` tone `night`) and the bars and calendar of the Schlaf page. It is not a `TagTone`, so widgets on the homescreen do not know it.
+- Nights are tinted by their length against the goal: good (90 % and more) night blue, fair (75 % and more) amber, short red. The week view draws floating bars from bedtime to wake time (20:00 to 11:00), the month a calendar like Schritte.
+- Nacht shows one quiet card "Vergleich mit der Uhr" (or "mit dem Handy" after a correction) when the phone's own estimate is kept next to the night: one line that says both agree, or names both times when they are 30 minutes or more apart. No question, no button. The settings have the row "Verlauf aus Health Connect holen" (last 30 days) and the row "Samsung Health Datei einlesen" (file picker, last year, with a caption that tells where the export is and to unzip it first).
+- Estimates are silent: an unsure night only gets a quiet line of text, never a question or a button, and no notification exists for sleep.

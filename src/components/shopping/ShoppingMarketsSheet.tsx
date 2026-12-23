@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { showAlert } from "../../store/alert.store";
 import { useTokens } from "../../theme/useTokens";
-import { ShoppingList } from "../../types";
+import { HexColor, ShoppingList } from "../../types";
 import { marketColor, marketColors, nextMarketColor, sectionCountLabel } from "../../utils/shopping";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
+import { ColorChoice } from "../ui/ColorChoice";
 import { Field } from "../ui/Field";
 import { ArrowDown, ArrowUp, Pencil } from "../ui/icons";
 import { SharedSwitch } from "../household/SharedSwitch";
 import { Text } from "../ui/Text";
+
+const marketOptions = marketColors.map((color, index) => ({ label: `Farbe ${index + 1}`, swatch: color, value: color }));
 
 type ShoppingMarketsSheetProps = {
   /** Market that opens straight in edit mode (pencil in its section header). */
@@ -132,7 +135,7 @@ export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onR
                   {editing ? (
                     <View className="gap-3.5 px-3 pb-3.5">
                       <Field label="Name" maxLength={120} onChangeText={setEditName} returnKeyType="done" value={editName} />
-                      <Swatches onPick={setEditColor} value={editColor} />
+                      <ColorChoice onChange={setEditColor} options={marketOptions} value={editColor as HexColor} />
                       {showShared ? <SharedSwitch onChange={setEditShared} subject="diesen Markt" value={editShared} /> : null}
                       <View className="flex-row gap-2">
                         <Button onPress={() => confirmRemove(list)} style={{ flex: 1 }} variant="danger-soft">
@@ -160,7 +163,7 @@ export function ShoppingMarketsSheet({ editListId, lists, onClose, onCreate, onR
             returnKeyType="done"
             value={newName}
           />
-          <Swatches onPick={setNewColor} value={newColor} />
+          <ColorChoice onChange={setNewColor} options={marketOptions} value={newColor as HexColor} />
           {showShared ? <SharedSwitch onChange={setNewShared} subject="diesen Markt" value={newShared} /> : null}
           <Button disabled={!newName.trim()} onPress={create} variant="secondary">
             Markt hinzufügen
@@ -190,28 +193,5 @@ function SmallButton({ disabled, icon, label, onPress }: { disabled?: boolean; i
     >
       <Icon color={tokens.inkSoft} size={17} />
     </Pressable>
-  );
-}
-
-function Swatches({ onPick, value }: { onPick: (color: string) => void; value: string }) {
-  return (
-    <View accessibilityRole="radiogroup" className="flex-row justify-between">
-      {marketColors.map((color) => {
-        const selected = color === value;
-        return (
-          <Pressable
-            accessibilityLabel={`Farbe ${color}`}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            className="size-[38px] rounded-full border-2 p-[3px]"
-            key={color}
-            onPress={() => onPick(color)}
-            style={{ borderColor: selected ? color : "transparent" }}
-          >
-            <View className="flex-1 rounded-full" style={{ backgroundColor: color }} />
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }

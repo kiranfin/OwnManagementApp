@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane, Todo } from "../../types";
@@ -9,11 +9,12 @@ import { formatDayRange } from "../../utils/todoRange";
 import { TodoCheck } from "../ui/Checkbox";
 import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
-import { CalendarDays, CheckCircle2, Clock, Plus, Repeat, X } from "../ui/icons";
+import { CheckCircle2, Clock, Plus, Repeat, X } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 import { laneName, laneTone } from "./lanes";
-import { SourceBadge } from "./SourceBadge";
+import { SourceBadge, SourceIcon } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoBadges } from "./TodoBadges";
 import { repeatLabel } from "./recurrence";
@@ -89,7 +90,9 @@ export function TodoDayModal({
   const doneCount = todos.filter((todo) => todo.status === "DONE").length;
   const relative = relativeLabel(day);
   const title = day.toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
-  const countLabel = todos.length === 1 ? "1 Todo" : `${todos.length} Todos`;
+  // With a match on that day not everything in the list is a todo.
+  const noun = todos.some((todo) => todo.source === "tischtennis") ? ["Eintrag", "Einträge"] : ["Todo", "Todos"];
+  const countLabel = `${todos.length} ${noun[todos.length === 1 ? 0 : 1]}`;
   const sub = [relative, countLabel, doneCount ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
   const canAdd = Boolean(draft.trim());
   const draftForm = canAdd ? quickAddForm(draft, day, defaultLane) : null;
@@ -137,7 +140,7 @@ export function TodoDayModal({
                     <Pressable accessibilityRole="button" className="min-h-14 flex-row items-center gap-1 bg-surface pl-1 pr-3 active:bg-surface-sunken" onPress={() => onOpen(todo)}>
                       {todo.source ? (
                         <View className="size-11 items-center justify-center">
-                          <CalendarDays color={tokens.inkMuted} size={20} />
+                          <SourceIcon color={todo.color} source={todo.source} />
                         </View>
                       ) : (
                         <TodoCheck accessibilityLabel={done ? "Wieder öffnen" : "Als erledigt markieren"} done={done} onPress={() => onToggle(todo)} />
@@ -153,7 +156,7 @@ export function TodoDayModal({
                               {timeRange(todo)}
                             </Text>
                           </View>
-                          {todo.source ? <SourceBadge source={todo.source} /> : <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />}
+                          {todo.source ? <SourceBadge color={todo.color} source={todo.source} /> : <Tag label={laneName(todo.priorityLane)} tone={laneTone(todo.priorityLane)} />}
                           <TodoBadges todo={todo} />
                         </View>
                       </View>
@@ -176,7 +179,7 @@ export function TodoDayModal({
       ) : null}
 
       <View className="flex-row items-center gap-2 rounded-md bg-surface-sunken py-1.5 pl-3.5 pr-1.5">
-        <TextInput
+        <Input
           accessibilityLabel="Schnell hinzufügen"
           blurOnSubmit={false}
           className="flex-1 py-2 text-base text-ink"

@@ -15,7 +15,7 @@ export function TischtennisTeamFilter() {
   const list = teams.data ?? (team ? [team] : []);
 
   return (
-    <ScrollView className="-mx-4" contentContainerClassName="gap-2 px-4" horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView className="-mx-4" contentContainerClassName="gap-2 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
       <Chip active={!team} label="Alle" onPress={() => setTeam(null)} />
       {list.map((candidate) => (
         <Chip active={team?.id === candidate.id} key={candidate.id} label={candidate.name} onPress={() => setTeam(candidate)} />

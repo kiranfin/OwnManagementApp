@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdMember, PersonRef } from "../../types";
 import { addDays, formatDayLabel, parseIsoDate, startOfDay, toIsoDate } from "../../utils/todoDates";
@@ -9,6 +9,7 @@ import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { Field } from "../ui/Field";
 import { CalendarDays, Minus, Plus } from "../ui/icons";
+import { digitsOnly, Input } from "../ui/Input";
 import { Text } from "../ui/Text";
 import {
   isRecurrenceActive,
@@ -62,11 +63,12 @@ function IntervalStepper({ form, onChange }: { form: RoutineForm; onChange: (for
         >
           <Minus color={tokens.ink} size={18} />
         </Pressable>
-        <TextInput
+        <Input
           accessibilityLabel="Anzahl Tage"
           className="flex-1 text-center text-lg font-semibold text-ink"
           keyboardType="number-pad"
-          onChangeText={(interval) => onChange({ ...form, interval: interval.replace(/\D/g, "") })}
+          format={digitsOnly}
+          onChangeText={(interval) => onChange({ ...form, interval })}
           value={form.interval}
         />
         <Pressable

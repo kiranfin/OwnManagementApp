@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem, ShoppingList } from "../../types";
 import { sectionCountLabel, sortItems } from "../../utils/shopping";
 import { ChevronDown, Pencil, Plus, Trash2, Users } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Text } from "../ui/Text";
 import { ShoppingRow } from "./ShoppingRow";
 
@@ -21,7 +22,7 @@ type ShoppingSectionProps = {
   /** Opens the market sheet with this market ready to rename and recolor. */
   onEdit: (list: ShoppingList) => void;
   onEndAdd: () => void;
-  onEndEdit: () => void;
+  onEndEdit: (item: ShoppingItem) => void;
   onMark: (item: ShoppingItem) => void;
   onStartAdd: (list: ShoppingList) => void;
   onStartEdit: (item: ShoppingItem) => void;
@@ -134,13 +135,33 @@ function AddRow({ onAdd, onEnd }: { onAdd: (text: string) => void; onEnd: () => 
   const tokens = useTokens();
   const [text, setText] = useState("");
 
-  const submit = () => {
-    if (text.trim()) onAdd(text);
-    setText("");
+  /** Typed but not added yet. A ref, so a blur and the removal of the row that follows it never add the text twice. */
+  const pending = useRef("");
+
+  const type = (next: string) => {
+    pending.current = next;
+    setText(next);
   };
 
+  const submit = () => {
+    const typed = pending.current;
+    type("");
+    if (typed.trim()) onAdd(typed);
+  };
+
+  // A tap on another row removes this one at once, without a blur event.
+  const latestAdd = useRef(onAdd);
+  latestAdd.current = onAdd;
+  useEffect(
+    () => () => {
+      if (pending.current.trim()) latestAdd.current(pending.current);
+      pending.current = "";
+    },
+    []
+  );
+
   const end = () => {
-    if (text.trim()) onAdd(text);
+    submit();
     onEnd();
   };
 
@@ -149,13 +170,13 @@ function AddRow({ onAdd, onEnd }: { onAdd: (text: string) => void; onEnd: () => 
       <View className="size-11 items-center justify-center">
         <View className="size-[22px] rounded-xs border-2 border-dashed border-line-strong opacity-60" />
       </View>
-      <TextInput
+      <Input
         accessibilityLabel="Neuer Eintrag"
         autoFocus
         className="mx-1 h-10 min-w-0 flex-1 rounded-xs bg-surface-sunken px-2.5 text-base text-ink"
         maxLength={160}
         onBlur={end}
-        onChangeText={setText}
+        onChangeText={type}
         onSubmitEditing={submit}
         placeholder="Eintrag, z. B. 2x Milch"
         placeholderTextColor={tokens.inkMuted}

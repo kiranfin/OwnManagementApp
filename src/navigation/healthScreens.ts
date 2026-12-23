@@ -7,6 +7,8 @@ import { HealthScreen } from "../screens/health/HealthScreen";
 import { HealthRemindersScreen } from "../screens/health/HealthRemindersScreen";
 import { NutritionGoalsScreen } from "../screens/health/NutritionGoalsScreen";
 import { NutritionHistoryScreen } from "../screens/health/NutritionHistoryScreen";
+import { SleepScreen } from "../screens/health/SleepScreen";
+import { SleepSettingsScreen } from "../screens/health/SleepSettingsScreen";
 import { StepsScreen } from "../screens/health/StepsScreen";
 import { WaterScreen } from "../screens/health/WaterScreen";
 import { WeightScreen } from "../screens/health/WeightScreen";
@@ -24,5 +26,7 @@ export const healthScreens: { component: ComponentType; name: keyof HealthRoutes
   { component: NutritionHistoryScreen, name: "NutritionHistory" },
   { component: WeightScreen, name: "Weight" },
   { component: HealthRemindersScreen, name: "HealthReminders" },
-  { component: StepsScreen, name: "Steps" }
+  { component: StepsScreen, name: "Steps" },
+  { component: SleepScreen, name: "Sleep" },
+  { component: SleepSettingsScreen, name: "SleepSettings" }
 ];

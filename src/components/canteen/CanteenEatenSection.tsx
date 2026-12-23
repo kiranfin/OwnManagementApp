@@ -40,7 +40,7 @@ export function CanteenEatenSection({ date, meal, onDone }: CanteenEatenSectionP
           <Chip active={grams === portion.grams} key={portion.id} label={`${portion.label}, ${portion.grams} g`} onPress={() => setGrams(portion.grams)} />
         ))}
       </ChipRow>
-      <Stepper accessibilityLabel="Menge in Gramm" max={MAX_GRAMS} min={CANTEEN_STEP_GRAMS} onChange={setGrams} step={CANTEEN_STEP_GRAMS} unit="g" value={grams} />
+      <Stepper accessibilityLabel="Menge in Gramm" live max={MAX_GRAMS} min={CANTEEN_STEP_GRAMS} onChange={setGrams} step={CANTEEN_STEP_GRAMS} unit="g" value={grams} />
       <Text tabular tone="muted" variant="bodyS">{`Etwa ${formatKcal(kcal)} kcal, kommt zum Mittagessen`}</Text>
       <Button block loading={saving} onPress={() => void submit()} variant="secondary">Als gegessen eintragen</Button>
     </View>

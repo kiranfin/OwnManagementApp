@@ -29,6 +29,7 @@ export function CanteenDayStrip({ days, onSelect, selected }: CanteenDayStripPro
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       className="-mx-4"
       contentContainerClassName="gap-2 px-4"
       horizontal

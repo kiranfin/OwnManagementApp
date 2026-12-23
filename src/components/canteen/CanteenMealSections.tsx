@@ -54,7 +54,7 @@ export function MealCarousel({ category, onOpen, priceGroup }: MealListProps) {
   return (
     <View className="gap-2">
       <SectionTitle>{`${category.name} · ${category.meals.length}`}</SectionTitle>
-      <ScrollView className="-mx-4" contentContainerClassName="gap-3 px-4" horizontal showsHorizontalScrollIndicator={false}>
+      <ScrollView className="-mx-4" contentContainerClassName="gap-3 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
         {category.meals.map((meal) => {
           const diet = dietLabel(meal);
           const tag = diet ?? meal.labels[0] ?? meal.subcategory;

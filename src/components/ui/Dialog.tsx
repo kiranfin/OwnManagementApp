@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -6,7 +6,9 @@ import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withT
 import { twMerge } from "tailwind-merge";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { duration, easing } from "../../theme/motion";
+import { useToastStore } from "../../store/toast.store";
 import { useTokens } from "../../theme/useTokens";
+import { ToastHost } from "./ToastHost";
 
 type DialogProps = {
   children: ReactNode;
@@ -31,6 +33,7 @@ export function Dialog({ children, className, onClose, onDismiss, visible }: Dia
   const reducedMotion = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const progress = useSharedValue(0);
+  const id = useId();
 
   const unmount = useCallback(() => {
     setMounted(false);
@@ -50,12 +53,21 @@ export function Dialog({ children, className, onClose, onDismiss, visible }: Dia
     });
   }, [progress, reducedMotion, unmount, visible]);
 
+  // A toast shown while the dialog is open (a todo deleted in the day popup) is drawn inside it, so its button can be pressed.
+  useEffect(() => {
+    if (!mounted) return undefined;
+    const { addDialog, removeDialog } = useToastStore.getState();
+    addDialog(id);
+    return () => removeDialog(id);
+  }, [id, mounted]);
+
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scale: interpolate(progress.value, [0, 1], [START_SCALE, 1]) }] }));
 
   return (
     <Modal animationType="none" navigationBarTranslucent onRequestClose={onClose} statusBarTranslucent transparent visible={mounted}>
-      <GestureHandlerRootView style={styles.fill}>
+      {/* No touches while it fades out, a second tap on a button would run its action twice. */}
+      <GestureHandlerRootView pointerEvents={visible ? "auto" : "none"} style={styles.fill}>
         <KeyboardAvoidingView behavior="padding" style={styles.fill}>
           <Pressable accessibilityLabel="Schließen" onPress={onClose} style={StyleSheet.absoluteFill}>
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />
@@ -64,6 +76,7 @@ export function Dialog({ children, className, onClose, onDismiss, visible }: Dia
             <View className={twMerge("w-[88%] gap-3 rounded-lg border border-line bg-surface p-4", className)}>{children}</View>
           </Animated.View>
         </KeyboardAvoidingView>
+        <ToastHost dialogId={id} />
       </GestureHandlerRootView>
     </Modal>
   );

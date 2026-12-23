@@ -95,6 +95,7 @@ export function NewsStoryRow({
 
   return (
     <FlatList
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.row}
       data={items}
       decelerationRate="fast"

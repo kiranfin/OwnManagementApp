@@ -2,7 +2,7 @@
   "expo": {
     "name": "OwnManagementApp",
     "slug": "own-management-app",
-    "version": "0.25.5",
+    "version": "0.28.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ownmanagement",
@@ -25,6 +25,7 @@
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
         "android.permission.health.READ_WEIGHT",
+        "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
       ]
     },
@@ -235,6 +236,17 @@
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Schlaf",
+              "label": "Schlaf",
+              "description": "Die letzte Nacht gegen dein Ziel und die letzten 7 Nächte",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
             },
             {
               "name": "Uni",

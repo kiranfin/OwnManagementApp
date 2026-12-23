@@ -86,7 +86,7 @@ export function ComboScreen() {
       )}
       <Button icon={Plus} onPress={() => setPicking(true)} variant="secondary">Zutat hinzufügen</Button>
       <SectionTitle>Portionen</SectionTitle>
-      <Stepper accessibilityLabel="Portionen" max={MAX_SERVINGS} min={1} onChange={setServings} value={servings} />
+      <Stepper accessibilityLabel="Portionen" live max={MAX_SERVINGS} min={1} onChange={setServings} value={servings} />
       <Text tabular tone="muted" variant="bodyS">{`${formatKcal(totalKcal)} kcal gesamt, ${formatKcal(totalKcal / servings)} kcal pro Portion`}</Text>
       <Button block disabled={!canSave} loading={saving} onPress={() => void save()}>Speichern</Button>
       {editing ? <Button block onPress={remove} variant="danger-text">Kombi löschen</Button> : null}

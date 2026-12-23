@@ -107,7 +107,7 @@ export function WatchlistList(props: WatchlistListProps) {
 
     if (entry.kind === "continue") {
       return (
-        <ScrollView className="-mx-4" contentContainerClassName="gap-3 px-4" horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView className="-mx-4" contentContainerClassName="gap-3 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
           {view.continueItems.map((item) => (
             <ContinueCard item={item} key={item.id} markingIds={markingIds} onMarkWatched={onMarkWatched} onPress={onSelect} />
           ))}

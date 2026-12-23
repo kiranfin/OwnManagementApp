@@ -45,4 +45,36 @@ describe("Stepper", () => {
 
     expect(onChange).toHaveBeenCalledWith(78.4);
   });
+
+  // Regression: a press on a button leaves the focus in the field, so plus and "Speichern" worked with the value before typing.
+  it("counts from a value that is still being typed", () => {
+    const onChange = jest.fn();
+    render(<Stepper accessibilityLabel="Menge" onChange={onChange} step={10} value={60} />);
+
+    const input = screen.getByLabelText("Menge, Wert");
+    fireEvent(input, "focus");
+    fireEvent.changeText(input, "150");
+    fireEvent.press(screen.getByRole("button", { name: "Mehr" }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(160);
+    expect(screen.getByLabelText("Menge, Wert").props.value).toBe("160");
+  });
+
+  it("reports the typed value at once when live, and shows a value picked elsewhere while the field is focused", () => {
+    const onChange = jest.fn();
+    const stepper = (value: number) => <Stepper accessibilityLabel="Menge" live onChange={onChange} value={value} />;
+    const { rerender } = render(stepper(60));
+
+    const input = screen.getByLabelText("Menge, Wert");
+    fireEvent(input, "focus");
+    fireEvent.changeText(input, "150");
+    expect(onChange).toHaveBeenLastCalledWith(150);
+
+    rerender(stepper(150));
+    rerender(stepper(100));
+    expect(screen.getByLabelText("Menge, Wert").props.value).toBe("100");
+    fireEvent(screen.getByLabelText("Menge, Wert"), "blur");
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
 });

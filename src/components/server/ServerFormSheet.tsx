@@ -1,17 +1,17 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { ServerInput } from "../../api/server.api";
 import { useTokens } from "../../theme/useTokens";
-import { SERVER_COLORS, ServerColor, ServerView } from "../../types";
-import { serverTagClasses } from "../../utils/server";
+import { NamedServerColor, SERVER_COLORS, ServerColor, ServerView, TagColor } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
-import { Check } from "../ui/icons";
+import { ColorChoice } from "../ui/ColorChoice";
+import { tagInk } from "../ui/tagInk";
 import { Text } from "../ui/Text";
 import { ServerTag } from "./ServerRows";
 
-const COLOR_LABEL: Record<ServerColor, string> = {
+const COLOR_LABEL: Record<NamedServerColor, string> = {
   amber: "Bernstein",
   blue: "Blau",
   green: "Grün",
@@ -40,6 +40,7 @@ type ServerFormSheetProps = {
 /** Edit a server: name, short name for the tile, color, provider, place and address. Servers are added with a command, see `ConnectSheet`. Mount with a new `key` per opening. */
 export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, visible }: ServerFormSheetProps) {
   const tokens = useTokens();
+  const colorOptions = SERVER_COLORS.map((value) => ({ label: COLOR_LABEL[value], swatch: tagInk(tokens, value.toUpperCase() as TagColor), value: value as NamedServerColor }));
   const [name, setName] = useState(server.name);
   const [short, setShort] = useState(server.short);
   const [color, setColor] = useState<ServerColor>(server.color);
@@ -64,7 +65,7 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
             <Field label="Name" maxLength={40} onChangeText={setName} placeholder="z. B. kiranfin-2" value={name} />
           </View>
           <View className="flex-1">
-            <Field autoCapitalize="characters" label="Kürzel" maxLength={SHORT_LENGTH} onChangeText={(value) => setShort(value.toUpperCase())} value={short} />
+            <Field autoCapitalize="characters" format={(value) => value.toUpperCase()} label="Kürzel" maxLength={SHORT_LENGTH} onChangeText={setShort} value={short} />
           </View>
         </View>
 
@@ -72,24 +73,7 @@ export function ServerFormSheet({ onClose, onRemove, onSave, saving, server, vis
           <Text tone="soft" variant="labelS">
             Farbe
           </Text>
-          <View className="flex-row flex-wrap gap-2.5">
-            {SERVER_COLORS.map((option) => {
-              const classes = serverTagClasses(option);
-              const selected = option === color;
-              return (
-                <Pressable
-                  accessibilityLabel={COLOR_LABEL[option]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  className={`size-11 items-center justify-center rounded-sm active:opacity-70 ${classes.box} ${selected ? "border-2 border-ink" : ""}`}
-                  key={option}
-                  onPress={() => setColor(option)}
-                >
-                  {selected ? <Check color={tokens.ink} size={18} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
+          <ColorChoice onChange={setColor} options={colorOptions} value={color} />
         </View>
 
         <View className="flex-row gap-3">

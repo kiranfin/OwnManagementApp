@@ -1,4 +1,5 @@
 import { EntryInput, EntryPatch, WaterInput } from "../api/nutrition.api";
+import { SleepNightInput } from "../types";
 
 /**
  * One Health change that waits for a connection. The types match `nutritionApi`, so replaying is a single
@@ -9,7 +10,9 @@ export type NutritionOp =
   | { entryId: string; patch: EntryPatch; type: "updateEntry" }
   | { entryId: string; type: "removeEntry" }
   | { input: WaterInput; type: "addWater" }
-  | { type: "removeWater"; waterId: string };
+  | { type: "removeWater"; waterId: string }
+  | { day: string; input: SleepNightInput; type: "putSleep" }
+  | { day: string; type: "removeSleep" };
 
 function touchesEntry(op: NutritionOp, entryId: string) {
   if (op.type === "createEntry") return op.input.clientId === entryId;
@@ -46,11 +49,27 @@ function addWaterRemoval(ops: NutritionOp[], op: Extract<NutritionOp, { type: "r
   return hasAdd ? ops.filter((entry) => !(entry.type === "addWater" && entry.input.clientId === op.waterId)) : [...ops, op];
 }
 
+function sleepDay(op: NutritionOp) {
+  return op.type === "putSleep" || op.type === "removeSleep" ? op.day : null;
+}
+
+/**
+ * A night is one record per day, so the newest change of a day replaces the older ones. An estimate never replaces a
+ * waiting correction (the backend would refuse it as well), and a removal of a night that was never sent leaves nothing.
+ */
+function addSleep(ops: NutritionOp[], op: Extract<NutritionOp, { type: "putSleep" | "removeSleep" }>) {
+  const waiting = ops.find((entry) => entry.type === "putSleep" && entry.day === op.day);
+  const waitingIsCorrection = waiting?.type === "putSleep" && waiting.input.corrected === true;
+  if (op.type === "putSleep" && waitingIsCorrection && op.input.corrected !== true) return ops;
+  return [...ops.filter((entry) => sleepDay(entry) !== op.day), op];
+}
+
 /** Adds an operation to the queue and folds it into earlier ones where that gives the same result. */
 export function enqueueNutritionOp(ops: NutritionOp[], op: NutritionOp): NutritionOp[] {
   if (op.type === "updateEntry") return addUpdate(ops, op);
   if (op.type === "removeEntry") return addRemove(ops, op);
   if (op.type === "removeWater") return addWaterRemoval(ops, op);
+  if (op.type === "putSleep" || op.type === "removeSleep") return addSleep(ops, op);
   return [...ops, op];
 }
 

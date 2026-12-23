@@ -12,6 +12,9 @@ export type HealthRoutes = {
   HealthReminders: undefined;
   NutritionGoals: undefined;
   NutritionHistory: undefined;
+  /** `day` is the wake day, defaults to today. */
+  Sleep: { day?: string } | undefined;
+  SleepSettings: undefined;
   /** `day` defaults to today. */
   Steps: { day?: string } | undefined;
   /** `add` is the millilitres a launcher shortcut or link logs once when the screen opens (`health/wasser?add=250`). */

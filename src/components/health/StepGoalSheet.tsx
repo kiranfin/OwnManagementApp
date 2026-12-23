@@ -40,7 +40,7 @@ export function StepGoalSheet({ hint, onClose, onSave, profile, visible }: StepG
     <BottomSheet onClose={onClose} title="Schrittziel" visible={visible}>
       <View className="gap-4 px-5 pb-6">
         <Text tone="muted" variant="bodyS">Wie viele Schritte willst du am Tag schaffen?</Text>
-        <Stepper accessibilityLabel="Schrittziel" max={STEP_GOAL_MAX} min={STEP_GOAL_MIN} onChange={setGoal} step={STEP_GOAL_STEP} unit="Schritte" value={goal} />
+        <Stepper accessibilityLabel="Schrittziel" live max={STEP_GOAL_MAX} min={STEP_GOAL_MIN} onChange={setGoal} step={STEP_GOAL_STEP} unit="Schritte" value={goal} />
         <ChipRow>
           {STEP_GOAL_PRESETS.map((preset) => (
             <Chip active={preset === goal} key={preset} label={formatSteps(preset)} onPress={() => setGoal(preset)} />
@@ -55,7 +55,7 @@ export function StepGoalSheet({ hint, onClose, onSave, profile, visible }: StepG
         ) : null}
         <View className="gap-1.5">
           <Text tone="muted" variant="caption">{estimated && ownLength === null ? "Schrittlänge, geschätzt aus deiner Größe" : "Schrittlänge, für die km"}</Text>
-          <Stepper accessibilityLabel="Schrittlänge" max={STEP_LENGTH_MAX} min={STEP_LENGTH_MIN} onChange={setLength} unit="cm" value={length} />
+          <Stepper accessibilityLabel="Schrittlänge" live max={STEP_LENGTH_MAX} min={STEP_LENGTH_MIN} onChange={setLength} unit="cm" value={length} />
         </View>
         <ListGroup>
           <ListRow

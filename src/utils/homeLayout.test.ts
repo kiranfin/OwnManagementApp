@@ -3,7 +3,7 @@ import { defaultHomeWidgetOrder, moveHomeWidget, normalizeHomeWidgetOrder } from
 describe("normalizeHomeWidgetOrder", () => {
   it("keeps the order of known ids from an older layout and drops the widgets that moved out of the list", () => {
     const old = ["weather", "news", "transit", "todos", "household", "news", "notes"];
-    expect(normalizeHomeWidgetOrder(old)).toEqual(["news", "household", "uni", "notes", "canteen", "health", "steps", "watchlist", "server", "coc", "tischtennis"]);
+    expect(normalizeHomeWidgetOrder(old)).toEqual(["news", "household", "uni", "lectures", "notes", "canteen", "health", "steps", "sleep", "watchlist", "server", "coc", "tischtennis"]);
   });
 
   it("adds Clash of Clans and Tischtennis at the end for users with a saved layout", () => {
@@ -16,9 +16,19 @@ describe("normalizeHomeWidgetOrder", () => {
     expect(normalizeHomeWidgetOrder(saved).slice(0, 3)).toEqual(["news", "health", "steps"]);
   });
 
+  it("puts Schlaf right after Schritte in a saved layout", () => {
+    const saved = ["news", "health", "steps", "household", "canteen", "watchlist", "server", "notes", "coc", "tischtennis"];
+    expect(normalizeHomeWidgetOrder(saved).slice(0, 4)).toEqual(["news", "health", "steps", "sleep"]);
+  });
+
   it("puts Uni right after Haushalt in a saved layout", () => {
     const saved = ["news", "household", "canteen", "health", "steps", "watchlist", "server", "notes", "coc", "tischtennis"];
     expect(normalizeHomeWidgetOrder(saved).slice(0, 3)).toEqual(["news", "household", "uni"]);
+  });
+
+  it("puts Vorlesungen right after Uni in a saved layout", () => {
+    const saved = ["news", "uni", "household", "canteen", "health", "steps", "sleep", "watchlist", "server", "notes", "coc", "tischtennis"];
+    expect(normalizeHomeWidgetOrder(saved).slice(0, 4)).toEqual(["news", "uni", "lectures", "household"]);
   });
 
   it("falls back to the default order for anything that is not a list", () => {
@@ -28,13 +38,13 @@ describe("normalizeHomeWidgetOrder", () => {
 
 describe("moveHomeWidget", () => {
   it("swaps with the neighbour", () => {
-    expect(moveHomeWidget(defaultHomeWidgetOrder, "canteen", -1).slice(0, 3)).toEqual(["household", "canteen", "uni"]);
+    expect(moveHomeWidget(defaultHomeWidgetOrder, "canteen", -1).slice(0, 4)).toEqual(["household", "uni", "canteen", "lectures"]);
   });
 
   it("skips widgets that are not visible", () => {
     const visible = defaultHomeWidgetOrder.filter((id) => id !== "server");
     const moved = moveHomeWidget(defaultHomeWidgetOrder, "watchlist", 1, visible);
-    expect(moved.slice(6)).toEqual(["notes", "server", "watchlist", "coc", "tischtennis"]);
+    expect(moved.slice(8)).toEqual(["notes", "server", "watchlist", "coc", "tischtennis"]);
   });
 
   it("does nothing at the edge", () => {

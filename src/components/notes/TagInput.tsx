@@ -1,7 +1,8 @@
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { parseTags, tagTone } from "../../utils/notes";
 import { X } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Tag } from "../ui/Tag";
 import { Text } from "../ui/Text";
 
@@ -34,11 +35,13 @@ export function TagInput({ draft, onChangeDraft, onChangeTags, tags }: TagInputP
             <X color={tokens.inkMuted} size={12} />
           </Pressable>
         ))}
-        <TextInput
+        <Input
           accessibilityLabel="Tags, mit Komma trennen"
           autoCapitalize="none"
           autoCorrect={false}
           className="h-9 min-w-[120px] flex-1 py-0 text-base text-ink"
+          // A separator with nothing before it makes no tag and is not kept.
+          format={(text) => (/^\s*[,\n]+$/.test(text) ? "" : text)}
           onChangeText={(text) => (/[,\n]/.test(text) ? commit(text) : onChangeDraft(text))}
           onKeyPress={({ nativeEvent }) => {
             if (nativeEvent.key === "Backspace" && !draft && tags.length) onChangeTags(tags.slice(0, -1));

@@ -1,9 +1,13 @@
+import type { HexColor } from "./tag";
 // Server module. Mirrors OwnManagementBackend/src/server/server.types.ts and service-views.ts.
 
-export type ServerColor = "blue" | "teal" | "plum" | "amber" | "green" | "red" | "stone";
+/** A named tag tone or a color picked on the wheel. */
+export type ServerColor = NamedServerColor | HexColor;
+
+export type NamedServerColor = "blue" | "teal" | "plum" | "amber" | "green" | "red" | "stone";
 
 /** The tag colors a server can have, in the order of the color picker. */
-export const SERVER_COLORS: readonly ServerColor[] = ["blue", "teal", "plum", "amber", "green", "red", "stone"];
+export const SERVER_COLORS: readonly NamedServerColor[] = ["blue", "teal", "plum", "amber", "green", "red", "stone"];
 
 export type ServerMetricRange = "1h" | "24h" | "7d";
 export type ServerMetricSeriesKey = "cpu" | "mem" | "netIn" | "netOut";

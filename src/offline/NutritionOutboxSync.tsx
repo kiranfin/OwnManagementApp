@@ -3,6 +3,7 @@ import { nutritionApi } from "../api/nutrition.api";
 import { useAuthStore } from "../store/auth.store";
 import { useNutritionOutboxStore } from "../store/nutritionOutbox.store";
 import { DiaryEntry, NutritionDay, WaterEntry } from "../types";
+import { putNightInCache } from "../utils/sleepCache";
 import { isNetworkError, userErrorMessage } from "../utils/errors";
 import { useIsOnline } from "./network";
 import { NutritionOp } from "./nutritionOutbox";
@@ -32,7 +33,10 @@ async function sendOp(token: string, userId: string, op: NutritionOp) {
     const created = await nutritionApi.addWater(token, op.input);
     store.remap(op.input.clientId, created.id);
     replaceInDays(userId, op.input.clientId, created, "water");
-  } else if (op.type === "updateEntry") await nutritionApi.updateEntry(token, op.entryId, op.patch);
+  } else if (op.type === "putSleep") {
+    putNightInCache(queryClient, userId, await nutritionApi.putSleep(token, op.day, op.input));
+  } else if (op.type === "removeSleep") await nutritionApi.removeSleep(token, op.day);
+  else if (op.type === "updateEntry") await nutritionApi.updateEntry(token, op.entryId, op.patch);
   else if (op.type === "removeEntry") await nutritionApi.removeEntry(token, op.entryId);
   else await nutritionApi.removeWater(token, op.waterId);
 }

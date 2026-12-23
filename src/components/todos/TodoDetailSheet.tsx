@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
 import { Todo } from "../../types";
 import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
@@ -7,6 +7,8 @@ import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { TodoCheck } from "../ui/Checkbox";
 import { Check, RotateCcw, Trash2, X } from "../ui/icons";
+import { MatchSheet } from "../tischtennis/MatchSheet";
+import { Input } from "../ui/Input";
 import { ExternalTodoSheet } from "./ExternalTodoSheet";
 import { TodoDetailForm, todoToForm } from "./todoForm";
 import { LanePill, TodoFormFields } from "./TodoFormFields";
@@ -51,6 +53,7 @@ export function TodoDetailSheet({
   }, [todo?.id]);
 
   if (!todo || !form) return null;
+  if (todo.source === "tischtennis") return <MatchSheet onClose={onClose} todo={todo} />;
   if (todo.source) return <ExternalTodoSheet onClose={onClose} onTakeOver={onTakeOver} takingOver={takingOver} todo={todo} />;
 
   const done = todo.status === "DONE";
@@ -74,7 +77,7 @@ export function TodoDetailSheet({
 
         <View className="flex-row items-start gap-3">
           <TodoCheck accessibilityLabel={done ? "Wieder öffnen" : "Als erledigt markieren"} done={done} onPress={() => onToggle(todo)} />
-          <TextInput
+          <Input
             accessibilityLabel="Titel"
             className={`flex-1 py-2 text-[22px] font-bold leading-7 text-ink ${done ? "line-through opacity-50" : ""}`}
             multiline

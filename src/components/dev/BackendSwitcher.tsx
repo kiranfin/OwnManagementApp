@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { Laptop, Server } from "../ui/icons";
 import { useAuthStore } from "../../store/auth.store";
 import { autoLocalUrl, BackendTarget, backendSwitchEnabled, resolveBackendUrl, useBackendStore } from "../../store/backend.store";
 import { Card } from "../ui/Card";
+import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
 import { Text } from "../ui/Text";
 import { useTokens } from "../../theme/useTokens";
@@ -52,7 +53,7 @@ export function BackendSwitcher() {
       </Text>
       <Card>
         <Segmented onChange={selectTarget} options={options} value={state.target} />
-        <TextInput
+        <Input
           autoCapitalize="none"
           autoCorrect={false}
           className="h-12 rounded-sm bg-surface-sunken px-4 text-sm text-ink"

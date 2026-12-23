@@ -2,7 +2,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { UniColor, UniCourse } from "../../types";
 import { Field } from "../ui/Field";
-import { UniColorDots } from "./UniColorDots";
+import { ColorChoice } from "../ui/ColorChoice";
+import { useTagColorOptions } from "../ui/useTagColorOptions";
 
 const MAX_ABBREVIATION = 4;
 const MAX_TITLE = 120;
@@ -14,6 +15,7 @@ type UniCourseFormProps = {
 
 /** The name, the abbreviation and the color of a course. Texts are saved when the field is left, the color at once. */
 export function UniCourseForm({ course, onChange }: UniCourseFormProps) {
+  const colorOptions = useTagColorOptions();
   const [title, setTitle] = useState(course.title);
   const [abbreviation, setAbbreviation] = useState(course.abbreviation);
 
@@ -36,7 +38,7 @@ export function UniCourseForm({ course, onChange }: UniCourseFormProps) {
     <View className="gap-3 rounded-md border border-line bg-surface p-4">
       <Field label="Name" maxLength={MAX_TITLE} onBlur={commitTitle} onChangeText={setTitle} onSubmitEditing={commitTitle} returnKeyType="done" value={title} />
       <Field autoCapitalize="characters" label="Kürzel" maxLength={MAX_ABBREVIATION} onBlur={commitAbbreviation} onChangeText={setAbbreviation} onSubmitEditing={commitAbbreviation} returnKeyType="done" value={abbreviation} />
-      <UniColorDots onChange={(color) => onChange({ color })} value={course.color} />
+      <ColorChoice onChange={(color) => onChange({ color })} options={colorOptions} value={course.color} />
     </View>
   );
 }

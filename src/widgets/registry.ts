@@ -6,6 +6,7 @@ import { HealthWidget } from "./HealthWidget";
 import { HeuteWidget } from "./HeuteWidget";
 import { KantineWidget } from "./KantineWidget";
 import { NotizenWidget } from "./NotizenWidget";
+import { SchlafWidget } from "./SchlafWidget";
 import { SchritteWidget } from "./SchritteWidget";
 import { TodosWidget } from "./TodosWidget";
 import { UniWidget } from "./UniWidget";
@@ -24,6 +25,7 @@ export const WIDGETS = {
   Heute: HeuteWidget,
   Kantine: KantineWidget,
   Notizen: NotizenWidget,
+  Schlaf: SchlafWidget,
   Schritte: SchritteWidget,
   Todos: TodosWidget,
   Uni: UniWidget,

@@ -63,7 +63,7 @@ export function DiaryEntrySheet({ entry, onClose, onDelete, onSave }: DiaryEntry
             </View>
           </View>
 
-          {fixedAmount ? null : <Stepper accessibilityLabel={`Menge in ${unit}`} max={MAX_AMOUNT} min={1} onChange={setAmount} step={AMOUNT_STEP} unit={unit} value={amount} />}
+          {fixedAmount ? null : <Stepper accessibilityLabel={`Menge in ${unit}`} live max={MAX_AMOUNT} min={1} onChange={setAmount} step={AMOUNT_STEP} unit={unit} value={amount} />}
 
           <View accessibilityLabel={`${formatKcal(values.kcal)} Kilokalorien`} className="gap-3 rounded-md bg-tag-red p-4">
             <Text className="text-tag-red-text" tabular variant="h2">{`${formatKcal(values.kcal)} kcal`}</Text>

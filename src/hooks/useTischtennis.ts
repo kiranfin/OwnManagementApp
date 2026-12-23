@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { tischtennisApi } from "../api/tischtennis.api";
 import { useTischtennisStore } from "../store/tischtennis.store";
-import { TischtennisMatch } from "../types";
+import { TischtennisClub, TischtennisMatch } from "../types";
 import { currentSeason, normalizeSchedule, readFetchedAt, upcomingMatches } from "../utils/tischtennis";
 import { useDebouncedValue } from "./useDebouncedValue";
 
@@ -35,7 +35,27 @@ export function useClubTeams(organization: string | undefined, clubNumber: strin
   });
 }
 
-type ClubSchedule = { fetchedAt: string | null; matches: TischtennisMatch[] };
+export type ClubSchedule = { fetchedAt: string | null; matches: TischtennisMatch[] };
+
+/** Cache key of a club's schedule, shared by the screen, the calendar and the Todos widget. */
+export const clubScheduleKey = (club: TischtennisClub | null, season: string) => ["tischtennis", "schedule", club?.organization, club?.clubNumber, season] as const;
+
+/** The meetings of the saved club in the running season. Every caller shares one query, so there is one request per hour at most. */
+export function useClubSchedule(enabled: boolean) {
+  const club = useTischtennisStore((state) => state.club);
+  const season = currentSeason(new Date());
+
+  return useQuery({
+    enabled: enabled && Boolean(club),
+    // Only the trimmed list is kept: the answer of a whole season is about 150 KB.
+    queryFn: async ({ signal }): Promise<ClubSchedule> => {
+      const raw = await tischtennisApi.clubSchedule(club?.organization ?? "", club?.clubNumber ?? "", season, signal);
+      return { fetchedAt: readFetchedAt(raw), matches: normalizeSchedule(raw, club?.clubNumber ?? "") };
+    },
+    queryKey: clubScheduleKey(club, season),
+    staleTime: STALE_MS
+  });
+}
 
 /** The next meetings of the saved club (and team), `now` read when the data or the filter changes. */
 export function useNextMatches() {
@@ -44,17 +64,7 @@ export function useNextMatches() {
   const today = new Date();
   const season = currentSeason(today);
   const day = today.toDateString();
-
-  const schedule = useQuery({
-    enabled: Boolean(club),
-    // Only the trimmed list is kept: the answer of a whole season is about 150 KB.
-    queryFn: async ({ signal }): Promise<ClubSchedule> => {
-      const raw = await tischtennisApi.clubSchedule(club?.organization ?? "", club?.clubNumber ?? "", season, signal);
-      return { fetchedAt: readFetchedAt(raw), matches: normalizeSchedule(raw, club?.clubNumber ?? "") };
-    },
-    queryKey: ["tischtennis", "schedule", club?.organization, club?.clubNumber, season],
-    staleTime: STALE_MS
-  });
+  const schedule = useClubSchedule(true);
 
   const matches = schedule.data?.matches;
   // `day` makes a meeting of yesterday leave the list after midnight without a new request.

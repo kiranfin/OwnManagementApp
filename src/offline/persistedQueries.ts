@@ -17,7 +17,8 @@ export const PERSISTED_QUERY_ROOTS = [
   "nutrition",
   "coc",
   "tischtennis",
-  "uni"
+  "uni",
+  "lectures"
 ] as const;
 
 /** Queries below an allowed root that stay in memory: the running CoC war is live data, club search results are throwaway. */

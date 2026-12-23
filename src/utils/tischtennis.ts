@@ -1,4 +1,4 @@
-import type { TischtennisClub, TischtennisMatch, TischtennisMatchStatus, TischtennisTeam } from "../types";
+import type { TischtennisClub, TischtennisLocation, TischtennisMatch, TischtennisMatchStatus, TischtennisTeam } from "../types";
 
 type RawRecord = Record<string, unknown>;
 
@@ -68,6 +68,13 @@ function matchStatus(state: unknown, live: unknown): TischtennisMatchStatus {
   return "scheduled";
 }
 
+/** The hall of a meeting, undefined when the backend names none. */
+function readLocation(value: unknown): TischtennisLocation | undefined {
+  if (!isRecord(value)) return undefined;
+  const location = { city: text(value.city), hall: text(value.label), street: text(value.street), zip: text(value.zip) };
+  return location.city || location.hall || location.street ? location : undefined;
+}
+
 /** The meetings of a schedule answer: `data.data` maps each day (`2026-12-12`) to its meetings, next to an empty `meetings`. */
 function meetingRows(raw: unknown): RawRecord[] {
   const data = unwrap(raw);
@@ -103,6 +110,7 @@ export function normalizeSchedule(raw: unknown, clubNumber: string): Tischtennis
       id,
       isHome,
       league: text(row.league_name),
+      location: readLocation(row.location),
       opponent: isHome ? away : home,
       own: isHome ? home : away,
       status: matchStatus(row.state, row.live)
@@ -116,7 +124,7 @@ function startOfLocalDay(now: Date) {
 }
 
 /** Seen from one team: its side, not the club's. */
-function forTeam(match: TischtennisMatch, teamId: string): TischtennisMatch {
+export function forTeam(match: TischtennisMatch, teamId: string): TischtennisMatch {
   const isHome = match.homeTeamId === teamId;
   return { ...match, isHome, opponent: isHome ? match.away : match.home, own: isHome ? match.home : match.away };
 }

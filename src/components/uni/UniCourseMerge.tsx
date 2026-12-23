@@ -2,7 +2,6 @@ import { useState } from "react";
 import { View } from "react-native";
 import { showAlert } from "../../store/alert.store";
 import { UniCourse } from "../../types";
-import { uniTone } from "../../utils/uni";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { ListGroup, ListRow } from "../ui/ListGroup";
@@ -49,7 +48,7 @@ export function UniCourseMerge({ course, others, onMerge }: UniCourseMergeProps)
         <BottomSheet onClose={() => setPicking(false)} title="In welches Fach?">
           <ListGroup>
             {others.map((entry) => (
-              <ListRow key={entry.id} onPress={() => confirm(entry)} right={<Tag label={entry.abbreviation} tone={uniTone(entry.color)} />} title={entry.title} />
+              <ListRow key={entry.id} onPress={() => confirm(entry)} right={<Tag label={entry.abbreviation} color={entry.color} />} title={entry.title} />
             ))}
           </ListGroup>
         </BottomSheet>

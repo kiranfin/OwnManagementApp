@@ -22,6 +22,14 @@ describe("openExternalApp", () => {
     expect(alert).not.toHaveBeenCalled();
   });
 
+  it("opens KiranfinStudy on a lecture", async () => {
+    openURL.mockResolvedValue(true);
+
+    await openExternalApp("study", "lecture/ase-v08?tab=read");
+
+    expect(openURL).toHaveBeenCalledWith("kiranfinstudy://lecture/ase-v08?tab=read");
+  });
+
   it("shows the fallback with a store button when the app is missing", async () => {
     openURL.mockRejectedValueOnce(new Error("no handler")).mockResolvedValue(true);
 

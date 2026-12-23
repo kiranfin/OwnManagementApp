@@ -1,7 +1,10 @@
+import { tagTone } from "../../components/ui/tagInk";
 import { PriorityLane, Todo } from "../../types";
 import { groupTodosByDay, startOfWeek } from "../../utils/calendarGrid";
 import { addDays, dayDiff, formatClock, startOfDay, toIsoDate } from "../../utils/todoDates";
 import { coversDay, isOverdue, openTodoCounts, startForDay } from "../../utils/todoRange";
+import { isHexColor } from "../../theme/userColor";
+import type { PillTone } from "../parts/tones";
 
 /** Todos that can be ticked in a widget: open ones of the backend. Entries of the device calendar are not shown. */
 export function openTodos(todos: Todo[]) {
@@ -51,10 +54,11 @@ export function nextTodoLine(todo: Todo, others: number) {
   return others > 0 ? `${time}, danach ${others} weitere` : time;
 }
 
-/** Colors a calendar chip uses: the lane of the todo, stone for entries of the device calendar. */
-export type ChipTone = "accent" | "amber" | "green" | "stone";
+/** Colors a calendar chip uses: the lane of the todo, the team color of a match, stone for device calendar entries. */
+export type ChipTone = Exclude<PillTone, "plain">;
 
 export function chipTone(todo: Todo): ChipTone {
+  if (todo.color) return isHexColor(todo.color) ? todo.color : tagTone(todo.color);
   if (todo.source) return "stone";
   const lane: PriorityLane = todo.priorityLane;
   return lane === "MAIN" ? "accent" : lane === "SIDE" ? "amber" : "green";

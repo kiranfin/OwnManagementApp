@@ -126,7 +126,7 @@ export function GenreManageSheet({ genresByType, initialType, loading, onAdd, on
                   <Text tabular tone="muted" variant="bodyS">
                     {usage.get(`${mediaType}:${genre}`) ?? 0}
                   </Text>
-                  <Pressable accessibilityLabel={`${genre} löschen`} disabled={loading} hitSlop={10} onPress={() => confirmRemove(genre)}>
+                  <Pressable accessibilityLabel={`${genre} löschen`} accessibilityRole="button" className="-mr-3 size-11 items-center justify-center active:opacity-70" disabled={loading} onPress={() => confirmRemove(genre)}>
                     <Trash2 color={tokens.dangerText} size={18} />
                   </Pressable>
                 </View>

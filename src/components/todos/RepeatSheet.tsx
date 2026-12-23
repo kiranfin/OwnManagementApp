@@ -83,7 +83,7 @@ export function RepeatSheet({ onClose, onConfirm, startDate, value, visible }: R
             <Text tone="soft" variant="labelS">
               Abstand in Tagen
             </Text>
-            <Stepper accessibilityLabel="Abstand in Tagen" max={365} min={1} onChange={(interval) => setRule((current) => ({ ...current, interval: clampInterval(interval) }))} unit="Tage" value={rule.interval} />
+            <Stepper accessibilityLabel="Abstand in Tagen" live max={365} min={1} onChange={(interval) => setRule((current) => ({ ...current, interval: clampInterval(interval) }))} unit="Tage" value={rule.interval} />
           </View>
         ) : null}
 

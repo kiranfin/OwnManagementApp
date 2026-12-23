@@ -25,7 +25,7 @@ export function ListGroup({ children }: { children: ReactNode }) {
 type TileProps = {
   icon: LucideIcon;
   /** Module identity color. Neutral is the sunken default. */
-  tone?: TagTone | "neutral" | "danger";
+  tone?: TagTone | "neutral" | "danger" | "night";
   size?: 32 | 36 | 40;
   round?: boolean;
 };
@@ -51,6 +51,7 @@ function tileColors(tone: NonNullable<TileProps["tone"]>, tokens: ReturnType<typ
     danger: { background: tokens.dangerSoft, icon: tokens.dangerText },
     green: { background: tokens.tagGreen, icon: tokens.tagGreenText },
     neutral: { background: tokens.surfaceSunken, icon: tokens.inkSoft },
+    night: { background: tokens.tagNight, icon: tokens.tagNightText },
     plum: { background: tokens.tagPlum, icon: tokens.tagPlumText },
     red: { background: tokens.tagRed, icon: tokens.tagRedText },
     stone: { background: tokens.tagStone, icon: tokens.tagStoneText },

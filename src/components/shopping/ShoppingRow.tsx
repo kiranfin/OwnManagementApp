@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { ShoppingItem } from "../../types";
 import { itemMeta } from "../../utils/shopping";
 import { Checkbox } from "../ui/Checkbox";
 import { SlidersHorizontal, Star } from "../ui/icons";
+import { Input } from "../ui/Input";
 import { Text } from "../ui/Text";
 import { Avatar } from "../ui/Avatar";
 
@@ -15,7 +16,7 @@ type ShoppingRowProps = {
   /** Saves the typed text. Empty text deletes the item. */
   onCommit: (item: ShoppingItem, text: string) => void;
   onDetails: (item: ShoppingItem) => void;
-  onEndEdit: () => void;
+  onEndEdit: (item: ShoppingItem) => void;
   onMark: (item: ShoppingItem) => void;
   onStartEdit: (item: ShoppingItem) => void;
   onToggle: (item: ShoppingItem) => void;
@@ -38,8 +39,16 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
     if (committed.current) return;
     committed.current = true;
     onCommit(item, text);
-    onEndEdit();
+    onEndEdit(item);
   };
+
+  // A tap on another row (or its details) ends the edit without a blur event, because the input is gone at once.
+  const latestCommit = useRef(commit);
+  latestCommit.current = commit;
+  useEffect(() => {
+    if (!editing) return undefined;
+    return () => latestCommit.current();
+  }, [editing]);
 
   const openDetails = () => {
     commit();
@@ -58,7 +67,7 @@ export function ShoppingRow({ editing, item, onCommit, onDetails, onEndEdit, onM
 
       {editing ? (
         <>
-          <TextInput
+          <Input
             accessibilityLabel="Eintrag bearbeiten"
             autoFocus
             className="mx-1 h-10 min-w-0 flex-1 rounded-xs bg-surface-sunken px-2.5 text-base text-ink"

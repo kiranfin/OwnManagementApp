@@ -161,7 +161,7 @@ export function WeatherHourlyCard({ hours, ready, replayKey }: HourlyCardProps) 
         {summaryFor(mode, hours)}
       </Text>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16 }} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16 }} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}>
         <View style={{ width }}>
           {mode === "temp" ? (
             <View pointerEvents="none" style={[styles.chartLayer, { width }]}>

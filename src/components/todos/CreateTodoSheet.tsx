@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane } from "../../types";
@@ -9,6 +9,7 @@ import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { Plus, Sparkles, X } from "../ui/icons";
+import { Input, InputRef } from "../ui/Input";
 import { Text } from "../ui/Text";
 import { laneShortName, laneSoftColor } from "./lanes";
 import { applyParsedTitle, detailFormToCreate, emptyTodoForm, TodoDetailForm } from "./todoForm";
@@ -26,7 +27,7 @@ type CreateTodoSheetProps = {
 /** Same layout as the edit sheet; additionally offers to take over "morgen 14 Uhr" etc. typed into the title. */
 export function CreateTodoSheet({ defaultLane, onClose, onSubmit }: CreateTodoSheetProps) {
   const tokens = useTokens();
-  const titleRef = useRef<TextInput>(null);
+  const titleRef = useRef<InputRef>(null);
   const [form, setForm] = useState<TodoDetailForm>(() => emptyTodoForm(defaultLane));
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export function CreateTodoSheet({ defaultLane, onClose, onSubmit }: CreateTodoSh
 
         <View className="flex-row items-start gap-3">
           <View className="mt-0.5 size-7 rounded-full" style={{ backgroundColor: laneSoftColor(form.lane, tokens) }} />
-          <TextInput
+          <Input
             accessibilityLabel="Titel"
             blurOnSubmit
             className="flex-1 py-0 text-[22px] font-bold leading-7 text-ink"

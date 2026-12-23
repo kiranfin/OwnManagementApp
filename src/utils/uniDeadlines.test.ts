@@ -33,6 +33,10 @@ describe("isUniDeadline", () => {
     expect(isUniDeadline(todo("d", { source: "samsung" }))).toBe(false);
     expect(isUniDeadline(todo("e", { status: "ARCHIVED" }))).toBe(false);
   });
+
+  it("leaves out the todo of an exam, which belongs to a course but is no submission", () => {
+    expect(isUniDeadline(todo("x", { externalKey: "exam:campus-1" }))).toBe(false);
+  });
 });
 
 describe("groupDeadlines", () => {
@@ -99,7 +103,7 @@ describe("deadlinesOfWeek", () => {
 
 describe("deadlinesOfCourse", () => {
   it("splits one course into open and finished", () => {
-    const answer = deadlinesOfCourse([todo("a"), todo("b", { status: "DONE" }), todo("c", { uniCourseId: "c2" })], "c1");
+    const answer = deadlinesOfCourse([todo("a"), todo("b", { status: "DONE" }), todo("c", { uniCourseId: "c2" }), todo("exam", { externalKey: "exam:campus-1" })], "c1");
 
     expect(answer.open.map((entry) => entry.id)).toEqual(["a"]);
     expect(answer.done.map((entry) => entry.id)).toEqual(["b"]);

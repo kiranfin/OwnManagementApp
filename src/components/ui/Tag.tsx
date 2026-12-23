@@ -1,5 +1,7 @@
 import { View } from "react-native";
+import { UserColor } from "../../types/tag";
 import { Text } from "./Text";
+import { useColorLook } from "./useColorLook";
 
 export type TagTone = "accent" | "blue" | "green" | "amber" | "red" | "plum" | "teal" | "stone";
 
@@ -15,6 +17,8 @@ export const tagClasses: Record<TagTone, { box: string; text: string }> = {
 };
 
 type TagProps = {
+  /** A color the user chose, it wins over `tone`. */
+  color?: UserColor;
   label: string;
   /** Past calendar entries are shown faint. */
   past?: boolean;
@@ -22,12 +26,12 @@ type TagProps = {
 };
 
 /** Small rectangular label (radius 6): calendar entries, lanes, note tags. */
-export function Tag({ label, past, tone = "stone" }: TagProps) {
-  const classes = tagClasses[tone];
+export function Tag({ color, label, past, tone = "stone" }: TagProps) {
+  const look = useColorLook()(color ?? tone);
 
   return (
-    <View className={`h-5 justify-center self-start rounded-xs px-1.5 ${classes.box} ${past ? "opacity-55" : ""}`}>
-      <Text className={classes.text} numberOfLines={1} variant="caption">
+    <View className={`h-5 justify-center self-start rounded-xs px-1.5 ${look.box} ${past ? "opacity-55" : ""}`} style={look.boxStyle}>
+      <Text className={look.text} style={look.textStyle} numberOfLines={1} variant="caption">
         {label}
       </Text>
     </View>

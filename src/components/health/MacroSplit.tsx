@@ -29,7 +29,7 @@ export function MacroSplit({ onSave, saving, value }: MacroSplitProps) {
       {LABELS.map((entry) => (
         <View className="gap-1.5" key={entry.key}>
           <Text tone="soft" variant="labelS">{entry.label}</Text>
-          <Stepper accessibilityLabel={`${entry.label} in Prozent`} max={TOTAL} onChange={(next) => setDraft((current) => ({ ...current, [entry.key]: next }))} step={STEP} unit="%" value={draft[entry.key]} />
+          <Stepper accessibilityLabel={`${entry.label} in Prozent`} live max={TOTAL} onChange={(next) => setDraft((current) => ({ ...current, [entry.key]: next }))} step={STEP} unit="%" value={draft[entry.key]} />
         </View>
       ))}
       <Text tabular tone={total === TOTAL ? "muted" : "danger"} variant="bodyS">{total === TOTAL ? "Zusammen 100 %" : `Zusammen ${total} %, es müssen 100 % sein`}</Text>

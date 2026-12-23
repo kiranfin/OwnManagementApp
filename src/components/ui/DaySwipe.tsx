@@ -3,6 +3,7 @@ import { LayoutChangeEvent, StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { useRestCommit } from "../../hooks/useRestCommit";
 import { duration, easing, spring } from "../../theme/motion";
 import { spacing } from "../../theme/tokens";
 import { haptic } from "../../utils/haptics";
@@ -48,6 +49,8 @@ export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = fal
   const width = useSharedValue(0);
   const opacity = useSharedValue(1);
   const reducedMotion = useReducedMotion();
+  // New data often arrives while the content still slides, the rows would then stay measured beside their real place.
+  const { restId, settle } = useRestCommit();
   const shownKey = useRef(pageKey);
 
   const commit = (direction: -1 | 1) => {
@@ -66,7 +69,9 @@ export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = fal
     }
     if (slide) {
       x.value = direction * ENTER_OFFSET;
-      x.value = withTiming(0, { duration: duration.base, easing: easing.standard });
+      x.value = withTiming(0, { duration: duration.base, easing: easing.standard }, (finished) => {
+        if (finished) runOnJS(settle)();
+      });
     }
     opacity.value = ENTER_OPACITY;
     opacity.value = withTiming(pending ? PENDING_OPACITY : 1, { duration: duration.base, easing: easing.standard });
@@ -91,7 +96,11 @@ export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = fal
       const direction = swipeDirection(event.translationX, event.velocityX, width.value);
       // Back to the middle in any case: a step that is not possible (no future days) just snaps back, a real one is
       // overtaken by the slide of the new key.
-      if (slide) x.value = withSpring(0, spring);
+      if (slide) {
+        x.value = withSpring(0, spring, (finished) => {
+          if (finished) runOnJS(settle)();
+        });
+      }
       if (direction !== 0) runOnJS(commit)(direction);
     });
 
@@ -99,7 +108,7 @@ export function DaySwipe({ children, onDragStart, onStep, pageKey, pending = fal
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View onLayout={(event: LayoutChangeEvent) => (width.value = event.nativeEvent.layout.width)} style={[styles.content, style]}>
+      <Animated.View nativeID={restId} onLayout={(event: LayoutChangeEvent) => (width.value = event.nativeEvent.layout.width)} style={[styles.content, style]}>
         {children}
       </Animated.View>
     </GestureDetector>

@@ -1,12 +1,14 @@
 import { Pressable, View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { Todo } from "../../types";
+import { HexColor, Todo, UniColor } from "../../types";
 import { WEEKDAY_LABELS, WeekBar } from "../../utils/calendarGrid";
 import { formatDayLabel, isSameDay, toIsoDate } from "../../utils/todoDates";
 import { isMultiDay } from "../../utils/todoRange";
 import { Repeat } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { todoChipClasses, todoTextColor } from "./lanes";
+import { useThemeStore } from "../../store/theme.store";
+import { userColorTones } from "../../theme/userColor";
 import { isRepeating } from "./recurrence";
 
 /** Chip sizes per grid density; the month grid has much shorter rows, so its chips are more compact. */
@@ -23,6 +25,8 @@ const BADGE_SIZE = 22;
 const BAR_RADIUS = 4;
 
 type TodoWeekRowProps = {
+  /** Course colors by course id, so an exam is drawn in the color of its course. */
+  courseColors?: ReadonlyMap<string, UniColor>;
   /** Todos per local day ("YYYY-MM-DD"), from `groupTodosByDay`. */
   byDay: Map<string, Todo[]>;
   chip: ChipSize;
@@ -42,7 +46,7 @@ type TodoWeekRowProps = {
  * One week of the todo calendar (variant A): seven day cells with fixed height, single-day chips under the
  * day number and multi-day todos as bars across the cells. Entries that do not fit are cut off, never "+n".
  */
-export function TodoWeekRow({ byDay, chip, isDimmed, layout, onPickDay, rowHeight, selectedDay, today, week }: TodoWeekRowProps) {
+export function TodoWeekRow({ byDay, chip, courseColors, isDimmed, layout, onPickDay, rowHeight, selectedDay, today, week }: TodoWeekRowProps) {
   const barTop = CELL_PADDING_TOP + BADGE_SIZE + CELL_GAP;
 
   return (
@@ -72,7 +76,7 @@ export function TodoWeekRow({ byDay, chip, isDimmed, layout, onPickDay, rowHeigh
 
             <View className="self-stretch" style={{ gap: chip.gap, paddingTop: layout.laneCount * (chip.height + chip.gap) }}>
               {singles.map((todo) => (
-                <TodoChip chip={chip} key={todo.id} todo={todo} />
+                <TodoChip chip={chip} courseColor={courseColorOf(courseColors, todo)} key={todo.id} todo={todo} />
               ))}
             </View>
           </Pressable>
@@ -80,7 +84,7 @@ export function TodoWeekRow({ byDay, chip, isDimmed, layout, onPickDay, rowHeigh
       })}
 
       {layout.bars.map((bar) => (
-        <TodoBar bar={bar} chip={chip} key={bar.todo.id} top={barTop + bar.lane * (chip.height + chip.gap)} />
+        <TodoBar bar={bar} chip={chip} courseColor={courseColorOf(courseColors, bar.todo)} key={bar.todo.id} top={barTop + bar.lane * (chip.height + chip.gap)} />
       ))}
     </View>
   );
@@ -99,24 +103,36 @@ export function TodoWeekdayLabels() {
   );
 }
 
+const courseColorOf = (colors: ReadonlyMap<string, UniColor> | undefined, todo: Todo) => (todo.uniCourseId ? colors?.get(todo.uniCourseId) : undefined);
+
+/** Box, edge and text styles of a chip in a picked color, nothing for the class based ones. */
+function useHexPaint(hex: HexColor | undefined) {
+  const mode = useThemeStore((state) => state.mode);
+  if (!hex) return undefined;
+  const tones = userColorTones(hex, mode);
+  return { box: { backgroundColor: tones.soft, borderColor: tones.ink }, text: { color: tones.text } };
+}
+
 /** A repeating todo starts its chip with a small repeat icon in the text color. Only the open occurrence exists. */
-function TodoChip({ chip, todo }: { chip: ChipSize; todo: Todo }) {
+function TodoChip({ chip, courseColor, todo }: { chip: ChipSize; courseColor?: UniColor; todo: Todo }) {
   const tokens = useTokens();
-  const classes = todoChipClasses(todo);
+  const classes = todoChipClasses(todo, courseColor);
+  const paint = useHexPaint(classes.hex);
   const done = todo.status === "DONE";
 
   return (
-    <View className={`flex-row items-center gap-px self-stretch rounded-[4px] border-l-2 px-[3px] ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`} style={{ height: chip.height }}>
+    <View className={`flex-row items-center gap-px self-stretch rounded-[4px] border-l-2 px-[3px] ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`} style={[{ height: chip.height }, paint?.box]}>
       {isRepeating(todo) ? <Repeat color={todoTextColor(todo, tokens)} size={chip.font} /> : null}
-      <Text className={`min-w-0 flex-1 ${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={{ fontSize: chip.font, lineHeight: chip.height - 2 }} variant="caption">
+      <Text className={`min-w-0 flex-1 ${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={[{ fontSize: chip.font, lineHeight: chip.height - 2 }, paint?.text]} variant="caption">
         {todo.title}
       </Text>
     </View>
   );
 }
 
-function TodoBar({ bar, chip, top }: { bar: WeekBar; chip: ChipSize; top: number }) {
-  const classes = todoChipClasses(bar.todo);
+function TodoBar({ bar, chip, courseColor, top }: { bar: WeekBar; chip: ChipSize; courseColor?: UniColor; top: number }) {
+  const classes = todoChipClasses(bar.todo, courseColor);
+  const paint = useHexPaint(classes.hex);
   const done = bar.todo.status === "DONE";
 
   return (
@@ -134,15 +150,15 @@ function TodoBar({ bar, chip, top }: { bar: WeekBar; chip: ChipSize; top: number
     >
       <View
         className={`flex-1 justify-center px-1 ${classes.box} ${classes.edge} ${done ? "opacity-45" : ""}`}
-        style={{
+        style={[paint?.box, {
           borderBottomLeftRadius: bar.contLeft ? 0 : BAR_RADIUS,
           borderBottomRightRadius: bar.contRight ? 0 : BAR_RADIUS,
           borderLeftWidth: bar.contLeft ? 0 : 2,
           borderTopLeftRadius: bar.contLeft ? 0 : BAR_RADIUS,
           borderTopRightRadius: bar.contRight ? 0 : BAR_RADIUS
-        }}
+        }]}
       >
-        <Text className={`${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={{ fontSize: chip.font, lineHeight: chip.height - 2 }} variant="caption">
+        <Text className={`${classes.text} ${done ? "line-through" : ""}`} ellipsizeMode="tail" numberOfLines={1} style={[{ fontSize: chip.font, lineHeight: chip.height - 2 }, paint?.text]} variant="caption">
           {bar.todo.title}
         </Text>
       </View>

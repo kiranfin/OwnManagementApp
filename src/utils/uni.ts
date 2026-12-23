@@ -1,5 +1,5 @@
-import { TagTone } from "../components/ui/Tag";
-import { UniColor, UniFeedStatus, UniIliasLink, UniSuggestionLevel, UniToday } from "../types";
+import { tagTone } from "../components/ui/tagInk";
+import { UniFeedStatus, UniIliasLink, UniSuggestionLevel, UniToday } from "../types";
 import { addDays, DAY_MS, dayDiff, formatDayLabel, isSameDay, startOfDay, toIsoDate } from "./todoDates";
 
 const MINUTE_MS = 60_000;
@@ -9,18 +9,8 @@ const EXAM_PHASE_EXAM_DAYS = 30;
 const ILIAS_GO_URL = "https://ilias3.uni-stuttgart.de/go";
 const SESSION_PREFIX = "sess:";
 
-const TONE_OF_COLOR: Record<UniColor, TagTone> = {
-  AMBER: "amber",
-  BLUE: "blue",
-  GREEN: "green",
-  PLUM: "plum",
-  RED: "red",
-  STONE: "stone",
-  TEAL: "teal"
-};
-
 /** Course color to the tag tone of the tile. */
-export const uniTone = (color: UniColor): TagTone => TONE_OF_COLOR[color];
+export const uniTone = tagTone;
 
 /** The saved feed in the list, C@MPUS before ILIAS. A feed of the same source is replaced. */
 export function upsertFeed(feeds: UniFeedStatus[], feed: UniFeedStatus): UniFeedStatus[] {

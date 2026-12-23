@@ -1,7 +1,7 @@
 import { Linking } from "react-native";
 import { showAlert } from "../store/alert.store";
 
-export type ExternalAppId = "coc" | "tischtennis";
+export type ExternalAppId = "coc" | "study" | "tischtennis";
 
 type ExternalApp = {
   name: string;
@@ -13,6 +13,7 @@ type ExternalApp = {
 
 export const EXTERNAL_APPS: Record<ExternalAppId, ExternalApp> = {
   coc: { name: "CoC Tracker", storeUrl: "kiranfinstore://", url: "coctracker://" },
+  study: { name: "KiranfinStudy", storeUrl: "kiranfinstore://", url: "kiranfinstudy://" },
   tischtennis: { name: "MyTTR Tracker", url: "tttracker://" }
 };
 

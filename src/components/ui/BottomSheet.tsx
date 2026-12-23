@@ -32,7 +32,7 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
-  const { close, mounted, pan, scrimStyle, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
+  const { close, mounted, pan, restId, scrimStyle, sheetStyle } = useSheetMotion({ onClose, onClosed, visible });
 
   const requestClose = () => {
     if (keyboardVisible) Keyboard.dismiss();
@@ -62,14 +62,20 @@ export function BottomSheet({ children, contentStyle, maxHeight = "88%", onClose
     }
     setLayer(
       id,
-      <KeyboardAvoidingView behavior="padding" style={styles.root}>
+      // While the sheet slides out it takes no touches: a second tap must not save twice, and the screen below is usable at once.
+      <KeyboardAvoidingView behavior="padding" pointerEvents={visible ? "auto" : "none"} style={styles.root}>
         <Pressable accessibilityLabel="Schließen" onPress={requestClose} style={StyleSheet.absoluteFill}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />
         </Pressable>
         {/* The height limit sits on this wrapper, whose parent has a fixed height. On the panel inside, Yoga resolved the
             percentage against the wrapper's own height and left that share empty below every tall sheet. */}
         <Animated.View style={[{ maxHeight }, sheetStyle]}>
-          <View accessibilityViewIsModal className="w-full self-center overflow-hidden rounded-t-lg bg-surface" style={[styles.panel, { paddingBottom: insets.bottom }, contentStyle]}>
+          <View
+            accessibilityViewIsModal
+            className="w-full self-center overflow-hidden rounded-t-lg bg-surface"
+            nativeID={restId}
+            style={[styles.panel, { paddingBottom: insets.bottom }, contentStyle]}
+          >
             <SheetHeader onClose={close} pan={pan} showHandle={showHandle} title={title} />
             {children}
           </View>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { useRestCommit } from "../../hooks/useRestCommit";
 import { ActiveToast, hideToast, useToastStore } from "../../store/toast.store";
 import { duration, easing, spring } from "../../theme/motion";
 import { swipeDirection } from "../../utils/swipeCommit";
@@ -20,12 +21,24 @@ const ENTER_SCALE = 0.94;
 const BUMP_SCALE = 0.97;
 const ACTIVE_OFFSET_X = 10;
 
-export function ToastHost() {
+/**
+ * Draws the toast of the app. The root has one host and every open dialog another one (`dialogId`): a dialog is a native window
+ * above the root, "Rückgängig" would lie behind its scrim. Only the topmost layer shows the toast.
+ */
+export function ToastHost({ dialogId }: { dialogId?: string }) {
+  const onTop = useToastStore((state) => state.dialogs[state.dialogs.length - 1] === dialogId);
+  return onTop ? <ToastLayer /> : null;
+}
+
+function ToastLayer() {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const toast = useToastStore((state) => state.toast);
   const tabBarHeight = useToastStore((state) => state.tabBarHeight);
   const keyboard = useReanimatedKeyboardAnimation();
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  // The toast rises from the bottom edge and moves with the keyboard, its button needs the commit at every new place.
+  const { restId, settle } = useRestCommit();
   const [shown, setShown] = useState<ActiveToast | null>(toast);
   const visible = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -46,12 +59,10 @@ export function ToastHost() {
       lastId.current = toast.id;
       setShown(toast);
       dragX.value = 0;
-      if (reducedMotion) {
-        visible.value = 1;
-        return;
-      }
-      if (replacing) scale.value = withSequence(withTiming(BUMP_SCALE, { duration: duration.fast / 2 }), withSpring(1, spring));
-      visible.value = withTiming(1, { duration: duration.base, easing: easing.standard });
+      if (replacing && !reducedMotion) scale.value = withSequence(withTiming(BUMP_SCALE, { duration: duration.fast / 2 }), withSpring(1, spring));
+      visible.value = withTiming(1, { duration: reducedMotion ? 0 : duration.base, easing: easing.standard }, (finished) => {
+        if (finished) runOnJS(settle)();
+      });
       return;
     }
     lastId.current = null;
@@ -59,7 +70,7 @@ export function ToastHost() {
     visible.value = withTiming(0, { duration: reducedMotion ? 0 : duration.fast, easing: easing.exit }, (finished) => {
       if (finished) runOnJS(showCurrent)();
     });
-  }, [dragX, reducedMotion, scale, showCurrent, toast, visible]);
+  }, [dragX, reducedMotion, scale, settle, showCurrent, toast, visible]);
 
   const swipe = Gesture.Pan()
     .activeOffsetX([-ACTIVE_OFFSET_X, ACTIVE_OFFSET_X])
@@ -69,7 +80,9 @@ export function ToastHost() {
     .onEnd((event) => {
       const direction = swipeDirection(event.translationX, event.velocityX, width.value);
       if (direction === 0) {
-        dragX.value = withSpring(0, spring);
+        dragX.value = withSpring(0, spring, (finished) => {
+          if (finished) runOnJS(settle)();
+        });
         return;
       }
       // Off to the side the finger went, then the store forgets the toast.
@@ -99,6 +112,7 @@ export function ToastHost() {
     <GestureDetector gesture={swipe}>
       <Animated.View
         accessibilityLiveRegion="polite"
+        nativeID={`${restId}-${keyboardVisible}-${restingOffset}`}
         onLayout={(event) => (width.value = event.nativeEvent.layout.width)}
         pointerEvents="box-none"
         style={[styles.host, style]}
