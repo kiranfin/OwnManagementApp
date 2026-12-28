@@ -1,6 +1,6 @@
 {
   "name": "@own-management/mobile",
-  "version": "0.28.4",
+  "version": "0.30.0",
   "private": true,
   "main": "src/index.ts",
   "expo": {

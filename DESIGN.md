@@ -107,7 +107,8 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. It fills from empty and glides to a new value on the UI thread. Used for steps (168 on the Schritte screen, 64 on Heute) and the calorie ring (128, warning color over the budget).
 - `CountUpText`: a number that counts to its new value (`duration.slow`, `easeOutJs`) instead of the text being swapped, e.g. kcal, macros and water when the day changes or a glass is added. The first value shows at once. Use it where a number changes in place.
 - Icons: lucide through `ui/icons.ts`. Props that take an icon use `IconComponent` (color and size), so own drawn icons fit too:
-  `PaddleIcon` (table tennis paddle with ball, lucide style) because lucide has none.
+  `PaddleIcon` (table tennis paddle with ball, lucide style) and `ToothIcon` because lucide has none.
+- `Stepper` is for a number that can also be typed, `ValueStepper` (label, minus, formatted value, plus) for values that are only stepped, like a clock time or a duration.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
   when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
   are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
@@ -166,6 +167,12 @@ Canvas "Health" (link at the top). Calories, water, weight and goals. Red and bl
   The Schritte screen has Tag (`ProgressRing` 168 with a 14 stroke, hours, streak, last 7 days), Woche (bars with the goal line and a day list) and Monat (calendar: filled at the goal, tinted over half).
   Bars that reached the goal are dark green, the others light. `StepGoalSheet` sets the goal in steps of 500 with presets, the step length and the "goal reached" notification (once a day).
   Heute has its own green card "Schritte" (variant "Eigene Karte") right after Health, hidden until steps are switched on.
+- Zähne (canvas "Health Zähneputzen", https://claude.ai/artifact/QDVz8rfWbYhEGf25mVcMNc) is teal (`tag-teal`), icon `ToothIcon`.
+  `BrushingDots` is one circle per brushing the day wants, filled when done and dashed while open (large with a check in the hero, small in the Tagebuch row and the Heute tile).
+  `BrushingBar` shows one brushing against the goal mark, split into too little pressure (light teal), good (teal) and too much (warning color), grey for a typed entry.
+  The page has Tag, Woche (bars per brushing, a dashed block for a missed one) and Monat (calendar: filled when complete, tinted when partly). The Tagebuch row sits under Schlaf.
+  "Bürste und Ziel" is a page of its own with the search, the connected brush and the goal. The Heute tile is a teal half tile, "1 von 2" with what is missing or the streak,
+  hidden until a brush is connected or something was brushed in the last two weeks. There is no homescreen widget and no reminder.
 - Widgets Health (red, kcal and a water inset) and Wasser (blue, a bar and "+ 250 ml") add a glass from the homescreen without opening the app (`ADD_WATER`). They leave out the hot day bonus, the widget has no weather at hand.
 
 ## Geteilter Haushalt (`src/components/household`)

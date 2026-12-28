@@ -97,6 +97,10 @@ export type NutritionProfile = {
   activity: ActivityLevel;
   addActivityKcal: boolean;
   birthYear: number | null;
+  /** Wanted seconds per brushing. */
+  brushGoalSec: number;
+  /** Wanted brushings per day. */
+  brushPerDay: number;
   carbsPct: number;
   fatPct: number;
   goal: GoalType;

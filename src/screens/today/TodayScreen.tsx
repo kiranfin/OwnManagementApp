@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { TodayBirthdayWidget } from "../../components/birthdays/TodayBirthdayWidget";
 import { TodayCanteenWidget } from "../../components/canteen/TodayCanteenWidget";
 import { TodayCocWidget } from "../../components/coc/TodayCocWidget";
+import { TodayBrushingWidget } from "../../components/health/TodayBrushingWidget";
 import { TodayHealthWidget } from "../../components/health/TodayHealthWidget";
 import { TodaySleepWidget } from "../../components/health/TodaySleepWidget";
 import { TodayStepsWidget } from "../../components/health/TodayStepsWidget";
@@ -110,6 +111,7 @@ export function TodayScreen({ navigation }: { navigation: TodayNavigation }) {
   const soonBirthdays = birthdaysSoon(birthdays.data ?? []);
   const hasBirthday = soonBirthdays.today.length > 0 || soonBirthdays.tomorrow.length > 0;
   const widgets: Record<HomeWidgetId, () => ReactNode> = {
+    brushing: () => <TodayBrushingWidget onOpen={() => navigation.navigate("Brushing")} />,
     canteen: () => <TodayCanteenWidget onPress={() => navigation.navigate("Canteen")} />,
     coc: () => <TodayCocWidget onPress={() => navigation.navigate("Coc")} />,
     health: () => <TodayHealthWidget onOpen={() => navigation.navigate("Health")} />,
