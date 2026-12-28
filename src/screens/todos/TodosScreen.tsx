@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { CreateTodoSheet } from "../../components/todos/CreateTodoSheet";
 import { detailFormToUpdate, TodoDetailSheet } from "../../components/todos/TodoDetailSheet";
-import { laneIcon, LaneFilter, laneShortName, matchesLane } from "../../components/todos/lanes";
+import { laneIcon, laneShortName } from "../../components/todos/lanes";
 import { SwipeableTodoRow } from "../../components/todos/SwipeableTodoRow";
 import { TodoCalendar } from "../../components/todos/TodoCalendar";
-import { GroupKey, groupTodos } from "../../components/todos/todoGroups";
+import { GroupKey } from "../../components/todos/todoGroups";
 import { TodoListRow } from "../../components/todos/TodoListRow";
 import { Chip, ChipRow } from "../../components/ui/Chip";
 import { Fab } from "../../components/ui/Fab";
@@ -19,16 +18,8 @@ import { Segmented } from "../../components/ui/Segmented";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { useTodoActions } from "../../hooks/useTodoActions";
-import { useLinkAction } from "../../hooks/useLinkAction";
-import { useTodos } from "../../hooks/useTodos";
 import { Todo } from "../../types";
-import { coversDay, isOverdue } from "../../utils/todoRange";
-import { useRememberedState } from "../../hooks/useRememberedState";
-
-const FILTERS: LaneFilter[] = ["ALL", "MAIN", "SIDE", "UNI_WORK"];
-
-type ViewMode = "list" | "calendar";
+import { LANE_FILTERS, TodosRouteParams, useTodosScreen } from "./useTodosScreen";
 
 const VIEW_OPTIONS = [
   { label: "Kalender", value: "calendar" as const },
@@ -45,51 +36,18 @@ function GroupTitle({ count, label, tone = "ink" }: { count: number; label: stri
 
 type TodosScreenProps = {
   navigation?: { goBack(): void };
-  /** `create` opens the create sheet right away, the widget's add button links here. */
-  route?: { params?: { create?: boolean } };
+  route?: { params?: TodosRouteParams };
 };
 
 /** Todos: list grouped by day or the month calendar, lane filter, search and a create button. */
 export function TodosScreen({ navigation, route }: TodosScreenProps) {
-  const todos = useTodos();
-  const actions = useTodoActions();
-  const [lane, setLane] = useRememberedState<LaneFilter>("todos.lane", "ALL");
-  const [view, setView] = useRememberedState<ViewMode>("todos.view", "calendar");
-  const [showAdd, setShowAdd] = useState(false);
-  const [showDone, setShowDone] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const params = route?.params;
-
-  useLinkAction(params?.create ? params : null, () => setShowAdd(true));
-
-  const all = useMemo(() => todos.data ?? [], [todos.data]);
-  const selectedTodo = all.find((todo) => todo.id === selectedId) ?? null;
-  // Entries from the device calendar are shown in the list but are not counted as open todos.
-  const open = useMemo(() => all.filter((todo) => todo.status === "OPEN" && !todo.source), [all]);
-
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return all.filter((todo) => {
-      if (!matchesLane(todo, lane)) return false;
-      if (!needle) return true;
-      return todo.title.toLowerCase().includes(needle) || (todo.description ?? "").toLowerCase().includes(needle);
-    });
-  }, [all, lane, query]);
-
-  const now = new Date();
-  const groups = groupTodos(visible.filter((todo) => todo.status === "OPEN"), now);
-  const done = visible
-    .filter((todo) => todo.status === "DONE")
-    .sort((a, b) => new Date(b.completedAt ?? 0).getTime() - new Date(a.completedAt ?? 0).getTime());
+  const {
+    actions, defaultLane, done, groups, lane, laneCount, query, searchOpen, selectedId, selectedTodo,
+    setLane, setQuery, setSelectedId, setShowAdd, setView, showAdd, showDone, summary, toggleDone, toggleSearch, todos, view, visible
+  } = useTodosScreen(route?.params);
 
   if (todos.isLoading) return <StateView title="Todos werden geladen" type="loading" />;
   if (todos.isError && !todos.data) return <StateView actionLabel="Erneut versuchen" message={todos.error.message} onAction={() => todos.refetch()} title="Todos konnten nicht geladen werden" type="error" />;
-
-  const overdueCount = open.filter((todo) => isOverdue(todo, now)).length;
-  const todayCount = open.filter((todo) => coversDay(todo, now)).length;
-  const summary = `${open.length} offen, ${todayCount} heute${overdueCount ? `, ${overdueCount} überfällig` : ""}`;
 
   const renderRow = (todo: Todo, group: GroupKey) => (
     <SwipeableTodoRow
@@ -111,10 +69,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
             accessibilityLabel={searchOpen ? "Suche schließen" : "Todos durchsuchen"}
             active={searchOpen}
             icon={searchOpen ? X : Search}
-            onPress={() => {
-              setSearchOpen((value) => !value);
-              setQuery("");
-            }}
+            onPress={toggleSearch}
           />
         }
         onBack={() => navigation?.goBack()}
@@ -130,10 +85,9 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
       <Segmented onChange={setView} options={VIEW_OPTIONS} value={view} />
       {searchOpen ? <SearchField autoFocus onChangeText={setQuery} placeholder="Todos durchsuchen" value={query} /> : null}
       <ChipRow>
-        {FILTERS.map((key) => {
-          const count = open.filter((todo) => key === "ALL" || todo.priorityLane === key).length;
-          return <Chip active={lane === key} count={count} icon={laneIcon(key)} key={key} label={laneShortName(key)} onPress={() => setLane(key)} />;
-        })}
+        {LANE_FILTERS.map((key) => (
+          <Chip active={lane === key} count={laneCount(key)} icon={laneIcon(key)} key={key} label={laneShortName(key)} onPress={() => setLane(key)} />
+        ))}
       </ChipRow>
     </>
   );
@@ -143,7 +97,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
     <>
       {showAdd ? (
         <CreateTodoSheet
-          defaultLane={lane === "ALL" ? "MAIN" : lane}
+          defaultLane={defaultLane}
           onClose={() => setShowAdd(false)}
           onSubmit={(input) => actions.create(input, () => setShowAdd(false))}
         />
@@ -168,7 +122,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
           {header}
           {controls}
           <TodoCalendar
-            defaultLane={lane === "ALL" ? "MAIN" : lane}
+            defaultLane={defaultLane}
             detailOpen={selectedId !== null}
             onCreate={actions.create}
             onDelete={(todo) => actions.removeTodo(todo)}
@@ -211,7 +165,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
               <IconButton
                 accessibilityLabel={showDone ? "Erledigte ausblenden" : "Erledigte anzeigen"}
                 icon={ChevronDown}
-                onPress={() => setShowDone((value) => !value)}
+                onPress={toggleDone}
                 tone="plain"
               />
             </View>

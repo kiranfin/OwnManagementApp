@@ -103,10 +103,11 @@ export function TodoWeekdayLabels() {
   );
 }
 
-const courseColorOf = (colors: ReadonlyMap<string, UniColor> | undefined, todo: Todo) => (todo.uniCourseId ? colors?.get(todo.uniCourseId) : undefined);
+/** The color of the course an exam belongs to, if it is known. */
+export const courseColorOf = (colors: ReadonlyMap<string, UniColor> | undefined, todo: Todo) => (todo.uniCourseId ? colors?.get(todo.uniCourseId) : undefined);
 
 /** Box, edge and text styles of a chip in a picked color, nothing for the class based ones. */
-function useHexPaint(hex: HexColor | undefined) {
+export function useHexPaint(hex: HexColor | undefined) {
   const mode = useThemeStore((state) => state.mode);
   if (!hex) return undefined;
   const tones = userColorTones(hex, mode);

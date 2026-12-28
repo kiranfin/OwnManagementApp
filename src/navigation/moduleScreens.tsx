@@ -20,6 +20,7 @@ import { ServerScreen } from "../screens/server/ServerScreen";
 import { ShoppingScreen } from "../screens/shopping/ShoppingScreen";
 import { TischtennisScreen } from "../screens/tischtennis/TischtennisScreen";
 import { TodosScreen } from "../screens/todos/TodosScreen";
+import type { TodosRouteParams } from "../screens/todos/useTodosScreen";
 import { UniAssignScreen } from "../screens/uni/UniAssignScreen";
 import { UniCourseScreen } from "../screens/uni/UniCourseScreen";
 import { UniScreen } from "../screens/uni/UniScreen";
@@ -47,7 +48,7 @@ export type ModuleRoutes = NoteRoutes &
     ServerDetail: { serverId: string };
     Shopping: { create?: boolean; market?: string } | undefined;
     Tischtennis: undefined;
-    TodosList: { create?: boolean } | undefined;
+    TodosList: TodosRouteParams | undefined;
     Transit: undefined;
     Uni: undefined;
     UniAssign: undefined;

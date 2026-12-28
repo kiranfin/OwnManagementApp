@@ -32,7 +32,7 @@ function Header({ onClose, ownClose, title }: { onClose: () => void; ownClose: b
  * The sheets of the Windows app: a dialog in the middle of the window, or for details a panel on the right. Like on the phone
  * it renders nothing where it is declared and hands its layer to `SheetHost`. A click beside it or Esc closes it.
  */
-export function BottomSheet({ children, contentStyle, desktop = "dialog", maxHeight = "88%", onClose, onClosed, ownClose = false, title, visible = true }: BottomSheetProps) {
+export function BottomSheet({ beside = false, children, contentStyle, desktop = "dialog", maxHeight = "88%", onClose, onClosed, ownClose = false, title, visible = true }: BottomSheetProps) {
   const layerId = useId();
   const tokens = useTokens();
   const narrow = useWindowDimensions().width < NARROW_WIDTH;
@@ -66,9 +66,11 @@ export function BottomSheet({ children, contentStyle, desktop = "dialog", maxHei
       layerId,
       <View pointerEvents={visible ? "box-none" : "none"} style={panel ? styles.panelRoot : styles.dialogRoot}>
         {/* Beside a panel the page stays as it is, only the click that leaves the panel is caught. */}
-        <Pressable accessibilityLabel="Schließen" focusable={false} onPress={close} style={StyleSheet.absoluteFill}>
-          {panel ? null : <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />}
-        </Pressable>
+        {panel && beside ? null : (
+          <Pressable accessibilityLabel="Schließen" focusable={false} onPress={close} style={StyleSheet.absoluteFill}>
+            {panel ? null : <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />}
+          </Pressable>
+        )}
         {panel ? (
           <Animated.View style={[styles.panel, panelStyle]}>
             <View className={`flex-1 overflow-hidden border-l border-line bg-surface outline-none ${narrow ? "shadow-lg" : ""}`} nativeID={sheetId} role="complementary" style={contentStyle} tabIndex={-1}>

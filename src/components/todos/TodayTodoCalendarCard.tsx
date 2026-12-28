@@ -1,15 +1,13 @@
-import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTodoDayPopup } from "../../hooks/useTodoDayPopup";
 import { useCourseColors } from "../../hooks/useUni";
 import { Todo } from "../../types";
-import { buildWeeks, groupTodosByDay, layoutWeekBars, startOfWeek } from "../../utils/calendarGrid";
-import { parseIsoDate, startOfDay, toIsoDate } from "../../utils/todoDates";
-import { openTodoCounts } from "../../utils/todoRange";
+import { toIsoDate } from "../../utils/todoDates";
 import { Text } from "../ui/Text";
 import { TodoDayModal } from "./TodoDayModal";
 import { TODO_CHIP_SIZES, TodoWeekdayLabels, TodoWeekRow } from "./TodoWeekRow";
+import { useTwoWeeks } from "./useTwoWeeks";
 
 /** Fixed height of one week row on Heute. Entries that do not fit are cut off, like in the Todos calendar. */
 const ROW_HEIGHT = 80;
@@ -32,14 +30,7 @@ type TodayTodoCalendarCardProps = {
 export function TodayTodoCalendarCard({ onCreate, onDelete, onMoveToTomorrow, onOpen, onShowAll, onToggle, todos }: TodayTodoCalendarCardProps) {
   const popup = useTodoDayPopup(onOpen);
   const courseColors = useCourseColors();
-  const today = new Date();
-  const todayKey = toIsoDate(today);
-  // Keyed on the date, so the weeks are rebuilt once the day changes and not on every render.
-  const weeks = useMemo(() => buildWeeks("twoWeeks", startOfWeek(parseIsoDate(todayKey) ?? new Date())), [todayKey]);
-  const byDay = useMemo(() => groupTodosByDay(todos), [todos]);
-  const layouts = useMemo(() => weeks.map((week) => layoutWeekBars(week, todos)), [todos, weeks]);
-  const counts = openTodoCounts(todos, today);
-  const todayStart = startOfDay(today).getTime();
+  const { byDay, counts, isPast, layouts, today, weeks } = useTwoWeeks(todos);
 
   return (
     <View className="overflow-hidden rounded-md border border-line bg-surface px-2.5 pb-1.5 pt-1.5">
@@ -64,7 +55,7 @@ export function TodayTodoCalendarCard({ onCreate, onDelete, onMoveToTomorrow, on
           byDay={byDay}
           chip={TODO_CHIP_SIZES.regular}
           courseColors={courseColors}
-          isDimmed={(day) => day.getTime() < todayStart}
+          isDimmed={isPast}
           key={toIsoDate(week[0])}
           layout={layouts[index]}
           onPickDay={popup.openDay}

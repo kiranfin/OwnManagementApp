@@ -18,6 +18,8 @@ export function DesktopStyles() {
       }
       :focus-visible:not(.outline-none) { outline: 2px solid ${tokens.accent}; outline-offset: 1px; }
       input, textarea { font-family: ${fonts.regular}, sans-serif !important; resize: none; }
+      [data-todo-row] [data-more] { opacity: 0; }
+      [data-todo-row]:is(:hover, :focus-within) [data-more] { opacity: 1; }
     `}</style>
   );
 }

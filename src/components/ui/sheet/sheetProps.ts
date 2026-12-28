@@ -3,6 +3,8 @@ import type { StyleProp, ViewStyle } from "react-native";
 
 /** Props of `BottomSheet`, the same on the phone and in the Windows app. */
 export type BottomSheetProps = {
+  /** Windows only, for a panel: the page beside it stays usable, so a click on it swaps the content instead of closing. */
+  beside?: boolean;
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   /** Windows only: a centered `dialog` over the window, or a `panel` on the right beside the page, for details. */

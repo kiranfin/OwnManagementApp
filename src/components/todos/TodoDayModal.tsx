@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane, Todo } from "../../types";
-import { addDays, formatClock, isSameDay, toIsoDate } from "../../utils/todoDates";
+import { formatClock } from "../../utils/todoDates";
 import { formatDayRange } from "../../utils/todoRange";
 import { TodoCheck } from "../ui/Checkbox";
 import { Dialog } from "../ui/Dialog";
@@ -16,8 +15,7 @@ import { laneName, laneTone } from "./lanes";
 import { SourceBadge, SourceIcon } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoBadges } from "./TodoBadges";
-import { repeatLabel } from "./recurrence";
-import { detailFormToCreate, quickTodoForm } from "./todoForm";
+import { dayTitle, daySummary, useDayQuickAdd } from "./useDayQuickAdd";
 
 type TodoDayModalProps = {
   day: Date | null;
@@ -43,22 +41,6 @@ function timeRange(todo: Todo) {
   return todo.endAt ? `${start} – ${formatClock(todo.endAt)}` : start;
 }
 
-function relativeLabel(day: Date) {
-  const today = new Date();
-  if (isSameDay(day, today)) return "Heute";
-  if (isSameDay(day, addDays(today, 1))) return "Morgen";
-  if (isSameDay(day, addDays(today, -1))) return "Gestern";
-  return null;
-}
-
-/**
- * The form of a quick-add line on the given day. Time ("14 Uhr"), lane ("#side") and repeat words ("jeden Montag")
- * typed into the line are picked up, the day always stays the one the modal was opened for.
- */
-function quickAddForm(text: string, day: Date, defaultLane: PriorityLane) {
-  return { ...quickTodoForm(text, defaultLane), startDate: toIsoDate(day) };
-}
-
 /** Centered popup with every todo of one calendar day plus a quick-add line for that day. */
 export function TodoDayModal({
   day,
@@ -74,39 +56,17 @@ export function TodoDayModal({
   visible
 }: TodoDayModalProps) {
   const tokens = useTokens();
-  const [draft, setDraft] = useState("");
-
-  // A fresh day starts with an empty quick-add line.
-  const dayTime = day?.getTime();
-  useEffect(() => {
-    if (visible) setDraft("");
-  }, [visible, dayTime]);
+  const { add, canAdd, draft, repeatHint, setDraft } = useDayQuickAdd(day, defaultLane, onCreate, visible);
 
   if (!day) return null;
-
-  const doneCount = todos.filter((todo) => todo.status === "DONE").length;
-  const relative = relativeLabel(day);
-  const title = day.toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
-  // With a match on that day not everything in the list is a todo.
-  const noun = todos.some((todo) => todo.source === "tischtennis") ? ["Eintrag", "Einträge"] : ["Todo", "Todos"];
-  const countLabel = `${todos.length} ${noun[todos.length === 1 ? 0 : 1]}`;
-  const sub = [relative, countLabel, doneCount ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
-  const canAdd = Boolean(draft.trim());
-  const draftForm = canAdd ? quickAddForm(draft, day, defaultLane) : null;
-  const repeatHint = draftForm?.repeat.type ? repeatLabel(draftForm.repeat, draftForm.startDate) : null;
-
-  const add = () => {
-    if (!draftForm) return;
-    onCreate(detailFormToCreate(draftForm), () => setDraft(""));
-  };
 
   return (
     <Dialog className="max-h-[80%] w-[90%]" onClose={onClose} onDismiss={onDismiss} visible={visible}>
       <View className="flex-row items-start gap-3 pl-1">
         <View className="min-w-0 flex-1 gap-0.5">
-          <Text variant="h4">{title}</Text>
+          <Text variant="h4">{dayTitle(day)}</Text>
           <Text tone="muted" variant="bodyS">
-            {sub}
+            {daySummary(day, todos)}
           </Text>
         </View>
         <IconButton accessibilityLabel="Schließen" icon={X} onPress={onClose} tone="sunken" />
