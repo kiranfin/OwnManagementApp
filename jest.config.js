@@ -8,6 +8,7 @@ const babelTransform = Object.entries(expoPreset.transform).find(([pattern]) => 
 module.exports = {
   preset: "jest-expo",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  modulePathIgnorePatterns: ["<rootDir>/src-tauri/target/"],
   transform: {
     ...expoPreset.transform,
     // lucide-react-native publishes its single icon files as .mjs.

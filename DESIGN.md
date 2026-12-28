@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Windows app (shell and every module for a wide window, approved, plan `plans/windows-app.md`; so far only the window and its title bar are built): https://claude.ai/artifact/BGUXPgNNyDRtcme4VsymhR
 - Vorlesungen Modul (page with hero and semester strip, weeks, "Ohne Woche", connect, link subjects, check dates, wide Heute widget; board "HeuteHalb" is not built; approved 2026-12-22, plan `plans/lectures.md`): https://claude.ai/artifact/W8JtiXRgdnhPf5zDVQuRVE
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
@@ -55,6 +56,7 @@ paper, sunken surfaces, lines and all ink colors take the hue of the accent
 - In plain values (icon colors, SVG, animated colors): `useTokens()`.
 - No hex or rgba values in screens. Exceptions are listed in `src/theme/tokens.ts` (`overlay`: shadows, modal scrim,
   white text on photos) and transit line colors in `src/utils/transit.ts`. Market colors in Einkauf are chosen by the user and live in `src/utils/shopping.ts`.
+  The close button of the Windows title bar turns the red of Windows on hover (`src/desktop/TitleBar.tsx`).
 
 ### Typography
 
@@ -113,6 +115,12 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
   are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
+
+## Windows window (`src/desktop`)
+
+- `DesktopFrame` puts the `TitleBar` above the app inside the Windows window and does nothing everywhere else.
+- `TitleBar`: 48 px on paper, the app name in `caption` soft ink, three window buttons 46 px wide over the full height (lucide
+  icons, 15 px). Hover is the sunken surface, close is red with a white cross. The bar drags the window, a double click maximizes.
 
 ## Notes patterns (`src/components/notes`)
 

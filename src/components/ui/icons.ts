@@ -162,6 +162,7 @@ export type IconComponent = import("react").ComponentType<{ color?: string; size
 export { default as Apple } from "lucide-react-native/icons/apple";
 export { default as ChartColumn } from "lucide-react-native/icons/chart-column";
 export { default as Copy } from "lucide-react-native/icons/copy";
+export { default as Square } from "lucide-react-native/icons/square";
 export { default as Droplet } from "lucide-react-native/icons/droplet";
 export { default as Flashlight } from "lucide-react-native/icons/flashlight";
 export { default as Scale } from "lucide-react-native/icons/scale";

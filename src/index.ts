@@ -1,4 +1,5 @@
 import "react-native-gesture-handler";
+import "./web/platformConstants";
 import { registerRootComponent } from "expo";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";

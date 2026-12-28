@@ -14,6 +14,24 @@ npm start
 
 Set `EXPO_PUBLIC_API_URL` in `.env` when the backend is not reachable at `http://localhost:3000/api`.
 
+### Windows app
+
+The web build of the app in its own window (Tauri). It still shows the phone layout, desktop layouts follow. Needs Rust, the MSVC build tools and WebView2 (part of Windows 11).
+
+```bash
+npm run desktop:dev     # the window on the Metro dev server, reloads on changes
+npm run desktop:build   # web export plus program in src-tauri/target/release
+```
+
+- Tokens and settings are encrypted with Windows DPAPI, one file each in `%APPDATA%\com.ownmanagement.desktop\secrets`.
+- Requests are sent by Rust, so no backend needs CORS. Only the hosts in `src-tauri/capabilities/main.json` are reachable: the server and `localhost`. The dev backend switch cannot reach the PC by its LAN address, use `http://localhost:3000/api`.
+- Only the built program registers `ownmanagement://`.
+- Notifications, widgets, Health Connect, sleep, the toothbrush and the barcode scan are not available. There is no installer yet.
+
+### Web (local testing only)
+
+`npm run web` runs the same build in a plain browser. There the tokens are unencrypted in `localStorage` and only a backend that allows the page's address (CORS) is reachable, which the hosted backends do not. What the web bundle leaves out or replaces is set in `metro.config.js`.
+
 ### Tests
 
 ```bash

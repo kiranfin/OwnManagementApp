@@ -11,9 +11,10 @@ import { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { CalendarSync } from "./calendar/CalendarSync";
 import { AlertHost } from "./components/ui/AlertHost";
+import { DesktopFrame } from "./desktop/DesktopFrame";
 import { StateView } from "./components/ui/StateView";
 import { SheetHost } from "./components/ui/SheetHost";
 import { ToastHost } from "./components/ui/ToastHost";
@@ -29,6 +30,7 @@ import { SleepNightSync } from "./health/SleepNightSync";
 import { NotificationActions } from "./notifications/NotificationActions";
 import { NotificationScheduler } from "./notifications/NotificationScheduler";
 import { PushSync } from "./notifications/PushSync";
+import { notificationsSupported } from "./notifications/support";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
 import { hydrateBackendStore } from "./store/backend.store";
@@ -40,6 +42,14 @@ setupOnlineManager();
 setupFocusManager();
 
 export function App() {
+  return (
+    <DesktopFrame>
+      <AppContent />
+    </DesktopFrame>
+  );
+}
+
+function AppContent() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const mode = useThemeStore((state) => state.mode);
   const tokens = useTokens();
@@ -55,10 +65,11 @@ export function App() {
   // A font error must not block the app: text then falls back to the system font.
   if (!ready || (!fontsLoaded && !fontError)) {
     return (
-      <>
+      // The web version of the safe area needs the provider here too. The initial metrics draw it without waiting for a measurement.
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
         <StateView type="loading" />
-      </>
+      </SafeAreaProvider>
     );
   }
 
@@ -69,8 +80,8 @@ export function App() {
           <HeroUINativeProvider>
             <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
               <StatusBar backgroundColor={tokens.paper} barStyle={mode === "dark" ? "light-content" : "dark-content"} translucent={false} />
-              <NotificationScheduler />
-              <NotificationActions />
+              {notificationsSupported ? <NotificationScheduler /> : null}
+              {notificationsSupported ? <NotificationActions /> : null}
               <HealthConnectSync />
               <SleepNightSync />
               <BrushSync />
@@ -83,7 +94,7 @@ export function App() {
               <SheetHost />
               <ToastHost />
               <AlertHost />
-              <PushSync />
+              {notificationsSupported ? <PushSync /> : null}
             </PersistQueryClientProvider>
           </HeroUINativeProvider>
         </SafeAreaProvider>

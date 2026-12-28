@@ -1,10 +1,11 @@
 import { memo, useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { useWatchBadges } from "../../hooks/useWatchBadges";
 import { useAuthStore } from "../../store/auth.store";
 import { MediaType, WatchItem } from "../../types";
 import { coverSource } from "../../utils/watchCover";
 import { mediaLabels } from "../../utils/watchlist";
+import { AuthedImage } from "../ui/AuthedImage";
 import { Clapperboard, LucideIcon, Sparkles, TvMinimalPlay } from "../ui/icons";
 
 const mediaIcons: Record<MediaType, LucideIcon> = {
@@ -28,7 +29,7 @@ const iconSizes: Record<CoverSize, number> = { card: 26, detail: 30, grid: 30, t
 export function CoverImage({ blurRadius, className, coverUrl, onError, uri }: { blurRadius?: number; className: string; coverUrl: string; onError?: () => void; uri?: string }) {
   const token = useAuthStore((state) => state.accessToken) ?? "";
 
-  return <Image blurRadius={blurRadius} className={className} onError={onError} resizeMethod="resize" resizeMode="cover" source={uri ? { uri } : coverSource(coverUrl, token)} />;
+  return <AuthedImage blurRadius={blurRadius} className={className} onError={onError} resizeMethod="resize" resizeMode="cover" source={uri ? { uri } : coverSource(coverUrl, token)} />;
 }
 
 /** Cover of an entry, or a tinted tile with the type icon when there is no cover or it cannot be loaded. */

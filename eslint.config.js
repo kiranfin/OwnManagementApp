@@ -8,7 +8,7 @@ const expoConfig = require("eslint-config-expo/flat");
  */
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ["android/", "ios/", ".expo/", "coverage/", "node_modules/"] },
+  { ignores: ["android/", "ios/", ".expo/", "coverage/", "node_modules/", "dist/", "src-tauri/"] },
   {
     rules: {
       "react-hooks/exhaustive-deps": "error",
