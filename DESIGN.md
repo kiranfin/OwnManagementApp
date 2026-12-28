@@ -127,13 +127,27 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   radius 8, the icon in the module tone, the count in muted ink, the current one on the sunken surface in bold. Group names are
   `caption` and fold their group. Name and settings sit at the foot.
 - The page has a hairline to the title bar and the sidebar with a rounded top left corner. It is a centered column of at most
-  720 px (`PAGE_MAX_WIDTH`) with 20 px top and bottom and 28 px at the sides (20 px in a narrow window).
+  720 px (`PAGE_MAX_WIDTH`) with 20 px top and bottom and 28 px at the sides (20 px in a narrow window). A page made for a
+  wide window sets `columnWidth` (Heute 1240 px, Todos the whole window).
 - Sheets: a dialog 520 px wide in the middle over the scrim, or for details a panel 392 px wide on the right with a hairline.
-  The panel narrows the page, below 1008 px it floats over it with a shadow. A click beside either or Esc closes it. `Dialog`
-  stops at 440 px, the toast sits bottom right.
+  The panel narrows the page, below 1008 px it floats over it with a shadow. A click beside either or Esc closes it, except
+  for the panel of Todos (`beside`): the page stays usable and another click swaps what the panel shows. `Dialog` stops at
+  440 px, the toast sits bottom right.
 - `SearchPalette`: 600 px, 88 px from the top, groups "Aktionen", "Gehe zu" and "Todos", the marked row on the sunken surface.
 - `ContextMenu` (`useContextMenuStore.open({ items, x, y })`): 252 px, rows of 36 px with icon and label.
 - Hover lays 6 % ink over everything with a button role, keyboard focus is a 2 px accent ring, scrollbars are thin.
+- Heute: two columns once the page is 640 px wide (1.35 to 1 with at least 250 px on the right, from 900 px 1.9 to 1 with at
+  least 280 px), one below that. Left the todo card (two weeks, rows of 110 px, chips without times), then the wide widgets,
+  two in a row where each gets 220 px. Right weather, Bus und Bahn, birthdays, Health and the small tiles. In one column
+  weather, Bus und Bahn, birthdays and the todo card come first. "Widgets anordnen" shows the same list as the phone, at most
+  720 px.
+- Todos: title, counts, search, the switch Kalender/Liste and "Neues Todo" in one row, below it the lanes and the month with
+  chevrons and "Heute". The month fills the window, every week gets the same share, entries are cut off, never "+n". Chips
+  show their start time unless the window is narrow or the panel is open. A click on a day opens it in the panel with its
+  todos and a quick add, a click on an entry opens the todo there.
+- Todo rows (list and day panel) are 44 px: check, title, when and lane, the list also "Mehr Aktionen" on hover and focus. A
+  right click on a todo offers Erledigt, Auf morgen verschieben and Löschen. Read only entries have no menu and open their
+  own dialog.
 
 ## Notes patterns (`src/components/notes`)
 
