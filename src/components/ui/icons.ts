@@ -108,6 +108,7 @@ export { default as PinOff } from "lucide-react-native/icons/pin-off";
 export { default as Pencil } from "lucide-react-native/icons/pencil";
 export { default as Plug } from "lucide-react-native/icons/plug";
 export { default as PlugZap } from "lucide-react-native/icons/plug-zap";
+export { default as PanelLeft } from "lucide-react-native/icons/panel-left";
 export { default as Plus } from "lucide-react-native/icons/plus";
 export { default as Quote } from "lucide-react-native/icons/quote";
 export { default as Recycle } from "lucide-react-native/icons/recycle";

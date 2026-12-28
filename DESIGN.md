@@ -2,7 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
-- Windows app (shell and every module for a wide window, approved, plan `plans/windows-app.md`; so far only the window and its title bar are built): https://claude.ai/artifact/BGUXPgNNyDRtcme4VsymhR
+- Windows app (shell and every module for a wide window, approved, plan `plans/windows-app.md`; the frame is built: window, title bar, sidebar, search, dialogs and side panel; screens still show their phone layout): https://claude.ai/artifact/BGUXPgNNyDRtcme4VsymhR
 - Vorlesungen Modul (page with hero and semester strip, weeks, "Ohne Woche", connect, link subjects, check dates, wide Heute widget; board "HeuteHalb" is not built; approved 2026-12-22, plan `plans/lectures.md`): https://claude.ai/artifact/W8JtiXRgdnhPf5zDVQuRVE
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
@@ -118,9 +118,22 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 
 ## Windows window (`src/desktop`)
 
-- `DesktopFrame` puts the `TitleBar` above the app inside the Windows window and does nothing everywhere else.
-- `TitleBar`: 48 px on paper, the app name in `caption` soft ink, three window buttons 46 px wide over the full height (lucide
-  icons, 15 px). Hover is the sunken surface, close is red with a white cross. The bar drags the window, a double click maximizes.
+- `DesktopFrame` adds `DesktopStyles` to the web build and, inside the Windows window, puts the `TitleBar` above the app. The
+  phone gets neither.
+- `TitleBar`: 48 px on paper, three window buttons 46 px wide over the full height (lucide icons, 15 px, hover is the sunken
+  surface, close is red with a white cross). Signed in it has the sidebar switch, back and reload on the left and the search
+  field (at most 460 px) in the middle. The bar drags the window, a double click maximizes.
+- `Sidebar`: 248 px, 56 px with icons only (below a window width of 1008 px or folded with Strg B). Entries are 32 px high,
+  radius 8, the icon in the module tone, the count in muted ink, the current one on the sunken surface in bold. Group names are
+  `caption` and fold their group. Name and settings sit at the foot.
+- The page has a hairline to the title bar and the sidebar with a rounded top left corner. It is a centered column of at most
+  720 px (`PAGE_MAX_WIDTH`) with 20 px top and bottom and 28 px at the sides (20 px in a narrow window).
+- Sheets: a dialog 520 px wide in the middle over the scrim, or for details a panel 392 px wide on the right with a hairline.
+  The panel narrows the page, below 1008 px it floats over it with a shadow. A click beside either or Esc closes it. `Dialog`
+  stops at 440 px, the toast sits bottom right.
+- `SearchPalette`: 600 px, 88 px from the top, groups "Aktionen", "Gehe zu" and "Todos", the marked row on the sunken surface.
+- `ContextMenu` (`useContextMenuStore.open({ items, x, y })`): 252 px, rows of 36 px with icon and label.
+- Hover lays 6 % ink over everything with a button role, keyboard focus is a 2 px accent ring, scrollbars are thin.
 
 ## Notes patterns (`src/components/notes`)
 

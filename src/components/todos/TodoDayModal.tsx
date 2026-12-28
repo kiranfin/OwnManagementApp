@@ -3,7 +3,6 @@ import { Pressable, ScrollView, View } from "react-native";
 import { CreateTodoInput } from "../../api/todos.api";
 import { useTokens } from "../../theme/useTokens";
 import { PriorityLane, Todo } from "../../types";
-import { parseQuickTodo } from "../../utils/parseQuickTodo";
 import { addDays, formatClock, isSameDay, toIsoDate } from "../../utils/todoDates";
 import { formatDayRange } from "../../utils/todoRange";
 import { TodoCheck } from "../ui/Checkbox";
@@ -18,7 +17,7 @@ import { SourceBadge, SourceIcon } from "./SourceBadge";
 import { SwipeableTodoRow } from "./SwipeableTodoRow";
 import { TodoBadges } from "./TodoBadges";
 import { repeatLabel } from "./recurrence";
-import { applyParsedTitle, detailFormToCreate, emptyTodoForm } from "./todoForm";
+import { detailFormToCreate, quickTodoForm } from "./todoForm";
 
 type TodoDayModalProps = {
   day: Date | null;
@@ -57,9 +56,7 @@ function relativeLabel(day: Date) {
  * typed into the line are picked up, the day always stays the one the modal was opened for.
  */
 function quickAddForm(text: string, day: Date, defaultLane: PriorityLane) {
-  const parsed = parseQuickTodo(text);
-  const form = applyParsedTitle(emptyTodoForm(defaultLane), parsed);
-  return { ...form, startDate: toIsoDate(day), title: parsed.title || text.trim() };
+  return { ...quickTodoForm(text, defaultLane), startDate: toIsoDate(day) };
 }
 
 /** Centered popup with every todo of one calendar day plus a quick-add line for that day. */

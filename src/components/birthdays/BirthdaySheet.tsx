@@ -91,7 +91,7 @@ export function BirthdaySheet({ birthday, onClose, onDelete, onSave, saving, vis
 
   return (
     <>
-      <BottomSheet onClose={onClose} title={editing ? "Geburtstag bearbeiten" : "Geburtstag hinzufügen"} visible={visible}>
+      <BottomSheet desktop="panel" onClose={onClose} title={editing ? "Geburtstag bearbeiten" : "Geburtstag hinzufügen"} visible={visible}>
         <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 28, paddingHorizontal: 20 }}>
           {editing && age !== null ? (
             <Text className="-mt-2.5" tone="muted" variant="bodyS">

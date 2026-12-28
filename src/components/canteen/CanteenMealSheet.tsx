@@ -45,7 +45,7 @@ export function CanteenMealSheet({ date, meal, onClose, priceGroup }: CanteenMea
   const heading = [meal.subcategory ?? meal.category, formatCanteenDate(date)].join(", ");
 
   return (
-    <BottomSheet onClose={onClose} showHandle={false} visible>
+    <BottomSheet desktop="panel" onClose={onClose} ownClose showHandle={false} visible>
       <BottomSheetScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <View>
           <MealPhoto className="h-[210px] w-full" iconSize={36} uri={meal.imageUrl} />

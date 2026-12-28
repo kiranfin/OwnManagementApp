@@ -62,7 +62,7 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
   const lastDone = task.lastCompletedAt ? relativeDayLabel(task.lastCompletedAt) : null;
 
   return (
-    <BottomSheet onClose={onClose} visible>
+    <BottomSheet desktop="panel" onClose={onClose} visible>
       <View className="gap-5 px-5 pb-7 pt-2">
         <View className="flex-row items-center gap-3">
           <View className={`size-12 items-center justify-center rounded-sm ${statusSurfaceClass[tone]}`}>

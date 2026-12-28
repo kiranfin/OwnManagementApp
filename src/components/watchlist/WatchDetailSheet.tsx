@@ -76,7 +76,7 @@ export function WatchDetailSheet({
 
   if (searching) {
     return (
-      <BottomSheet onClose={onClose} visible>
+      <BottomSheet desktop="panel" onClose={onClose} visible>
         <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24, paddingHorizontal: 20 }}>
           <WatchLinkPanel item={item} linking={linking} onBack={() => setSearching(false)} onLink={(result) => onLink(item, result, () => setSearching(false))} />
         </BottomSheetScrollView>
@@ -89,7 +89,7 @@ export function WatchDetailSheet({
   const genres = item.genres?.join(", ");
 
   return (
-    <BottomSheet onClose={onClose} visible>
+    <BottomSheet desktop="panel" onClose={onClose} ownClose visible>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24, paddingHorizontal: 20 }}>
         <View className="flex-row items-start gap-3.5">
           {isLinked(item) ? (

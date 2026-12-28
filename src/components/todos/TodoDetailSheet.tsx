@@ -65,7 +65,7 @@ export function TodoDetailSheet({
   };
 
   return (
-    <BottomSheet onClose={closeAndSave}>
+    <BottomSheet desktop="panel" onClose={closeAndSave} ownClose>
       <BottomSheetScrollView contentContainerStyle={todoSheetContent}>
         <View className="flex-row items-center justify-between">
           <LanePill lane={form.lane} />

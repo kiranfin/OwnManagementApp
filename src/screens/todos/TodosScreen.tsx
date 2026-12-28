@@ -138,6 +138,29 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
     </>
   );
 
+  // Both views get the sheets: a link or a shortcut asks for the create sheet while the calendar is on screen, too.
+  const sheets = (
+    <>
+      {showAdd ? (
+        <CreateTodoSheet
+          defaultLane={lane === "ALL" ? "MAIN" : lane}
+          onClose={() => setShowAdd(false)}
+          onSubmit={(input) => actions.create(input, () => setShowAdd(false))}
+        />
+      ) : null}
+
+      <TodoDetailSheet
+        onClose={() => setSelectedId(null)}
+        onDelete={(todo) => actions.removeTodo(todo, () => setSelectedId(null))}
+        onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
+        onTakeOver={(todo) => actions.takeOver(todo, (created) => setSelectedId(created.id))}
+        onToggle={actions.toggle}
+        takingOver={actions.takingOver}
+        todo={selectedTodo}
+      />
+    </>
+  );
+
   if (view === "calendar") {
     return (
       <Screen scroll={false}>
@@ -155,15 +178,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
             todos={visible}
           />
         </View>
-        <TodoDetailSheet
-          onClose={() => setSelectedId(null)}
-          onDelete={(todo) => actions.removeTodo(todo, () => setSelectedId(null))}
-          onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
-          onTakeOver={(todo) => actions.takeOver(todo, (created) => setSelectedId(created.id))}
-          onToggle={actions.toggle}
-          takingOver={actions.takingOver}
-          todo={selectedTodo}
-        />
+        {sheets}
       </Screen>
     );
   }
@@ -217,23 +232,7 @@ export function TodosScreen({ navigation, route }: TodosScreenProps) {
         <Fab label="Todo" onPress={() => setShowAdd(true)} />
       </View>
 
-      {showAdd ? (
-        <CreateTodoSheet
-          defaultLane={lane === "ALL" ? "MAIN" : lane}
-          onClose={() => setShowAdd(false)}
-          onSubmit={(input) => actions.create(input, () => setShowAdd(false))}
-        />
-      ) : null}
-
-      <TodoDetailSheet
-        onClose={() => setSelectedId(null)}
-        onDelete={(todo) => actions.removeTodo(todo, () => setSelectedId(null))}
-        onSave={(todo, form) => actions.update(todo, detailFormToUpdate(form))}
-        onTakeOver={(todo) => actions.takeOver(todo, (created) => setSelectedId(created.id))}
-        onToggle={actions.toggle}
-        takingOver={actions.takingOver}
-        todo={selectedTodo}
-      />
+      {sheets}
     </View>
   );
 }

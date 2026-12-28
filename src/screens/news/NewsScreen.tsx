@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { NewsBreakingCard } from "../../components/news/NewsItems";
 import { NewsStoryRow } from "../../components/news/NewsStories";
 import { SafeArea } from "../../components/ui/SafeArea";
@@ -53,7 +53,8 @@ export function NewsScreen({ navigation }: { navigation?: NewsNavigation }) {
           title="News"
         />
 
-        <ScrollView className="grow-0 -mx-4" contentContainerClassName="gap-2 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
+        {/* A scroll view grows by itself and the web build ignores the class against it, the style stops it on both. */}
+        <ScrollView className="-mx-4" contentContainerClassName="gap-2 px-4" horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={styles.chips}>
           {NEWS_FEEDS.map((item) => (
             <Chip active={feed === item.id} key={item.id} label={item.label} onPress={() => setFeed(item.id)} />
           ))}
@@ -87,3 +88,7 @@ export function NewsScreen({ navigation }: { navigation?: NewsNavigation }) {
     </SafeArea>
   );
 }
+
+const styles = StyleSheet.create({
+  chips: { flexGrow: 0 }
+});

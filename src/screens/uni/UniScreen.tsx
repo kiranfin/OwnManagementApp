@@ -8,7 +8,7 @@ import { UniExamEditor } from "../../components/uni/UniExamEditor";
 import { UniExamList } from "../../components/uni/UniExamList";
 import { UniOpenBanner } from "../../components/uni/UniOpenBanner";
 import { UniSubjectList } from "../../components/uni/UniSubjectList";
-import { UniTodoEditor } from "../../components/uni/UniTodoEditor";
+import { TodoEditor } from "../../components/todos/TodoEditor";
 import { UniWeekList } from "../../components/uni/UniWeekList";
 import { GraduationCap, RefreshCw, SlidersHorizontal } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
@@ -157,7 +157,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
       ) : null}
       {addingExam ? <UniExamCreate course={null} courses={active} onClose={() => setAddingExam(false)} /> : null}
       {editingExam ? <UniExamEditor course={editingExam} onClose={() => setEditingExam(null)} /> : null}
-      <UniTodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
+      <TodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
     </Screen>
   );
 }
