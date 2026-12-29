@@ -34,6 +34,10 @@ describe("parseBrushRecord", () => {
     expect(parseBrushRecord(hex)).toMatchObject({ batteryEnd, durationSec, highPressureSec: 0, lowPressureSec, mode, sessionId });
   });
 
+  it("reads the 23 bytes of protocol 8 and 9 like the 21 of protocol 7", () => {
+    expect(parseBrushRecord(`${PUBLISHED[2][0]}0000`)).toEqual(parseBrushRecord(PUBLISHED[2][0]));
+  });
+
   it("reads the pressure in millinewton", () => {
     expect(parseBrushRecord(PUBLISHED[2][0])).toMatchObject({ avgPressureMn: 500, maxPressureMn: 600, start: 0x2459247f });
   });
@@ -41,6 +45,7 @@ describe("parseBrushRecord", () => {
   it("treats an empty or short record as nothing", () => {
     expect(parseBrushRecord("ff".repeat(21))).toBeNull();
     expect(parseBrushRecord("00".repeat(21))).toBeNull();
+    expect(parseBrushRecord("44".repeat(23))).toBeNull();
     expect(parseBrushRecord("226f5924")).toBeNull();
   });
 });
