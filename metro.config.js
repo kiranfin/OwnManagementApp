@@ -18,12 +18,16 @@ const EMPTY_ON_WEB = new Set([
   "react-native-android-widget",
   "react-native-health-connect"
 ]);
-const WEB_SECURE_STORE = path.join(__dirname, "src/web/secureStore.ts");
+/** Packages the web build replaces with a stand-in of its own. */
+const WEB_STAND_INS = {
+  "expo-notifications": path.join(__dirname, "src/web/notifications.ts"),
+  "expo-secure-store": path.join(__dirname, "src/web/secureStore.ts")
+};
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === "web") {
     if (EMPTY_ON_WEB.has(moduleName)) return { type: "empty" };
-    if (moduleName === "expo-secure-store") return { filePath: WEB_SECURE_STORE, type: "sourceFile" };
+    if (Object.hasOwn(WEB_STAND_INS, moduleName)) return { filePath: WEB_STAND_INS[moduleName], type: "sourceFile" };
     // The ESM files of zustand use `import.meta`, which the classic script of the web bundle cannot load. Its CommonJS files do not.
     if (moduleName === "zustand" || moduleName.startsWith("zustand/")) return context.resolveRequest({ ...context, isESMImport: false }, moduleName, platform);
   }

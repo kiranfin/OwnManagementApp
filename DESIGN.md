@@ -133,6 +133,10 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   The panel narrows the page, below 1008 px it floats over it with a shadow. A click beside either or Esc closes it, except
   for the panel of Todos (`beside`): the page stays usable and another click swaps what the panel shows. `Dialog` stops at
   440 px, the toast sits bottom right.
+- Quick entry (`QuickEntry`): its own window of 560 x 132 px in the middle of the screen, above all others, on paper with a
+  hairline: title, one input, one line that shows the recognized day and lane or what went wrong. Enter saves and closes, Esc
+  or a click elsewhere closes.
+- Settings of this PC (`DeviceSettingsGroup`) are normal `ListRow`s with a `Switch`, under Windows and Benachrichtigungen.
 - `SearchPalette`: 600 px, 88 px from the top, groups "Aktionen", "Gehe zu" and "Todos", the marked row on the sunken surface.
 - `ContextMenu` (`useContextMenuStore.open({ items, x, y })`): 252 px, rows of 36 px with icon and label.
 - Hover lays 6 % ink over everything with a button role, keyboard focus is a 2 px accent ring, scrollbars are thin.

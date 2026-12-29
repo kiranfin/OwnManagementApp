@@ -25,9 +25,11 @@ npm run desktop:build   # web export plus program in src-tauri/target/release
 
 - Tokens and settings are encrypted with Windows DPAPI, one file each in `%APPDATA%\com.ownmanagement.desktop\secrets`.
 - Requests are sent by Rust, so no backend needs CORS. Only the hosts in `src-tauri/capabilities/main.json` are reachable: the server and `localhost`. The dev backend switch cannot reach the PC by its LAN address, use `http://localhost:3000/api`.
+- Settings, Windows: start with Windows (hidden), keep running after closing (on by default, the icon beside the clock opens or ends the app), quick entry with Strg Umschalt Leertaste (off by default). A dev build registered for autostart only works while the dev server runs.
+- Settings, Benachrichtigungen: "Erinnerungen auf diesem PC" (off by default) shows the reminders as Windows notifications while the app runs. Push messages of the household do not reach the PC.
 - Shortcuts: Strg K search, Strg N new todo, Strg Umschalt N new note, Strg 1 to 4 pages, Strg Komma settings, Strg B sidebar, F5 or Strg R reload, Alt Links back.
 - Only the built program registers `ownmanagement://`.
-- Notifications, widgets, Health Connect, sleep, the toothbrush and the barcode scan are not available. There is no installer yet.
+- Widgets, Health Connect, sleep, the toothbrush and the barcode scan are not available. There is no installer yet.
 
 ### Web (local testing only)
 

@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { isDesktop } from "../web/desktop";
 import { HOUSEHOLD_CATEGORY, HOUSEHOLD_LATE_CATEGORY, REMINDER_ACTIONS, TODO_CATEGORY, WATCH_EPISODE_CATEGORY } from "./notificationKinds";
 import { HEALTH_WATER_CATEGORY } from "./requests/healthRequests";
 
@@ -18,7 +19,8 @@ const IN_ONE_HOUR = { buttonTitle: "In 1 Std.", identifier: REMINDER_ACTIONS.inO
  * when the app was closed.
  */
 export async function registerNotificationCategories() {
-  if (Platform.OS === "web") return;
+  // A plain browser has no notifications, the Windows app shows these buttons on its own ones.
+  if (Platform.OS === "web" && !isDesktop) return;
   await Promise.all([
     Notifications.setNotificationCategoryAsync(HEALTH_WATER_CATEGORY, [
       { buttonTitle: "+250 ml", identifier: ADD_WATER_ACTION, options: { opensAppToForeground: true } },

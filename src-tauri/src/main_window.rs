@@ -1,21 +1,25 @@
-//! The one window of the app. It only ever shows the app's own pages and opens no other windows: a `window.open` would
+//! The main window of the app. It (like the quick entry) only ever shows the app's own pages and opens no other windows: a `window.open` would
 //! show a second app without access to anything. Links to the web open in the default browser (`src/web/desktopLinks.ts`).
 
 use tauri::webview::NewWindowResponse;
 use tauri::{App, AppHandle, Manager, Url, WebviewWindowBuilder};
 
-const LABEL: &str = "main";
+pub const LABEL: &str = "main";
+/// Start argument of the autostart entry: the window is built but stays hidden.
+pub const HIDDEN_ARGUMENT: &str = "--hidden";
 /// Host Tauri serves the bundled app from on Windows.
 const APP_HOST: &str = "tauri.localhost";
 /// Host of the Metro dev server, only allowed while developing.
 const DEV_HOST: &str = "localhost";
 
 /// Builds the window described in `tauri.conf.json`, which does not create it on its own.
-pub fn create(app: &App) -> tauri::Result<()> {
+pub fn create(app: &App, hidden: bool) -> tauri::Result<()> {
     for config in &app.config().app.windows {
         WebviewWindowBuilder::from_config(app.handle(), config)?
             .on_navigation(|url| is_own_page(url, tauri::is_dev()))
             .on_new_window(|_, _| NewWindowResponse::Deny)
+            .visible(!hidden)
+            .focused(!hidden)
             .build()?;
     }
     Ok(())
@@ -35,7 +39,7 @@ pub fn show(app: &AppHandle) {
     }
 }
 
-fn is_own_page(url: &Url, is_dev: bool) -> bool {
+pub fn is_own_page(url: &Url, is_dev: bool) -> bool {
     let host = url.host_str();
     match url.scheme() {
         "tauri" => true,

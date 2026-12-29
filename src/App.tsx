@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { CalendarSync } from "./calendar/CalendarSync";
 import { AlertHost } from "./components/ui/AlertHost";
+import { DesktopBridge } from "./desktop/DesktopBridge";
 import { DesktopFrame } from "./desktop/DesktopFrame";
 import { StateView } from "./components/ui/StateView";
 import { SheetHost } from "./components/ui/SheetHost";
@@ -89,6 +90,7 @@ function AppContent() {
               <ShoppingOutboxSync />
               <NutritionOutboxSync />
               <SessionKeeper />
+              <DesktopBridge />
               <WidgetSync />
               <RootNavigator />
               <SheetHost />

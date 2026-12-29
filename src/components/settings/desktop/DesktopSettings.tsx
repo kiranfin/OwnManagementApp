@@ -4,6 +4,7 @@ import { ScrollView, View } from "react-native";
 import { SidebarItem } from "../../../desktop/SidebarItem";
 import { getApiUrl, useBackendStore } from "../../../store/backend.store";
 import { useTokens } from "../../../theme/useTokens";
+import { isDesktop } from "../../../web/desktop";
 import { BackendSwitcher } from "../../dev/BackendSwitcher";
 import { HouseholdSettings } from "../../household/HouseholdSettings";
 import { Screen } from "../../layout/Screen";
@@ -14,6 +15,7 @@ import { Text } from "../../ui/Text";
 import { AccountGroup } from "../AccountGroup";
 import { AppearanceGroup } from "../AppearanceGroup";
 import { NotificationSettings } from "../NotificationSettings";
+import { DeviceSettingsGroup } from "./DeviceSettingsGroup";
 
 const SECTIONS = [
   { icon: Palette, name: "Darstellung" },
@@ -47,6 +49,7 @@ function WindowsSection() {
 
   return (
     <>
+      {isDesktop ? <DeviceSettingsGroup group="window" /> : null}
       <ListGroup>
         <ListRow icon={Info} title="Version" value={Constants.expoConfig?.version} />
         <ListRow icon={Database} subtitle={getApiUrl()} title="API" />
@@ -90,6 +93,7 @@ export function DesktopSettings({ initialSection = "Darstellung", navigation }: 
             </Text>
             {section === "Darstellung" ? <AppearanceGroup /> : null}
             {section === "Windows" ? <WindowsSection /> : null}
+            {section === "Benachrichtigungen" && isDesktop ? <DeviceSettingsGroup group="reminders" /> : null}
             {section === "Benachrichtigungen" ? <NotificationSettings onOpen={(route) => navigation.navigate(route)} /> : null}
             {section === "Haushalt" ? <HouseholdSettings hideTitle onEnterCode={() => navigation.navigate("JoinHousehold")} /> : null}
             {section === "Konto" ? <AccountGroup /> : null}

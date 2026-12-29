@@ -5,11 +5,11 @@ import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
 import { registerWidgetTaskHandler } from "react-native-android-widget";
-import { App } from "./App";
+import { Root } from "./desktop/Root";
 import { NOTIFICATION_ACTION_TASK, runNotificationActionTask } from "./notifications/notificationTask";
 import { widgetTaskHandler } from "./widgets/widgetTaskHandler";
 
-registerRootComponent(App);
+registerRootComponent(Root);
 
 // Homescreen widgets are drawn by a headless task that also runs while the app is closed.
 if (Platform.OS === "android") registerWidgetTaskHandler(widgetTaskHandler);
