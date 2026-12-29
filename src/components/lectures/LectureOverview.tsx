@@ -46,7 +46,7 @@ function Weeks({ now, subjects }: { now: Date; subjects: LectureSubject[] }) {
   );
 }
 
-function NoDates({ onUniSettings }: { onUniSettings: () => void }) {
+export function NoDates({ onUniSettings }: { onUniSettings: () => void }) {
   return (
     <View className="gap-1 px-1">
       <Text tone="muted" variant="bodyS">

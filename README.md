@@ -16,7 +16,7 @@ Set `EXPO_PUBLIC_API_URL` in `.env` when the backend is not reachable at `http:/
 
 ### Windows app
 
-The web build of the app in its own window (Tauri), with a sidebar, search, dialogs and a side panel. Heute, Todos, Haushalt, Einkauf, Notizen, Geburtstage and Health are laid out for a wide window, the other pages still show the phone layout in a centered column. Needs Rust, the MSVC build tools and WebView2 (part of Windows 11).
+The web build of the app in its own window (Tauri), with a sidebar, search, dialogs and a side panel. Every page up to Randomizer is laid out for a wide window, Server and Einstellungen still show the phone layout in a centered column. Needs Rust, the MSVC build tools and WebView2 (part of Windows 11).
 
 ```bash
 npm run desktop:dev     # the window on the Metro dev server, reloads on changes

@@ -23,6 +23,8 @@ import { AddSeasonForm, SeasonCard } from "./WatchSeasons";
 type DetailTab = "GENERAL" | "SEASONS";
 
 type WatchDetailSheetProps = {
+  /** Windows only: the grid beside the panel stays usable. */
+  beside?: boolean;
   busy: boolean;
   item: WatchItem | null;
   /** True while a link request runs. */
@@ -45,6 +47,7 @@ type WatchDetailSheetProps = {
 
 /** Detail of an entry: header with cover, status chips, sync block and the tabs Allgemein and Staffeln (not for films). The link search replaces the content. */
 export function WatchDetailSheet({
+  beside,
   busy,
   item,
   linking,
@@ -76,7 +79,7 @@ export function WatchDetailSheet({
 
   if (searching) {
     return (
-      <BottomSheet desktop="panel" onClose={onClose} visible>
+      <BottomSheet beside={beside} desktop="panel" onClose={onClose} visible>
         <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24, paddingHorizontal: 20 }}>
           <WatchLinkPanel item={item} linking={linking} onBack={() => setSearching(false)} onLink={(result) => onLink(item, result, () => setSearching(false))} />
         </BottomSheetScrollView>
@@ -89,7 +92,7 @@ export function WatchDetailSheet({
   const genres = item.genres?.join(", ");
 
   return (
-    <BottomSheet desktop="panel" onClose={onClose} ownClose visible>
+    <BottomSheet beside={beside} desktop="panel" onClose={onClose} ownClose visible>
       <BottomSheetScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24, paddingHorizontal: 20 }}>
         <View className="flex-row items-start gap-3.5">
           {isLinked(item) ? (

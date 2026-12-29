@@ -24,7 +24,7 @@ export function useNewsArticle(url: string) {
   const userId = useAuthStore((state) => state.user?.id);
 
   return useQuery({
-    enabled: Boolean(token && userId),
+    enabled: Boolean(token && userId && url),
     queryFn: () => newsApi.article(token ?? "", url),
     queryKey: ["news", "article", url],
     // A 503 means the hourly limit is reached, retrying right away does not help.

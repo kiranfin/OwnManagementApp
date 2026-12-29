@@ -7,15 +7,10 @@ import { IconButton } from "../../components/ui/IconButton";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
-import { useLectures } from "../../hooks/useLectures";
-import { useLecturesActions } from "../../hooks/useLecturesActions";
-import { openStudy, useLecturesSync } from "../../hooks/useLecturesSync";
-import { useClockTick } from "../../hooks/useScreenTimers";
+import { openStudy } from "../../hooks/useLecturesSync";
 import { syncedLabel } from "../../utils/lectureLabels";
 import { semesterLabel } from "../../utils/uniEvents";
-
-/** What is over, read or new depends on the clock, so the page redraws once a minute. */
-const TICK_MS = 60_000;
+import { useLecturesScreen } from "./useLecturesScreen";
 
 type LecturesScreenProps = {
   navigation: {
@@ -30,12 +25,7 @@ type LecturesScreenProps = {
  * connection it is the setup.
  */
 export function LecturesScreen({ navigation }: LecturesScreenProps) {
-  useClockTick(TICK_MS);
-  const lectures = useLectures();
-  const view = lectures.data;
-  const connected = Boolean(view?.connection);
-  useLecturesSync(connected);
-  const { sync } = useLecturesActions();
+  const { lectures, refresh, sync, view } = useLecturesScreen();
 
   if (lectures.isPending) return <StateView title="Vorlesungen werden geladen" type="loading" />;
   if (!view) {
@@ -56,9 +46,6 @@ export function LecturesScreen({ navigation }: LecturesScreenProps) {
   }
 
   const offline = connection.lastError?.code === "unreachable";
-  // Best effort: when the question to Study cannot even be sent, the stored page is reloaded and shows the stale line.
-  const refresh = () => sync.mutateAsync().catch(() => lectures.refetch());
-
   return (
     <Screen onRefresh={refresh}>
       <ScreenHeader
