@@ -17,7 +17,7 @@
     "opener:allow-open-url",
     {
       "identifier": "http:default",
-      "allow": [{ "url": "https://kiranfin.duckdns.org/*" }, { "url": "http://localhost:*/*" }]
+      "allow": [{ "url": "https://*/*" }, { "url": "https://*:*/*" }, { "url": "http://localhost:*/*" }]
     }
   ]
 }

@@ -14,6 +14,15 @@ npm start
 
 Set `EXPO_PUBLIC_API_URL` in `.env` when the backend is not reachable at `http://localhost:3000/api`.
 
+## Your own server
+
+The app needs the OwnManagement backend, which everyone hosts for themselves (repository `OwnManagementBackend`). No address and no key is part of the source or of the released builds:
+
+- A released APK or installer asks once for the address of your server ("Server verbinden"), over `https`. Change it later under Einstellungen or with "Anderer Server" on the login screen.
+- A build of your own can carry the address: set `EXPO_PUBLIC_SERVER_API_URL=https://server.example.com/api`, then the app never asks.
+- Clash of Clans and Tischtennis are set up in the `.env` of the backend, not in the app.
+- Registration is closed on the server by default, see the backend README.
+
 ### Windows app
 
 The web build of the app in its own window (Tauri), with a sidebar, search, dialogs and a side panel. Every module page and the settings are laid out for a wide window. Needs Rust, the MSVC build tools and WebView2 (part of Windows 11).
@@ -24,7 +33,7 @@ npm run desktop:build   # web export plus program in src-tauri/target/release
 ```
 
 - Tokens and settings are encrypted with Windows DPAPI, one file each in `%APPDATA%\com.ownmanagement.desktop\secrets`.
-- Requests are sent by Rust, so no backend needs CORS. Only the hosts in `src-tauri/capabilities/main.json` are reachable: the server and `localhost`. The dev backend switch cannot reach the PC by its LAN address, use `http://localhost:3000/api`.
+- Requests are sent by Rust, so no backend needs CORS. `src-tauri/capabilities/main.json` allows every `https` server, because each user has their own, and `localhost`. The dev backend switch cannot reach the PC by its LAN address, use `http://localhost:3000/api`.
 - Settings, Windows: start with Windows (hidden), keep running after closing (on by default, the icon beside the clock opens or ends the app), quick entry with Strg Umschalt Leertaste (off by default). A dev build registered for autostart only works while the dev server runs.
 - Settings, Benachrichtigungen: "Erinnerungen auf diesem PC" (off by default) shows the reminders as Windows notifications while the app runs. Push messages of the household do not reach the PC.
 - Shortcuts: Strg K search, Strg N new todo, Strg Umschalt N new note, Strg 1 to 4 pages, Strg Komma settings, Strg B sidebar, F5 or Strg R reload, Alt Links back.
@@ -33,13 +42,13 @@ npm run desktop:build   # web export plus program in src-tauri/target/release
 
 #### Installer and updates
 
-The release on `main` builds `OwnManagement_<version>_x64-setup.exe` after the APK, signs it, attaches it to the GitHub release and uploads it to the server. It installs for the current user without admin rights. There is no paid code signing certificate, so Windows SmartScreen warns at the first start ("Weitere Informationen", "Trotzdem ausführen"). From then on the app looks for updates at the start and every 6 hours and installs them from Settings, Windows.
+The release on `main` builds `OwnManagement_<version>_x64-setup.exe` after the APK, signs it, attaches it to the GitHub release and uploads it to your server (each step only when its secrets exist). It installs for the current user without admin rights. There is no paid code signing certificate, so Windows SmartScreen warns at the first start ("Weitere Informationen", "Trotzdem ausführen"). From then on the app looks for updates at the start and every 6 hours and installs them from Settings, Windows.
 
 Once, before the first release:
 
 1. Create the updater key: `npx tauri signer generate -w $HOME\.tauri\ownmanagement.key` (choose a password).
 2. Put the content of `ownmanagement.key.pub` into `plugins.updater.pubkey` of `src-tauri/tauri.conf.json` and commit it.
-3. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (content of the key file), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `DESKTOP_RELEASE_TOKEN` (at least 32 random characters).
+3. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (content of the key file), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `DESKTOP_RELEASE_TOKEN` (at least 32 random characters) and `DESKTOP_UPLOAD_URL` (`https://server.example.com/api`).
 4. On the server set the same `DESKTOP_RELEASE_TOKEN` and let the reverse proxy take uploads of 100 MB.
 5. Keep a backup of the key and its password. Without them no update can ever be signed again, every PC would need a new install by hand.
 
@@ -61,13 +70,13 @@ GitHub Actions runs all three on every push to `main` and `dev` and on pull requ
 
 Every push or merge to `main` builds an Android APK and publishes it as a GitHub release (`.github/workflows/release.yml`). The tag is the version of `app.json` (`v0.28.4`); a second push with the same version gets `v0.28.4-2`. Versions below 1.0.0 are marked as pre-releases. The APK is built for arm64 phones only.
 
-The workflow needs two repository secrets, `EXPO_PUBLIC_SERVER_API_URL` and `EXPO_PUBLIC_COC_APP_KEY`. Both can be taken from the local `.env` with `gh secret set -f .env`.
+The Android build needs no secrets. A fork gets its own releases without any setup; only the Windows updates need the secrets above (and a key of their own in `tauri.conf.json`).
 
 The APK is signed with the debug key of the Expo template, the same one local builds use, so it installs over a local build. The Android version code comes from the version (`app.config.js`, 0.28.4 is 28004). An `android/` folder from before that keeps its old, lower code until `npx expo prebuild --platform android` runs again.
 
 ### Backend switch (dev builds only)
 
-In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur Dev)" switch between the hosted server and the backend on your local PC. The URL of the selected backend is editable and stored on the device. Defaults come from `EXPO_PUBLIC_SERVER_API_URL` (falls back to `EXPO_PUBLIC_API_URL`) and `EXPO_PUBLIC_LOCAL_API_URL`. The local PC address is detected automatically from the Metro bundle URL (port 3000); it is not available in tunnel mode, then enter your LAN IP manually, e.g. `http://192.168.0.10:3000/api`. Clearing the URL field restores the default. Each backend keeps its own login session. Preview/production builds always use the server.
+In a dev build (`__DEV__`), the login screen and Settings show a "Backend (nur Dev)" switch between the hosted server and the backend on your local PC. The URL of the selected backend is editable and stored on the device. Defaults come from `EXPO_PUBLIC_SERVER_API_URL` (falls back to `EXPO_PUBLIC_API_URL`) and `EXPO_PUBLIC_LOCAL_API_URL`. The local PC address is detected automatically from the Metro bundle URL (port 3000); it is not available in tunnel mode, then enter your LAN IP manually, e.g. `http://192.168.0.10:3000/api`. Clearing the URL field restores the default. Each backend keeps its own login session. Preview/production builds always use the server: the built in address, or the one entered on "Server verbinden".
 
 ### Android homescreen widgets
 
@@ -111,14 +120,7 @@ Health has a page for brushing: from an Oral-B iO over Bluetooth, or typed in (b
 
 ## Clash of Clans and Tischtennis
 
-Both modules show a small part of the user's own apps and call their backends directly (`src/api/externalClient.ts`, base urls in `src/config/externalServices.ts`). A button in the header opens the full app (CoC Tracker, MyTTR Tracker).
-
-The CoC backend needs its key in the build, like the CoC app has it. Take the `APP_KEY` from the CoC server `.env`:
-
-- Locally: set `EXPO_PUBLIC_COC_APP_KEY` in `.env` and restart Metro.
-- EAS: create the variable once per environment, then build again (`npx eas-cli env:create --name EXPO_PUBLIC_COC_APP_KEY --environment preview`, also `production` and `development`).
-
-Without a key the Clash of Clans screen shows "CoC Zugang fehlt im Build". The Tischtennis backend needs no key.
+Both modules show a small part of the user's own apps (CoC Tracker, MyTTR Tracker), a button in the header opens the full app. The app asks its own backend (`/api/coc`, `/api/tischtennis`), which passes the requests on. Addresses and the CoC key are set in the `.env` of the backend (backend 0.22.1); without them the screens say that the module is not set up.
 
 ## Uni
 

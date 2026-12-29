@@ -7,8 +7,8 @@ describe("cocErrorMessage", () => {
     expect(cocErrorMessage(new ApiError("english", 404, "notFound"))).toBe("Dazu gibt es keinen Eintrag in Clash of Clans.");
   });
 
-  it("keeps the message for the missing build key and for unknown errors", () => {
-    expect(cocErrorMessage(new ApiError("CoC Zugang fehlt im Build", 401, "missingKey"))).toBe("CoC Zugang fehlt im Build");
+  it("keeps the message of the backend for other codes and unknown errors", () => {
+    expect(cocErrorMessage(new ApiError("Clash of Clans ist auf dem Server nicht eingerichtet", 503, "notConfigured"))).toBe("Clash of Clans ist auf dem Server nicht eingerichtet");
     expect(cocErrorMessage(new ApiError("Timeout", 0))).toBe("Timeout");
     expect(cocErrorMessage("x")).toBe("Fehler");
   });

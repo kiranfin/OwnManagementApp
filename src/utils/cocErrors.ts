@@ -1,5 +1,4 @@
 import { ApiError } from "../api/client";
-import { COC_MISSING_KEY_CODE } from "../api/coc.api";
 
 const MESSAGES: Record<string, string> = {
   invalidTag: "Der Tag ist ungültig.",
@@ -14,7 +13,6 @@ const MESSAGES: Record<string, string> = {
 /** German text for a failed CoC call. Falls back to the message of the error. */
 export function cocErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.code) {
-    if (error.code === COC_MISSING_KEY_CODE) return error.message;
     return MESSAGES[error.code] ?? error.message;
   }
   return error instanceof Error ? error.message : "Fehler";

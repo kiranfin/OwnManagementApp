@@ -34,7 +34,7 @@ import { PushSync } from "./notifications/PushSync";
 import { notificationsSupported } from "./notifications/support";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { useAuthStore } from "./store/auth.store";
-import { hydrateBackendStore } from "./store/backend.store";
+import { hydrateBackendStore, selectNeedsServer, useBackendStore } from "./store/backend.store";
 import { useThemeStore } from "./store/theme.store";
 import { useTokens } from "./theme/useTokens";
 import { WidgetSync } from "./widgets/WidgetSync";
@@ -59,7 +59,8 @@ function AppContent() {
 
   useEffect(() => {
     hydrateBackendStore()
-      .then(bootstrap)
+      // Without a server there is nothing to restore against, the server screen calls bootstrap once it has one.
+      .then(() => (selectNeedsServer(useBackendStore.getState()) ? undefined : bootstrap()))
       .finally(() => setReady(true));
   }, [bootstrap]);
 

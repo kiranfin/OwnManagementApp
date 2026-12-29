@@ -1,21 +1,16 @@
-import { COC_API_URL, COC_APP_KEY } from "../config/externalServices";
+import { useAuthStore } from "../store/auth.store";
 import { CocCwl, CocPlayer, CocWar } from "../types";
 import { pathTag } from "../utils/coc";
-import { ApiError } from "./client";
-import { externalRequest } from "./externalClient";
+import { apiRequest } from "./client";
 
-// The backend asks Supercell on a cold cache, the CoC Tracker app waits 15 seconds as well.
+// The CoC backend asks Supercell on a cold cache, the CoC Tracker app waits 15 seconds as well.
 const COC_TIMEOUT_MS = 15_000;
 
-/** Code of the error thrown when the build has no CoC key. */
-export const COC_MISSING_KEY_CODE = "missingKey";
-
 function get<T>(path: string, signal?: AbortSignal) {
-  if (!COC_APP_KEY) throw new ApiError("CoC Zugang fehlt im Build", 401, COC_MISSING_KEY_CODE);
-  return externalRequest<T>(COC_API_URL, path, { headers: { "X-App-Key": COC_APP_KEY }, signal, timeoutMs: COC_TIMEOUT_MS });
+  return apiRequest<T>(`/coc${path}`, { signal, timeoutMs: COC_TIMEOUT_MS, token: useAuthStore.getState().accessToken });
 }
 
-/** Calls of the CoC Tracker backend. Tags can be typed or stored, `pathTag` brings them into the form of the CoC Tracker app (no `#`). */
+/** Calls of the CoC Tracker backend, passed through by the own backend. Tags can be typed or stored, `pathTag` brings them into the form of the CoC Tracker app (no `#`). */
 export const cocApi = {
   cwl: (clanTag: string, signal?: AbortSignal) => get<CocCwl>(`/v1/clans/${pathTag(clanTag)}/cwl`, signal),
   /** `warTag` is the tag of a CWL war from the group's `current` or `next` pointer. */

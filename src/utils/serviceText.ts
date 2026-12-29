@@ -11,7 +11,7 @@ function placeOf(host: string, port: string, secure = false) {
   return port ? `${host}:${port}` : host;
 }
 
-/** What a backend points at in one short piece: "Port 3001", "kiranfin.de", "systemd" or "Docker". */
+/** What a backend points at in one short piece: "Port 3001", "example.com", "systemd" or "Docker". */
 export function serviceTarget(service: Pick<MonitoredService, "kind" | "target">) {
   if (service.kind === "systemd") return "systemd";
   if (service.kind === "docker") return "Docker";

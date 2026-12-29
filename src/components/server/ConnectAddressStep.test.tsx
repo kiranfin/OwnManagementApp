@@ -10,7 +10,7 @@ const check = jest.fn();
 const showCheck = (result: AddressCheck | null = null, checkedAddress: string | null = null) =>
   jest.mocked(useAddressCheck).mockReturnValue({ check, checkedAddress, checking: false, result });
 
-const found: AddressCheck = { found: true, kind: "hostname", normalized: "kiranfin.duckdns.org", private: false, resolved: ["203.0.113.7"] };
+const found: AddressCheck = { found: true, kind: "hostname", normalized: "kiranfin.example.com", private: false, resolved: ["203.0.113.7"] };
 const missing: AddressCheck = { found: false, kind: "hostname", normalized: "nope.example.org", private: false, resolved: [] };
 
 describe("ConnectAddressStep", () => {
@@ -22,7 +22,7 @@ describe("ConnectAddressStep", () => {
   it("suggests the name from a domain while the name is untouched", () => {
     render(<ConnectAddressStep initial={null} onSubmit={jest.fn()} />);
 
-    fireEvent.changeText(screen.getByLabelText("IP oder Domain"), "kiranfin.duckdns.org");
+    fireEvent.changeText(screen.getByLabelText("IP oder Domain"), "kiranfin.example.com");
 
     expect(screen.getByLabelText("Name").props.value).toBe("kiranfin");
   });
@@ -31,7 +31,7 @@ describe("ConnectAddressStep", () => {
     render(<ConnectAddressStep initial={null} onSubmit={jest.fn()} />);
 
     fireEvent.changeText(screen.getByLabelText("Name"), "Mein Server");
-    fireEvent.changeText(screen.getByLabelText("IP oder Domain"), "kiranfin.duckdns.org");
+    fireEvent.changeText(screen.getByLabelText("IP oder Domain"), "kiranfin.example.com");
 
     expect(screen.getByLabelText("Name").props.value).toBe("Mein Server");
   });
@@ -55,10 +55,10 @@ describe("ConnectAddressStep", () => {
     check.mockImplementation((_address: string, done: (result: AddressCheck | null) => void) => done(found));
     render(<ConnectAddressStep initial={null} onSubmit={onSubmit} />);
 
-    fireEvent.changeText(screen.getByLabelText("IP oder Domain"), "kiranfin.duckdns.org");
+    fireEvent.changeText(screen.getByLabelText("IP oder Domain"), "kiranfin.example.com");
     fireEvent.press(screen.getByText("Befehl erstellen"));
 
-    expect(onSubmit).toHaveBeenCalledWith({ address: "kiranfin.duckdns.org", name: "kiranfin" });
+    expect(onSubmit).toHaveBeenCalledWith({ address: "kiranfin.example.com", name: "kiranfin" });
   });
 
   it("warns about a domain that points nowhere and goes on with Trotzdem weiter", () => {

@@ -45,3 +45,5 @@ Thumbs.db
 /AGENTS.md
 /CHANGELOG.md
 /CLAUDE.md
+/src-tauri/gen/
+/src-tauri/target/

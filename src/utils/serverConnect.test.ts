@@ -10,13 +10,13 @@ describe("addressKind", () => {
     expect(addressKind("[::1]")).toBe("ipv6");
     expect(addressKind("::ffff:203.0.113.7")).toBe("ipv6");
     expect(addressKind("1:2:3:4:5:6:7:8")).toBe("ipv6");
-    expect(addressKind("Kiranfin.DuckDNS.org")).toBe("hostname");
+    expect(addressKind("Kiranfin.Example.com")).toBe("hostname");
     expect(addressKind("raspberrypi")).toBe("hostname");
     expect(addressKind("example.com.")).toBe("hostname");
   });
 
   it("refuses what is no machine address", () => {
-    for (const input of ["", "  ", "kiranfin duckdns", "https://example.com", "example.com/x", "example.com:80", "-bad.com", "a..b", "999.1.1.1", "1.2.3", "ex_ample.com", "1:2:3:4:5:6:7", "1::2::3", "gggg::1", "x".repeat(64) + ".com"]) {
+    for (const input of ["", "  ", "kiranfin example", "https://example.com", "example.com/x", "example.com:80", "-bad.com", "a..b", "999.1.1.1", "1.2.3", "ex_ample.com", "1:2:3:4:5:6:7", "1::2::3", "gggg::1", "x".repeat(64) + ".com"]) {
       expect(addressKind(input)).toBe("invalid");
     }
   });
@@ -24,7 +24,7 @@ describe("addressKind", () => {
 
 describe("suggestName", () => {
   it("takes the first label of a domain and leaves an IP to the user", () => {
-    expect(suggestName("kiranfin.duckdns.org")).toBe("kiranfin");
+    expect(suggestName("kiranfin.example.com")).toBe("kiranfin");
     expect(suggestName("Web-1.Example.com")).toBe("web-1");
     expect(suggestName("203.0.113.7")).toBe("");
     expect(suggestName("not valid")).toBe("");
@@ -33,11 +33,11 @@ describe("suggestName", () => {
 });
 
 describe("addressNote", () => {
-  const check = (overrides: Partial<AddressCheck>): AddressCheck => ({ found: true, kind: "hostname", normalized: "kiranfin.duckdns.org", private: false, resolved: ["203.0.113.7"], ...overrides });
+  const check = (overrides: Partial<AddressCheck>): AddressCheck => ({ found: true, kind: "hostname", normalized: "kiranfin.example.com", private: false, resolved: ["203.0.113.7"], ...overrides });
 
   it("says where a domain points to", () => {
-    expect(addressNote(check({}))).toEqual({ text: "kiranfin.duckdns.org zeigt auf 203.0.113.7", tone: "ok" });
-    expect(addressNote(check({ resolved: ["203.0.113.7", "203.0.113.8", "203.0.113.9"] }))?.text).toBe("kiranfin.duckdns.org zeigt auf 203.0.113.7 und 2 weitere");
+    expect(addressNote(check({}))).toEqual({ text: "kiranfin.example.com zeigt auf 203.0.113.7", tone: "ok" });
+    expect(addressNote(check({ resolved: ["203.0.113.7", "203.0.113.8", "203.0.113.9"] }))?.text).toBe("kiranfin.example.com zeigt auf 203.0.113.7 und 2 weitere");
   });
 
   it("calls a private address a home network and warns about a domain that does not resolve", () => {

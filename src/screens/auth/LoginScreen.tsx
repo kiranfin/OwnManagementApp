@@ -10,6 +10,7 @@ import { UserRound } from "../../components/ui/icons";
 import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { Text } from "../../components/ui/Text";
 import { useAuthStore } from "../../store/auth.store";
+import { serverChoiceEnabled, useBackendStore } from "../../store/backend.store";
 
 export function LoginScreen({ navigation }: { navigation: { navigate(route: string): void } }) {
   const login = useAuthStore((state) => state.login);
@@ -67,6 +68,12 @@ export function LoginScreen({ navigation }: { navigation: { navigate(route: stri
           Account erstellen
         </Button>
       </View>
+
+      {serverChoiceEnabled ? (
+        <Button onPress={() => useBackendStore.getState().setEditingServer(true)} size="sm" variant="ghost">
+          Anderer Server
+        </Button>
+      ) : null}
 
       {savedAccounts.length ? (
         <View className="gap-2 border-t border-line pt-4">

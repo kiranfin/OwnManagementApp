@@ -42,6 +42,8 @@ type AuthState = {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Signs out and drops every saved account and all offline data, because the app moves to another server. */
+  forgetServer: () => Promise<void>;
   refreshSession: () => Promise<string | null>;
   removeSavedAccount: (userId: string) => Promise<void>;
   showLogin: () => Promise<void>;
@@ -289,6 +291,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await clearPersistedActiveAuth();
     set({ accessToken: null, refreshToken: null, user: null });
+  },
+
+  forgetServer: async () => {
+    const token = get().accessToken;
+
+    if (token) {
+      // Best effort: the old server may be gone, which is why the address changes.
+      await unregisterPush(token).catch(() => undefined);
+      await authApi.logout(token).catch(() => undefined);
+    }
+
+    await clearOfflineData();
+    await Promise.all([writeSavedAccounts([]), clearPersistedActiveAuth()]);
+    set({ accessToken: null, error: null, refreshToken: null, savedAccounts: [], user: null });
   },
 
   refreshSession: async () => {

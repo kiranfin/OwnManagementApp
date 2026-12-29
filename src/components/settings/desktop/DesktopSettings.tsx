@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SidebarItem } from "../../../desktop/SidebarItem";
-import { getApiUrl, useBackendStore } from "../../../store/backend.store";
+import { getApiUrl, serverChoiceEnabled, useBackendStore } from "../../../store/backend.store";
 import { useTokens } from "../../../theme/useTokens";
 import { isDesktop } from "../../../web/desktop";
 import { BackendSwitcher } from "../../dev/BackendSwitcher";
@@ -53,7 +53,13 @@ function WindowsSection() {
       {isDesktop ? <DeviceSettingsGroup group="window" /> : null}
       <ListGroup>
         {isDesktop ? <UpdateRow /> : <ListRow icon={Info} title="Version" value={Constants.expoConfig?.version} />}
-        <ListRow icon={Database} subtitle={getApiUrl()} title="API" />
+        <ListRow
+          chevron={serverChoiceEnabled}
+          icon={Database}
+          onPress={serverChoiceEnabled ? () => useBackendStore.getState().setEditingServer(true) : undefined}
+          subtitle={getApiUrl()}
+          title="API"
+        />
       </ListGroup>
       <View className="gap-2">
         <Text className="px-1" variant="h5">

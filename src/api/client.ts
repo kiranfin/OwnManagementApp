@@ -6,6 +6,7 @@ export { getApiUrl };
 
 type RequestOptions = {
   body?: unknown;
+  signal?: AbortSignal;
   /** Multipart upload. Replaces `body`, the content type is set by fetch. */
   formData?: FormData;
   /** Overrides the default timeout, e.g. for file uploads. */
@@ -27,7 +28,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    /** Machine readable code of the external backends (`notInWar`, `rateLimited`), absent for the own backend. */
+    /** Machine readable code of CoC and Tischtennis answers (`notInWar`, `rateLimited`), absent for everything else. */
     readonly code?: string
   ) {
     super(message);
@@ -41,8 +42,8 @@ export function setAuthRefreshHandler(handler: AuthRefreshHandler) {
 type ErrorBody = { error?: { code?: string; message?: string }; message?: string | string[] };
 
 /**
- * Turns a failed response into an `ApiError`. Reads the own backend's `{ message }` and the
- * `{ error: { code, message } }` body of the CoC and Tischtennis backends.
+ * Turns a failed response into an `ApiError`. Reads the backend's `{ message }` and the
+ * `{ error: { code, message } }` body of its CoC and Tischtennis routes.
  */
 export async function readError(response: Response) {
   let message = `Request failed with status ${response.status}`;
@@ -96,7 +97,8 @@ function sendRequest(path: string, options: RequestOptions, token: string | null
         ...(options.body && !options.formData ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
-      method: options.method ?? "GET"
+      method: options.method ?? "GET",
+      signal: options.signal
     },
     options.timeoutMs
   );

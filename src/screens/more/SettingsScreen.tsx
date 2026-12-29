@@ -13,7 +13,7 @@ import { ListGroup, ListRow } from "../../components/ui/ListGroup";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Switch } from "../../components/ui/Switch";
 import { Text } from "../../components/ui/Text";
-import { getApiUrl, useBackendStore } from "../../store/backend.store";
+import { getApiUrl, serverChoiceEnabled, useBackendStore } from "../../store/backend.store";
 import { useCalendarSettingsStore } from "../../store/calendar.store";
 import { useIgnoredEventsStore } from "../../store/ignoredEvents.store";
 import { useNotificationSettingsStore } from "../../store/notification.store";
@@ -112,7 +112,13 @@ export function SettingsScreen({ navigation }: { navigation: SettingsNavigation 
           {calendarSyncSupported && ignoredEventCount > 0 ? (
             <ListRow chevron icon={EyeOff} onPress={() => setShowingIgnored(true)} title="Ignorierte Termine" value={`${ignoredEventCount}`} />
           ) : null}
-          <ListRow icon={Database} title="API" value={getApiUrl()} />
+          <ListRow
+            chevron={serverChoiceEnabled}
+            icon={Database}
+            onPress={serverChoiceEnabled ? () => useBackendStore.getState().setEditingServer(true) : undefined}
+            title="API"
+            value={getApiUrl()}
+          />
         </ListGroup>
       </View>
 

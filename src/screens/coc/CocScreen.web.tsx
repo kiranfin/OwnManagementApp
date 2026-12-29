@@ -9,7 +9,6 @@ import { AlertCircle, ExternalLink } from "../../components/ui/icons";
 import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { COC_APP_KEY } from "../../config/externalServices";
 import { cocErrorMessage } from "../../utils/cocErrors";
 import { openExternalApp } from "../../utils/externalApps";
 import { formatClock } from "../../utils/todoDates";
@@ -33,15 +32,6 @@ export function CocScreen() {
       title="Clash of Clans"
     />
   );
-
-  if (!COC_APP_KEY) {
-    return (
-      <Screen>
-        {header}
-        <StateView icon={AlertCircle} message="Diese App wurde ohne CoC Key gebaut. Setze EXPO_PUBLIC_COC_APP_KEY und baue neu." title="CoC Zugang fehlt im Build" />
-      </Screen>
-    );
-  }
 
   if (!playerTag) {
     return (
