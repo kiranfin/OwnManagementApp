@@ -25,6 +25,16 @@ it("minimizes, maximizes and closes the window", async () => {
   expect(mockWindow.close).toHaveBeenCalledTimes(1);
 });
 
+// Tauri's own drag region stops moving the window after a short click, so Windows has to do the dragging.
+it("is the drag area Windows handles itself", async () => {
+  render(<TitleBar />);
+  await waitFor(() => expect(mockWindow.isMaximized).toHaveBeenCalled());
+
+  const bar = JSON.stringify(screen.toJSON());
+  expect(screen.toJSON()).toMatchObject({ props: { "data-window-drag": true } });
+  expect(bar).not.toContain("data-tauri-drag-region");
+});
+
 it("offers to make a maximized window smaller again", async () => {
   mockWindow.isMaximized.mockResolvedValueOnce(true);
 
