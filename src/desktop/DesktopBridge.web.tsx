@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
+import { useDesktopUpdate } from "../hooks/useDesktopUpdate";
 import { isDesktop } from "../web/desktop";
 import { createQuickTodo } from "./createQuickTodo";
 import { QUICK_LABEL, QUICK_RESULT_EVENT, QUICK_TODO_EVENT, QuickTodo } from "./quickEntryEvents";
@@ -15,11 +16,13 @@ function report(error: unknown) {
 }
 
 /**
- * What the main window does for the parts of the Windows app outside of it: saves the todos of the quick entry and loads
- * the data of the reminders again. Mounted once at the app root. Renders nothing.
+ * What the main window does for the parts of the Windows app outside of it: saves the todos of the quick entry, loads
+ * the data of the reminders again and looks for updates. Mounted once at the app root. Renders nothing.
  */
 export function DesktopBridge() {
   const queryClient = useQueryClient();
+  // Looks for a new version from the start on, the settings show what it found.
+  useDesktopUpdate();
 
   useEffect(() => {
     if (!isDesktop) return;

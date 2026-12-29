@@ -74,6 +74,7 @@ export { default as Hammer } from "lucide-react-native/icons/hammer";
 export { default as Heart } from "lucide-react-native/icons/heart";
 export { default as History } from "lucide-react-native/icons/rotate-ccw-clock";
 export { default as Home } from "lucide-react-native/icons/house";
+export { default as Download } from "lucide-react-native/icons/download";
 export { default as Info } from "lucide-react-native/icons/info";
 export { default as KeyRound } from "lucide-react-native/icons/key-round";
 export { default as LampFloor } from "lucide-react-native/icons/lamp-floor";

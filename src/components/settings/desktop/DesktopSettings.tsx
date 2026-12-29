@@ -16,6 +16,7 @@ import { AccountGroup } from "../AccountGroup";
 import { AppearanceGroup } from "../AppearanceGroup";
 import { NotificationSettings } from "../NotificationSettings";
 import { DeviceSettingsGroup } from "./DeviceSettingsGroup";
+import { UpdateRow } from "./UpdateRow";
 
 const SECTIONS = [
   { icon: Palette, name: "Darstellung" },
@@ -51,7 +52,7 @@ function WindowsSection() {
     <>
       {isDesktop ? <DeviceSettingsGroup group="window" /> : null}
       <ListGroup>
-        <ListRow icon={Info} title="Version" value={Constants.expoConfig?.version} />
+        {isDesktop ? <UpdateRow /> : <ListRow icon={Info} title="Version" value={Constants.expoConfig?.version} />}
         <ListRow icon={Database} subtitle={getApiUrl()} title="API" />
       </ListGroup>
       <View className="gap-2">

@@ -10,6 +10,7 @@ mod reminders;
 mod secrets;
 mod settings;
 mod tray;
+mod updates;
 
 use tauri::{Manager, Window, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
@@ -72,6 +73,7 @@ fn main() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(window_state)
         .invoke_handler(tauri::generate_handler![
             secrets::secret_get,
@@ -82,7 +84,8 @@ fn main() {
             reminders::reminder_schedule,
             reminders::reminder_cancel,
             reminders::reminder_list,
-            reminders::reminder_take_press
+            reminders::reminder_take_press,
+            updates::update_install
         ])
         .on_window_event(on_window_event)
         .setup(|app| {
@@ -92,7 +95,10 @@ fn main() {
             app.manage(settings);
             app.manage(ReminderState::load(&data));
 
-            let hidden = std::env::args().any(|arg| arg == main_window::HIDDEN_ARGUMENT);
+            // Read first: after an update the window has to show, so the marker is always used up.
+            let updated = updates::take_show_after_update(app.handle());
+            let hidden =
+                !updated && std::env::args().any(|arg| arg == main_window::HIDDEN_ARGUMENT);
             main_window::create(app, hidden)?;
             tray::create(app)?;
             reminders::start(app.handle());

@@ -29,7 +29,19 @@ npm run desktop:build   # web export plus program in src-tauri/target/release
 - Settings, Benachrichtigungen: "Erinnerungen auf diesem PC" (off by default) shows the reminders as Windows notifications while the app runs. Push messages of the household do not reach the PC.
 - Shortcuts: Strg K search, Strg N new todo, Strg Umschalt N new note, Strg 1 to 4 pages, Strg Komma settings, Strg B sidebar, F5 or Strg R reload, Alt Links back.
 - Only the built program registers `ownmanagement://`.
-- Widgets, Health Connect, sleep, the toothbrush and the barcode scan are not available. There is no installer yet.
+- Widgets, Health Connect, sleep, the toothbrush and the barcode scan are not available.
+
+#### Installer and updates
+
+The release on `main` builds `OwnManagement_<version>_x64-setup.exe` after the APK, signs it, attaches it to the GitHub release and uploads it to the server. It installs for the current user without admin rights. There is no paid code signing certificate, so Windows SmartScreen warns at the first start ("Weitere Informationen", "Trotzdem ausführen"). From then on the app looks for updates at the start and every 6 hours and installs them from Settings, Windows.
+
+Once, before the first release:
+
+1. Create the updater key: `npx tauri signer generate -w $HOME\.tauri\ownmanagement.key` (choose a password).
+2. Put the content of `ownmanagement.key.pub` into `plugins.updater.pubkey` of `src-tauri/tauri.conf.json` and commit it.
+3. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (content of the key file), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `DESKTOP_RELEASE_TOKEN` (at least 32 random characters).
+4. On the server set the same `DESKTOP_RELEASE_TOKEN` and let the reverse proxy take uploads of 100 MB.
+5. Keep a backup of the key and its password. Without them no update can ever be signed again, every PC would need a new install by hand.
 
 ### Web (local testing only)
 

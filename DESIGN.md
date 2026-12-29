@@ -136,6 +136,7 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - Quick entry (`QuickEntry`): its own window of 560 x 132 px in the middle of the screen, above all others, on paper with a
   hairline: title, one input, one line that shows the recognized day and lane or what went wrong. Enter saves and closes, Esc
   or a click elsewhere closes.
+- The version row under Windows (`UpdateRow`) has one small button on the right: outline "Nach Updates suchen", primary "Jetzt neu starten" once a newer version is there. The subtitle says what the last search found.
 - Settings of this PC (`DeviceSettingsGroup`) are normal `ListRow`s with a `Switch`, under Windows and Benachrichtigungen.
 - `SearchPalette`: 600 px, 88 px from the top, groups "Aktionen", "Gehe zu" and "Todos", the marked row on the sunken surface.
 - `ContextMenu` (`useContextMenuStore.open({ items, x, y })`): 252 px, rows of 36 px with icon and label.
