@@ -14,10 +14,14 @@ import { InviteSheet } from "./InviteSheet";
 /** Household members at most. The backend enforces the same limit. */
 const MAX_MEMBERS = 2;
 
-type HouseholdSettingsProps = { onEnterCode: () => void };
+type HouseholdSettingsProps = {
+  /** Leaves out the heading, for a page that already carries it. */
+  hideTitle?: boolean;
+  onEnterCode: () => void;
+};
 
 /** The "Haushalt" group of Einstellungen: invite, join, members, leave. */
-export function HouseholdSettings({ onEnterCode }: HouseholdSettingsProps) {
+export function HouseholdSettings({ hideTitle = false, onEnterCode }: HouseholdSettingsProps) {
   const tokens = useTokens();
   const userId = useAuthStore((state) => state.user?.id);
   const { household, isOwner } = useHousehold();
@@ -40,9 +44,11 @@ export function HouseholdSettings({ onEnterCode }: HouseholdSettingsProps) {
 
   return (
     <View className="gap-2">
-      <Text className="px-1" variant="h5">
-        Haushalt
-      </Text>
+      {hideTitle ? null : (
+        <Text className="px-1" variant="h5">
+          Haushalt
+        </Text>
+      )}
 
       {household ? (
         <ListGroup>

@@ -2,7 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
-- Windows app (shell and every module for a wide window, approved, plan `plans/windows-app.md`; the frame is built: window, title bar, sidebar, search, dialogs and side panel; Heute, Todos and the modules of Alltag, Uni and Freizeit have a layout of their own, Server and settings still show their phone layout): https://claude.ai/artifact/BGUXPgNNyDRtcme4VsymhR
+- Windows app (shell and every module for a wide window, approved, plan `plans/windows-app.md`; the frame is built: window, title bar, sidebar, search, dialogs and side panel; Heute, Todos, every module and the settings have a layout of their own): https://claude.ai/artifact/BGUXPgNNyDRtcme4VsymhR
 - Vorlesungen Modul (page with hero and semester strip, weeks, "Ohne Woche", connect, link subjects, check dates, wide Heute widget; board "HeuteHalb" is not built; approved 2026-12-22, plan `plans/lectures.md`): https://claude.ai/artifact/W8JtiXRgdnhPf5zDVQuRVE
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
