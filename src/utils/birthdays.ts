@@ -124,3 +124,11 @@ export function birthdaysSoon(list: Birthday[], now = new Date()) {
     tomorrow: list.filter((birthday) => daysUntil(birthday, now) === 1)
   };
 }
+
+/** The twelve months of a year, each with its birthdays in the order of the days. */
+export function birthdaysByMonth<T extends Birthday>(list: T[]) {
+  return MONTH_NAMES.map((name, index) => ({
+    name,
+    people: list.filter((birthday) => birthday.month === index + 1).sort((a, b) => a.day - b.day || a.name.localeCompare(b.name, "de"))
+  }));
+}

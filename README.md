@@ -14,6 +14,39 @@ npm start
 
 Set `EXPO_PUBLIC_API_URL` in `.env` when the backend is not reachable at `http://localhost:3000/api`.
 
+### Windows app
+
+The web build of the app in its own window (Tauri), with a sidebar, search, dialogs and a side panel. Every module page and the settings are laid out for a wide window. Needs Rust, the MSVC build tools and WebView2 (part of Windows 11).
+
+```bash
+npm run desktop:dev     # the window on the Metro dev server, reloads on changes
+npm run desktop:build   # web export plus program in src-tauri/target/release
+```
+
+- Tokens and settings are encrypted with Windows DPAPI, one file each in `%APPDATA%\com.ownmanagement.desktop\secrets`.
+- Requests are sent by Rust, so no backend needs CORS. Only the hosts in `src-tauri/capabilities/main.json` are reachable: the server and `localhost`. The dev backend switch cannot reach the PC by its LAN address, use `http://localhost:3000/api`.
+- Settings, Windows: start with Windows (hidden), keep running after closing (on by default, the icon beside the clock opens or ends the app), quick entry with Strg Umschalt Leertaste (off by default). A dev build registered for autostart only works while the dev server runs.
+- Settings, Benachrichtigungen: "Erinnerungen auf diesem PC" (off by default) shows the reminders as Windows notifications while the app runs. Push messages of the household do not reach the PC.
+- Shortcuts: Strg K search, Strg N new todo, Strg Umschalt N new note, Strg 1 to 4 pages, Strg Komma settings, Strg B sidebar, F5 or Strg R reload, Alt Links back.
+- Only the built program registers `ownmanagement://`.
+- Widgets, Health Connect, sleep, the toothbrush and the barcode scan are not available.
+
+#### Installer and updates
+
+The release on `main` builds `OwnManagement_<version>_x64-setup.exe` after the APK, signs it, attaches it to the GitHub release and uploads it to the server. It installs for the current user without admin rights. There is no paid code signing certificate, so Windows SmartScreen warns at the first start ("Weitere Informationen", "Trotzdem ausführen"). From then on the app looks for updates at the start and every 6 hours and installs them from Settings, Windows.
+
+Once, before the first release:
+
+1. Create the updater key: `npx tauri signer generate -w $HOME\.tauri\ownmanagement.key` (choose a password).
+2. Put the content of `ownmanagement.key.pub` into `plugins.updater.pubkey` of `src-tauri/tauri.conf.json` and commit it.
+3. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (content of the key file), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `DESKTOP_RELEASE_TOKEN` (at least 32 random characters).
+4. On the server set the same `DESKTOP_RELEASE_TOKEN` and let the reverse proxy take uploads of 100 MB.
+5. Keep a backup of the key and its password. Without them no update can ever be signed again, every PC would need a new install by hand.
+
+### Web (local testing only)
+
+`npm run web` runs the same build in a plain browser. There the tokens are unencrypted in `localStorage` and only a backend that allows the page's address (CORS) is reachable, which the hosted backends do not. What the web bundle leaves out or replaces is set in `metro.config.js`.
+
 ### Tests
 
 ```bash

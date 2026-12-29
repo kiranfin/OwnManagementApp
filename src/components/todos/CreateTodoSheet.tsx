@@ -58,7 +58,7 @@ export function CreateTodoSheet({ defaultLane, onClose, onSubmit }: CreateTodoSh
   };
 
   return (
-    <BottomSheet onClose={onClose}>
+    <BottomSheet onClose={onClose} ownClose>
       <BottomSheetScrollView contentContainerStyle={todoSheetContent}>
         <View className="flex-row items-center justify-between">
           <LanePill lane={form.lane} />

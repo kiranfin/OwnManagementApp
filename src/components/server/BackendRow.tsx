@@ -40,10 +40,10 @@ export function BackendRow({ first, onOpen, service }: { first: boolean; onOpen:
           {serviceMeta(service)}
         </Text>
       </View>
-      <View className="w-[58px]">
+      <View className="w-[58px] flex-row">
         <CheckStrip length={STRIP_LENGTH} service={service} />
       </View>
-      <Text className="w-11 text-right" tabular tone="muted" variant="labelS">
+      <Text className="min-w-11 text-right" tabular tone="muted" variant="labelS">
         {uptime}
       </Text>
     </Pressable>

@@ -16,6 +16,8 @@ const RING = 2.5;
 /** Card width as a share of the screen width, height as a multiple of the width. */
 const CARD_WIDTH_SHARE = 0.7;
 const CARD_HEIGHT_RATIO = 1.7;
+/** Wider than any phone: in the Windows app the cards stop growing with the window. */
+const MAX_ROW_WIDTH = 480;
 
 /** One story card: portrait photo, title on a dark band. A ring in the accent color marks stories not opened yet. */
 function NewsStoryCard({
@@ -90,7 +92,7 @@ export function NewsStoryRow({
   const viewed = useNewsViewedStore((state) => state.viewed);
   const now = new Date();
 
-  const width = Math.round(screenWidth * CARD_WIDTH_SHARE);
+  const width = Math.round(Math.min(screenWidth, MAX_ROW_WIDTH) * CARD_WIDTH_SHARE);
   const height = Math.round(fixedHeight ?? width * CARD_HEIGHT_RATIO);
 
   return (

@@ -25,7 +25,7 @@ export function MatchSheet({ onClose, todo }: { onClose: () => void; todo: Todo 
   const day = new Date(startAt).toLocaleDateString("de-DE", { day: "numeric", month: "long", weekday: "long" });
 
   return (
-    <BottomSheet onClose={onClose}>
+    <BottomSheet desktop="panel" onClose={onClose} ownClose>
       <BottomSheetScrollView contentContainerStyle={todoSheetContent}>
         <View className="flex-row items-center justify-between">
           <SourceBadge color={todo.color} source="tischtennis" />

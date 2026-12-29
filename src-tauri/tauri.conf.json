@@ -1,0 +1,51 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "OwnManagement",
+  "version": "../package.json",
+  "identifier": "com.ownmanagement.desktop",
+  "build": {
+    "beforeDevCommand": "npx expo start --port 8081",
+    "devUrl": "http://localhost:8081",
+    "beforeBuildCommand": "npx expo export --platform web --clear",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "OwnManagement",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 720,
+        "minHeight": 560,
+        "decorations": false,
+        "backgroundColor": "#EEF2F7"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost data: blob: wss://kiranfin.duckdns.org ws://localhost:*; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM1RUYyMjNEMDlEOTEzQkQKUldTOUU5a0pQU0x2TmY1UEJHNmt3REovY0dEemVrVzd0YldZN0FoWlJIRmhDUjNkMVhHaFFLdEQK",
+      "endpoints": [],
+      "windows": { "installMode": "passive" }
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["ownmanagement"]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["German"] }
+    },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+  }
+}

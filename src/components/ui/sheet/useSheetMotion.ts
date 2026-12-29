@@ -113,5 +113,5 @@ export function useSheetMotion({ onClose, onClosed, visible }: SheetMotionOption
     [close, crossed, dragY, settle, tick]
   );
 
-  return { close, mounted, pan, restId, scrimStyle, sheetStyle };
+  return { close, mounted, open, pan, restId, scrimStyle, sheetStyle };
 }

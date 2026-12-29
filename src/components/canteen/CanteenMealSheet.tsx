@@ -12,6 +12,8 @@ import { MealPhoto } from "./MealPhoto";
 import { MealTags } from "./MealTags";
 
 type CanteenMealSheetProps = {
+  /** Windows only: the week beside the panel stays usable. */
+  beside?: boolean;
   date: string;
   meal: CanteenMeal | null;
   onClose: () => void;
@@ -38,14 +40,14 @@ function nutritionRows(nutrition: CanteenNutrition) {
 }
 
 /** Details of one meal: photo, all three prices, allergens and nutrition. */
-export function CanteenMealSheet({ date, meal, onClose, priceGroup }: CanteenMealSheetProps) {
+export function CanteenMealSheet({ beside, date, meal, onClose, priceGroup }: CanteenMealSheetProps) {
   if (!meal) return null;
 
   const nutrition = meal.nutrition ? nutritionRows(meal.nutrition) : [];
   const heading = [meal.subcategory ?? meal.category, formatCanteenDate(date)].join(", ");
 
   return (
-    <BottomSheet onClose={onClose} showHandle={false} visible>
+    <BottomSheet beside={beside} desktop="panel" onClose={onClose} ownClose showHandle={false} visible>
       <BottomSheetScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <View>
           <MealPhoto className="h-[210px] w-full" iconSize={36} uri={meal.imageUrl} />

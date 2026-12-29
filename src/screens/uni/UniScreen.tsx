@@ -1,14 +1,9 @@
-import { useState } from "react";
 import { Screen } from "../../components/layout/Screen";
-import { UniCourseCreate } from "../../components/uni/UniCourseCreate";
-import { UniCreateDeadline } from "../../components/uni/UniCreateDeadline";
 import { UniDeadlineList } from "../../components/uni/UniDeadlineList";
-import { UniExamCreate } from "../../components/uni/UniExamCreate";
-import { UniExamEditor } from "../../components/uni/UniExamEditor";
 import { UniExamList } from "../../components/uni/UniExamList";
 import { UniOpenBanner } from "../../components/uni/UniOpenBanner";
+import { UniSheets } from "../../components/uni/UniSheets";
 import { UniSubjectList } from "../../components/uni/UniSubjectList";
-import { UniTodoEditor } from "../../components/uni/UniTodoEditor";
 import { UniWeekList } from "../../components/uni/UniWeekList";
 import { GraduationCap, RefreshCw, SlidersHorizontal } from "../../components/ui/icons";
 import { IconButton } from "../../components/ui/IconButton";
@@ -16,16 +11,10 @@ import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { Segmented } from "../../components/ui/Segmented";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
-import { useTodoActions } from "../../hooks/useTodoActions";
-import { useTodos } from "../../hooks/useTodos";
-import { useUniCourses, useUniEvents, useUniFeeds, useUniLinks } from "../../hooks/useUni";
-import { useUniActions } from "../../hooks/useUniActions";
-import { UniCourse } from "../../types";
-import { addDays } from "../../utils/todoDates";
-import { groupLinks, startOfWeek } from "../../utils/uni";
-import { deadlinesOfWeek, isUniDeadline } from "../../utils/uniDeadlines";
-import { semesterLabel, standLabel } from "../../utils/uniEvents";
 import { useRememberedState } from "../../hooks/useRememberedState";
+import { deadlinesOfWeek } from "../../utils/uniDeadlines";
+import { semesterLabel, standLabel } from "../../utils/uniEvents";
+import { useUniScreen } from "./useUniScreen";
 
 type Tab = "deadlines" | "exams" | "subjects" | "week";
 
@@ -46,20 +35,8 @@ type UniScreenProps = {
  */
 export function UniScreen({ navigation }: UniScreenProps) {
   const [tab, setTab] = useRememberedState<Tab>("uni.tab", "week");
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
-  // `null` = closed, `{ course: null }` = ask for the course first.
-  const [creating, setCreating] = useState<{ course: UniCourse | null } | null>(null);
-  const [addingCourse, setAddingCourse] = useState(false);
-  const [editingTodo, setEditingTodo] = useState<string | null>(null);
-  const [editingExam, setEditingExam] = useState<UniCourse | null>(null);
-  const [addingExam, setAddingExam] = useState(false);
-  const feeds = useUniFeeds();
-  const courses = useUniCourses();
-  const events = useUniEvents(weekStart);
-  const links = useUniLinks();
-  const todos = useTodos();
-  const todoActions = useTodoActions();
-  const { syncNow, updateCourse, updateEvent } = useUniActions();
+  const screen = useUniScreen();
+  const { active, byId, courses, deadlines, events, failedQuery, feeds, open, refresh, setAddingCourse, setAddingExam, setCreating, setEditingExam, setEditingTodo, shiftWeek, syncNow, todoActions, updateCourse, updateEvent, weekStart } = screen;
 
   if (feeds.isPending || courses.isPending) return <StateView title="Uni wird geladen" type="loading" />;
   // The error page is only for a screen without data, a failed refresh keeps the cached data and shows `StaleNotice`.
@@ -69,12 +46,6 @@ export function UniScreen({ navigation }: UniScreenProps) {
   }
 
   const now = new Date();
-  const active = courses.data.filter((course) => !course.archived);
-  const byId = new Map(courses.data.map((course) => [course.id, course]));
-  const deadlines = (todos.data ?? []).filter(isUniDeadline);
-  const open = links.data ? groupLinks(links.data).open.length : 0;
-  const failedQuery = [feeds, courses].find((query) => query.isError);
-  const refresh = () => Promise.all([feeds.refetch(), courses.refetch(), events.refetch(), links.refetch(), todos.refetch()]);
 
   if (feeds.data.length === 0) {
     return (
@@ -114,7 +85,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
             events={events.data?.events ?? []}
             now={now}
             onOpenDeadline={(todo) => setEditingTodo(todo.id)}
-            onShift={(weeks) => setWeekStart((current) => addDays(current, weeks * 7))}
+            onShift={shiftWeek}
             pending={events.isPlaceholderData}
             weekStart={weekStart}
           />
@@ -145,19 +116,7 @@ export function UniScreen({ navigation }: UniScreenProps) {
         />
       ) : null}
 
-      {creating ? <UniCreateDeadline course={creating.course} courses={active} onClose={() => setCreating(null)} /> : null}
-      {addingCourse ? (
-        <UniCourseCreate
-          onClose={() => setAddingCourse(false)}
-          onCreated={(course) => {
-            setAddingCourse(false);
-            navigation.navigate("UniCourse", { courseId: course.id });
-          }}
-        />
-      ) : null}
-      {addingExam ? <UniExamCreate course={null} courses={active} onClose={() => setAddingExam(false)} /> : null}
-      {editingExam ? <UniExamEditor course={editingExam} onClose={() => setEditingExam(null)} /> : null}
-      <UniTodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
+      <UniSheets onCourseCreated={(courseId) => navigation.navigate("UniCourse", { courseId })} screen={screen} />
     </Screen>
   );
 }

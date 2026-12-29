@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { ComboRow, FoodRow } from "../../components/health/FoodRow";
 import { FoodAmountSheet } from "../../components/health/FoodAmountSheet";
 import { Screen } from "../../components/layout/Screen";
@@ -124,7 +124,7 @@ export function FoodSearchScreen() {
   return (
     <View className="flex-1">
       <Screen>
-        <ScreenHeader actions={<IconButton accessibilityLabel="Barcode scannen" icon={ScanBarcode} onPress={() => navigation.navigate("FoodScan", { day, meal })} />} onBack={() => navigation.goBack()} subtitle={MEAL_META[meal].label} title="Lebensmittel" />
+        <ScreenHeader actions={Platform.OS === "web" ? null : <IconButton accessibilityLabel="Barcode scannen" icon={ScanBarcode} onPress={() => navigation.navigate("FoodScan", { day, meal })} />} onBack={() => navigation.goBack()} subtitle={MEAL_META[meal].label} title="Lebensmittel" />
         <Segmented onChange={setMeal} options={MEAL_SEGMENTS} value={meal} />
         <SearchField onChangeText={setText} placeholder="Lebensmittel suchen" value={text} />
         {searching ? null : (

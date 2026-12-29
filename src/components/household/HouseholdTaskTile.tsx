@@ -6,7 +6,7 @@ import { Check } from "../ui/icons";
 import { Text } from "../ui/Text";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { statusInk, statusTextTone } from "./householdStatusStyle";
-import { householdDueState, householdStatusTone, householdTileStatus } from "./householdTask";
+import { householdDueState, householdStatusTone, householdTileStatus, tilePerson } from "./householdTask";
 import { Avatar } from "../ui/Avatar";
 
 type HouseholdTaskTileProps = {
@@ -24,12 +24,6 @@ const tileClass = {
   success: "border-success-soft bg-success-soft",
   neutral: "border-line bg-surface"
 };
-
-/** The person on the icon corner: who finished it today, otherwise whose turn it is. None for both and private. */
-function tilePerson(task: HouseholdTask, done: boolean) {
-  if (!task.shared) return null;
-  return done ? task.lastCompletedBy : task.assignee;
-}
 
 /** Tile of the Haushalt grid: icon, round check, title and one status line, tinted by how due the routine is. Done today gets a light green. */
 export function HouseholdTaskTile({ loading, onComplete, onOpen, showPeople, task }: HouseholdTaskTileProps) {

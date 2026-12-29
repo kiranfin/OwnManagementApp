@@ -14,45 +14,21 @@ import { SkeletonRows } from "../../components/ui/Skeleton";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { useDebouncedValue } from "../../hooks/useDebouncedValue";
-import { useDeleteNote, useNotes, useTogglePin } from "../../hooks/useNotes";
 import { NotesNavigation } from "../../navigation/noteRoutes";
 import { useTokens } from "../../theme/useTokens";
 import { Note } from "../../types";
-import { collectTags } from "../../utils/notes";
-
-const SEARCH_DELAY_MS = 300;
-
-function subtitle(count: number) {
-  if (count === 0) return "Noch keine Notizen";
-  return count === 1 ? "1 Notiz" : `${count} Notizen`;
-}
+import { useNotesScreen } from "./useNotesScreen";
 
 /** Notes module: search, tag filter, pinned notes first. */
 export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
   const tokens = useTokens();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [tag, setTag] = useState<string | undefined>();
   const [actionsFor, setActionsFor] = useState<Note | null>(null);
-  const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
-  const filtering = Boolean(debouncedSearch || tag);
-
-  // The unfiltered list also provides the tag chips, so they stay while a tag filter is active.
-  const all = useNotes();
-  const filtered = useNotes({ search: debouncedSearch || undefined, tag }, filtering);
-  const query = filtering ? filtered : all;
-  const togglePin = useTogglePin();
-  const deleteNote = useDeleteNote();
+  const { all, deleteNote, filtering, notes, others, pinned, query, search, setSearch, setTag, subtitle, tag, tags, togglePin } = useNotesScreen();
 
   if (all.isError && !all.data) {
     return <StateView actionLabel="Erneut versuchen" message={all.error.message} onAction={() => all.refetch()} title="Notizen konnten nicht geladen werden" type="error" />;
   }
-
-  const notes = query.data ?? [];
-  const pinned = notes.filter((note) => note.pinned);
-  const others = notes.filter((note) => !note.pinned);
-  const tags = collectTags(all.data ?? []);
 
   const closeSearch = () => {
     setSearchOpen(false);
@@ -74,7 +50,7 @@ export function NotesScreen({ navigation }: { navigation: NotesNavigation }) {
           <ScreenHeader
             actions={<IconButton accessibilityLabel="Notizen durchsuchen" active={searchOpen} icon={Search} onPress={searchOpen ? closeSearch : () => setSearchOpen(true)} />}
             onBack={() => navigation.goBack()}
-            subtitle={subtitle(all.data?.length ?? 0)}
+            subtitle={subtitle}
             title="Notizen"
           />
           <StaleNotice query={all} />

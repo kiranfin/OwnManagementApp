@@ -43,13 +43,15 @@ function WeekColumn({ week }: { week: LectureWeek }) {
 type LectureSemesterStripProps = {
   /** A tap opens a week in the list. Without it (Heute) the columns are not buttons. */
   onPick?: (weekStart: number) => void;
+  /** The week that is shown beside the strip, only the Windows app has one. */
+  selected?: number | null;
   weeks: LectureWeek[];
 };
 
 const COLUMN = "min-h-[104px] min-w-0 flex-1 items-center justify-end gap-1.5";
 
 /** The semester so far, a column per week. The current week carries the accent. */
-export function LectureSemesterStrip({ onPick, weeks }: LectureSemesterStripProps) {
+export function LectureSemesterStrip({ onPick, selected, weeks }: LectureSemesterStripProps) {
   return (
     <View className="flex-row items-end">
       {weeks.map((week) =>
@@ -57,7 +59,8 @@ export function LectureSemesterStrip({ onPick, weeks }: LectureSemesterStripProp
           <Pressable
             accessibilityLabel={weekSpokenLabel(week)}
             accessibilityRole="button"
-            className={`${COLUMN} active:opacity-70`}
+            accessibilityState={selected === undefined ? undefined : { selected: selected === week.start.getTime() }}
+            className={`${COLUMN} rounded-sm active:opacity-70 ${selected === week.start.getTime() ? "bg-surface-sunken" : ""}`}
             key={week.start.getTime()}
             onPress={() => onPick(week.start.getTime())}
           >

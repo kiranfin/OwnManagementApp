@@ -68,6 +68,12 @@ function dateFromIso(value: string) {
   return new Date(year, month - 1, day);
 }
 
+/** Monday to Friday of the week `value` is in. */
+export function canteenWeek(value: string): string[] {
+  const monday = mondayOf(dateFromIso(value));
+  return Array.from({ length: 5 }, (_, index) => toIsoDate(addDays(monday, index)));
+}
+
 /** "2026-11-13" + 1 -> "2026-11-14". */
 export function shiftIsoDate(value: string, days: number) {
   return toIsoDate(addDays(dateFromIso(value), days));

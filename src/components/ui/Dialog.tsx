@@ -9,10 +9,11 @@ import { duration, easing } from "../../theme/motion";
 import { useToastStore } from "../../store/toast.store";
 import { useTokens } from "../../theme/useTokens";
 import { ToastHost } from "./ToastHost";
+import { DIALOG_WIDTH_CLASS } from "./windowFit";
 
 type DialogProps = {
   children: ReactNode;
-  /** Classes merged into the card, e.g. another width or a max height. Default is 88% wide. */
+  /** Classes merged into the card, e.g. another width or a max height. Default is 88% wide, in the Windows app at most 440px. */
   className?: string;
   onClose: () => void;
   /** Fires once the dialog is fully dismissed (iOS needs this before another modal can open). */
@@ -73,7 +74,7 @@ export function Dialog({ children, className, onClose, onDismiss, visible }: Dia
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: tokens.scrim }, scrimStyle]} />
           </Pressable>
           <Animated.View pointerEvents="box-none" style={[styles.center, cardStyle]}>
-            <View className={twMerge("w-[88%] gap-3 rounded-lg border border-line bg-surface p-4", className)}>{children}</View>
+            <View className={twMerge(DIALOG_WIDTH_CLASS, "gap-3 rounded-lg border border-line bg-surface p-4", className)}>{children}</View>
           </Animated.View>
         </KeyboardAvoidingView>
         <ToastHost dialogId={id} />

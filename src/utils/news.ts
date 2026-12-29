@@ -1,4 +1,4 @@
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 import { NewsFeedId, NewsItem } from "../types";
 
 /** Params of the NewsStories screen. The items come from the cached feed, so only the position is passed. */
@@ -98,9 +98,12 @@ export function openNewsItem(navigation: { navigate: (screen: string, params: Ne
 
 /**
  * Opens a page (news article, ILIAS) in the in-app browser. expo-web-browser is a native module, so a dev build made
- * before it was added does not have it. Then the page opens in the normal browser instead.
+ * before it was added does not have it. Then the page opens in the normal browser instead. The web build has no in-app
+ * browser, its popup would be blocked in the Windows app.
  */
 export async function openInAppBrowser(url: string) {
+  if (Platform.OS === "web") return Linking.openURL(url);
+
   try {
     // Required lazily: a static import would crash the whole app on builds without the native module.
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy on purpose, see above

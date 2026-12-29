@@ -10,6 +10,7 @@ import { ActiveToast, hideToast, useToastStore } from "../../store/toast.store";
 import { duration, easing, spring } from "../../theme/motion";
 import { swipeDirection } from "../../utils/swipeCommit";
 import { ToastCard } from "./ToastCard";
+import { TOAST_PLACEMENT } from "./windowFit";
 
 /** Gap between the toast and whatever it sits above (tab bar, keyboard, screen edge). */
 const GAP = 16;
@@ -130,5 +131,5 @@ function ToastLayer() {
 }
 
 const styles = StyleSheet.create({
-  host: { bottom: 0, left: GAP, position: "absolute", right: GAP }
+  host: { bottom: 0, position: "absolute", ...TOAST_PLACEMENT }
 });

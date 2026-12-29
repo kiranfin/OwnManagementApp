@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { canteenApi } from "../api/canteen.api";
 import { useAuthStore } from "../store/auth.store";
 import { useCanteenSettingsStore } from "../store/canteen.store";
@@ -30,6 +30,22 @@ export function useCanteenMenu(date: string) {
     queryFn: () => canteenApi.menu(token ?? "", locationId, date),
     queryKey: ["canteen", "menu", locationId, date],
     staleTime: STALE_MS
+  });
+}
+
+/** The menus of several days, one request per day with the same cache as `useCanteenMenu`. For the week in the Windows app. */
+export function useCanteenWeek(dates: string[]) {
+  const token = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+  const locationId = useCanteenSettingsStore((state) => state.locationId);
+
+  return useQueries({
+    queries: dates.map((date) => ({
+      enabled: Boolean(token && userId),
+      queryFn: () => canteenApi.menu(token ?? "", locationId, date),
+      queryKey: ["canteen", "menu", locationId, date],
+      staleTime: STALE_MS
+    }))
   });
 }
 

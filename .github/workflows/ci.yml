@@ -32,3 +32,19 @@ jobs:
           git diff --exit-code --ignore-cr-at-eol -- src/theme/theme.generated.css \
             || (echo "::error::src/theme/theme.generated.css is out of date, run npm run theme:build" && exit 1)
       - run: npm run test:ci
+
+  windows:
+    name: Rust part of the Windows app
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup component add rustfmt clippy
+      # The web build is not needed to check the Rust code, only its folder.
+      - run: mkdir -p ../dist
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
