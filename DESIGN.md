@@ -122,7 +122,9 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
   phone gets neither.
 - `TitleBar`: 48 px on paper, three window buttons 46 px wide over the full height (lucide icons, 15 px, hover is the sunken
   surface, close is red with a white cross). Signed in it has the sidebar switch, back and reload on the left and the search
-  field (at most 460 px) in the middle. The bar drags the window, a double click maximizes.
+  field (at most 460 px) in the middle. The bar drags the window, a double click maximizes. The drag
+  area is marked with `data-window-drag` (CSS `app-region`), buttons, dialogs and menus are cut out of it. Never use Tauri's
+  `data-tauri-drag-region`: after a short click it no longer moves the window.
 - `Sidebar`: 248 px, 56 px with icons only (below a window width of 1008 px or folded with Strg B). Entries are 32 px high,
   radius 8, the icon in the module tone, the count in muted ink, the current one on the sunken surface in bold. Group names are
   `caption` and fold their group. Name and settings sit at the foot.

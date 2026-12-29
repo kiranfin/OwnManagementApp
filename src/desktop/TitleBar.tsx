@@ -114,8 +114,8 @@ const COLUMN = { alignItems: "center", display: "flex", minWidth: 0 } as const;
 
 /**
  * The title bar of the Windows app: the window is dragged by it (a double click maximizes), it has the three window buttons
- * and, once signed in, the sidebar switch, back, reload and the search. It is a plain `div` because Tauri finds the drag area
- * by a `data-` attribute, which also has to be on every part that should drag.
+ * and, once signed in, the sidebar switch, back, reload and the search. It is a plain `div` with `data-window-drag`, which
+ * `DesktopStyles` turns into the drag area Windows itself handles; buttons inside it stay clickable.
  */
 export function TitleBar() {
   const tokens = useTokens();
@@ -125,10 +125,10 @@ export function TitleBar() {
 
   return (
     <div
-      data-tauri-drag-region
-      style={{ backgroundColor: tokens.paper, display: "grid", flexShrink: 0, gap: 12, gridTemplateColumns: "minmax(0, 1fr) minmax(200px, 460px) minmax(0, 1fr)", height: TITLE_BAR_HEIGHT, userSelect: "none" }}
+      data-window-drag
+      style={{ backgroundColor: tokens.paper, display: "grid", flexShrink: 0, gap: 12, gridTemplateColumns: "minmax(0, 1fr) minmax(200px, 460px) minmax(0, 1fr)", height: TITLE_BAR_HEIGHT }}
     >
-      <div data-tauri-drag-region style={{ ...COLUMN, gap: 4, paddingLeft: 12 }}>
+      <div style={{ ...COLUMN, gap: 4, paddingLeft: 12 }}>
         {chrome ? (
           <>
             <ToolButton icon={PanelLeft} label="Seitenleiste ein oder ausklappen" onPress={chrome.toggleSidebar} shortcut="Strg B" />
@@ -136,17 +136,16 @@ export function TitleBar() {
             <RefreshButton />
           </>
         ) : null}
-        {/* Clicks go through the name, so the window can be dragged there too. */}
-        <View className="min-w-0 shrink justify-center pl-1" style={{ pointerEvents: "none" }}>
+        <View className="min-w-0 shrink justify-center pl-1">
           <Text numberOfLines={1} tone="soft" variant="caption">
             OwnManagement
           </Text>
         </View>
       </div>
-      <div data-tauri-drag-region style={COLUMN}>
+      <div style={COLUMN}>
         {chrome ? <SearchButton onPress={chrome.openSearch} /> : null}
       </div>
-      <div data-tauri-drag-region style={{ alignItems: "stretch", display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ alignItems: "stretch", display: "flex", justifyContent: "flex-end" }}>
         <WindowButton icon={Minus} label="Minimieren" onPress={() => appWindow.minimize()} />
         <WindowButton icon={maximized ? Copy : Square} label={maximized ? "Verkleinern" : "Maximieren"} onPress={() => appWindow.toggleMaximize()} />
         <WindowButton close icon={X} label="Schließen" onPress={() => appWindow.close()} />

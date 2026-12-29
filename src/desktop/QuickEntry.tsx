@@ -84,10 +84,8 @@ export function QuickEntry() {
   return (
     <View className="flex-1 gap-2 border border-line bg-paper px-4 py-3">
       <DesktopStyles />
-      <div data-tauri-drag-region style={{ userSelect: "none" }}>
-        <View style={{ pointerEvents: "none" }}>
-          <Text variant="labelS">Neues Todo</Text>
-        </View>
+      <div data-window-drag>
+        <Text variant="labelS">Neues Todo</Text>
       </div>
       <Input
         accessibilityLabel="Neues Todo"
