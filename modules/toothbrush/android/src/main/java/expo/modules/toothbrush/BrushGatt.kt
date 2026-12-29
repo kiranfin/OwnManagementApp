@@ -22,7 +22,7 @@ class GattException(message: String) : Exception(message)
 
 private enum class Step { CONNECTED, SERVICES, READ, WRITE, LOST }
 
-private class Answer(val step: Step, val ok: Boolean, val value: ByteArray = ByteArray(0))
+private class Answer(val step: Step, val status: Int, val value: ByteArray = ByteArray(0))
 
 /**
  * One connection to the brush, used like a blocking stream from a background thread: one operation at a time,
@@ -54,6 +54,8 @@ class BrushGatt private constructor() : BluetoothGattCallback(), Closeable {
     if (!link.discoverServices()) throw GattException("Services not readable")
     await(Step.SERVICES, deadline - SystemClock.elapsedRealtime())
   }
+
+  fun has(uuid: UUID) = find(uuid) != null
 
   /** The value of a characteristic, null when the brush does not have it. */
   fun read(uuid: UUID): ByteArray? {
@@ -95,33 +97,33 @@ class BrushGatt private constructor() : BluetoothGattCallback(), Closeable {
     val deadline = SystemClock.elapsedRealtime() + timeoutMs
     while (true) {
       val answer = answers.poll(deadline - SystemClock.elapsedRealtime(), TimeUnit.MILLISECONDS) ?: throw GattException("Timeout at $step")
-      if (answer.step == Step.LOST) throw GattException("Connection lost at $step")
+      if (answer.step == Step.LOST) throw GattException("Connection lost at $step with status ${answer.status}")
       if (answer.step != step) continue
-      if (!answer.ok) throw GattException("Failed at $step")
+      if (answer.status != BluetoothGatt.GATT_SUCCESS) throw GattException("Failed at $step with status ${answer.status}")
       return answer.value
     }
   }
 
   override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
     val connected = newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS
-    answers.add(Answer(if (connected) Step.CONNECTED else Step.LOST, connected))
+    answers.add(Answer(if (connected) Step.CONNECTED else Step.LOST, status))
   }
 
   override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-    answers.add(Answer(Step.SERVICES, status == BluetoothGatt.GATT_SUCCESS))
+    answers.add(Answer(Step.SERVICES, status))
   }
 
   @Deprecated("Called below Android 13")
   @Suppress("DEPRECATION")
   override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-    answers.add(Answer(Step.READ, status == BluetoothGatt.GATT_SUCCESS, characteristic.value ?: ByteArray(0)))
+    answers.add(Answer(Step.READ, status, characteristic.value ?: ByteArray(0)))
   }
 
   override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
-    answers.add(Answer(Step.READ, status == BluetoothGatt.GATT_SUCCESS, value))
+    answers.add(Answer(Step.READ, status, value))
   }
 
   override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-    answers.add(Answer(Step.WRITE, status == BluetoothGatt.GATT_SUCCESS))
+    answers.add(Answer(Step.WRITE, status))
   }
 }

@@ -35,6 +35,7 @@ function showBrushProblem(error: unknown) {
   const code = (error as { code?: string }).code;
   if (code === "BLUETOOTH_OFF") showAlert("Bluetooth ist aus", "Schalte Bluetooth ein und versuche es noch einmal.", undefined, { tone: "info" });
   else if (code === "PERMISSION_MISSING") showPermissionHint();
+  else if (code === "SESSIONS_REFUSED") showAlert("Putzen nicht lesbar", "Die Bürste ist verbunden, gibt ihre gespeicherten Einträge aber nicht heraus. Schließ die Oral-B App und versuche es noch einmal.", undefined, { tone: "info" });
   else showAlert("Bürste nicht erreicht", "Schalte die Bürste kurz ein und versuche es noch einmal.", undefined, { tone: "info" });
 }
 

@@ -20,6 +20,8 @@ const MIN_RECORD_BYTES = 20;
 const MIN_DURATION_SEC = 30;
 const MAX_DURATION_SEC = 60 * 60;
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+/** An empty slot repeats one of these bytes. */
+const FILLERS = [0x00, 0x44, 0xff];
 const SESSION_ID_BITS = 0x1fff;
 const PRESSURE_STEP_MN = 100;
 const TENTHS = 10;
@@ -39,10 +41,10 @@ export const isSupportedProtocol = (protocol: number | null) => protocol !== nul
 const word = (bytes: number[], at: number) => bytes[at] + bytes[at + 1] * 0x100;
 const longWord = (bytes: number[], at: number) => word(bytes, at) + word(bytes, at + 2) * 0x10000;
 
-/** The fields of a record, null for an empty one (the brush answers with FF or 00 bytes then). */
+/** The fields of a record, null for an empty one. */
 export function parseBrushRecord(hex: string) {
   const bytes = hexBytes(hex);
-  if (bytes.length < MIN_RECORD_BYTES || bytes.every((byte) => byte === 0xff) || bytes.every((byte) => byte === 0)) return null;
+  if (bytes.length < MIN_RECORD_BYTES || FILLERS.some((filler) => bytes.every((byte) => byte === filler))) return null;
   return {
     avgPressureMn: bytes[14] * PRESSURE_STEP_MN,
     batteryEnd: bytes[20] !== undefined && bytes[20] <= MAX_PERCENT ? bytes[20] : null,

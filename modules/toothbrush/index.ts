@@ -31,7 +31,7 @@ type ToothbrushNativeApi = {
   ackRecords: (keys: string[]) => void;
   /** Makes the brush of the last search the connected one. */
   connect: () => void;
-  /** Reads the connected brush. False when it was not reachable. */
+  /** Reads the connected brush. False when it was not reachable, rejects with `SESSIONS_REFUSED` when it kept its sessions. */
   fetchNow: () => Promise<boolean>;
   forget: () => void;
   pendingRecords: () => RawBrushRecord[];
