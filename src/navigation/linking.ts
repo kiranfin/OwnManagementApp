@@ -32,6 +32,8 @@ export const linking: LinkingOptions<TabsParamList> = {
           NotesList: "notizen",
           Server: "server",
           ServerDetail: "server/:serverId",
+          Brushing: "health/zaehne",
+          BrushSettings: "health/zaehne/buerste",
           Sleep: "health/schlaf",
           SleepSettings: "health/schlaf/einstellungen",
           Steps: "health/schritte",

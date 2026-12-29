@@ -2,6 +2,7 @@ import { haptic } from "../../utils/haptics";
 import { useEffect, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
 import { showAlert } from "../../store/alert.store";
+import { BrushingCard } from "../../components/health/BrushingCard";
 import { CalorieSummary } from "../../components/health/CalorieSummary";
 import { CopyMealSheet } from "../../components/health/CopyMealSheet";
 import { SleepCard } from "../../components/health/SleepCard";
@@ -136,6 +137,7 @@ export function HealthScreen() {
         <CalorieSummary day={data} />
         {Platform.OS === "android" ? <StepsCard connected={stepsConnected} day={data} onConnect={() => void connectSteps()} onOpen={() => navigation.navigate("Steps", { day })} /> : null}
         {Platform.OS === "android" ? <SleepCard day={day} onOpen={() => navigation.navigate("Sleep", { day })} /> : null}
+        <BrushingCard day={day} onOpen={() => navigation.navigate("Brushing", { day })} />
         <WaterCard goalMl={waterGoal ?? data.goal.waterMl} ml={data.water.totalMl} onAdd={(ml) => void actions.addWater(day, ml)} onOpen={() => navigation.navigate("Water", { day })} />
         {settled ? MEAL_ORDER.map((meal) => {
           const entries = mealEntries(data, meal);

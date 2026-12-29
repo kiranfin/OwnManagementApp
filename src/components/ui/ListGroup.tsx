@@ -1,7 +1,7 @@
 import { Children, Fragment, isValidElement, ReactNode } from "react";
 import { View } from "react-native";
 import { useTokens } from "../../theme/useTokens";
-import { ChevronRight, LucideIcon } from "./icons";
+import { ChevronRight, IconComponent } from "./icons";
 import { PRESS_SCALE, PressableScale } from "./PressableScale";
 import { TagTone } from "./Tag";
 import { Text } from "./Text";
@@ -23,7 +23,7 @@ export function ListGroup({ children }: { children: ReactNode }) {
 }
 
 type TileProps = {
-  icon: LucideIcon;
+  icon: IconComponent;
   /** Module identity color. Neutral is the sunken default. */
   tone?: TagTone | "neutral" | "danger" | "night";
   size?: 32 | 36 | 40;
@@ -67,7 +67,7 @@ type ListRowProps = {
   destructive?: boolean;
   /** Dims the row, e.g. while the whole feature is switched off. */
   dimmed?: boolean;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   iconTone?: TileProps["tone"];
   /** Free content in front of the title (an avatar). Replaces the icon tile. */
   leading?: ReactNode;

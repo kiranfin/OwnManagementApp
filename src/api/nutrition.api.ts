@@ -1,5 +1,8 @@
 import {
   ActivityDay,
+  BrushingAnswer,
+  BrushingInput,
+  BrushingSession,
   Combo,
   DiaryEntry,
   DrinkKind,
@@ -101,5 +104,9 @@ export const nutritionApi = {
   sleep: (token: string, from: string, to: string) => apiRequest<SleepNight[]>(`${base}/sleep?${range(from, to)}`, { token }),
   /** Answers the stored night, which is the old one when the user corrected it before (the backend keeps corrections). */
   putSleep: (token: string, day: string, input: SleepNightInput) => apiRequest<SleepNight>(`${base}/sleep/${day}`, { body: input, method: "PUT", token }),
-  removeSleep: (token: string, day: string) => apiRequest<void>(`${base}/sleep/${day}`, { method: "DELETE", token })
+  removeSleep: (token: string, day: string) => apiRequest<void>(`${base}/sleep/${day}`, { method: "DELETE", token }),
+
+  brushing: (token: string, from: string, to: string) => apiRequest<BrushingSession[]>(`${base}/brushing?${range(from, to)}`, { token }),
+  addBrushing: (token: string, input: BrushingInput) => apiRequest<BrushingAnswer>(`${base}/brushing`, { body: input, method: "POST", token }),
+  removeBrushing: (token: string, id: string) => apiRequest<void>(`${base}/brushing/${id}`, { method: "DELETE", token })
 };

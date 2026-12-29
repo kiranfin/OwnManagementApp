@@ -68,6 +68,14 @@ New native parts, so a new dev build is needed after pulling this (`npm run andr
 
 The water reminder has a "+250 ml" button: it opens the app, which adds the glass. Reminders are local notifications for today and tomorrow and are planned again whenever the app opens or the diary changes.
 
+### Zähneputzen
+
+Health has a page for brushing: from an Oral-B iO over Bluetooth, or typed in (backend 0.20.0, `/api/nutrition/brushing`). It shows times, duration, pressure and the streak; the goal for duration and times per day is set under "Bürste und Ziel".
+
+- Connecting needs Android 12 or newer and a new dev build (`modules/toothbrush`). The app asks for "Geräte in der Nähe" and never for the location. Older phones and iOS have the typed entries only.
+- The app reads the brush when it is opened or comes back (at most every 10 minutes) and with "Jetzt abholen". The brush has to be reachable then: switch it on for a moment if it is not found.
+- The protocol is unofficial ([notes](https://github.com/thomasgregg/oralb-ha/blob/main/docs/protocol.md)). The app writes two things to the brush, the fixed key that opens the stored sessions and the choice of one, and nothing else. The Oral-B app can stay installed.
+
 ## Clash of Clans and Tischtennis
 
 Both modules show a small part of the user's own apps and call their backends directly (`src/api/externalClient.ts`, base urls in `src/config/externalServices.ts`). A button in the header opens the full app (CoC Tracker, MyTTR Tracker).

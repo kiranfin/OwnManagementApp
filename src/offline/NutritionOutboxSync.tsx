@@ -3,6 +3,7 @@ import { nutritionApi } from "../api/nutrition.api";
 import { useAuthStore } from "../store/auth.store";
 import { useNutritionOutboxStore } from "../store/nutritionOutbox.store";
 import { DiaryEntry, NutritionDay, WaterEntry } from "../types";
+import { applyBrushingAnswer } from "../utils/brushingCache";
 import { putNightInCache } from "../utils/sleepCache";
 import { isNetworkError, userErrorMessage } from "../utils/errors";
 import { useIsOnline } from "./network";
@@ -35,7 +36,12 @@ async function sendOp(token: string, userId: string, op: NutritionOp) {
     replaceInDays(userId, op.input.clientId, created, "water");
   } else if (op.type === "putSleep") {
     putNightInCache(queryClient, userId, await nutritionApi.putSleep(token, op.day, op.input));
+  } else if (op.type === "addBrushing") {
+    const answer = await nutritionApi.addBrushing(token, op.input);
+    if (answer.session) store.remap(op.input.clientId, answer.session.id);
+    applyBrushingAnswer(queryClient, userId, op.input, answer);
   } else if (op.type === "removeSleep") await nutritionApi.removeSleep(token, op.day);
+  else if (op.type === "removeBrushing") await nutritionApi.removeBrushing(token, op.brushingId);
   else if (op.type === "updateEntry") await nutritionApi.updateEntry(token, op.entryId, op.patch);
   else if (op.type === "removeEntry") await nutritionApi.removeEntry(token, op.entryId);
   else await nutritionApi.removeWater(token, op.waterId);
