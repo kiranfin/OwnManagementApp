@@ -1,143 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { View } from "react-native";
-import { showAlert } from "../../store/alert.store";
-import { householdApi } from "../../api/household.api";
-import { CreateTaskSheet } from "../../components/household/CreateTaskSheet";
-import { normalizeHouseholdIcon } from "../../components/household/HouseholdIcon";
-import { HouseholdTaskDetailSheet } from "../../components/household/HouseholdTaskDetailSheet";
+import { HouseholdSheets } from "../../components/household/HouseholdSheets";
 import { HouseholdTaskTile } from "../../components/household/HouseholdTaskTile";
-import { assignmentBody, firstDueIso, formFromTask, initialRoutineForm, RoutineForm } from "../../components/household/householdForm";
-import { householdDueState, isHouseholdDue, sortHouseholdTasks } from "../../components/household/householdTask";
 import { Screen } from "../../components/layout/Screen";
 import { Fab } from "../../components/ui/Fab";
 import { Clock3 } from "../../components/ui/icons";
 import { ScreenHeader } from "../../components/ui/ScreenHeader";
 import { StaleNotice } from "../../components/ui/StaleNotice";
 import { StateView } from "../../components/ui/StateView";
-import { useHouseholdPeople, useSharedPollInterval } from "../../hooks/useHousehold";
-import { useClockTick } from "../../hooks/useScreenTimers";
-import { useHouseholdTaskActions } from "../../hooks/useHouseholdTaskActions";
-import { useHouseholdTaskCache } from "../../hooks/useHouseholdTaskCache";
-import { useAuthStore } from "../../store/auth.store";
-import { HouseholdTask } from "../../types";
-import { userErrorMessage } from "../../utils/errors";
-import { useLinkAction } from "../../hooks/useLinkAction";
+import { HouseholdRouteParams, useHouseholdScreen } from "./useHouseholdScreen";
 
-const REFRESH_MS = 30_000;
 /** Space between the tiles, matches `gap-3`. */
 const GRID_GAP = 12;
 
 type HouseholdScreenProps = {
   navigation?: { goBack(): void };
-  route?: { params?: { create?: boolean; editTaskId?: string } };
+  route?: { params?: HouseholdRouteParams };
 };
 
 /** Haushalt: routines as a two column grid of status tinted tiles, create and edit sheets. */
 export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
-  const token = useAuthStore((state) => state.accessToken) ?? "";
-  const userId = useAuthStore((state) => state.user?.id);
-  const people = useHouseholdPeople();
-  const { inHousehold } = people;
-  const pollInterval = useSharedPollInterval();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [form, setForm] = useState<RoutineForm>(initialRoutineForm);
-  const [editForm, setEditForm] = useState<RoutineForm>(initialRoutineForm);
-  const [editingTask, setEditingTask] = useState<HouseholdTask | null>(null);
-  const [handledEditTaskId, setHandledEditTaskId] = useState<string | null>(null);
-  const [selectedTask, setSelectedTask] = useState<HouseholdTask | null>(null);
+  const screen = useHouseholdScreen(route?.params);
+  const { actions, inHousehold, setCreateOpen, setSelectedTask, sortedTasks, summary, tasks } = screen;
   // Tiles get an exact half of the measured width, so a lone tile in the last row is as wide as the others.
   const [gridWidth, setGridWidth] = useState(0);
   const tileWidth = gridWidth > 0 ? (gridWidth - GRID_GAP) / 2 : undefined;
-
-  // Due states depend on the clock, so the grid re-renders now and then while it is visible.
-  useClockTick(REFRESH_MS);
-
-  const tasks = useQuery({
-    enabled: Boolean(token && userId),
-    queryFn: () => householdApi.list(token),
-    queryKey: ["household", userId],
-    refetchInterval: pollInterval
-  });
-  const sortedTasks = useMemo(() => sortHouseholdTasks(tasks.data ?? []), [tasks.data]);
-  const editTaskId = route?.params?.editTaskId;
-  const params = route?.params;
-  // The long press on the Heute widget opens the form right away.
-  useLinkAction(params?.create ? params : null, () => setCreateOpen(true));
-
-  useEffect(() => {
-    if (!editTaskId || handledEditTaskId === editTaskId || !tasks.data) return;
-
-    const task = tasks.data.find((item) => item.id === editTaskId);
-    if (!task) return;
-
-    setEditForm(formFromTask(task));
-    setEditingTask(task);
-    setSelectedTask(null);
-    setHandledEditTaskId(editTaskId);
-  }, [editTaskId, handledEditTaskId, tasks.data]);
-
-  const cache = useHouseholdTaskCache();
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      householdApi.create(token, {
-        icon: normalizeHouseholdIcon(form.icon),
-        interval: form.recurrenceType === "CUSTOM_INTERVAL" ? Number(form.interval) : undefined,
-        nextDueAt: firstDueIso(form),
-        recurrenceType: form.recurrenceType,
-        shared: inHousehold ? form.shared : undefined,
-        ...assignmentBody(form, people.canAssign, people.me?.id),
-        title: form.title.trim()
-      }),
-    onError: (error) => showAlert("Aufgabe konnte nicht erstellt werden", userErrorMessage(error)),
-    onSuccess: (created) => {
-      setForm(initialRoutineForm);
-      setCreateOpen(false);
-      cache.saved(created);
-    }
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: (task: HouseholdTask) =>
-      householdApi.update(token, task.id, {
-        icon: normalizeHouseholdIcon(editForm.icon),
-        interval: editForm.recurrenceType === "CUSTOM_INTERVAL" ? Number(editForm.interval) : null,
-        nextDueAt: firstDueIso(editForm),
-        recurrenceType: editForm.recurrenceType,
-        // Only a change is sent, the backend lets just the creator make a shared routine private.
-        shared: inHousehold && editForm.shared !== task.shared ? editForm.shared : undefined,
-        ...assignmentBody(editForm, people.canAssign, task.assignee?.id ?? people.me?.id),
-        title: editForm.title.trim()
-      }),
-    onError: (error) => showAlert("Aufgabe konnte nicht gespeichert werden", userErrorMessage(error)),
-    onSuccess: (updated) => {
-      setEditingTask(null);
-      setSelectedTask(null);
-      cache.saved(updated);
-    }
-  });
-
-  const actions = useHouseholdTaskActions({
-    onChanged: (task) => setSelectedTask((current) => (current?.id === task.id ? task : current)),
-    onRemoved: () => setSelectedTask(null)
-  });
 
   if (tasks.isLoading) return <StateView title="Haushalt wird geladen" type="loading" />;
   if (tasks.isError && !tasks.data) {
     return <StateView actionLabel="Erneut versuchen" message={tasks.error.message} onAction={() => tasks.refetch()} title="Haushalt konnte nicht geladen werden" type="error" />;
   }
 
-  const dueCount = sortedTasks.filter(isHouseholdDue).length;
-  const doneCount = sortedTasks.filter((task) => householdDueState(task).kind === "doneToday").length;
-  const summary = [dueCount > 0 ? `${dueCount} fällig` : null, doneCount > 0 ? `${doneCount} erledigt` : null].filter(Boolean).join(", ");
-
   return (
     <View className="flex-1">
       <Screen fab onRefresh={() => tasks.refetch()}>
         <ScreenHeader
           onBack={() => navigation?.goBack()}
-          subtitle={summary || "Nichts fällig"}
+          subtitle={summary}
           title="Haushalt"
         />
         <StaleNotice query={tasks} />
@@ -167,45 +66,7 @@ export function HouseholdScreen({ navigation, route }: HouseholdScreenProps) {
         <Fab label="Aufgabe" onPress={() => setCreateOpen(true)} />
       </View>
 
-      <CreateTaskSheet
-        form={form}
-        loading={createMutation.isPending}
-        onChange={setForm}
-        onClose={() => setCreateOpen(false)}
-        onSubmit={() => createMutation.mutate()}
-        holder={people.me}
-        members={people.canAssign ? people.members : []}
-        showShared={inHousehold}
-        visible={createOpen}
-      />
-      <CreateTaskSheet
-        form={editForm}
-        loading={updateMutation.isPending}
-        onChange={setEditForm}
-        onClose={() => setEditingTask(null)}
-        onSubmit={() => {
-          if (editingTask) updateMutation.mutate(editingTask);
-        }}
-        historyTaskId={editingTask?.id}
-        holder={editingTask?.assignee ?? people.me}
-        members={people.canAssign ? people.members : []}
-        showShared={inHousehold}
-        sheetTitle="Routine bearbeiten"
-        submitLabel="Änderungen speichern"
-        visible={Boolean(editingTask)}
-      />
-      <HouseholdTaskDetailSheet
-        loading={Boolean(selectedTask && actions.completing.has(selectedTask.id)) || updateMutation.isPending}
-        onClose={() => setSelectedTask(null)}
-        onComplete={actions.complete}
-        onDelete={actions.remove}
-        onEdit={(task) => {
-          setEditForm(formFromTask(task));
-          setEditingTask(task);
-          setSelectedTask(null);
-        }}
-        task={selectedTask}
-      />
+      <HouseholdSheets screen={screen} />
     </View>
   );
 }

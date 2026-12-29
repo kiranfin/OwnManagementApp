@@ -4,6 +4,9 @@ import { Meal } from "../types";
 
 /** Routes of the Health module, registered in both the Heute and the Module stack. */
 export type HealthRoutes = {
+  /** `day` is the day a brushing counts for, defaults to today (until 05:00 the day before). */
+  Brushing: { day?: string } | undefined;
+  BrushSettings: undefined;
   Combo: { comboId?: string } | undefined;
   CustomFood: { barcode?: string; foodId?: string; name?: string } | undefined;
   FoodScan: { day: string; meal: Meal };

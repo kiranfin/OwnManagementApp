@@ -11,9 +11,10 @@ function stripTrailingSlash(url: string) {
   return url.trim().replace(/\/+$/, "");
 }
 
+// A release build only carries an address that was set on purpose, without one the app asks for it once.
 // Request paths start with "/", so a trailing slash in the env URL would produce "//" in every request.
 export const defaultServerUrl = stripTrailingSlash(
-  process.env.EXPO_PUBLIC_SERVER_API_URL ?? process.env.EXPO_PUBLIC_API_URL ?? FALLBACK_URL
+  process.env.EXPO_PUBLIC_SERVER_API_URL ?? (__DEV__ ? (process.env.EXPO_PUBLIC_API_URL ?? FALLBACK_URL) : "")
 );
 const LOCAL_BACKEND_PORT = 3000;
 
@@ -34,9 +35,12 @@ export const autoLocalUrl = detectedPcHost ? `http://${detectedPcHost}:${LOCAL_B
 export const defaultLocalUrl = stripTrailingSlash(process.env.EXPO_PUBLIC_LOCAL_API_URL ?? autoLocalUrl ?? FALLBACK_URL);
 
 type BackendState = {
+  /** The server screen was opened on purpose to change the address. Not stored. */
+  editingServer: boolean;
   localUrl: string | null;
   serverUrl: string | null;
   target: BackendTarget;
+  setEditingServer: (editingServer: boolean) => void;
   setTarget: (target: BackendTarget) => void;
   setUrl: (target: BackendTarget, url: string) => void;
 };
@@ -55,17 +59,23 @@ function normalizeUrl(url: string) {
 // The backend switch only exists in dev builds. Preview/production builds always use the server.
 export const backendSwitchEnabled = __DEV__;
 
+/** Only builds without an address of their own let the user enter and change it. Dev builds have the switch instead. */
+export const serverChoiceEnabled = !backendSwitchEnabled && !defaultServerUrl;
+
 export const useBackendStore = create<BackendState>()(
   persist(
     (set) => ({
+      editingServer: false,
       localUrl: null,
       serverUrl: null,
       target: "server",
+      setEditingServer: (editingServer) => set({ editingServer }),
       setTarget: (target) => set({ target }),
       setUrl: (target, url) => set(target === "local" ? { localUrl: normalizeUrl(url) } : { serverUrl: normalizeUrl(url) })
     }),
     {
       name: "backend-settings",
+      partialize: ({ localUrl, serverUrl, target }) => ({ localUrl, serverUrl, target }),
       skipHydration: true,
       storage: createJSONStorage(() => storage)
     }
@@ -88,7 +98,10 @@ export function getApiUrl() {
 }
 
 export async function hydrateBackendStore() {
-  if (backendSwitchEnabled) {
-    await useBackendStore.persist.rehydrate();
-  }
+  await useBackendStore.persist.rehydrate();
+}
+
+/** True while there is no address to talk to yet, then only the server screen shows. */
+export function selectNeedsServer(state: { serverUrl: string | null }) {
+  return serverChoiceEnabled && !state.serverUrl;
 }

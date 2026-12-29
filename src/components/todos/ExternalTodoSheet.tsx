@@ -56,7 +56,7 @@ export function ExternalTodoSheet({
   };
 
   return (
-    <BottomSheet onClose={onClose}>
+    <BottomSheet desktop="panel" onClose={onClose} ownClose>
       <BottomSheetScrollView contentContainerStyle={todoSheetContent}>
         <View className="flex-row items-center justify-between">
           {todo.source ? <SourceBadge source={todo.source} /> : <View />}

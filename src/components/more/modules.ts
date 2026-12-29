@@ -54,3 +54,11 @@ export const modules: Module[] = [
 ];
 
 export const moduleIds = modules.map((module) => module.id);
+
+/** The sections of the sidebar in the Windows app, in their order there. Every module is in exactly one. */
+export const moduleGroups: { ids: string[]; name: string }[] = [
+  { name: "Alltag", ids: ["todos", "household", "shopping", "notes", "birthdays", "health"] },
+  { name: "Uni", ids: ["uni", "lectures", "kantine", "bus"] },
+  { name: "Freizeit", ids: ["watchlist", "news", "weather", "tischtennis", "coc", "randomizer"] },
+  { name: "Technik", ids: ["server"] }
+];

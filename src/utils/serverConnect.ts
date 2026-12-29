@@ -46,7 +46,7 @@ function isIpv6(value: string): boolean {
   return shapes && (halves.length === 2 ? count < 8 : count === 8);
 }
 
-/** "kiranfin.duckdns.org" gives "kiranfin". An IP gives nothing, the user names it. */
+/** "kiranfin.example.com" gives "kiranfin". An IP gives nothing, the user names it. */
 export function suggestName(address: string): string {
   const kind = addressKind(address);
   if (kind !== "hostname") return "";

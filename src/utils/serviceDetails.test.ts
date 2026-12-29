@@ -34,15 +34,15 @@ describe("detailStats", () => {
 describe("detailRows", () => {
   it("shows address, certificate and redirect of a website", () => {
     const service = makeService({
-      lastCheck: makeCheck({}, { certExpiresAt: daysFromNow(84), redirectedTo: "https://kiranfin.de/" }),
+      lastCheck: makeCheck({}, { certExpiresAt: daysFromNow(84), redirectedTo: "https://example.com/" }),
       options: { followRedirects: true },
-      target: "http://kiranfin.de"
+      target: "http://example.com"
     });
     const rows = detailRows(service, NOW);
-    expect(rows[0]).toEqual({ label: "Adresse", value: "http://kiranfin.de" });
+    expect(rows[0]).toEqual({ label: "Adresse", value: "http://example.com" });
     expect(rows[1].label).toBe("Zertifikat");
     expect(rows[1].value).toMatch(/^noch 84 Tage, bis \d\d\.\d\d\.$/);
-    expect(rows[2]).toEqual({ label: "Weiterleitung", value: "https://kiranfin.de/, wird gefolgt" });
+    expect(rows[2]).toEqual({ label: "Weiterleitung", value: "https://example.com/, wird gefolgt" });
   });
 
   it("shows version, MOTD and the players of a Minecraft server", () => {

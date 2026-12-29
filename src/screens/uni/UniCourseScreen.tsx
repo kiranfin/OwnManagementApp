@@ -11,7 +11,7 @@ import { UniCourseTile } from "../../components/uni/UniCourseTile";
 import { UniCreateDeadline } from "../../components/uni/UniCreateDeadline";
 import { UniExamCreate } from "../../components/uni/UniExamCreate";
 import { UniExamEditor } from "../../components/uni/UniExamEditor";
-import { UniTodoEditor } from "../../components/uni/UniTodoEditor";
+import { TodoEditor } from "../../components/todos/TodoEditor";
 import { UniSlotList } from "../../components/uni/UniSlotList";
 import { Button } from "../../components/ui/Button";
 import { ListGroup } from "../../components/ui/ListGroup";
@@ -155,7 +155,7 @@ export function UniCourseScreen({ navigation, route }: UniCourseScreenProps) {
       {creating ? <UniCreateDeadline course={course} courses={[course]} onClose={() => setCreating(false)} /> : null}
       {addingExam ? <UniExamCreate course={course} courses={[course]} onClose={() => setAddingExam(false)} /> : null}
       {editingExam ? <UniExamEditor course={course} onClose={() => setEditingExam(false)} /> : null}
-      <UniTodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
+      <TodoEditor onClose={() => setEditingTodo(null)} todoId={editingTodo} />
     </Screen>
   );
 }

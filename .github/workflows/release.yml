@@ -17,20 +17,10 @@ jobs:
     name: Build APK and publish release
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      EXPO_PUBLIC_SERVER_API_URL: ${{ secrets.EXPO_PUBLIC_SERVER_API_URL }}
-      EXPO_PUBLIC_COC_APP_KEY: ${{ secrets.EXPO_PUBLIC_COC_APP_KEY }}
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+    # The builds carry no server address and no key, the app asks for its server at the first start.
     steps:
-      # Without them the build succeeds, but the app cannot reach its servers.
-      - name: Check the secrets
-        run: |
-          for name in EXPO_PUBLIC_SERVER_API_URL EXPO_PUBLIC_COC_APP_KEY; do
-            if [ -z "${!name}" ]; then
-              echo "::error::The repository secret $name is missing"
-              exit 1
-            fi
-          done
-
       # The full history is needed for the tags and the release notes.
       - uses: actions/checkout@v4
         with:
@@ -85,3 +75,80 @@ jobs:
             --title "Release $TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "${flags[@]}"
+
+  # After the APK, so a failing Windows build does not hold back or break the Android release.
+  windows:
+    name: Build the Windows installer
+    needs: android
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ needs.android.outputs.tag }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Without a signing key (a fork, for example) the installer is still built, only without in app updates.
+      - name: Look for the signing key
+        id: signing
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "available=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+
+      # The installed app compares its own version (package.json) with the released one, and without the public key
+      # it would refuse every update.
+      - name: Check the version and the updater key
+        run: |
+          node -e '
+            const fail = (message) => { console.log("::error::" + message); process.exit(1); };
+            if (require("./package.json").version !== require("./app.json").expo.version) fail("package.json and app.json name different versions");
+            if (!require("./src-tauri/tauri.conf.json").plugins.updater.pubkey) fail("plugins.updater.pubkey in src-tauri/tauri.conf.json is empty");
+          '
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and sign the installer
+        if: steps.signing.outputs.available == 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run desktop:build -- --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+      - name: Build the installer without updates
+        if: steps.signing.outputs.available != 'true'
+        run: npm run desktop:build
+
+      - name: Attach it to the release and upload it to the server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESKTOP_RELEASE_TOKEN: ${{ secrets.DESKTOP_RELEASE_TOKEN }}
+          # API address of the own server (https://server.example.com/api), only used here and never built into the app.
+          DESKTOP_UPLOAD_URL: ${{ secrets.DESKTOP_UPLOAD_URL }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          setup="src-tauri/target/release/bundle/nsis/OwnManagement_${version}_x64-setup.exe"
+          if [ ! -f "$setup.sig" ]; then
+            gh release upload "$TAG" "$setup"
+            exit 0
+          fi
+          gh release upload "$TAG" "$setup" "$setup.sig"
+
+          if [ -z "$DESKTOP_UPLOAD_URL" ] || [ -z "$DESKTOP_RELEASE_TOKEN" ]; then
+            echo "::notice::No DESKTOP_UPLOAD_URL and DESKTOP_RELEASE_TOKEN, the installer is not uploaded to a server"
+            exit 0
+          fi
+
+          gh release view "$TAG" --json body --jq .body | head -n 60 > notes.md
+          curl --fail-with-body --silent --show-error --max-time 600 \
+            -H "Authorization: Bearer $DESKTOP_RELEASE_TOKEN" \
+            -F "version=$version" \
+            -F "notes=<notes.md" \
+            -F "signature=<$setup.sig" \
+            -F "file=@$setup" \
+            "${DESKTOP_UPLOAD_URL%/}/desktop/releases"

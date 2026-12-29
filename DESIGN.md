@@ -2,6 +2,7 @@
 
 Rules for how the app looks. New screens and changes follow these rules so the app stays consistent.
 
+- Windows app (shell and every module for a wide window, approved, plan `plans/windows-app.md`; the frame is built: window, title bar, sidebar, search, dialogs and side panel; Heute, Todos, every module and the settings have a layout of their own): https://claude.ai/artifact/BGUXPgNNyDRtcme4VsymhR
 - Vorlesungen Modul (page with hero and semester strip, weeks, "Ohne Woche", connect, link subjects, check dates, wide Heute widget; board "HeuteHalb" is not built; approved 2026-12-22, plan `plans/lectures.md`): https://claude.ai/artifact/W8JtiXRgdnhPf5zDVQuRVE
 - Smooth UX Pass (motion, sheets, toast, watchlist link, profile picture, swipe and press feedback; built 0.25.0, plan `plans/smooth-ux-pass.md`; page "Abläufe" holds the open flow audit proposal, `plans/ux-flow-audit.md`): https://claude.ai/artifact/Ar5189sbXtkSuRddirUKyU
 - Server Prüftypen (Webseite, Minecraft, Port, Dienst: type tiles, icon tile with corner dot, warning tone, detail sheets per type; approved and built 2026-12-18, plan `plans/server-check-types.md`): https://claude.ai/artifact/25f9Hcu4T8nmUt6kmRXyHe
@@ -55,6 +56,7 @@ paper, sunken surfaces, lines and all ink colors take the hue of the accent
 - In plain values (icon colors, SVG, animated colors): `useTokens()`.
 - No hex or rgba values in screens. Exceptions are listed in `src/theme/tokens.ts` (`overlay`: shadows, modal scrim,
   white text on photos) and transit line colors in `src/utils/transit.ts`. Market colors in Einkauf are chosen by the user and live in `src/utils/shopping.ts`.
+  The close button of the Windows title bar turns the red of Windows on hover (`src/desktop/TitleBar.tsx`).
 
 ### Typography
 
@@ -107,11 +109,67 @@ Use `Text` from `ui/Text` with a variant. 700 is the heaviest weight.
 - `ProgressRing`: round progress with rounded ends from the top (`react-native-svg`), color and track passed in, content in the middle. It fills from empty and glides to a new value on the UI thread. Used for steps (168 on the Schritte screen, 64 on Heute) and the calorie ring (128, warning color over the budget).
 - `CountUpText`: a number that counts to its new value (`duration.slow`, `easeOutJs`) instead of the text being swapped, e.g. kcal, macros and water when the day changes or a glass is added. The first value shows at once. Use it where a number changes in place.
 - Icons: lucide through `ui/icons.ts`. Props that take an icon use `IconComponent` (color and size), so own drawn icons fit too:
-  `PaddleIcon` (table tennis paddle with ball, lucide style) because lucide has none.
+  `PaddleIcon` (table tennis paddle with ball, lucide style) and `ToothIcon` because lucide has none.
+- `Stepper` is for a number that can also be typed, `ValueStepper` (label, minus, formatted value, plus) for values that are only stepped, like a clock time or a duration.
 - `ColorPicker`: hue ring (44px thick) with a saturation and brightness square inside, one draggable thumb each. The choice is saved
   when the finger lifts. Screen readers adjust the hue and the square with actions. The white, black and pure hue colors of the palette
   are drawn in the component itself, they are not theme colors. Only shown after "Weitere Farben" in `AccentPicker`.
 - `TabBar`: three tabs (Heute, Module, Einstellungen). The active tab gets a soft accent pill behind the icon.
+
+## Windows window (`src/desktop`)
+
+- `DesktopFrame` adds `DesktopStyles` to the web build and, inside the Windows window, puts the `TitleBar` above the app. The
+  phone gets neither.
+- `TitleBar`: 48 px on paper, three window buttons 46 px wide over the full height (lucide icons, 15 px, hover is the sunken
+  surface, close is red with a white cross). Signed in it has the sidebar switch, back and reload on the left and the search
+  field (at most 460 px) in the middle. The bar drags the window, a double click maximizes.
+- `Sidebar`: 248 px, 56 px with icons only (below a window width of 1008 px or folded with Strg B). Entries are 32 px high,
+  radius 8, the icon in the module tone, the count in muted ink, the current one on the sunken surface in bold. Group names are
+  `caption` and fold their group. Name and settings sit at the foot.
+- The page has a hairline to the title bar and the sidebar with a rounded top left corner. It is a centered column of at most
+  720 px (`PAGE_MAX_WIDTH`) with 20 px top and bottom and 28 px at the sides (20 px in a narrow window). A page made for a
+  wide window sets `columnWidth` (Heute 1240 px, Todos the whole window).
+- Sheets: a dialog 520 px wide in the middle over the scrim, or for details a panel 392 px wide on the right with a hairline.
+  The panel narrows the page, below 1008 px it floats over it with a shadow. A click beside either or Esc closes it, except
+  for the panel of Todos (`beside`): the page stays usable and another click swaps what the panel shows. `Dialog` stops at
+  440 px, the toast sits bottom right.
+- Quick entry (`QuickEntry`): its own window of 560 x 132 px in the middle of the screen, above all others, on paper with a
+  hairline: title, one input, one line that shows the recognized day and lane or what went wrong. Enter saves and closes, Esc
+  or a click elsewhere closes.
+- The version row under Windows (`UpdateRow`) has one small button on the right: outline "Nach Updates suchen", primary "Jetzt neu starten" once a newer version is there. The subtitle says what the last search found.
+- Settings of this PC (`DeviceSettingsGroup`) are normal `ListRow`s with a `Switch`, under Windows and Benachrichtigungen.
+- `SearchPalette`: 600 px, 88 px from the top, groups "Aktionen", "Gehe zu" and "Todos", the marked row on the sunken surface.
+- `ContextMenu` (`useContextMenuStore.open({ items, x, y })`): 252 px, rows of 36 px with icon and label.
+- Hover lays 6 % ink over everything with a button role, keyboard focus is a 2 px accent ring, scrollbars are thin.
+- Heute: two columns once the page is 640 px wide (1.35 to 1 with at least 250 px on the right, from 900 px 1.9 to 1 with at
+  least 280 px), one below that. Left the todo card (two weeks, rows of 110 px, chips without times), then the wide widgets,
+  two in a row where each gets 220 px. Right weather, Bus und Bahn, birthdays, Health and the small tiles. In one column
+  weather, Bus und Bahn, birthdays and the todo card come first. "Widgets anordnen" shows the same list as the phone, at most
+  720 px.
+- Todos: title, counts, search, the switch Kalender/Liste and "Neues Todo" in one row, below it the lanes and the month with
+  chevrons and "Heute". The month fills the window, every week gets the same share, entries are cut off, never "+n". Chips
+  show their start time unless the window is narrow or the panel is open. A click on a day opens it in the panel with its
+  todos and a quick add, a click on an entry opens the todo there.
+- A module page starts with `PageHeader`: title, a muted summary and the actions on the right.
+- Haushalt: tiles in a grid (at least 280 px each) under "Fällig", "Demnächst", "Heute erledigt" and "Ohne Termin". A click
+  opens the routine in the panel with its history, another tile swaps it.
+- Einkauf: one column per market. Notizen: a 300 px list with search and tags beside the open note, a right click pins or
+  deletes. Geburtstage: the next three as cards above the whole year, one block per month.
+- Health: "Tagebuch" and "Verlauf" as a switch in the header, two columns. Steps and sleep only show what the backend has.
+- Uni: the week from Monday to Friday (the weekend only with entries) as a timetable from 8 to 18, wider when something
+  lies outside. Overlapping dates share a column, a line marks now, submissions sit in the row "Fristen". Deadlines and
+  exams on the right, a course opens in the panel. Vorlesungen: the hero over the chosen week and the subjects "Ohne
+  Woche", a column of the strip picks the week.
+- Kantine: one column per day of the week, closed days say so, the diet chips count over the week. A meal opens in the
+  panel. Bus und Bahn: the connections as a list, the chosen one in detail beside it (no later departures, the app does
+  not load them).
+- Watchlist: "Weiter schauen" above a grid of covers, search and import in the header, no list view. News: the list
+  beside the article, links inside an article stay in that pane with back and forward.
+- Wetter, Tischtennis, Clash of Clans and Randomizer: two columns that wrap below each other. The Randomizer also rolls
+  with the space bar.
+- Todo rows (list and day panel) are 44 px: check, title, when and lane, the list also "Mehr Aktionen" on hover and focus. A
+  right click on a todo offers Erledigt, Auf morgen verschieben and Löschen. Read only entries have no menu and open their
+  own dialog.
 
 ## Notes patterns (`src/components/notes`)
 
@@ -166,6 +224,12 @@ Canvas "Health" (link at the top). Calories, water, weight and goals. Red and bl
   The Schritte screen has Tag (`ProgressRing` 168 with a 14 stroke, hours, streak, last 7 days), Woche (bars with the goal line and a day list) and Monat (calendar: filled at the goal, tinted over half).
   Bars that reached the goal are dark green, the others light. `StepGoalSheet` sets the goal in steps of 500 with presets, the step length and the "goal reached" notification (once a day).
   Heute has its own green card "Schritte" (variant "Eigene Karte") right after Health, hidden until steps are switched on.
+- Zähne (canvas "Health Zähneputzen", https://claude.ai/artifact/QDVz8rfWbYhEGf25mVcMNc) is teal (`tag-teal`), icon `ToothIcon`.
+  `BrushingDots` is one circle per brushing the day wants, filled when done and dashed while open (large with a check in the hero, small in the Tagebuch row and the Heute tile).
+  `BrushingBar` shows one brushing against the goal mark, split into too little pressure (light teal), good (teal) and too much (warning color), grey for a typed entry.
+  The page has Tag, Woche (bars per brushing, a dashed block for a missed one) and Monat (calendar: filled when complete, tinted when partly). The Tagebuch row sits under Schlaf.
+  "Bürste und Ziel" is a page of its own with the search, the connected brush and the goal. The Heute tile is a teal half tile, "1 von 2" with what is missing or the streak,
+  hidden until a brush is connected or something was brushed in the last two weeks. There is no homescreen widget and no reminder.
 - Widgets Health (red, kcal and a water inset) and Wasser (blue, a bar and "+ 250 ml") add a glass from the homescreen without opening the app (`ADD_WATER`). They leave out the hot day bonus, the widget has no weather at hand.
 
 ## Geteilter Haushalt (`src/components/household`)

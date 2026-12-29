@@ -44,7 +44,7 @@ export function BackendDetailSheet({ checking, onCheck, onClose, onEdit, onReins
   const result = checkResultLine(service);
 
   return (
-    <BottomSheet onClose={onClose} visible={visible}>
+    <BottomSheet desktop="panel" onClose={onClose} visible={visible}>
       <BottomSheetScrollView contentContainerStyle={{ gap: 18, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 }}>
         <View className="flex-row items-center gap-2">
           <View className="min-w-0 flex-1 gap-1">

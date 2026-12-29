@@ -1,4 +1,5 @@
 import { EntryInput, WaterInput } from "../api/nutrition.api";
+import { BrushingInput } from "../types";
 import { enqueueNutritionOp, NutritionOp, remapNutritionId } from "./nutritionOutbox";
 
 const entry = (clientId: string, amount = 100): EntryInput => ({ amount, clientId, day: "2026-12-09", foodId: "f1", meal: "BREAKFAST" });
@@ -74,5 +75,29 @@ describe("nutrition outbox", () => {
       expect(enqueueNutritionOp([fixed], put("2026-12-21", { clientId: "c3" }))).toEqual([fixed]);
       expect(enqueueNutritionOp([put("2026-12-21")], fixed)).toEqual([fixed]);
     });
+  });
+
+  const brushing = (source: BrushingInput["source"], durationSec = 120): NutritionOp => ({
+    input: { clientId: "b1", day: "2026-12-28", durationSec, source, startedAt: "2026-12-28T06:00:00.000Z" },
+    type: "addBrushing"
+  });
+  const removeBrushing: NutritionOp = { brushingId: "b1", type: "removeBrushing" };
+
+  it("forgets a typed brushing that was removed before it was sent", () => {
+    expect(enqueueNutritionOp([brushing("MANUAL")], removeBrushing)).toEqual([]);
+  });
+
+  it("still sends a session of the brush that was removed, so the backend keeps the marker", () => {
+    expect(enqueueNutritionOp([brushing("BRUSH")], removeBrushing)).toEqual([brushing("BRUSH"), removeBrushing]);
+  });
+
+  it("replaces a waiting brushing with a later read of it, in place", () => {
+    const ops = enqueueNutritionOp([brushing("BRUSH", 90), removeBrushing], brushing("BRUSH", 130));
+
+    expect(ops).toEqual([brushing("BRUSH", 130), removeBrushing]);
+  });
+
+  it("points a waiting removal at the real id of the brushing", () => {
+    expect(remapNutritionId([removeBrushing], "b1", "real-1")).toEqual([{ brushingId: "real-1", type: "removeBrushing" }]);
   });
 });

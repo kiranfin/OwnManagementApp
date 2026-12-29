@@ -1,17 +1,7 @@
-import { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { usePullRefreshControl } from "../../hooks/usePullRefreshControl";
 import { SafeArea } from "../ui/SafeArea";
-
-type ScreenProps = {
-  children: ReactNode;
-  scroll?: boolean;
-  inset?: boolean;
-  /** Leaves room under the content for the floating create button, so the last row is not covered. */
-  fab?: boolean;
-  /** Turns on pull to refresh. The spinner shows until the returned promise settles. */
-  onRefresh?: () => Promise<unknown>;
-};
+import type { ScreenProps } from "./screenProps";
 
 const noRefresh = () => Promise.resolve();
 

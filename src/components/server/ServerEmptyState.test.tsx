@@ -3,7 +3,7 @@ import { renderWithProviders as render } from "../../test/render";
 import { PendingConnect } from "../../types";
 import { ServerEmptyState } from "./ServerEmptyState";
 
-const pending: PendingConnect = { address: "kiranfin.duckdns.org", connectId: "c1", expiresAt: new Date(2026, 11, 17, 14, 20).toISOString(), name: "kiranfin", stage: "started" };
+const pending: PendingConnect = { address: "kiranfin.example.com", connectId: "c1", expiresAt: new Date(2026, 11, 17, 14, 20).toISOString(), name: "kiranfin", stage: "started" };
 
 describe("ServerEmptyState", () => {
   it("explains that there is no server and starts the connect flow", () => {

@@ -1,19 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { AgentCard, AgentNotice } from "../../components/server/AgentCards";
-import { BackendRow } from "../../components/server/BackendRow";
 import { DiscoveredList } from "../../components/server/DiscoveredList";
+import { ServerBackends } from "../../components/server/ServerBackends";
 import { ServerChart } from "../../components/server/ServerChart";
 import { ServerFactsCard } from "../../components/server/ServerFactsCard";
 import { ServerFormSheet } from "../../components/server/ServerFormSheet";
 import { ServerTag } from "../../components/server/ServerRows";
 import { UsageMeters } from "../../components/server/UsageMeters";
 import { IconButton } from "../../components/ui/IconButton";
-import { ChevronLeft, Pencil, Plus } from "../../components/ui/icons";
+import { ChevronLeft, Pencil } from "../../components/ui/icons";
 import { StateView } from "../../components/ui/StateView";
 import { Text } from "../../components/ui/Text";
-import { SectionTitle } from "../../components/ui/Typography";
 import { useTokens } from "../../theme/useTokens";
 import { useDiscoveredServices, useServerOverview } from "../../hooks/useServer";
 import { serverStateLine } from "../../utils/server";
@@ -79,24 +78,7 @@ export function ServerDetailScreen({ navigation, route }: ServerDetailScreenProp
           <DiscoveredList busyKeys={actions.adopting} items={found.data ?? []} onAdopt={(item) => flows.adopt(item, serverId)} onDismiss={(item) => actions.dismiss(item.key, serverId)} />
         ) : null}
 
-        <View className="gap-2.5">
-          <SectionTitle>Backends</SectionTitle>
-          <View className="overflow-hidden rounded-md border border-line bg-surface">
-            {services.map((service, index) => (
-              <BackendRow first={index === 0} key={service.id} onOpen={flows.openDetail} service={service} />
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              className={`min-h-14 flex-row items-center gap-3 px-3.5 py-2.5 active:opacity-70 ${services.length ? "border-t border-line" : ""}`}
-              onPress={() => flows.openBackend(null, null)}
-            >
-              <Plus color={tokens.accentText} size={18} />
-              <Text tone="accent" variant="labelS">
-                Backend hinzufügen
-              </Text>
-            </Pressable>
-          </View>
-        </View>
+        <ServerBackends onAdd={() => flows.openBackend(null, null)} onOpen={flows.openDetail} services={services} />
 
         <ServerFactsCard server={server} />
         <AgentCard onReinstall={reinstall} server={server} />

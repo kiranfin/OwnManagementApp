@@ -1,9 +1,9 @@
-import { NavigationProp, useNavigation } from "@react-navigation/native";
+import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 import { useAuthStore } from "../store/auth.store";
 import { parseInviteCode } from "../utils/invite";
-import type { TabsParamList } from "./MainTabs";
+import { openJoinScreen } from "./openJoinScreen";
 
 /**
  * Keeps an invite link that arrives while nobody is signed in. The navigator cannot open it (the login screens
@@ -11,7 +11,7 @@ import type { TabsParamList } from "./MainTabs";
  * Signed in, the `linking` config of the navigator opens the link itself.
  */
 export function InviteLinkHandler() {
-  const navigation = useNavigation<NavigationProp<TabsParamList>>();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const signedIn = Boolean(useAuthStore((state) => state.accessToken));
   const signedInNow = useRef(signedIn);
   signedInNow.current = signedIn;
@@ -31,7 +31,7 @@ export function InviteLinkHandler() {
   useEffect(() => {
     if (!signedIn || !code) return;
     setCode(null);
-    navigation.navigate("Settings", { params: { code }, screen: "JoinHousehold" });
+    openJoinScreen(navigation, code);
   }, [code, navigation, signedIn]);
 
   return null;

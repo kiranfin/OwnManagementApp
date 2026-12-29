@@ -1,10 +1,12 @@
 import { getApiUrl } from "../store/backend.store";
 import { expiresWithin } from "../utils/jwt";
+import { appFetch } from "./transport";
 
 export { getApiUrl };
 
 type RequestOptions = {
   body?: unknown;
+  signal?: AbortSignal;
   /** Multipart upload. Replaces `body`, the content type is set by fetch. */
   formData?: FormData;
   /** Overrides the default timeout, e.g. for file uploads. */
@@ -26,7 +28,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    /** Machine readable code of the external backends (`notInWar`, `rateLimited`), absent for the own backend. */
+    /** Machine readable code of CoC and Tischtennis answers (`notInWar`, `rateLimited`), absent for everything else. */
     readonly code?: string
   ) {
     super(message);
@@ -40,8 +42,8 @@ export function setAuthRefreshHandler(handler: AuthRefreshHandler) {
 type ErrorBody = { error?: { code?: string; message?: string }; message?: string | string[] };
 
 /**
- * Turns a failed response into an `ApiError`. Reads the own backend's `{ message }` and the
- * `{ error: { code, message } }` body of the CoC and Tischtennis backends.
+ * Turns a failed response into an `ApiError`. Reads the backend's `{ message }` and the
+ * `{ error: { code, message } }` body of its CoC and Tischtennis routes.
  */
 export async function readError(response: Response) {
   let message = `Request failed with status ${response.status}`;
@@ -63,7 +65,7 @@ export async function readError(response: Response) {
 // until the OS gives up, which can take minutes and leaves the app stuck on a spinner.
 export const REQUEST_TIMEOUT_MS = 10_000;
 
-/** `fetch` with a timeout. Network failures and timeouts become an `ApiError` with status 0 that names the URL. */
+/** `appFetch` with a timeout. Network failures and timeouts become an `ApiError` with status 0 that names the URL. */
 export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -71,7 +73,7 @@ export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs
   init.signal?.addEventListener("abort", () => controller.abort());
 
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await appFetch(url, { ...init, signal: controller.signal });
   } catch (error) {
     // Include the URL so "Network request failed" tells which backend could not be reached.
     const reason = controller.signal.aborted
@@ -95,7 +97,8 @@ function sendRequest(path: string, options: RequestOptions, token: string | null
         ...(options.body && !options.formData ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
-      method: options.method ?? "GET"
+      method: options.method ?? "GET",
+      signal: options.signal
     },
     options.timeoutMs
   );

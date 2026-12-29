@@ -1,25 +1,13 @@
-import { ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
-import { BackHandler, Keyboard, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { BackHandler, Keyboard, Pressable, ScrollView, ScrollViewProps, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSheetHostStore } from "../../store/sheetHost.store";
 import { useTokens } from "../../theme/useTokens";
 import { SheetHeader } from "./sheet/SheetHeader";
+import type { BottomSheetProps } from "./sheet/sheetProps";
 import { useSheetMotion } from "./sheet/useSheetMotion";
-
-type BottomSheetProps = {
-  children: ReactNode;
-  contentStyle?: StyleProp<ViewStyle>;
-  maxHeight?: ViewStyle["maxHeight"];
-  /** Called after the exit animation, when the user closed the sheet (button, scrim, drag down, back). The parent then sets `visible` to false. */
-  onClose: () => void;
-  /** Fires once the sheet is completely gone. Use it to do something that must not happen while the sheet still slides out. */
-  onClosed?: () => void;
-  showHandle?: boolean;
-  title?: string;
-  visible?: boolean;
-};
 
 /**
  * Bottom sheet that covers the whole screen, tab bar included. It renders nothing where it is declared: its layer is handed to

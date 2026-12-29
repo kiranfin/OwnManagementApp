@@ -11,6 +11,9 @@
 /android/
 /ios/
 /build/
+# Rust output and generated schemas of the Windows app
+/src-tauri/target/
+/src-tauri/gen/
 # Gradle output of local native modules
 /modules/*/android/build/
 /modules/*/android/.gradle/
@@ -42,3 +45,5 @@ Thumbs.db
 /AGENTS.md
 /CHANGELOG.md
 /CLAUDE.md
+/src-tauri/gen/
+/src-tauri/target/

@@ -3,12 +3,13 @@ import { useAuthStore } from "../../store/auth.store";
 import { useTokens } from "../../theme/useTokens";
 import { HouseholdTask, PersonRef } from "../../types";
 import { relativeDayLabel } from "../../utils/people";
-import { BottomSheet } from "../ui/BottomSheet";
+import { BottomSheet, BottomSheetScrollView } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
-import { Check, Pencil, Trash2 } from "../ui/icons";
+import { Check, Pencil, Trash2, X } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { Text } from "../ui/Text";
 import { assigneeLabel } from "./assignment";
+import { CompletionHistory } from "./CompletionHistory";
 import { HouseholdIcon, householdIconValue } from "./HouseholdIcon";
 import { statusInk, statusSurfaceClass, statusTextTone } from "./householdStatusStyle";
 import {
@@ -22,6 +23,8 @@ import {
 import { Avatar } from "../ui/Avatar";
 
 type HouseholdTaskDetailSheetProps = {
+  /** Windows only: the grid stays usable beside the panel, and the panel also shows the history. */
+  beside?: boolean;
   loading: boolean;
   onClose: () => void;
   onComplete: (task: HouseholdTask) => void;
@@ -48,7 +51,7 @@ function FactRow({ label, person, value }: { label: string; person?: PersonRef |
 }
 
 /** Sheet for one routine: the status large, recurrence, who and when last, one button. Edit and delete are icons in the header. */
-export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelete, onEdit, task }: HouseholdTaskDetailSheetProps) {
+export function HouseholdTaskDetailSheet({ beside, loading, onClose, onComplete, onDelete, onEdit, task }: HouseholdTaskDetailSheetProps) {
   const tokens = useTokens();
   const myId = useAuthStore((auth) => auth.user?.id);
   if (!task) return null;
@@ -62,8 +65,8 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
   const lastDone = task.lastCompletedAt ? relativeDayLabel(task.lastCompletedAt) : null;
 
   return (
-    <BottomSheet onClose={onClose} visible>
-      <View className="gap-5 px-5 pb-7 pt-2">
+    <BottomSheet beside={beside} desktop="panel" onClose={onClose} ownClose={beside} visible>
+      <BottomSheetScrollView contentContainerStyle={{ gap: 20, paddingBottom: 28, paddingHorizontal: 20, paddingTop: beside ? 16 : 8 }}>
         <View className="flex-row items-center gap-3">
           <View className={`size-12 items-center justify-center rounded-sm ${statusSurfaceClass[tone]}`}>
             <HouseholdIcon color={statusInk(tone, tokens)} icon={householdIconValue(task)} size={24} textStyle={{ fontSize: 24, lineHeight: 28 }} />
@@ -73,7 +76,7 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
           </Text>
           {onEdit ? <IconButton accessibilityLabel="Bearbeiten" disabled={loading} icon={Pencil} onPress={() => onEdit(task)} tone="plain" /> : null}
           {onDelete ? (
-            <View className="-mr-2.5">
+            <View className={beside ? "" : "-mr-2.5"}>
               <IconButton
                 accessibilityLabel="Löschen"
                 disabled={loading}
@@ -81,6 +84,11 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
                 onPress={() => onDelete(task)}
                 tone="plain"
               />
+            </View>
+          ) : null}
+          {beside ? (
+            <View className="-mr-2.5">
+              <IconButton accessibilityLabel="Schließen" icon={X} onPress={onClose} tone="plain" />
             </View>
           ) : null}
         </View>
@@ -111,8 +119,9 @@ export function HouseholdTaskDetailSheet({ loading, onClose, onComplete, onDelet
         <Button block disabled={done} icon={Check} loading={loading} onPress={() => onComplete(task)}>
           {done ? "Heute erledigt" : "Erledigt"}
         </Button>
-      </View>
 
+        {beside ? <CompletionHistory key={task.id} taskId={task.id} /> : null}
+      </BottomSheetScrollView>
     </BottomSheet>
   );
 }

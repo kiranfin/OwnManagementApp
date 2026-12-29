@@ -1,5 +1,5 @@
 import { HouseholdTask } from "../../types";
-import { householdDueState, householdSheetDateLine, householdSheetHeadline, householdStatusTone, householdTileStatus } from "./householdTask";
+import { householdDueState, householdGroups, householdSheetDateLine, householdSheetHeadline, householdStatusTone, householdTileStatus } from "./householdTask";
 
 // Tuesday, 8 December 2026, noon.
 const now = new Date(2026, 11, 8, 12);
@@ -59,5 +59,21 @@ describe("sheet lines", () => {
     expect(householdSheetDateLine(tomorrow, now)).toBe("Mittwoch, 9. Dezember, 09:30");
     expect(householdSheetDateLine(doneToday, now)).toBe("Wieder fällig am Dienstag, 22. Dezember");
     expect(householdSheetDateLine(task(null), now)).toBe("Noch nicht geplant");
+  });
+});
+
+describe("householdGroups", () => {
+  it("sorts the routines into the sections of the wide grid and leaves empty ones out", () => {
+    const groups = householdGroups([overdue, dueToday, tomorrow, doneToday], now);
+
+    expect(groups.map((group) => [group.title, group.tasks.length])).toEqual([
+      ["Fällig", 2],
+      ["Demnächst", 1],
+      ["Heute erledigt", 1]
+    ]);
+  });
+
+  it("keeps routines without a date apart", () => {
+    expect(householdGroups([task(null)], now).map((group) => group.title)).toEqual(["Ohne Termin"]);
   });
 });

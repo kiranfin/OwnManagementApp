@@ -1,5 +1,5 @@
 import { restoreStoredSession, useAuthStore } from "../store/auth.store";
-import { hydrateBackendStore } from "../store/backend.store";
+import { hydrateBackendStore, selectNeedsServer, useBackendStore } from "../store/backend.store";
 
 /** Who a widget loads data for. The token itself is read again for every request, it may be refreshed meanwhile. */
 export type WidgetSession = { userId: string };
@@ -10,6 +10,7 @@ export type WidgetSession = { userId: string };
  */
 export async function loadWidgetSession(): Promise<WidgetSession | null> {
   await hydrateBackendStore();
+  if (selectNeedsServer(useBackendStore.getState())) return null;
   if (!useAuthStore.getState().accessToken) await restoreStoredSession();
   const { accessToken, user } = useAuthStore.getState();
   return accessToken && user ? { userId: user.id } : null;

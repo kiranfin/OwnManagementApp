@@ -52,7 +52,8 @@ function TeamRow({ team }: { team: TischtennisTeam }) {
   );
 }
 
-function TeamList({ club }: { club: TischtennisClub }) {
+/** The teams of the club with their switches. The Windows app shows them on the page itself. */
+export function TeamList({ club }: { club: TischtennisClub }) {
   const teams = useClubTeams(club.organization, club.clubNumber);
 
   if (teams.isPending) return <SkeletonRows count={4} />;

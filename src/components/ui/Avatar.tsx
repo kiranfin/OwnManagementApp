@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { useAuthStore } from "../../store/auth.store";
 import { PersonRef } from "../../types";
 import { authedImageSource } from "../../utils/authedImage";
 import { personInitials } from "../../utils/people";
+import { AuthedImage } from "./AuthedImage";
 import { Text } from "./Text";
 
 export type AvatarSize = 24 | 32 | 64 | 112;
@@ -46,7 +47,7 @@ export function Avatar({ mine, person, ring = false, size }: AvatarProps) {
       style={{ borderWidth: ring ? RING_WIDTH : 0, height: size, width: size }}
     >
       {source && !failed ? (
-        <Image onError={() => setFailed(true)} resizeMethod="resize" resizeMode="cover" source={source} style={{ height: "100%", width: "100%" }} />
+        <AuthedImage onError={() => setFailed(true)} resizeMethod="resize" resizeMode="cover" source={source} style={{ height: "100%", width: "100%" }} />
       ) : (
         <Text className={own ? "text-accent-text" : "text-tag-plum-text"} variant={INITIALS_VARIANT[size]}>
           {personInitials(person)}

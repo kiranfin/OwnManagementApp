@@ -113,3 +113,22 @@ export function householdSheetDateLine(task: HouseholdTask, now: Date = new Date
   if (kind === "doneToday") return `Wieder fällig am ${day}`;
   return `${day}, ${householdTimeLabel(task.nextDueAt)}`;
 }
+
+/** The person shown on a tile: who finished it today, otherwise whose turn it is. None for both and private. */
+export function tilePerson(task: HouseholdTask, done: boolean) {
+  if (!task.shared) return null;
+  return done ? task.lastCompletedBy : task.assignee;
+}
+
+/** The sections of the wide grid, empty ones are left out. The tasks keep the order they come in. */
+export function householdGroups(tasks: HouseholdTask[], now: Date = new Date()) {
+  const groups: { kinds: DueKind[]; title: string }[] = [
+    { kinds: ["overdue", "due"], title: "Fällig" },
+    { kinds: ["upcoming"], title: "Demnächst" },
+    { kinds: ["doneToday"], title: "Heute erledigt" },
+    { kinds: ["open"], title: "Ohne Termin" }
+  ];
+  return groups
+    .map(({ kinds, title }) => ({ tasks: tasks.filter((task) => kinds.includes(householdDueState(task, now).kind)), title }))
+    .filter((group) => group.tasks.length > 0);
+}

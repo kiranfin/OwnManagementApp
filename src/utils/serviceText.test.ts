@@ -36,7 +36,7 @@ describe("serviceTarget", () => {
   it("shows the port of a local address and the host otherwise", () => {
     expect(serviceTarget(makeService({ target: "http://localhost:3001/health" }))).toBe("Port 3001");
     expect(serviceTarget(makeService({ target: "https://127.0.0.1/health" }))).toBe("Port 443");
-    expect(serviceTarget(makeService({ target: "https://kiranfin.de/health" }))).toBe("kiranfin.de");
+    expect(serviceTarget(makeService({ target: "https://example.com/health" }))).toBe("example.com");
     expect(serviceTarget(makeService({ kind: "minecraft", target: "localhost:25565" }))).toBe("Port 25565");
     expect(serviceTarget(makeService({ kind: "tcp", target: "db.example.com:5432" }))).toBe("db.example.com:5432");
   });
@@ -91,10 +91,10 @@ describe("serviceMeta", () => {
     const cert = makeService({
       lastCheck: makeCheck({ latencyMs: 80 }, { certExpiresAt: daysFromNow(6) }),
       status: "warning",
-      target: "https://kiranfin.de",
+      target: "https://example.com",
       warning: "cert_expiring"
     });
-    expect(serviceMeta(cert, NOW)).toBe("kiranfin.de, Zertifikat noch 6 Tage, 80 ms");
+    expect(serviceMeta(cert, NOW)).toBe("example.com, Zertifikat noch 6 Tage, 80 ms");
     expect(serviceMeta(unit({ status: "warning", warning: "restarting" }), NOW)).toBe("systemd, Startet ständig neu");
   });
 });

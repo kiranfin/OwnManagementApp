@@ -26,7 +26,7 @@ const showStatus = (extra: Partial<ConnectStatus> = {}) =>
   } as ReturnType<typeof useConnectStatus>);
 
 const renderStep = (props: Partial<Parameters<typeof ConnectCommandStep>[0]> = {}) =>
-  render(<ConnectCommandStep address="kiranfin.duckdns.org" name="kiranfin" onCancel={jest.fn()} onNext={jest.fn()} reconnect={false} target={{ address: "kiranfin.duckdns.org", name: "kiranfin" }} {...props} />);
+  render(<ConnectCommandStep address="kiranfin.example.com" name="kiranfin" onCancel={jest.fn()} onNext={jest.fn()} reconnect={false} target={{ address: "kiranfin.example.com", name: "kiranfin" }} {...props} />);
 
 describe("ConnectCommandStep", () => {
   beforeEach(() => {
@@ -110,7 +110,7 @@ describe("ConnectCommandStep", () => {
     showStatus({ addressMatch: { from: "198.51.100.4", matches: false }, servers: [{ id: "s1", name: "kiranfin" }], stage: "reporting" });
     renderStep();
 
-    expect(screen.getByText(/Hat sich von 198.51.100.4 gemeldet, nicht von kiranfin.duckdns.org/)).toBeTruthy();
+    expect(screen.getByText(/Hat sich von 198.51.100.4 gemeldet, nicht von kiranfin.example.com/)).toBeTruthy();
   });
 
   it("offers a new command when the old one ran out", () => {

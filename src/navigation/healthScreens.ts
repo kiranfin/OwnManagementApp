@@ -1,4 +1,6 @@
 import { ComponentType } from "react";
+import { BrushingScreen } from "../screens/health/BrushingScreen";
+import { BrushSettingsScreen } from "../screens/health/BrushSettingsScreen";
 import { ComboScreen } from "../screens/health/ComboScreen";
 import { CustomFoodScreen } from "../screens/health/CustomFoodScreen";
 import { FoodScanScreen } from "../screens/health/FoodScanScreen";
@@ -28,5 +30,7 @@ export const healthScreens: { component: ComponentType; name: keyof HealthRoutes
   { component: HealthRemindersScreen, name: "HealthReminders" },
   { component: StepsScreen, name: "Steps" },
   { component: SleepScreen, name: "Sleep" },
-  { component: SleepSettingsScreen, name: "SleepSettings" }
+  { component: SleepSettingsScreen, name: "SleepSettings" },
+  { component: BrushingScreen, name: "Brushing" },
+  { component: BrushSettingsScreen, name: "BrushSettings" }
 ];

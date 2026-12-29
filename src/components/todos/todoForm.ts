@@ -1,6 +1,6 @@
 import { CreateTodoInput, UpdateTodoInput } from "../../api/todos.api";
 import { PriorityLane, Todo } from "../../types";
-import { ParsedQuickTodo } from "../../utils/parseQuickTodo";
+import { ParsedQuickTodo, parseQuickTodo } from "../../utils/parseQuickTodo";
 import { NO_REPEAT, RepeatRule, ruleFromTodo, ruleToCreate, ruleToUpdate } from "./recurrence";
 import { addDays, combineDateTime, localDateTimeWithOffset, toIsoDate, toTimeInput } from "../../utils/todoDates";
 import { isMultiDay } from "../../utils/todoRange";
@@ -74,6 +74,13 @@ export function applyParsedTitle(form: TodoDetailForm, parsed: ParsedQuickTodo):
     startTime: parsed.time ?? form.startTime,
     title: parsed.title || form.title
   };
+}
+
+/** A new todo from one typed line: day, time, lane and repetition written in it are picked up. */
+export function quickTodoForm(text: string, defaultLane: PriorityLane): TodoDetailForm {
+  const parsed = parseQuickTodo(text);
+  const form = applyParsedTitle(emptyTodoForm(defaultLane), parsed);
+  return { ...form, title: parsed.title || text.trim() };
 }
 
 /** Converts the form into the PATCH body (cleared fields become null). */

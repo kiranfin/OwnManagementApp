@@ -615,6 +615,7 @@ export type NewsArticle = {
   hasMedia: boolean;
   fetchedAt: string;
 };
+export * from "./brushing";
 export * from "./coc";
 export * from "./nutrition";
 export * from "./server";
